@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>원스톱 여행 가이드북</title>
+<style>
+  :root{
+    --bg:#faf8f4; --card:#ffffff; --ink:#1c1c1e; --sub:#6b6b70; --line:#e8e4dc;
+    --accent:#0f766e; --accent-soft:#e4f2f0; --private:#6d28d9; --private-soft:#f1eafe;
+    --warn:#b45309; --warn-soft:#fdf3e3; --ok:#15803d;
+    --radius:16px; --shadow:0 1px 2px rgba(20,20,20,.05), 0 8px 24px rgba(20,20,20,.05);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    font-size:15px; line-height:1.62; letter-spacing:-0.01em;
+  }
+  .app{max-width:480px; margin:0 auto; min-height:100vh; background:var(--bg); position:relative; padding-bottom:40px}
+  button{font:inherit; color:inherit; border:0; background:none; cursor:pointer}
+
+  /* header */
+  header.top{
+    position:sticky; top:0; z-index:30; background:rgba(250,248,244,.92);
+    backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid var(--line);
+  }
+  .top-in{display:flex; align-items:center; gap:9px; padding:9px 16px}
+  .logo{width:28px; height:28px; border-radius:8px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:14px; flex:none}
+  .brand{flex:1; min-width:0}
+  .brand b{display:block; font-size:14.5px; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .brand span{display:block; font-size:11px; color:var(--sub); margin-top:-2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .upd{font-size:10.5px; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:3px 8px; white-space:nowrap; flex:none}
+  .icon-btn{width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:var(--sub); flex:none}
+  .icon-btn:hover{background:#eee9e0}
+
+  /* home */
+  .hero{padding:18px 16px 8px}
+  .hero h1{font-size:22px; line-height:1.32; margin:6px 0 6px; letter-spacing:-0.03em}
+  .hero p{margin:0; color:var(--sub); font-size:13.5px}
+  .search{margin:14px 16px 0; position:relative}
+  .search input{
+    width:100%; padding:12px 14px 12px 40px; border-radius:12px; border:1px solid var(--line);
+    background:var(--card); font-size:14.5px; color:var(--ink); outline:none;
+  }
+  .search input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .search .mag{position:absolute; left:13px; top:11px; color:var(--sub)}
+  .chips{display:flex; gap:8px; padding:12px 16px 4px; overflow-x:auto; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    padding:8px 14px; border-radius:999px; background:var(--card); border:1px solid var(--line);
+    font-size:13px; color:var(--sub); white-space:nowrap;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .result-line{padding:6px 16px 2px; font-size:12px; color:var(--sub)}
+  .cards{padding:8px 16px 0; display:flex; flex-direction:column; gap:12px}
+
+  .card{
+    background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    border:1px solid #f0ece4; overflow:hidden; text-align:left; display:block; width:100%;
+  }
+  .card:active{transform:scale(.995)}
+  .card-body{padding:14px 15px 15px}
+  .badges{display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px}
+  .tag{font-size:11px; padding:2px 8px; border-radius:999px; background:#f3f0e9; color:var(--sub)}
+  .tag.private{background:var(--private-soft); color:var(--private); font-weight:600}
+  .tag.verified{background:var(--accent-soft); color:var(--accent)}
+  .card h3{margin:0 0 4px; font-size:16.5px; letter-spacing:-0.025em; line-height:1.36}
+  .meta{font-size:12.5px; color:var(--sub)}
+  .card p.sum{margin:8px 0 10px; font-size:13px; color:#4a4a4f; line-height:1.55}
+  .price-row{display:flex; align-items:baseline; gap:6px; border-top:1px dashed var(--line); padding-top:9px}
+  .price-row b{font-size:15px; letter-spacing:-0.02em}
+  .price-row span{font-size:11.5px; color:var(--sub)}
+
+  /* detail */
+  .detail-top{padding:12px 16px 0}
+  .back{display:inline-flex; align-items:center; gap:6px; color:var(--sub); font-size:13px; padding:6px 0}
+  .d-title{font-size:23px; line-height:1.3; letter-spacing:-0.035em; margin:8px 0 8px}
+  .d-meta{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px}
+  .tabs{
+    position:sticky; top:var(--top-h, 54px); z-index:20; display:flex; background:var(--bg);
+    border-bottom:1px solid var(--line); margin-top:8px;
+  }
+  .tab{flex:1; padding:12px 4px; font-size:13px; color:var(--sub); border-bottom:2px solid transparent}
+  .tab[aria-selected="true"]{color:var(--ink); font-weight:700; border-bottom-color:var(--accent)}
+  .panel{padding:16px}
+  .panel h4{margin:18px 0 8px; font-size:14px; letter-spacing:-0.02em}
+  .panel h4:first-child{margin-top:2px}
+
+  .why{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .why li{background:var(--card); border:1px solid #f0ece4; border-radius:14px; padding:13px 14px; box-shadow:var(--shadow)}
+  .why b{display:block; font-size:14px; margin-bottom:3px}
+  .why span{font-size:13px; color:#4a4a4f}
+
+  .evidence{background:var(--private-soft); border:1px solid #e4d7fb; border-radius:14px; padding:14px; margin:4px 0 6px}
+  .evidence .hd{display:flex; gap:8px; align-items:center; font-weight:700; color:var(--private); font-size:14px; margin-bottom:2px}
+  .evidence .sub{font-size:13px; color:#4b3b6b; margin-bottom:10px}
+  .crit{width:100%; border-collapse:collapse; font-size:12.5px}
+  .crit td{padding:7px 0; border-top:1px solid #e9dffb; vertical-align:top; color:#3f3157}
+  .crit td:first-child{width:112px; font-size:11.8px; font-weight:700; white-space:nowrap; padding-right:8px}
+  .ev-list{margin:8px 0 0; padding-left:16px; font-size:12.5px; color:#4b3b6b}
+  .ev-list li{margin:3px 0}
+
+  .blog{background:var(--card); border:1px solid #f0ece4; border-radius:14px; padding:16px; box-shadow:var(--shadow)}
+  .blog pre{
+    margin:0; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;
+    font-family:inherit; font-size:14px; line-height:1.78; color:#2b2b2f;
+  }
+  .copy-bar{display:flex; gap:8px; align-items:center; margin-top:12px; border-top:1px dashed var(--line); padding-top:12px}
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; justify-content:center;
+    background:var(--accent); color:#fff; border-radius:11px; padding:10px 14px; font-size:13px; font-weight:650;
+  }
+  .btn.ghost{background:#f4f1ea; color:#3a3a3d}
+  .btn:active{opacity:.9}
+  .copy-note{font-size:11.5px; color:var(--sub)}
+
+  /* itinerary */
+  .daylabel{display:flex; align-items:center; gap:8px; margin:16px 0 10px}
+  .daylabel:first-child{margin-top:0}
+  .daylabel b{font-size:13px; background:var(--ink); color:#fff; border-radius:8px; padding:3px 9px}
+  .daylabel span{font-size:12px; color:var(--sub)}
+  .tl{position:relative; margin:0; padding:0 0 0 18px; list-style:none; border-left:1.5px dashed #ddd6c9}
+  .tl li{position:relative; padding:0 0 16px}
+  .tl li::before{
+    content:""; position:absolute; left:-23px; top:6px; width:9px; height:9px; border-radius:50%;
+    background:#fff; border:2px solid var(--accent);
+  }
+  .tl .time{font-size:12px; font-weight:700; color:var(--accent); letter-spacing:.01em}
+  .tl .ttl{font-size:14.5px; font-weight:650; margin:1px 0 3px; letter-spacing:-0.02em}
+  .tl .addr{font-size:12px; color:var(--sub)}
+  .kv{display:flex; flex-wrap:wrap; gap:5px; margin-top:7px}
+  .kv i{font-style:normal; font-size:11.5px; background:#f5f2ec; border-radius:7px; padding:2px 7px; color:#4a4a4f}
+  .kv i.warn{background:var(--warn-soft); color:var(--warn)}
+  .tl .tip{margin:7px 0 0; font-size:12.5px; color:#4a4a4f; background:#fbfaf6; border-radius:9px; padding:8px 10px}
+  .tl .links{display:flex; gap:10px; margin-top:7px}
+  .tl .links a{font-size:12px; color:var(--accent); text-decoration:none; border-bottom:1px solid #bfe0dc}
+
+  .checklist{background:var(--card); border:1px solid #f0ece4; border-radius:14px; padding:6px 14px; box-shadow:var(--shadow)}
+  .checklist label{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid #f4f1ea; font-size:13px}
+  .checklist label:last-child{border-bottom:0}
+  .checklist input{margin-top:3px; accent-color:var(--accent); width:16px; height:16px; flex:none}
+
+  /* calculator */
+  .ctl{background:var(--card); border:1px solid #f0ece4; border-radius:14px; padding:14px; box-shadow:var(--shadow); margin-bottom:12px}
+  .ctl .row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+  .ctl .row:last-child{margin-bottom:0}
+  .ctl .lbl{font-size:12.5px; color:var(--sub); flex:none}
+  .seg{display:flex; background:#f4f1ea; border-radius:10px; padding:3px; gap:2px}
+  .seg button{padding:6px 12px; border-radius:8px; font-size:12.5px; color:var(--sub); white-space:nowrap}
+  .seg button[aria-pressed="true"]{background:#fff; color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .opt{display:flex; align-items:center; gap:9px; padding:7px 0; font-size:12.5px; border-top:1px dashed var(--line)}
+  .opt input{accent-color:var(--accent); width:16px; height:16px}
+  .opt .p{margin-left:auto; color:var(--sub); font-variant-numeric:tabular-nums}
+
+  table.cost{width:100%; border-collapse:collapse; font-size:12.8px; background:var(--card); border-radius:14px; overflow:hidden; box-shadow:var(--shadow); border:1px solid #f0ece4}
+  table.cost th{background:#f7f4ee; font-size:11.5px; color:var(--sub); font-weight:600; padding:9px 10px; text-align:right}
+  table.cost th:first-child{text-align:left}
+  table.cost td{padding:9px 10px; border-top:1px solid #f4f1ea; text-align:right; font-variant-numeric:tabular-nums; vertical-align:top}
+  table.cost td:first-child{text-align:left; font-variant-numeric:normal}
+  .grp td{background:#fbfaf6; font-weight:700; font-size:11.5px; color:var(--sub); padding:7px 10px}
+  .dot{display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:5px; vertical-align:1px}
+  .dot.v{background:var(--ok)} .dot.e{background:#c9c2b4}
+  .note{font-size:11.5px; color:var(--sub); margin-top:8px}
+  .total{
+    margin-top:12px; background:var(--ink); color:#fff; border-radius:14px; padding:14px 16px;
+    display:flex; align-items:baseline; justify-content:space-between;
+  }
+  .total .t1{font-size:12px; opacity:.7}
+  .total b{font-size:22px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums}
+  .total small{font-size:11.5px; opacity:.75; display:block; text-align:right}
+
+  .warnbox{background:var(--warn-soft); border:1px solid #f0dcbb; border-radius:14px; padding:12px 14px; margin-top:14px}
+  .warnbox b{font-size:12.5px; color:var(--warn); display:block; margin-bottom:4px}
+  .warnbox ul{margin:0; padding-left:16px; font-size:12.5px; color:#6b4a15}
+  .warnbox li{margin:2px 0}
+
+  .src{margin-top:16px; font-size:12px; color:var(--sub)}
+  .src a{color:var(--accent); text-decoration:none; word-break:break-all}
+  .src li{margin:5px 0}
+  .src ul{padding-left:16px; margin:6px 0 0}
+
+  .foot{padding:24px 16px 10px; font-size:11.5px; color:#8b877e; line-height:1.6}
+  .empty{padding:40px 16px; text-align:center; color:var(--sub); font-size:13.5px}
+
+  /* modal */
+  .modal{position:fixed; inset:0; z-index:60; display:none; background:rgba(20,18,14,.45); align-items:flex-end; justify-content:center}
+  .modal.open{display:flex}
+  .sheet{
+    background:var(--bg); width:100%; max-width:480px; max-height:86vh; border-radius:20px 20px 0 0;
+    display:flex; flex-direction:column; overflow:hidden; animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(20px); opacity:.6} to{transform:none; opacity:1}}
+  .sheet-hd{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); background:#fff}
+  .sheet-hd b{flex:1; font-size:14.5px}
+  .sheet-bd{overflow:auto; padding:14px 16px 24px}
+  .flow{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .flow li{background:#fff; border:1px solid #f0ece4; border-radius:12px; padding:12px 14px}
+  .flow b{display:block; font-size:13px; color:var(--accent); margin-bottom:2px}
+  .flow span{font-size:12.5px; color:#4a4a4f}
+  pre.json{background:#1f2328; color:#e6edf3; border-radius:12px; padding:14px; overflow:auto; font-size:11px; line-height:1.5; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre-wrap; word-break:break-all}
+
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(10px); z-index:80;
+    background:#1c1c1e; color:#fff; font-size:12.5px; padding:10px 16px; border-radius:999px;
+    opacity:0; transition:.2s; pointer-events:none; max-width:86vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%)}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-in">
+      <div class="logo" aria-hidden="true">🧭</div>
+      <div class="brand">
+        <b id="appName">원스톱 여행 가이드북</b>
+        <span id="appSub">블로그 글이 그대로 일정이 되는 가이드</span>
+      </div>
+      <span class="upd" id="updBadge">업데이트</span>
+      <button class="icon-btn" id="btnJson" title="AI 업데이트 구조 · JSON" aria-label="AI 업데이트 구조와 JSON 보기">{ }</button>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <h1>여행 글 한 편이<br>일정과 견적으로 바뀝니다</h1>
+      <p>확인된 장소·영업시간·요금만 담았습니다. 요금은 확인일과 함께 표시됩니다.</p>
+    </section>
+
+    <div class="search">
+      <span class="mag" aria-hidden="true">⌕</span>
+      <input id="q" type="search" placeholder="지역·테마로 검색 (예: 강릉, 프라이빗, 해인사)" aria-label="코스 검색">
+    </div>
+
+    <div class="chips" id="chips" role="group" aria-label="카테고리 필터"></div>
+    <div class="result-line" id="resultLine"></div>
+    <div class="cards" id="cards"></div>
+    <div class="foot">
+      <div id="notice"></div>
+      <button class="btn ghost" id="btnJson2" style="margin-top:10px">AI 업데이트 구조 · JSON 보기</button>
+      <p style="margin:10px 0 0">© 2026 원스톱 여행 가이드북 (데모) · 모든 원고는 확인된 사실을 바탕으로 새로 작성했습니다.</p>
+    </div>
+  </main>
+
+  <main id="detail" hidden></main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="AI 업데이트 구조와 JSON">
+    <div class="sheet">
+      <div class="sheet-hd">
+        <b id="modalTitle">AI 업데이트 구조</b>
+        <button class="icon-btn" id="btnCloseModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-bd" id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script id="course-data" type="application/json">{"meta":{"app_name":"원스톱 여행 가이드북","app_subtitle":"확인된 장소·요금으로 짜는 일정","version":"0.1.0","updated_at":"2026-11-30T15:39:57+09:00","updated_label":"2026-11-30 15:39","verified_window":"2026-11-30","currency":"KRW","notice":"요금·영업시간은 표시된 확인일 기준입니다. 캠핑장·숙소·식당은 날짜와 현장 사정에 따라 달라지므로 예약·방문 전에 예약처나 가게에 한 번 더 확인하세요.","pipeline":[{"step":"1. 수집","detail":"공개 출처를 모읍니다 — 고캠핑(한국관광공사) 등록 정보, 캠핏·땡큐캠핑 예약 페이지, 지자체·사찰 공식 안내, 지도 서비스의 영업시간, 코레일 운임표."},{"step":"2. 교차 검증","detail":"같은 항목을 서로 다른 출처 두 곳 이상에서 대조합니다. 값이 어긋나면 더 최근에 수정된 공식 출처를 채택하고, 확인하지 못한 값은 숫자로 채우지 않고 '확인 필요'로 남깁니다."},{"step":"3. 원고 재작성","detail":"사실만 추출해 문장은 새로 씁니다. 블로그 문장을 그대로 옮기지 않고, 사진도 가져오지 않습니다. 옮겨 적은 문장이 남지 않았는지 원고와 출처를 대조합니다."},{"step":"4. 데이터 갱신","detail":"courses.json의 해당 항목과 verified_at을 갱신하고, 바뀐 값은 update_log에 이전값→새값으로 남깁니다. 같은 JSON에서 블로그 글과 앱 화면이 함께 나옵니다."},{"step":"5. 발행","detail":"블로그 원고와 앱을 한 번에 발행합니다. 글에는 '확인일'과 '요금은 변동될 수 있음'을 표기하고, 제휴 링크가 있으면 그 사실을 글 상단에 밝힙니다."}],"update_log":[{"date":"2026-11-30","course_id":null,"change":"초기 4개 코스(국내 여행 2 · 프라이빗 캠핑 2) 생성. 모든 코스 verified_at 2026-11-30."},{"date":"2026-11-30","course_id":"jeonju-hanok-market","change":"전주 한옥마을·남부시장 1박 2일 코스 추가 → 총 5개(국내 여행 3 · 프라이빗 캠핑 2). 출처 21곳 교차 확인, verified_at 2026-11-30. 2인 대중교통 316,400원 / 4인 633,800원."}]},"courses":[{"id":"gangneung-winter-sea","title":"강릉 겨울바다 · 커피 1박 2일","category":"domestic","category_label":"국내 여행","region":"강원 강릉","season":"사계절 · 12~2월 추천","duration":"1박 2일","private_badge":null,"tags":["KTX","바다","커피","순두부","차 없이 가능"],"summary":"KTX 두 시간이면 닿는 동해. 초당 순두부로 점심을 열고, 오죽헌과 경포 바다를 지나 안목 커피거리에서 하루를 닫는다. 다음 날은 주문진 시장과 강릉 중앙시장.","why_recommend":[{"reason":"이동이 단순하다","detail":"서울역에서 KTX-이음으로 1시간 51분~2시간 11분, 일반실 27,600원. 역에서 초당동·경포까지 버스나 택시로 15~20분이라 차 없이도 일정이 선다."},{"reason":"겨울이 오히려 유리하다","detail":"경포·안목은 여름 성수기보다 숙박 요금이 낮고, 비나 바람이 심한 날에는 오죽헌·시립박물관·카페거리 같은 실내 동선으로 바꿀 수 있어 날씨 변수에 강하다."},{"reason":"식당 영업시간이 일정의 뼈대가 된다","detail":"초당동 순두부집 다수가 수요일에 쉰다(초당할머니순두부·동화가든 모두 수요일 휴무). 수요일에 출발하면 점심 동선을 통째로 바꿔야 하므로, 요일을 먼저 확인하고 날짜를 잡는 편이 좋다."}],"blog_draft":"강릉은 여름에 가는 곳이라고 생각했다면, 겨울에 한 번 가보길 권한다.\n\n바다는 사람이 빠지고 파도 소리만 남는다. 카페 창가에 앉으면 유리 너머로 하얀 거품이 밀려오고, 커피는 생각보다 오래 식지 않는다. KTX를 타고 서울역에서 두 시간이면 닿는 곳에서 이런 오후를 가질 수 있다는 게 이 코스의 전부다.\n\n■ 첫째 날 — 순두부, 오죽헌, 그리고 바다\n\n서울역 08:57 KTX-이음 807편을 타면 10:58 강릉역 도착. 일반실 27,600원이다. 역에서 버스를 타고 초당동으로 향한다. 짬뽕순두부로 유명한 동화가든은 오전 7시에 문을 열어 오후 4시까지, 다시 5시부터 7시까지 영업한다. 중요한 건 수요일 휴무라는 점. 순두부에 짬뽕 국물을 부은 이 집 그릇은 생각보다 매콤하고, 같이 나오는 돌솥밥을 긁어 먹는 재미가 있다.\n\n배를 채우고 오죽헌으로 이동한다. 신사임당이 태어난 집이자 율곡 이이가 태어난 곳, 그리고 같은 담장 안의 강릉시립박물관까지 표 한 장(어른 3,000원)으로 본다. 오후 5시가 입장 마감이고 관람은 6시까지. 겨울 오후는 금방 어두워지니 오죽헌을 너무 뒤로 미루지 않는 게 좋다.\n\n그다음은 경포. 경포대 누각에 올라 호수를 보고, 해변까지 천천히 걷는다. 여름에는 발 디딜 틈이 없던 모래사장이 이맘때는 거의 비어 있다. 숙소는 경포호와 바다 사이에 있는 스카이베이 호텔 경포. 12월 초 평일 기준 1박 8만 원대에 잡히는 날이 있었다(세금·수수료 별도, 날짜에 따라 크게 달라진다).\n\n저녁은 안목항 활어회센터에서. 오전 11시부터 밤 10시까지 문을 열고, 회 한 접시는 인원과 계절에 따라 값이 달라진다. 두 사람이 1kg 안팎으로 잡으면 대략 5~7만 원 선을 예상하면 된다. 밥을 먹고 나서 안목 커피거리까지 걸어 올라가면, 카페 대부분이 밤 11시까지 불을 켜 두고 있다.\n\n■ 둘째 날 — 일출, 커피, 시장\n\n12월 초 강릉의 해는 오전 7시 25분 무렵에 뜬다. 안목해변은 동해를 정면으로 마주해 일출을 보기 좋은 자리다. 일출을 보고 나면 커피 한 잔. 안목의 보헤미안 로스터스는 오전 9시에 문을 열고 오후 6시에 닫는다. 일출 직후에는 아직 문이 닫혀 있으니, 숙소에서 몸을 녹인 뒤 9시에 맞춰 가는 편이 낫다.\n\n이어서 주문진수산시장(오전 8시~오후 8시). 겨울 주문진은 건어물과 과메기 철이다. 여기서 산 것을 들고 갈 필요는 없다. 다음 목적지는 점심이다.\n\n초당할머니순두부는 오전 8시에 열어 평일 오후 7시, 주말 오후 6시 30분에 닫는다. 화요일은 오후 3시에 닫고, 수요일은 쉰다. 순두부 한 그릇에 1만 원 안팎. 마지막으로 강릉 중앙시장에 들러 닭강정 한 팩과 커피를 사면 강릉에서 할 일은 끝난다. 16:11 KTX를 타면 18:22 서울역 도착이다.\n\n■ 비용 요약(2인, 대중교통, 평일 기준)\n\nKTX 왕복 110,400원 + 숙박 약 82,500원 + 식비 약 14만 원 + 입장료 6,000원 + 현지 교통 약 1만 원. 합쳐서 35만 원 안팎. 차를 가져가면 KTX 값이 유류비로 바뀌어 조금 줄지만, 겨울 도로 상황과 주차를 따져야 한다.\n\n■ 가기 전에\n\n수요일 휴무인 가게가 많다. 초당 순두부집 두 곳 모두 수요일에 문을 닫으니, 수요일 출발이라면 점심을 중앙시장 쪽으로 바꿔야 한다. 겨울 동해는 바람이 세다. 모자와 장갑은 선택이 아니라 필수다.","itinerary":[{"day":1,"time":"08:57","title":"서울역 출발 (KTX-이음 807)","place":"서울역","address":"서울 용산구 한강대로 405","hours":"05:06 첫차 ~ 22:14 막차","closed":null,"cost":"일반실 27,600원 / 2시간 1분","tip":"코레일+ 앱에서 예매. 강릉선은 청량리 출발 열차도 있으니 출발역을 꼭 확인한다.","map_query":"서울역"},{"day":1,"time":"10:58","title":"강릉역 도착 → 초당동 이동","place":"강릉역","address":"강원 강릉시 용지로 176","hours":"버스 15~20분 / 택시 10분","closed":null,"cost":"시내버스 1,530원","tip":"역 앞 버스 정류장에서 초당동 방면. 짐이 많으면 택시가 편하다(기본요금 수준).","map_query":"강릉역"},{"day":1,"time":"11:40","title":"점심 · 동화가든 본점 (짬뽕순두부)","place":"동화가든 본점","address":"강원 강릉시 초당순두부길77번길 15","hours":"07:00~16:00 / 17:00~19:00","closed":"수요일 휴무","cost":"1인 9,000~12,000원","tip":"수요일은 문을 닫는다. 돌솥밥이 함께 나오므로 순두부만 시켜도 한 끼가 된다.","map_query":"동화가든 강릉"},{"day":1,"time":"13:00","title":"오죽헌 · 강릉시립박물관","place":"오죽헌","address":"강원 강릉시 율곡로3139번길 24","hours":"09:00~18:00 (입장 마감 17:00)","closed":"연중무휴 (1/1·설·추석 당일은 실내 전시실 휴관)","cost":"어른 3,000원 · 청소년 2,000원 · 주차 무료","tip":"입장 마감이 17시다. 겨울엔 해가 짧으니 첫날 오후에 배치하는 게 안전하다.","map_query":"오죽헌 강릉"},{"day":1,"time":"14:40","title":"경포해변 · 경포대 산책","place":"경포해변 / 경포대","address":"강원 강릉시 창해로 514 / 경포로 365","hours":"상시 개방","closed":null,"cost":"무료","tip":"누각과 호수, 바다를 한 번에 보려면 경포대 → 해변 순서로 걷는다.","map_query":"경포해변 강릉"},{"day":1,"time":"16:00","title":"숙소 체크인 · 스카이베이 호텔 경포","place":"스카이베이 호텔 경포","address":"강원 강릉시 해안로 476","hours":"체크인 15:00 / 체크아웃 11:00","closed":null,"cost":"평일 1박 8만 원대~ (2026-12-01 조회, 세금·수수료 별도)","tip":"주말·연말은 2~3배까지 오른다. 날짜를 앞당겨 잡을수록 싸다.","map_query":"스카이베이 호텔 경포"},{"day":1,"time":"18:00","title":"저녁 · 안목항 활어회센터","place":"강릉항 활어회센터","address":"강원 강릉시 강릉항 일대(안목해변 인근)","hours":"11:00~22:00 (일요일 10:30~21:30)","closed":null,"cost":"2인 회 1kg 5~7만 원 선(시세 변동)","tip":"회는 kg 시세라 그날 값이 다르다. 2인은 1kg 안팎이면 충분하다.","map_query":"강릉항 활어회센터"},{"day":1,"time":"20:00","title":"안목 커피거리 야간 산책","place":"강릉 카페거리(안목)","address":"강원 강릉시 창해로14번길 일대","hours":"09:00~23:00 (거리 기준)","closed":null,"cost":"커피 6,000~8,000원","tip":"밤에는 바다가 보이지 않는다. 대신 파도 소리와 조명이 남는다.","map_query":"안목해변 커피거리"},{"day":2,"time":"07:25","title":"안목해변 일출","place":"안목해변","address":"강원 강릉시 창해로 일대","hours":"12월 초 일출 약 07:25","closed":null,"cost":"무료","tip":"일출 시각은 날짜마다 1~2분씩 달라진다. 숙소에서 당일 시각을 확인하고 나선다.","map_query":"안목해변 강릉"},{"day":2,"time":"09:00","title":"커피 · 보헤미안 로스터스 안목","place":"보헤미안 로스터스 안목점","address":"강원 강릉시 해안로 1107","hours":"09:00~18:00","closed":null,"cost":"커피 6,500원~","tip":"일출 직후엔 문이 닫혀 있다. 9시에 맞춰 가는 일정으로 짜야 한다.","map_query":"보헤미안 로스터스 안목"},{"day":2,"time":"10:30","title":"주문진수산시장","place":"주문진수산시장","address":"강원 강릉시 주문진읍 시장길 38","hours":"08:00~20:00 (주말 21:00까지)","closed":null,"cost":"건어물·과메기 시세","tip":"겨울은 과메기 철. 포장을 미리 요청하면 이동이 편하다.","map_query":"주문진수산시장"},{"day":2,"time":"12:00","title":"점심 · 초당할머니순두부","place":"초당할머니순두부","address":"강원 강릉시 초당순두부길 77","hours":"08:00~19:00 (화 08:00~15:00, 주말 08:00~18:30)","closed":"수요일 휴무","cost":"1인 9,000~12,000원","tip":"수요일 휴무. 화요일은 오후 3시에 닫으니 늦은 점심은 피한다.","map_query":"초당할머니순두부 강릉"},{"day":2,"time":"13:30","title":"강릉 중앙시장","place":"강릉중앙시장","address":"강원 강릉시 금성로 21","hours":"08:00~19:00","closed":null,"cost":"닭강정 1팩 10,000원~","tip":"닭강정은 집집마다 맵기가 다르다. 한 팩은 두 사람이 먹기 넉넉하다.","map_query":"강릉중앙시장"},{"day":2,"time":"16:11","title":"강릉역 출발 (KTX-이음 817)","place":"강릉역","address":"강원 강릉시 용지로 176","hours":"18:22 서울역 도착 / 2시간 11분","closed":null,"cost":"27,600원","tip":"막차는 22:27. 시장에서 시간이 밀리면 17:04 열차로 바꿔도 19:12 도착이다.","map_query":"강릉역"}],"cost_breakdown":{"transport_modes":[{"id":"transit","label":"대중교통 (KTX+버스)","note":"코레일 2026-09-01 운임표 기준 일반실. 좌석·할인에 따라 달라진다.","items":[{"label":"KTX 서울↔강릉 왕복 (일반실)","unit":"per_person","price":55200,"verified":true,"source":"코레일 운임표(2026-09-01), 서울–강릉 27,600원×2"},{"label":"현지 버스·택시 (1인 분담)","unit":"per_person","price":6000,"verified":false,"note":"버스 1,530원 기준, 택시 이용 시 차이 있음"}]},{"id":"car","label":"자차","note":"유류비는 왕복 460km·12km/L·1,700원/L 가정치. 통행료·주차비는 포함하지 않았다.","items":[{"label":"유류비 (서울 왕복 약 460km)","unit":"per_group","price":65000,"verified":false,"note":"가정치(연비·유가에 따라 달라짐). 통행료 별도"},{"label":"숙소 주차","unit":"per_group","price":0,"verified":true,"source":"호텔 주차 가능(무료 여부는 예약 시 확인)"}]}],"lodging":[{"id":"skybay","label":"스카이베이 호텔 경포 (2인 1실)","price":82500,"per_people":2,"max_people":2,"note":"2026-12-01 주중 아고다 조회가(세금·수수료 별도). 주말·연말 급등"},{"id":"skybay-2","label":"스카이베이 호텔 경포 (2실)","price":165000,"per_people":4,"max_people":4,"note":"4인은 2실 필요. 같은 조회가 × 2"}],"food_items":[{"label":"1일차 점심 (순두부)","unit":"per_person","price":11000,"verified":false,"note":"메뉴 가격 변동, 1인 9,000~12,000원 선"},{"label":"1일차 저녁 (회)","unit":"per_person","price":30000,"verified":false,"note":"2인 1kg 6만 원 가정. kg 시세에 따라 달라짐"},{"label":"2일차 아침","unit":"per_person","price":8000,"verified":false},{"label":"2일차 점심 (순두부)","unit":"per_person","price":11000,"verified":false},{"label":"카페·간식 (커피 2잔)","unit":"per_person","price":12000,"verified":false}],"admission_items":[{"label":"오죽헌·시립박물관","unit":"per_person","price":3000,"verified":true,"source":"오죽헌·시립박물관 관람안내(2026-11-04 확인)"}],"options":[]},"checklist":["모자·장갑 (겨울 동해 바람)","KTX 승차권 (코레일+ 앱)","수요일 출발이면 점심 대안(중앙시장) 미리 정하기","회 값 확인용 현금·카드","일출 시각 확인(숙소 안내)"],"booking_links":[{"label":"KTX 예매 (코레일)","url":"https://www.letskorail.com","note":"코레일+ 앱 또는 홈페이지. 도착역은 '강릉'."},{"label":"숙소 (스카이베이 호텔 경포)","url":null,"note":"아고다·여기어때·야놀자에서 숙소명 검색. 날짜별 요금 차가 크다."}],"warnings":["초당동 순두부집 두 곳(초당할머니·동화가든)이 모두 수요일 휴무다.","숙박 요금은 날짜에 따라 2~3배 차이 난다. 표시 금액은 2026-12-01 주중 조회가다.","회 값은 kg 시세이므로 방문일 값이 다르다."],"verified_at":"2026-11-30","sources":[{"label":"코레일 서울–강릉 시간표·운임","url":"https://train.monoalda.com/stations/JEPDe/to/4CVCZ","checked_at":"2026-11-30","what":"KTX-이음 일반실 27,600원, 1시간 51분~2시간 11분, 첫차 05:06·막차 22:14"},{"label":"오죽헌·강릉시립박물관 관람안내","url":"https://www.gn.go.kr/museum/index.do","checked_at":"2026-11-30","what":"09:00~18:00(입장 17:00 마감), 어른 3,000원, 연중무휴"},{"label":"지도 서비스 영업시간 (구글맵)","url":"https://maps.google.com","checked_at":"2026-11-30","what":"동화가든·초당할머니순두부·보헤미안·활어회센터·시장 영업시간 및 휴무일"},{"label":"스카이베이 호텔 경포 요금","url":"https://www.kayak.co.kr/강릉-호텔-스카이베이-호텔-경포.3658630.ksp","checked_at":"2026-11-30","what":"12/1(화) 1박 82,500원(아고다, 세금·수수료 별도) 비교"}]},{"id":"gyeongju-night-heritage","title":"경주 천년야경 · 유적 1박 2일","category":"domestic","category_label":"국내 여행","region":"경북 경주","season":"사계절 · 11~2월 추천","duration":"1박 2일","private_badge":null,"tags":["KTX","역사","야경","무료 입장","도보 동선"],"summary":"불국사·석굴암이 무료가 된 뒤로 경주는 '입장료 없는 여행지'가 됐다. 낮에는 산사를, 밤에는 동궁과 월지의 연못을 본다.","why_recommend":[{"reason":"핵심 유적이 무료다","detail":"불국사·석굴암은 2023년 5월 4일부터 문화재 관람료가 면제됐다. 대릉원과 첨성대도 무료라, 유료는 동궁과 월지와 천마총(각 3,000원) 정도다."},{"reason":"밤 일정이 진짜 목적지다","detail":"동궁과 월지는 22시까지 열고 매표는 21시 30분까지다. 조명이 켜진 연못은 낮에 본 유적과 전혀 다른 인상을 준다."},{"reason":"시내가 걸어서 연결된다","detail":"황리단길·대릉원·첨성대·교촌마을·중앙시장이 반경 1.5km 안에 있다. 둘째 날은 차 없이 걷기만 해도 일정이 채워진다."}],"blog_draft":"경주를 두 번 가본 사람은 안다. 낮의 경주와 밤의 경주가 다른 도시라는 걸.\n\n낮에는 돌과 나무가 남아 있는 자리를 걷는다. 밤에는 그 자리에 물이 차오르고 불이 켜진다. 이 코스는 그 두 장면을 하루 반나절에 담는다. 서울에서 KTX로 두 시간이면 되고, 무엇보다 핵심 유적의 입장료가 대부분 사라졌다는 게 달라진 점이다.\n\n■ 먼저 알아둘 것 — 역 이름\n\n'신경주역'으로 검색하면 표가 나오지 않는다. 2023년 12월 28일부로 역 이름이 '경주역'으로 바뀌었기 때문이다. 예매할 때 도착역은 반드시 '경주'로 넣는다.\n\n■ 첫째 날 — 산사, 그리고 연못\n\n서울역 07:50 KTX를 타면 09:50 경주역 도착. 일반실 44,500원. 역에서 불국사까지는 차로 26분(15.7km)이다. 시내버스를 쓰면 40분 안팎.\n\n불국사는 11월부터 1월까지 오전 9시에 열고 오후 5시에 입장을 마감한다. 관람료는 무료, 주차는 승용차 2,000원이다. 청운교·백운교를 올라 대웅전 앞마당에 서면, 사진으로만 보던 높이가 실감으로 바뀐다.\n\n점심은 불국사 입구 식당가에서 해결한다. 산죽한정식 같은 한정식집이 몰려 있다. 영업시간은 계절에 따라 달라지므로 전화로 확인하는 편이 안전하다.\n\n오후에는 석굴암. 불국사에서 차로 15분, 12번 버스로도 오른다. 역시 관람료 무료에 주차 2,000원이고, 입장 마감은 같은 오후 5시다. 본존불 앞에서는 사진을 찍을 수 없다. 대신 동해가 내려다보이는 마당에서 잠깐 서 있으면 된다.\n\n시내로 내려와 숙소에 짐을 푼다. 황리단길 초입의 라인호텔 황리단길점은 12월 초 1박 6만 원대에 잡히는 날이 있었다(세금 별도). 황리단길은 오전 9시부터 밤 9시 30분까지 불이 켜지는 골목이고, 한옥을 고친 카페 Cafe 1894는 오전 11시부터 밤 10시까지 연다.\n\n저녁은 함양집 황리단점의 한우물회. 다만 이 집은 지점에 따라 수요일에 쉬는 곳이 있으니, 출발 전에 영업 여부를 확인해야 한다.\n\n그리고 오후 7시 30분, 동궁과 월지. 입장료 어른 3,000원, 매표 마감 21시 30분. 연못에 비친 건물과 달이 한 화면에 들어온다. 여기서 30분만 서 있어도 이 여행의 목적은 달성된 셈이다.\n\n■ 둘째 날 — 걸어서 도는 하루\n\n아침 9시, 대릉원. 입장은 무료다. 안쪽 천마총만 3,000원을 받고, 고분 내부로 들어가 천마도를 볼 수 있다. 이어서 첨성대(무료)까지 걸어 10분. 교촌마을은 담장과 기와가 이어지는 골목이라 사진 찍으며 걷기 좋다.\n\n황남빵 본점은 오전 8시부터 밤 10시까지. 갓 구운 것은 줄이 길어도 금방 빠진다. 점심은 경주중앙시장에서 잔치국수나 빈대떡으로 가볍게. 오후에 시간이 남으면 국립경주박물관(무료, 월요일 휴관)을 넣는다.\n\n15:30 경주역으로 돌아가 16:33 KTX를 타면 18:30 서울역 도착이다.\n\n■ 비용 요약(2인, 대중교통 기준)\n\nKTX 왕복 178,000원 + 숙박 약 6만 원 + 식비 약 13만 2천 원 + 입장료 약 1만 2천 원 + 현지 교통 약 2만 8천 원. 합쳐서 41만 원 안팎. 입장료가 거의 없다는 점이 이 코스의 장점이다.\n\n■ 가기 전에\n\n11월부터 불국사·석굴암 입장 마감이 오후 5시다. 오후 일정으로 배치하면 못 들어간다. 두 곳을 오전에 몰아 넣고, 시내 유적은 밤과 다음 날로 나누는 게 안전하다.","itinerary":[{"day":1,"time":"07:50","title":"서울역 출발 → 경주역 09:50","place":"서울역","address":"서울 용산구 한강대로 405","hours":"2시간 / 44,500원","closed":null,"cost":"일반실 44,500원","tip":"예매 화면에서 도착역은 '경주'. '신경주'로는 조회되지 않는다.","map_query":"경주역"},{"day":1,"time":"10:15","title":"경주역 → 불국사 이동","place":"경주역","address":"경북 경주시 건천읍 경주역로 80","hours":"차 26분(15.7km) / 버스 약 40분","closed":null,"cost":"택시 2만 원 선 / 버스 1,700원","tip":"짐이 있으면 역에서 택시. 4인은 택시가 버스보다 싸게 먹히기도 한다.","map_query":"경주역"},{"day":1,"time":"10:45","title":"불국사","place":"불국사","address":"경북 경주시 불국로 385","hours":"09:00~17:00 (11~1월 입장 마감)","closed":"연중무휴","cost":"관람료 무료 · 주차 2,000원","tip":"2023-05-04부터 무료. 11~1월은 17시 입장 마감이므로 오전 배치가 필수다.","map_query":"불국사"},{"day":1,"time":"12:20","title":"점심 · 불국사 입구 한정식","place":"산죽한정식","address":"경북 경주시 불국로 156","hours":"확인 필요 (전화 054-773-5666)","closed":"확인 필요","cost":"1인 15,000~25,000원","tip":"관광지 식당가는 성수기·비수기 영업시간 차가 크다. 출발 전 전화 확인.","map_query":"산죽한정식 경주"},{"day":1,"time":"13:40","title":"석굴암","place":"석굴암","address":"경북 경주시 석굴로 238","hours":"09:00~17:00 (11~1월 입장 마감)","closed":"연중무휴 (기상특보 시 통제 가능)","cost":"관람료 무료 · 주차 2,000원","tip":"불국사에서 12번 버스 또는 차 15분. 본존불 앞은 촬영 금지.","map_query":"석굴암"},{"day":1,"time":"15:30","title":"숙소 체크인 · 라인호텔 황리단길점","place":"경주 라인호텔 황리단길점","address":"경북 경주시 화랑로49번길 10","hours":"체크인 15:00 / 체크아웃 12:00","closed":null,"cost":"1박 60,802원~ (2026-12-01 조회, 세금 별도)","tip":"황리단길·대릉원·중앙시장이 모두 도보권. 주차 무료.","map_query":"라인호텔 황리단길점"},{"day":1,"time":"16:30","title":"황리단길 산책 · Cafe 1894","place":"Cafe 1894","address":"경북 경주시 포석로1068번길 23","hours":"11:00~22:00 (주말 10:00~)","closed":null,"cost":"음료 7,000원~","tip":"한옥을 고친 카페. 황리단길 골목은 21:30까지 불이 켜진다.","map_query":"카페 1894 경주"},{"day":1,"time":"18:00","title":"저녁 · 함양집 황리단점 (한우물회)","place":"함양집 황리단점","address":"경북 경주시 포석로 1058-24","hours":"확인 필요 (지점별 상이)","closed":"일부 지점 수요일 휴무","cost":"1인 18,000~25,000원","tip":"지점마다 휴무일이 다르다. 방문 전 지도 앱의 지점 전화번호로 운영 여부를 확인한다.","map_query":"함양집 황리단 경주"},{"day":1,"time":"19:30","title":"동궁과 월지 야경","place":"동궁과 월지","address":"경북 경주시 원화로 102","hours":"09:00~22:00 (매표 마감 21:30)","closed":"연중무휴","cost":"어른 3,000원 · 주차 무료","tip":"마감 직전에는 입장이 막힐 수 있다는 안내가 있다. 21시 전에 도착한다.","map_query":"동궁과 월지"},{"day":2,"time":"09:00","title":"대릉원 · 천마총","place":"대릉원","address":"경북 경주시 황남동 31-1","hours":"09:00~22:00","closed":"연중무휴","cost":"대릉원 무료 / 천마총 3,000원","tip":"고분 내부를 볼 수 있는 곳은 천마총이 거의 유일하다.","map_query":"대릉원 경주"},{"day":2,"time":"10:30","title":"첨성대 · 교촌마을","place":"첨성대 / 경주 교촌마을","address":"경북 경주시 인왕동 839-1 / 교촌길 일대","hours":"첨성대 09:00~21:00(동절기) · 교촌마을 상시","closed":null,"cost":"무료","tip":"교촌마을은 주거지가 섞여 있다. 조용히 걷는다.","map_query":"경주 교촌마을"},{"day":2,"time":"11:30","title":"황남빵 본점","place":"황남빵 본점","address":"경북 경주시 태종로 783","hours":"08:00~22:00","closed":null,"cost":"1개 1,500원 선","tip":"갓 구운 것은 줄이 길어도 회전이 빠르다.","map_query":"황남빵 본점"},{"day":2,"time":"12:00","title":"점심 · 경주중앙시장","place":"경주중앙시장","address":"경북 경주시 금성로 295","hours":"확인 필요 (시장 상점별 상이)","closed":null,"cost":"1인 8,000~12,000원","tip":"잔치국수·빈대떡·찐빵. 좌석이 좁으니 12시 직전에 들어간다.","map_query":"경주중앙시장"},{"day":2,"time":"13:30","title":"국립경주박물관 (선택)","place":"국립경주박물관","address":"경북 경주시 일정로 186","hours":"10:00~18:00 (주말 19:00)","closed":"월요일 휴관","cost":"무료","tip":"월요일에 방문하면 닫혀 있다. 성덕대왕신종과 금관을 실물로 볼 수 있다.","map_query":"국립경주박물관"},{"day":2,"time":"16:33","title":"경주역 출발 → 서울역 18:30","place":"경주역","address":"경북 경주시 건천읍 경주역로 80","hours":"1시간 57분","closed":null,"cost":"44,500원","tip":"시내에서 역까지 30분 이상 걸린다. 15:40에는 택시를 잡는다.","map_query":"경주역"}],"cost_breakdown":{"transport_modes":[{"id":"transit","label":"대중교통 (KTX+택시)","note":"코레일 2026-09-01 운임표 기준. 38,000~44,600원 사이 열차도 있다.","items":[{"label":"KTX 서울↔경주 왕복 (일반실)","unit":"per_person","price":89000,"verified":true,"source":"코레일 운임표(2026-09-01), 44,500원×2"},{"label":"현지 교통 (역↔불국사 택시 분담, 시내버스)","unit":"per_person","price":14000,"verified":false,"note":"택시 2만 원 안팎을 인원으로 나눈 가정치"}]},{"id":"car","label":"자차","note":"유류비는 왕복 660km·12km/L·1,700원/L 가정치. 통행료는 포함하지 않았다.","items":[{"label":"유류비 (서울 왕복 약 660km)","unit":"per_group","price":93500,"verified":false,"note":"가정치. 통행료 별도(경부고속)"}]}],"lodging":[{"id":"line-1","label":"라인호텔 황리단길점 (2인 1실)","price":60802,"per_people":2,"max_people":2,"note":"2026-12-01~03 아고다 조회가(세금 별도)"},{"id":"line-2","label":"라인호텔 황리단길점 (2실)","price":121604,"per_people":4,"max_people":4,"note":"4인은 2실. 같은 조회가 × 2"}],"food_items":[{"label":"1일차 점심 (한정식)","unit":"per_person","price":18000,"verified":false},{"label":"1일차 저녁 (한우물회)","unit":"per_person","price":20000,"verified":false},{"label":"2일차 아침","unit":"per_person","price":8000,"verified":false},{"label":"2일차 점심 (시장)","unit":"per_person","price":10000,"verified":false},{"label":"카페·간식","unit":"per_person","price":10000,"verified":false}],"admission_items":[{"label":"동궁과 월지","unit":"per_person","price":3000,"verified":true,"source":"경주시 입장료안내(어른 개인 3,000원)"},{"label":"천마총 내부 관람","unit":"per_person","price":3000,"verified":true,"source":"경주시 입장료안내(어른 개인 3,000원)"},{"label":"불국사·석굴암 주차","unit":"per_group","price":4000,"verified":true,"source":"두 곳 각 2,000원(승용차)"}],"options":[]},"checklist":["KTX 도착역을 '경주'로 예매했는지 확인"," 불국사·석굴암 오전 배치 (17시 입장 마감)","동궁과 월지 매표 21:30 마감 확인","국립경주박물관 방문 시 월요일 피하기","편한 신발 (시내 유적 도보 동선)"],"booking_links":[{"label":"KTX 예매 (코레일)","url":"https://www.letskorail.com","note":"도착역은 '경주'. '신경주'는 검색되지 않는다."},{"label":"동궁과 월지 입장권 (현장·온라인)","url":"https://gjpass.kr","note":"경주시 온라인 발권. 매표 마감 21:30."},{"label":"숙소 (라인호텔 황리단길점)","url":null,"note":"아고다·여기어때에서 숙소명 검색."}],"warnings":["불국사·석굴암은 11~1월 입장 마감이 17시다. 오후 늦게 도착하면 들어갈 수 없다.","경주시 요금표에는 아직 불국사 6,000원이 남아 있지만, 사찰 공식 안내는 무료(2023-05-04~)다. 현장 공지를 따른다.","함양집은 지점별 휴무일이 달라 확인이 필요하다(일부 지점 수요일 휴무)."],"verified_at":"2026-11-30","sources":[{"label":"불국사 공식 관람시간·요금","url":"http://www.bulguksa.or.kr/bbs/content.php?co_id=application","checked_at":"2026-11-30","what":"11~1월 09:00~17:00 입장 마감, 관람료 무료(2023-05-04~), 주차 2,000원"},{"label":"경주시 문화관광 입장료안내","url":"https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4838","checked_at":"2026-11-30","what":"천마총 3,000원, 동궁과 월지 3,000원, 대릉원·첨성대 무료, 주차 요금"},{"label":"서울–경주 KTX 시간표·요금","url":"https://makka.co.kr/train/seoul/singyeongju","checked_at":"2026-11-30","what":"일반실 44,500원, 2시간 내외, 도착역 명칭 '경주'"},{"label":"숙소 요금 (아고다 조회)","url":"https://hotelspick.co.kr/hotels/agoda-52119801","checked_at":"2026-11-30","what":"라인호텔 황리단길점 12/1~12/3 1박 60,802원(세금 별도)"}]},{"id":"jeonju-hanok-market","title":"전주 한옥마을 · 남부시장 1박 2일","category":"domestic","category_label":"국내 여행","region":"전북 전주","season":"사계절 · 야시장은 금·토","duration":"1박 2일","private_badge":null,"tags":["KTX","한옥마을","비빔밥","야시장","차 없이 가능"],"summary":"서울에서 KTX로 1시간 40분. 전동성당·경기전·오목대·자만벽화마을이 도보 1km 안에 모여 있고 유료는 경기전 3,000원뿐이다. 하루는 한옥마을, 하루는 시장과 객리단길·덕진공원.","why_recommend":[{"reason":"핵심 동선이 걸어서 닫힌다","detail":"전동성당(태조로 51)에서 경기전(태조로 44), 오목대(기린대로 55), 자만벽화마을(교동)이 모두 도보 1km 안이다. 입장료가 있는 곳은 경기전 3,000원 한 곳이고 나머지는 무료·상시 개방이다."},{"reason":"차 없이 갈 수 있다","detail":"서울역 07:39·용산역 07:47 KTX로 09:27 전주역 도착, 일반실 31,600원. 역에서 한옥마을까지 시내버스 25분(1,650원)이나 택시 7,000~8,000원이면 닿는다."},{"reason":"요일이 일정의 뼈대를 정한다","detail":"남부시장 야시장은 금·토에만 서고 청년몰은 월요일에 쉰다. 현대옥은 14:00에, 경기전은 11~2월 17:00에 입장을 닫는다. 금·토에 출발하면 가장 매끄럽고, 평일이면 저녁을 시장 상설 식당이나 삼천동 막걸리골목으로 바꿔야 한다."}],"blog_draft":"전주는 한옥마을 하나로 끝나는 도시처럼 보이지만, 걸어 보면 하루 반나절이 꽤 알차게 채워진다. 전주한옥마을은 29만 8,260㎡에 건물 947동, 그중 한옥이 735동인 국내 최대 도심 한옥촌이다.\n\n서울역 07:39, 용산역 07:47 KTX를 타면 09:27 전주역 도착. 같은 열차가 두 역에 차례로 서고, 일반실 31,600원에 1시간 40분 남짓이다.\n\n역에서 한옥마을까지는 79·119번 등 시내버스로 25분, 교통카드 1,650원. 짐이 있으면 택시가 편한데 7,000~8,000원 선이다. 내리는 곳이 전동성당 앞이라 첫 목적지가 바로 나온다.\n\n전동성당은 1907년부터 1914년에 걸쳐 지은 사적 제288호. 관람은 09:00~17:00이고 입장료는 없다. 다만 미사 시간에는 관람이 제한되니 주일 10:30 교중미사 무렵은 피하는 게 좋다.\n\n담장 하나 건너 경기전. 11~2월에는 18:00에 닫고 17:00이 마지막 입장이다. 어른 3,000원, 경내 어진박물관은 같은 표로 본다. 매월 마지막 주 수요일 '문화가 있는 날'은 무료다.\n\n경기전 뒤로 오르면 오목대, 육교를 건너면 자만벽화마을이다. 둘 다 무료에 상시 개방. 벽화마을은 주민이 사는 골목이라 목소리를 낮추는 게 예의다.\n\n점심은 어진길 한국집. 09:50에 열어 20:50에 닫고 연중무휴, 전주비빔밥 15,000원에 육회비빔밥 17,000원이다.\n\n숙소는 한옥 단잠. 입실 15:00, 퇴실 10:30이고 사랑방이 평일 59,000원, 금요일 75,000원, 토요일·공휴일 전날 110,000원이다. 조식은 09:00~10:00에 무료로 나온다.\n\n저녁은 남부시장. 다만 야시장은 금·토에만 열고, 시 안내 기준 17:00~23:00이다. 야시장 한 접시는 6,000원 이하로 맞추겠다는 게 상인회 방침이라 몇 접시 골라도 부담이 적다. 2층 청년몰은 창고로 쓰던 자리를 고쳐 만든 20여 개 점포로, 11:00~23:00에 열고 월요일은 쉰다.\n\n둘째 날 아침은 남부시장 현대옥. 06:00에 열어 14:00에 닫고, 콩나물국밥 9,000원에 오징어사리 2,000원이다. 10:30에 짐을 빼고 베테랑칼국수(칼국수 10,000원)에서 점심을 먹은 뒤, 영화의 거리와 이어진 객리단길로 넘어가 카페 노트릭(12:00~22:00)에서 쉰다.\n\n마지막은 덕진공원. 24시간 열려 있고 무료다. 호수 가운데 연화정도서관은 10:00~19:00, 월요일 휴관. 연꽃은 7월이라 지금은 연잎과 조용한 산책로만 남지만, 사람이 적어 걷기 좋다.\n\n전주역으로 돌아와 15:38 KTX를 타면 17:22 용산 도착. 2인 대중교통 기준 KTX 126,400원, 숙박 59,000원, 식비 105,000원, 입장 6,000원, 현지 교통 20,000원으로 31만 6천 원 안팎이다.","itinerary":[{"day":1,"time":"07:39","title":"서울역·용산역 출발 (KTX 4051)","place":"서울역 / 용산역","address":"서울 용산구 한강대로23길 55 (용산역)","hours":"서울역 07:39 → 용산역 07:47 → 전주역 09:27 (1시간 40분)","closed":null,"cost":"일반실 31,900원(서울역) / 31,600원(용산역)","tip":"같은 열차가 서울역 다음에 용산역에 선다. 열차 시각·번호는 조회일 기준이므로 코레일+에서 다시 확인한다.","map_query":"용산역"},{"day":1,"time":"09:27","title":"전주역 도착 → 전동성당 (한옥마을 입구)","place":"전동성당","address":"전북 전주시 완산구 태조로 51","hours":"이동 버스 25분·택시 10~15분 / 관람 09:00~17:00","closed":"연중무휴 (미사 시간 관람 제한)","cost":"버스 1,650원(카드)·1,700원(현금) / 택시 7,000~8,000원 / 관람 무료","tip":"전주역 승강장에서 79·119·508번 등 타고 '전동성당·한옥마을'에서 내린다. 1907~1914년에 지은 사적 제288호로, 주일 10:30 교중미사 때는 들어가지 않는다.","map_query":"전동성당 전주"},{"day":1,"time":"10:45","title":"경기전 · 어진박물관","place":"경기전","address":"전북 전주시 완산구 태조로 44","hours":"09:00~18:00 (11~2월, 입장 마감 17:00)","closed":"연중무휴 (어진박물관 1월 1일 휴관)","cost":"어른 3,000원 / 청소년·군인 2,000원 / 어린이 1,000원","tip":"표 한 장으로 경내 어진박물관까지 본다. 매월 마지막 주 수요일 '문화가 있는 날'은 무료, 넷째 주 토요일 한복의 날은 50% 할인. 정전 내신문 안쪽은 공사로 출입이 막혀 있다.","map_query":"경기전 전주"},{"day":1,"time":"11:50","title":"오목대·이목대 → 자만벽화마을","place":"오목대·이목대 / 자만벽화마을","address":"전북 전주시 완산구 기린대로 55 / 자만동1길 일대","hours":"상시 개방 (벽화마을 24시간)","closed":"연중무휴","cost":"무료","tip":"오목대에서 오목육교를 건너면 자만벽화마을이다. 주민이 사는 골목이라 조용히 걷고, 골목 카페는 문 여는 시각이 제각각이다.","map_query":"자만벽화마을"},{"day":1,"time":"13:00","title":"점심 · 한국집 (전주비빔밥)","place":"한국집","address":"전북 전주시 완산구 어진길 119","hours":"09:50~20:50 (라스트오더 20:10)","closed":"연중무휴 (명절 당일 휴무 표기 있음)","cost":"전주비빔밥·돌솥비빔밥 15,000원 / 육회·낙지비빔밥 17,000원","tip":"1952년에 문을 연 3대째 비빔밥집. 좌석 100석이라 회전은 빠르지만 점심엔 줄이 생긴다.","map_query":"한국집 전주"},{"day":1,"time":"15:00","title":"숙소 체크인 · 한옥 단잠","place":"한옥 단잠","address":"전북 전주시 완산구 은행로 83-6","hours":"입실 15:00 / 퇴실 10:30","closed":null,"cost":"사랑방(2~3인) 평일 59,000원 / 금 75,000원 / 토·공휴일 전날 110,000원","tip":"조식이 09:00~10:00에 무료로 나온다. 한옥마을 공영주차장은 숙박객 50% 할인, 국립무형유산원 주차장은 무료.","map_query":"한옥 단잠 전주"},{"day":1,"time":"17:00","title":"남부시장 야시장 · 청년몰","place":"전주 남부시장","address":"전북 전주시 완산구 풍남문1길 19-3 (청년몰 풍남문2길 53)","hours":"야시장 금·토 17:00~23:00 / 청년몰 11:00~23:00","closed":"야시장은 금·토만, 청년몰은 월요일 휴무","cost":"야시장 한 접시 6,000원 이하 / 청년몰 메뉴 8,000~13,000원 선","tip":"평일 저녁에는 야시장이 서지 않는다. 그때는 시장 안 상설 식당이나 삼천동 막걸리골목(옛촌막걸리 14:00~24:00, 택시 10분)으로 바꾼다. 겨울(11~2월)은 18:00 시작 표기도 있다.","map_query":"전주 남부시장 야시장"},{"day":2,"time":"07:30","title":"아침 · 현대옥 남부시장점 (콩나물국밥)","place":"현대옥 남부시장점","address":"전북 전주시 완산구 풍남문2길 63","hours":"매일 06:00~14:00","closed":null,"cost":"콩나물국밥 9,000원 / 오징어사리 2,000원","tip":"재료가 떨어지면 일찍 닫는다. 11:30을 넘으면 줄이 길다. 숙소 조식(09:00~10:00)과는 하나만 고른다.","map_query":"현대옥 남부시장점"},{"day":2,"time":"10:30","title":"체크아웃 → 점심 · 베테랑칼국수","place":"베테랑칼국수","address":"전북 전주시 완산구 경기전길 135","hours":"매일 09:00~20:00","closed":"연중무휴","cost":"칼국수 10,000원 / 쫄면 9,000원 / 만두 8,000원","tip":"들깨를 풀어 걸쭉하게 끓인 칼국수. 숙소에서 도보 10분, 매장 옆 전용 주차장이 있다.","map_query":"베테랑칼국수 전주"},{"day":2,"time":"12:00","title":"객리단길 · 카페 노트릭","place":"카페 노트릭 / 전주객사3길","address":"전북 전주시 완산구 전주객사3길 73-50","hours":"12:00~22:00","closed":null,"cost":"커피 6,000원 안팎","tip":"객리단길 골목 카페는 대개 12시에 문을 연다. 그 전에 도착하면 영화의 거리·소품샵 쪽을 먼저 걷는다.","map_query":"카페 노트릭 전주"},{"day":2,"time":"13:30","title":"덕진공원","place":"덕진공원","address":"전북 전주시 덕진구 권삼득로 390","hours":"24시간 개방 (연화정도서관 10:00~19:00)","closed":"연중무휴 (도서관은 월요일·공휴일 휴관)","cost":"무료","tip":"객리단길에서 차로 16분(4.3km). 연꽃은 6월 중순~8월 초라 지금은 연잎과 호수 산책로만 남는다.","map_query":"덕진공원 전주"},{"day":2,"time":"15:38","title":"전주역 출발 (KTX 542) → 용산 17:22","place":"전주역","address":"전북 전주시 덕진구 동부대로 680","hours":"1시간 44분","closed":null,"cost":"일반실 31,600원","tip":"덕진공원에서 역까지 차로 14분(5.2km). 15:00에는 택시를 잡는다. 다음 열차는 16:17(18:01 용산).","map_query":"전주역"}],"cost_breakdown":{"transport_modes":[{"id":"transit","label":"대중교통 (KTX+버스)","note":"코레일 2026-09-01 운임표 기준 일반실. 좌석·할인에 따라 달라진다.","items":[{"label":"KTX 용산↔전주 왕복 (일반실)","unit":"per_person","price":63200,"verified":true,"source":"코레일 운임표(2026-09-01), 용산–전주 31,600원×2"},{"label":"현지 버스·택시 (1인 분담)","unit":"per_person","price":10000,"verified":false,"note":"버스 1,650원 왕복 + 객리단길·덕진공원 구간 택시 2회를 2인 분담한 가정치"}]},{"id":"car","label":"자차","note":"유류비는 왕복 약 420km·12km/L·1,700원/L 가정치. 통행료·주차비는 포함하지 않았다.","items":[{"label":"유류비 (서울 왕복 약 420km)","unit":"per_group","price":59500,"verified":false,"note":"가정치(연비·유가에 따라 달라짐). 통행료 별도"}]}],"lodging":[{"id":"danjam-love","label":"한옥 단잠 사랑방 (2인·온돌)","price":59000,"per_people":2,"max_people":3,"note":"평일(일~목) 1박 59,000원 / 금 75,000원 / 토·공휴일 전날 110,000원. 숙소 공식 요금표(2026-11-30 확인), 조식 포함"},{"id":"danjam-joy","label":"한옥 단잠 웃음 (온돌 투룸특실·최대 6인)","price":119000,"per_people":2,"max_people":6,"note":"평일 1박 119,000원~. 기준 인원 초과 시 1인 15,000원 추가. 4인 이상은 이 객실. 요일별 요금은 숙소 공식 요금표 참고"}],"food_items":[{"label":"1일차 점심 (한국집 비빔밥)","unit":"per_person","price":15000,"verified":true,"source":"한국집 메뉴(2026-11 확인) 전주비빔밥 15,000원"},{"label":"1일차 저녁 (남부시장 야시장)","unit":"per_person","price":12000,"verified":false,"note":"한 접시 6,000원 이하 상한(2026-05 상인회)에 2접시+음료 가정"},{"label":"2일차 아침 (현대옥 콩나물국밥)","unit":"per_person","price":9000,"verified":true,"source":"현대옥 남부시장점 메뉴(2026-10 확인) 9,000원, 오징어사리 2,000원 별도"},{"label":"2일차 점심 (베테랑칼국수)","unit":"per_person","price":10000,"verified":true,"source":"베테랑칼국수 메뉴(2026-10 확인) 칼국수 10,000원"},{"label":"카페·간식 (노트릭 커피)","unit":"per_person","price":6500,"verified":false,"note":"커피 6,000원 안팎 + 디저트 일부 가정"}],"admission_items":[{"label":"경기전 (어른)","unit":"per_person","price":3000,"verified":true,"source":"경기전 관람요금(한국관광공사 2026-10-22), 어진박물관 포함"}],"options":[{"id":"makgeolli","label":"삼천동 막걸리골목 한상 (2인)","price":60000,"unit":"per_group","default":false,"note":"옛촌막걸리 삼천점 14:00~24:00. 2인 한상 5~7만 원대(방문 후기 기준), 구성·시세에 따라 다름"},{"id":"hanbok","label":"한복 대여 (1인 2시간)","price":15000,"unit":"per_person","default":false,"note":"한옥마을 업체별 상이, 15,000~20,000원 선. 경기전은 넷째 주 토요일 한복의 날 50% 할인"}]},"checklist":["KTX 왕복 예매 (용산 07:47 / 전주 15:38)","금·토 출발이면 남부시장 야시장 가능","경기전 17:00 입장 마감 (11~2월)","숙소 조식(09:00~10:00)과 현대옥 아침 중 택일","편한 신발 (자만벽화마을 오르막)","한복 대여는 전날 예약"],"booking_links":[{"label":"KTX 예매 (코레일)","url":"https://www.letskorail.com","note":"도착역은 '전주'. 서울역·용산역 모두 정차하는 열차가 있다."},{"label":"숙소 (한옥 단잠)","url":"https://danjamstay.com/reservation","note":"네이버 예약이 공식. 평일 59,000원부터, 날짜별 요금은 예약 화면에서 확인."},{"label":"전주한옥마을 공식 안내","url":"https://hanok.jeonju.go.kr","note":"마을 지도, 야시장·축제 일정, 관광안내소 063-282-1330."}],"warnings":["남부시장 야시장은 금·토 저녁에만 선다. 시 안내는 17:00~23:00이고 동절기 18:00 시작 표기도 있다. 2024년 1~2월 휴장 전례가 있고 2026-27 겨울 공지는 확인되지 않았다 — 063-284-1344로 확인.","청년몰(남부시장 2층)은 월요일 휴무, 11:00~23:00. 점포별 영업시간이 달라 평일엔 문 닫은 가게가 많다.","경기전은 11~2월 17:00 입장 마감. 마지막 주 수요일 '문화가 있는 날'은 무료라 사람이 몰린다.","숙박 요금은 요일별로 크게 다르다(평일 59,000 / 금 75,000 / 토·공휴일 전날 110,000원).","덕진공원 연꽃은 6월 중순~8월 초. 겨울에는 연잎만 남는다.","한국집·베테랑은 점심 대기가 길다. 11:30 이전이나 13:30 이후가 낫다.","베테랑칼국수 영업시간은 자료마다 다르다. 국내 지도·한국관광공사 국문은 매일 09:00~20:00 연중무휴, 비짓코리아 영문은 평일 13:00~20:00·목요일 휴무로 적혀 있다. 11시대 방문 예정이면 063-285-9898로 확인.","KTX 시각·요금은 조회일(2026-11-30) 기준이다. 열차 번호와 시각은 코레일+에서 다시 확인한다.","4인 견적은 숙소 '웃음' 객실 기본 요금(평일 119,000원) 기준이다. 기준 인원(2인) 초과 1인당 15,000원이 붙으면 4인은 149,000원이 되어 총액이 663,800원이 된다 — 예약 화면의 인원별 요금을 확인."],"verified_at":"2026-11-30","sources":[{"label":"용산–전주 KTX 시간표·운임","url":"https://train.monoalda.com/stations/CuKE9/to/Uoi2r","checked_at":"2026-11-30","what":"일반실 31,600원, 1시간 28분~1시간 46분, 첫차 05:08·막차 21:48, 서울역 정차 열차 07:39"},{"label":"전주–용산 KTX 시간표·운임","url":"https://train.grepboard.com/jeonju/yongsan/","checked_at":"2026-11-30","what":"전주 15:38 → 용산 17:22(KTX 542, 1시간 44분), 16:17 → 18:01, 전 구간 31,600원"},{"label":"전주한옥마을 공식 – 전주역에서 오는 길","url":"https://hanok.jeonju.go.kr/contents/map","checked_at":"2026-11-30","what":"버스 79·112·508번 등 25분, 전동성당(한옥마을) 하차, 택시 7,000~8,000원"},{"label":"전주한옥마을 현황","url":"https://hanok.jeonju.go.kr/contents/info","checked_at":"2026-11-30","what":"298,260㎡·건축물 947동(한옥 735동), 상시 개방·입장료 무료"},{"label":"경기전 관람시간·입장료 (한국관광공사)","url":"https://travel.makka.co.kr/place/147656/","checked_at":"2026-11-30","what":"11~2월 09:00~18:00(입장 마감 17:00), 연중무휴, 어른 3,000원, 태조로 44"},{"label":"경기전 할인·공사 안내 (2026-11 기사)","url":"https://www.famtimes.co.kr/news/articleView.html?idxno=704815","checked_at":"2026-11-30","what":"마지막 주 수요일 '문화가 있는 날' 무료, 넷째 주 토요일 한복의 날 50% 할인, 사적 제339호"},{"label":"전동성당 – 천주교 전주교구","url":"https://www.jcatholic.or.kr/theme/main/pages/terrasanta02.php","checked_at":"2026-11-30","what":"태조로 51, 미사 시간(주일 06:00·09:00·10:30·17:00), 관람 09:00~17:00"},{"label":"오목대와 이목대 (한국관광공사)","url":"https://access.visitkorea.or.kr/ms/detail.do?cotId=ac48fdf0-af43-4c20-8b72-f95a2177283f","checked_at":"2026-11-30","what":"기린대로 55, 상시 개방·연중무휴·무료"},{"label":"자만벽화마을 (한국관광공사)","url":"https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=195024","checked_at":"2026-11-30","what":"교동 50-158, 24시간 개방·연중무휴·무료"},{"label":"남부시장·청년몰·야시장 안내","url":"https://koreatravelatlas.com/jeonju/nambu-market/","checked_at":"2026-11-30","what":"야시장 금·토 17:00~23:00(2025-02 시 공지), 청년몰 2층 11:00~23:00 월 휴무, 시장 063-284-1344 (2026-11-12 확인)"},{"label":"전주 남부시장 야시장 (전북문화관광)","url":"https://tour.jb.go.kr/travel/info/view.do?category_top_id=a&contentsSid=32&ctnt_id=24398","checked_at":"2026-11-30","what":"금·토 개장, 3~10월 18:30~23:30 / 11~2월 18:00~24:00 표기, 주차 1시간 무료"},{"label":"덕진공원 (한국관광공사)","url":"https://access.visitkorea.or.kr/ms/detail.do?cotId=0ad53d20-cbd5-47bf-a3c8-85a1d825f369","checked_at":"2026-11-30","what":"권삼득로 390, 상시 개방·연중무휴·무료"},{"label":"덕진공원·연화정도서관 이용 안내","url":"https://ahyoon.com/ko/posts/jeonju-deokjin/","checked_at":"2026-11-30","what":"공원 24시간·무료, 연화정도서관 10:00~19:00·월요일과 공휴일 휴관, 연꽃 6월 중순~8월 초"},{"label":"전주 시내버스 요금 (2025-08-01 인상)","url":"https://ambigme24.tistory.com/1066","checked_at":"2026-11-30","what":"성인 교통카드 1,650원·현금 1,700원, 전주역→한옥마을 79·119번 등 25분"},{"label":"한국집 – 전북 음식문화플라자","url":"https://jbfood.go.kr/ai/restaurant/do-1182.html","checked_at":"2026-11-30","what":"어진길 119, 09:50~21:00 표기, 전주비빔밥 13,000원(구 표기)"},{"label":"한국집 메뉴·영업시간 정리 (2026-11-28 확인)","url":"https://roveora.com/travel/jeonju-hangukjip-bibimbap-guide/","checked_at":"2026-11-30","what":"09:50~20:50(라스트오더 20:10), 연중무휴, 전주비빔밥 15,000원·육회비빔밥 17,000원"},{"label":"현대옥 남부시장점 메뉴·영업시간","url":"https://eatrank.co.kr/%EB%A7%A4%EC%9E%A5/%ED%98%84%EB%8C%80%EC%98%A5-%EB%82%A8%EB%B6%80%EC%8B%9C%EC%9E%A5%EC%A0%90","checked_at":"2026-11-30","what":"풍남문2길 63, 매일 06:00~14:00, 콩나물국밥 9,000원·오징어사리 2,000원"},{"label":"베테랑칼국수 (전주닷컴·한국관광공사)","url":"https://jeonju.com/%EC%A0%84%EB%B6%81-%EB%A7%9B%EC%A7%91/%EC%9D%8C%EC%8B%9D%EC%A0%90/2759615/","checked_at":"2026-11-30","what":"경기전길 135, 09:00~20:00, 칼국수 10,000원·쫄면 9,000원·만두 8,000원"},{"label":"카페 노트릭 (구글 지도)","url":"https://maps.google.com/?cid=17654385320441569195","checked_at":"2026-11-30","what":"전주객사3길 73-50, 매일 12:00~22:00"},{"label":"한옥 단잠 – 객실·요금 안내","url":"https://danjamstay.com/room2","checked_at":"2026-11-30","what":"사랑방 평일 59,000 / 금 75,000 / 토·공휴일 전날 110,000원, 입실 15:00·퇴실 10:30, 조식 09:00~10:00"},{"label":"이동 시간 (TMAP·카카오 지도)","url":"https://map.kakao.com","checked_at":"2026-11-30","what":"한옥마을→덕진공원 4.7km 17분, 객리단길→덕진공원 4.3km 16분, 덕진공원→전주역 5.2km 14분"}]},{"id":"pocheon-private-caravan","title":"포천 프라이빗 카라반 · 하루 한 팀 100평","category":"private-camping","category_label":"프라이빗 캠핑","region":"경기 포천 (청계호수)","season":"사계절 · 겨울 운영","duration":"1박 2일 (자차)","private_badge":{"label":"프라이빗 인증","headline":"100평 사이트 1팀 단독 · 개별 화장실·샤워장","evidence":["캠핏 캠핑장 소개: '100평 site에 오직 한팀' — 외부 단독 샤워장, 고정형 그늘막, 바베큐 그릴, 화롯대를 사이트마다 제공","사이트 구성: 카라반 3동(각 330㎡)·오토캠핑 3면(데크 7×4m)·펜션 2동·두가족 캠핑 1면 — 전체 9개 존","방문 리뷰(2025.08): '단독 개수대, 화장실, 샤워실' / '사이트 간 거리가 충분해 소음이 적다'","고캠핑 등록 정보: 카라반 3면 + 자동차야영 3면, 개별 화장실·샤워실, 사계절·평일+주말 운영"],"criteria":[{"criterion":"팀 수 제한","met":true,"evidence":"존마다 1팀 단독 사용. 전체 9개 존(카라반 3·오토 3·펜션 2·두가족 1)뿐"},{"criterion":"독립 사이트·간격","met":true,"evidence":"카라반 사이트 330㎡, 오토캠핑 데크 7×4m. 리뷰에서 사이트 간 거리가 멀다는 언급이 반복됨"},{"criterion":"단독 화장실·샤워실","met":true,"evidence":"외부 단독 샤워장과 개별 화장실·개수대를 사이트마다 제공(캠핏 시설 표기·방문 리뷰 일치)"},{"criterion":"소수 예약제","met":true,"evidence":"캠핏 실시간 예약. 2026-11-30 기준 2027-03-31까지 예약 오픈"}]},"tags":["하루 한 팀","100평","카라반","노을","수도권 1시간 30분"],"summary":"서울에서 차로 1시간 36분. 100평 사이트를 한 팀이 쓰고, 단독 샤워장과 개별 화장실이 딸려 있다. 카라반과 오토캠핑 중 골라 잡는다.","why_recommend":[{"reason":"프라이빗이 '상품 설명'이 아니라 구조다","detail":"사이트 수가 9개로 한정되고, 각 사이트에 단독 샤워장·개별 화장실·개별 개수대가 붙는다. 옆 팀과 마주칠 일이 거의 없다는 점이 리뷰에서 반복 확인된다."},{"reason":"서울에서 당일 진입이 가능하다","detail":"서울시청 기준 74.5km, 차로 1시간 36분(TMAP 실시간 조회). 금요일 퇴근 후 출발해도 저녁 불멍까지 가능하다."},{"reason":"장비 없이도, 장비 가지고도 된다","detail":"카라반(4인·330㎡)은 침대·냉난방·취사도구가 있고, 오토캠핑(2인·데크)은 텐트를 세우는 자리다. 같은 캠핑장에서 두 방식의 값을 비교해 고를 수 있다."}],"blog_draft":"캠핑을 가면 늘 두 가지가 아쉽다. 옆 사이트 목소리, 그리고 화장실 줄.\n\n포천 청계호수 위쪽 산자락에 그 두 가지를 없앤 곳이 있다. 하루에 몇 팀만 받는 게 아니라, 사이트 하나를 통째로 한 팀에게 준다. 100평이다. 그 안에 카라반 한 대, 단독 샤워장, 개별 화장실, 개별 개수대가 들어 있다.\n\n■ 어떻게 가나\n\n서울시청에서 차로 1시간 36분, 74.5km. 청계호수와 필로스 골프장이 5분 거리라 마지막 구간까지 길이 나쁘지 않다. 다만 캠핑장으로 들어가는 진입로가 좁고 경사가 있다는 이야기가 리뷰에 자주 나온다. 어두워지기 전에 도착하는 편이 좋다.\n\n■ 무엇을 고르나 — 카라반인가, 텐트인가\n\n같은 캠핑장에서 두 가지 방식이 가능하다.\n\n카라반은 '품다·웃다·보다' 세 동. 각 330㎡ 사이트에 2024년식 카라반이 놓여 있고, 4인 기준 1박 29만 원(쿠폰 적용 시 26만 원대)이다. 침대와 냉난방, 취사도구가 있어 텐트 없이 간다.\n\n오토캠핑은 '품多·웃多·보多' 세 면. 7×4m 데크에 2인 기준 1박 9만 원(쿠폰 적용 8만 1천 원)이다. 텐트와 침구를 직접 가져가야 하지만, 같은 프라이빗을 3분의 1 값에 쓴다.\n\n4인이 텐트를 세운다면 '두가족 캠핑' 6인 사이트(1박 20만 원)가 더 싸다. 인원과 장비에 따라 답이 달라지는 구조라, 예약 화면에서 상품명을 꼭 확인해야 한다. '품다(카라반)'와 '품多(오토캠핑)'는 이름이 비슷하지만 다른 상품이다.\n\n■ 하루의 흐름\n\n오전 10시 서울 출발, 11시 40분 포천 이동면 도착. 이동갈비 한 점으로 점심을 때운다. 소문난 이동갈비는 오전 10시 30분부터 밤 9시까지 연다.\n\n13시 오토캠핑 체크인(카라반은 15시). 근처 이마트24에서 장을 보고, 텐트를 세우고, 해가 기울 때 캠핑장 안 언덕으로 올라간다. 이곳의 이름값은 노을이다. 해발 450m에서 산 아래가 붉게 물든다.\n\n저녁은 바베큐. 캠핑장 옵션으로 바베큐 세트 35,000원, 불멍 세트 20,000원이 있다. 장작과 그릴을 따로 챙기지 않아도 된다. 매너타임은 자정부터 오전 8시까지.\n\n다음 날 아침, 청계호수 둘레길을 걷는다. 체크아웃은 오토캠핑 12시, 카라반 11시. 돌아오는 길에 갈비1987(정오~밤 9시)에서 점심을 먹고 서울로.\n\n■ 비용(2인, 자차, 오토캠핑 기준)\n\n유류비 약 2만 1천 원(왕복 149km 가정) + 사이트 9만 원 + 식비 약 15만 6천 원 = 26만 7천 원. 카라반으로 올리면 사이트가 29만 원이 되어 46만 원 선이 된다.\n\n■ 예약 전에 확인할 것\n\n반려동물은 상품별로 다르다. 펜션 상품명에는 '반려견동반'이 붙어 있지만, 고캠핑 등록 정보에는 '불가'로 되어 있다. 카라반·오토캠핑에 데려갈 계획이라면 예약 전에 전화로 확인해야 한다. 캠핏 표기 전화는 0507-0265-8495다.","itinerary":[{"day":1,"time":"10:00","title":"서울 출발 (자차)","place":"서울시청 기준","address":"경기 포천시 일동면 운악청계로1480번길 90-183","hours":"74.5km · 약 1시간 36분 (TMAP 실시간)","closed":null,"cost":"유류비 약 2만 1천 원(왕복 149km 가정)","tip":"캠핑장 진입로가 좁고 경사가 있다는 리뷰가 많다. 밝을 때 도착한다.","map_query":"포천 몽롱한노을 카라반 캠핑장"},{"day":1,"time":"11:45","title":"점심 · 소문난 이동갈비","place":"소문난 이동갈비","address":"경기 포천시 이동면 화동로 1996","hours":"10:30~21:00","closed":null,"cost":"1인 20,000~30,000원","tip":"포천 이동면은 갈비집이 몰린 거리다. 주말엔 대기가 길다.","map_query":"소문난 이동갈비 포천"},{"day":1,"time":"12:50","title":"장보기 · 이마트24 포천청계점","place":"이마트24 포천청계점","address":"경기 포천시 일동면 운악청계로 1745","hours":"확인 필요 (편의점)","closed":null,"cost":"2인 식재료 4만 원 선","tip":"캠핑장에서 가장 가까운 편의점. 숯·장작은 캠핑장 옵션으로 대체 가능.","map_query":"이마트24 포천청계점"},{"day":1,"time":"13:00","title":"체크인 (오토캠핑 13:00 / 카라반 15:00)","place":"포천 몽롱한 노을 카라반 캠핑장","address":"경기 포천시 일동면 운악청계로1480번길 90-183","hours":"오토캠핑 13:00~12:00 / 카라반 15:00~11:00","closed":null,"cost":"오토캠핑 90,000원~ / 카라반 290,000원~ (2인·4인 기준)","tip":"상품명 '품다(카라반)'와 '품多(오토캠핑)'를 혼동하지 않는다. 매너타임 00:00~08:00.","map_query":"포천 몽롱한노을 카라반 캠핑장"},{"day":1,"time":"17:30","title":"노을 전망대","place":"캠핑장 내 전망대","address":"캠핑장 안 언덕","hours":"해 지기 전","closed":null,"cost":"무료","tip":"해발 450m. 노을은 날씨에 따라 다르므로 하늘을 보고 판단한다.","map_query":"포천 몽롱한노을 카라반 캠핑장"},{"day":1,"time":"19:00","title":"바베큐 · 불멍 (옵션)","place":"사이트","address":"캠핑장 안","hours":"매너타임 00:00~08:00","closed":null,"cost":"바베큐 세트 35,000원 / 불멍 세트 20,000원","tip":"그릴·장작을 직접 챙기면 옵션을 빼도 된다. 화롯대는 솔로스토브 제공.","map_query":"포천 몽롱한노을 카라반 캠핑장"},{"day":2,"time":"08:30","title":"아침 · 청계호수 둘레길 산책","place":"청계호수 둘레길","address":"경기 포천시 일동면 기산리 일대","hours":"상시","closed":null,"cost":"무료","tip":"캠핑장 인근 명소로 안내되는 코스. 겨울엔 결빙 구간을 피한다.","map_query":"청계호수 포천"},{"day":2,"time":"12:00","title":"체크아웃 → 점심 · 갈비1987","place":"갈비1987","address":"경기 포천시 이동면 화동로 2065-1","hours":"12:00~21:00 (주말 11:00~22:00)","closed":null,"cost":"1인 20,000~30,000원","tip":"정오 오픈이라 12시 직전 도착하면 기다림이 짧다.","map_query":"갈비1987 포천"},{"day":2,"time":"14:00","title":"서울 귀가","place":"포천 → 서울","address":"74.5km","hours":"약 1시간 30분","closed":null,"cost":"유류비 포함","tip":"일요일 오후에는 서울 방면 정체가 길다. 15시 전에 출발한다.","map_query":"포천시청"}],"cost_breakdown":{"transport_modes":[{"id":"car","label":"자차 (권장)","note":"대중교통은 포천 시외버스 후 택시를 타야 해 짐이 많으면 사실상 불가능하다. 유류비는 왕복 149km·12km/L·1,700원/L 가정.","items":[{"label":"유류비 (서울 왕복 약 149km)","unit":"per_group","price":21000,"verified":false,"note":"가정치. 통행료 별도(서울양양고속)"}]}],"lodging":[{"id":"auto","label":"오토캠핑 사이트 (2인·데크 7×4m)","price":90000,"per_people":2,"max_people":2,"note":"캠핏 표시가. 3주년 10% 쿠폰 적용 시 81,000원"},{"id":"two-family","label":"두가족 캠핑 사이트 (6인·잔디 25×20m)","price":200000,"per_people":6,"max_people":6,"note":"텐트 지참. 4인 이상이면 이 사이트가 더 저렴"},{"id":"caravan","label":"카라반 (4인·330㎡)","price":290000,"per_people":4,"max_people":4,"note":"침대·냉난방·취사도구 포함. 쿠폰 적용 시 261,000원"}],"food_items":[{"label":"1일차 점심 (이동갈비)","unit":"per_person","price":25000,"verified":false},{"label":"장보기·바베큐 재료","unit":"per_person","price":20000,"verified":false},{"label":"2일차 아침","unit":"per_person","price":8000,"verified":false},{"label":"2일차 점심 (갈비)","unit":"per_person","price":25000,"verified":false}],"admission_items":[],"options":[{"id":"bbq","label":"바베큐 세트 (그릴·숯)","price":35000,"unit":"per_group","default":false,"note":"캠핏 옵션가. 직접 챙기면 0원"},{"id":"fire","label":"불멍 세트 (장작 10kg 등)","price":20000,"unit":"per_group","default":false,"note":"캠핏 옵션가"},{"id":"weekend","label":"주말 요금 적용 (+20,000)","price":20000,"unit":"per_group","default":false,"note":"고캠핑 카라반 요금표(주중 158,000 / 주말 178,000) 차이를 참고한 값"}]},"checklist":["텐트·침구 (오토캠핑 선택 시)","릴선·연장 코드 (사이트 전기)","방한복·핫팩 (겨울 밤 기온)","그릴·숯 또는 바베큐 세트 옵션","반려동물 동반 여부 사전 전화 확인","진입로 경사 대비 (어두워지기 전 도착)"],"booking_links":[{"label":"캠핏 예약 (포천 몽롱한 노을)","url":"https://camfit.co.kr/camp/652768f59a7f4f001ecac190","note":"2026-11-30 기준 2027-03-31까지 예약 오픈. 쿠폰 10% 할인 진행"},{"label":"전화 문의","url":"tel:0507-0265-8495","note":"캠핏 표기 번호. 반려동물·추가 인원 확인"},{"label":"공식 사이트","url":null,"note":"고캠핑 등록상 홈페이지 없음 — 캠핏과 전화가 창구"}],"warnings":["카라반 '품다·웃다·보다'와 오토캠핑 '품多·웃多·보多'는 이름이 비슷한 다른 상품이다.","반려동물 표기가 출처마다 다르다(펜션 상품명 '반려견동반' vs 고캠핑 '불가'). 예약 전 전화 확인.","진입로가 좁고 경사가 있다는 방문 후기가 반복된다.","요금·쿠폰은 날짜별로 달라진다. 표시 금액은 2026-11-30 캠핏 조회가."],"verified_at":"2026-11-30","sources":[{"label":"캠핏 캠핑장 페이지 (소개·캠핑존·요금·리뷰)","url":"https://camfit.co.kr/camp/652768f59a7f4f001ecac190","checked_at":"2026-11-30","what":"100평 1팀·단독 샤워장, 존별 면적·요금, 체크인/아웃, 매너타임, 2027-03-31까지 예약"},{"label":"고캠핑 등록정보 (한국관광공사)","url":"https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=101169","checked_at":"2026-11-30","what":"카라반 3면·자동차야영 3면, 개별 화장실/샤워실, 사계절 운영, 카라반 요금표"},{"label":"지도 서비스 (주소·이동시간)","url":"https://map.kakao.com","checked_at":"2026-11-30","what":"서울시청→캠핑장 74.5km / 96분(TMAP), 주변 편의점·식당"}]},{"id":"hapcheon-moonwalk-caravan","title":"합천 황매산 독채 카라반 · 1일 1가족","category":"private-camping","category_label":"프라이빗 캠핑","region":"경남 합천 (황매산·합천호)","season":"사계절 (봄 억새·철쭉, 겨울은 조용함)","duration":"1박 2일 (자차, 이동 부담 큼)","private_badge":{"label":"프라이빗 인증","headline":"1일 1가족 독채 카라반 · 내부 화장실","evidence":["고캠핑 등록 소개: '1일 1가족만의 독채 카라반 캠핑장'","주요시설: 일반야영장 1면 + 카라반 2면. 카라반 내부에 침대·TV·에어컨·냉장고·난방·취사도구·내부화장실","요금표(고캠핑): 카라반 평상시 주중 158,000원 / 주말 178,000원 · 성수기 210,000~230,000원","관광정보 안내: 카라반 입실 14:00 / 퇴실 11:00, 연중무휴"],"criteria":[{"criterion":"팀 수 제한","met":true,"evidence":"운영 소개가 '1일 1가족' — 카라반 2면을 가족 단위로만 운영"},{"criterion":"독채 여부","met":true,"evidence":"카라반 1대를 한 팀이 통째로 사용(독채 카라반으로 등록)"},{"criterion":"단독 화장실","met":true,"evidence":"카라반 내부 화장실 포함(고캠핑 카라반 내부시설). 샤워실 형태는 예약 시 확인 필요"},{"criterion":"소수 예약제","met":true,"evidence":"온라인 실시간 예약 등록 + 전화 문의(0507-1445-7910). 사이트 수가 적어 주말은 조기 마감"}]},"tags":["1일 1가족","독채 카라반","합천호","해인사","이동 4시간"],"summary":"합천호 위 산자락, 1일 1가족만 받는 독채 카라반. 해인사와 황매산을 끼고 도는 남부권 코스지만, 서울에서 차로 4시간 안팎이라 일정 설계가 절반이다.","why_recommend":[{"reason":"가족 단위 프라이빗이 명확하다","detail":"등록 소개 자체가 '1일 1가족만의 독채 카라반'. 사이트를 나눠 쓰는 방식이 아니라 하루 한 가족이 카라반과 부지를 통째로 쓴다."},{"reason":"비 오는 날에도 무너지지 않는다","detail":"카라반 안에 침대·냉난방·취사도구·화장실이 있어, 텐트처럼 날씨에 일정이 좌우되지 않는다."},{"reason":"주변에 볼 것이 몰려 있다","detail":"해인사(무료, 동절기 08:30~17:00)와 황매산, 합천호가 차로 30~40분 안에 있다. 캠핑만 하고 돌아오는 여행이 아니다."}],"blog_draft":"프라이빗 캠핑을 찾다 보면 결국 두 갈래로 나뉜다. 사이트 간격이 넓은 곳, 그리고 아예 하루를 통째로 주는 곳.\n\n합천 대병면의 이 캠핑장은 후자다. 등록 소개가 짧고 분명하다. '1일 1가족만의 독채 카라반 캠핑장.' 카라반 한 대와 그 앞의 땅을 하루 동안 다른 팀 없이 쓴다.\n\n■ 먼저, 거리 이야기\n\n서울역에서 304.9km, 차로 4시간 17분(실시간 교통 기준 조회). 솔직히 가깝지 않다. 1박 2일로 다녀오면 왕복 8시간이 이동에 들어간다. 이 코스를 1박으로 쓸 거라면 첫날은 해인사 한 곳만 보고 캠핑장으로 들어가는 편이 낫고, 여유를 원하면 2박 3일로 늘리는 게 맞다.\n\n■ 첫째 날 — 해인사, 그리고 카라반\n\n새벽 6시 30분 서울 출발. 10시 40분 무렵 가야면 해인사에 닿는다. 해인사는 2023년 5월부터 문화재 관람료가 면제되어 입장은 무료이고, 주차는 승용차 4,000원이다. 장경판전 바깥은 동절기 오전 8시 30분부터 오후 5시까지 볼 수 있다. 내부는 사전예약 탐방으로만 들어간다.\n\n점심은 해인사 초입 식당가. 삼일식당은 오전 8시부터 오후 6시까지 문을 연다. 산채비빔밥과 파전이 기본이다.\n\n14시 카라반 체크인. 카라반 안에 침대와 냉난방, 취사도구, 화장실이 있어 텐트는 필요 없다. 짐을 풀고 대병면의 하나로마트(신성동길 26)에서 장을 본다. 저녁 재료와 아침거리, 숯 정도.\n\n해가 지면 합천호 쪽 하늘이 붉게 물든다. 불을 피우고 고기를 굽는다. 옆 사이트가 없으니 목소리를 낮출 이유도 없다.\n\n■ 둘째 날 — 황매산 아니면 합천호\n\n아침은 카라반 안에서. 9시 30분, 차로 40분이면 황매산 자락이다. 봄철 철쭉과 가을 억새로 유명하지만, 겨울 산은 사람이 없어 조용히 걷기 좋다. 시간이 남으면 합천영상테마파크(화~일 09:00~18:00, 월요일 휴무)를 넣어도 된다.\n\n11시 퇴실. 점심을 먹고 서울로 돌아가면 저녁 6시 전후 도착이다.\n\n■ 비용(2인, 자차, 평일 기준)\n\n유류비 약 8만 6천 원(왕복 610km 가정) + 카라반 158,000원(주말 178,000원) + 식비 약 11만 2천 원 + 해인사 주차 4,000원 = 36만 원 안팎. 이동 거리 대비 숙박비 비중이 낮은 편이라, 2박으로 늘리면 1박당 체감 비용이 떨어진다.\n\n■ 예약 전에 확인할 것\n\n온라인 실시간 예약으로 등록돼 있지만 사이트가 적어 주말은 일찍 찬다. 전화(0507-1445-7910)로 잔여와 반려동물(소형견만 가능) 동반 여부를 함께 확인하는 게 빠르다.","itinerary":[{"day":1,"time":"06:30","title":"서울 출발 (자차)","place":"서울역 기준","address":"경남 합천군 대병면 신성동1길 19","hours":"304.9km · 약 4시간 17분 (TMAP 실시간)","closed":null,"cost":"유류비 약 8만 6천 원(왕복 610km 가정)","tip":"새벽 출발이 핵심. 정체가 시작되면 5시간을 넘긴다.","map_query":"황매산 문워크 카라반 펜션 캠핑"},{"day":1,"time":"10:45","title":"해인사 (팔만대장경)","place":"해인사","address":"경남 합천군 가야면 해인사길 122","hours":"08:30~17:00 (동절기)","closed":"연중무휴 (장경판전 내부는 사전예약)","cost":"관람료 무료 · 주차 4,000원(경차 2,000원)","tip":"2023-05부터 관람료 면제. 사찰 안내문에 옛 요금(3,000원)이 남아 있을 수 있다.","map_query":"해인사 합천"},{"day":1,"time":"12:00","title":"점심 · 삼일식당 (해인사 초입)","place":"삼일식당","address":"경남 합천군 가야면 치인1길 19-1","hours":"08:00~18:00","closed":null,"cost":"1인 12,000~15,000원","tip":"산채비빔밥·파전. 매표소 앞 식당가는 일찍 닫는 곳이 많다.","map_query":"삼일식당 합천"},{"day":1,"time":"14:00","title":"카라반 체크인","place":"황매산 문워크 카라반 펜션 캠핑","address":"경남 합천군 대병면 신성동1길 19","hours":"입실 14:00 / 퇴실 11:00","closed":"연중무휴","cost":"카라반 주중 158,000원 / 주말 178,000원","tip":"1일 1가족 독채. 현장 결제·입금 여부는 예약 시 확인한다.","map_query":"황매산 문워크 카라반 펜션 캠핑"},{"day":1,"time":"15:00","title":"장보기 · 하나로마트 대병점","place":"합천호농협하나로마트 대병점","address":"경남 합천군 대병면 신성동길 26","hours":"확인 필요 (마트)","closed":null,"cost":"2인 식재료 4만 원 선","tip":"캠핑장에서 가장 가까운 장보기 지점. 일요일 영업시간 확인.","map_query":"하나로마트 대병점 합천"},{"day":1,"time":"17:30","title":"합천호 노을 · 바베큐","place":"카라반 사이트","address":"캠핑장 안","hours":"상시","closed":null,"cost":"식재료 포함","tip":"화로·그릴 대여 여부는 예약 시 확인. 숯은 미리 사 간다.","map_query":"합천호"},{"day":2,"time":"09:30","title":"황매산 자락 산책 (또는 합천영상테마파크)","place":"황매산군립공원","address":"경남 합천군 가회면 둔내리 산 219","hours":"상시 (차로 40분)","closed":null,"cost":"무료","tip":"철쭉(5월)·억새(10~11월)가 아니면 사람이 적다. 겨울엔 결빙 구간 주의.","map_query":"황매산 합천"},{"day":2,"time":"11:00","title":"퇴실","place":"황매산 문워크 카라반","address":"경남 합천군 대병면 신성동1길 19","hours":"퇴실 11:00","closed":null,"cost":"-","tip":"다음 팀을 위해 시간을 지킨다. 1일 1가족이라 늦으면 그대로 피해가 간다.","map_query":"황매산 문워크 카라반 펜션 캠핑"},{"day":2,"time":"12:00","title":"점심 후 서울 귀가","place":"합천읍 또는 대병면","address":"-","hours":"약 4시간 20분","closed":null,"cost":"유류비 포함","tip":"일요일 오후 대전~서울 구간이 막힌다. 13시 전에 출발한다.","map_query":"합천읍"}],"cost_breakdown":{"transport_modes":[{"id":"car","label":"자차 (사실상 유일)","note":"대중교통은 서울→대전·동대구 KTX 후 시외버스를 갈아타야 해 짐이 있는 캠핑에는 맞지 않는다. 유류비는 왕복 610km·12km/L·1,700원/L 가정.","items":[{"label":"유류비 (서울 왕복 약 610km)","unit":"per_group","price":86000,"verified":false,"note":"가정치. 통행료 별도(통영대전고속 등)"}]}],"lodging":[{"id":"caravan","label":"독채 카라반 (기준 4인)","price":158000,"per_people":4,"max_people":4,"note":"고캠핑 요금표 평상시 주중. 주말 178,000원, 성수기 210,000~230,000원"}],"food_items":[{"label":"1일차 점심 (산채비빔밥)","unit":"per_person","price":13000,"verified":false},{"label":"장보기·바베큐 재료","unit":"per_person","price":22000,"verified":false},{"label":"2일차 아침","unit":"per_person","price":8000,"verified":false},{"label":"2일차 점심","unit":"per_person","price":13000,"verified":false}],"admission_items":[{"label":"해인사 주차 (승용차 1대)","unit":"per_group","price":4000,"verified":true,"source":"해인사 주차요금(승용 4,000원·경차 2,000원)"}],"options":[{"id":"weekend","label":"주말 요금 적용 (+20,000)","price":20000,"unit":"per_group","default":false,"note":"고캠핑 카라반 요금표 주중 158,000 / 주말 178,000 차이"}]},"checklist":["숯·장작 (대여 여부 사전 확인)","카라반 침구 추가 필요 여부 확인","반려동물 동반 시 소형견 여부 확인","새벽 출발 (정체 전 통과)","겨울 산길 결빙 대비 (체인·윈터타이어)","2박으로 늘릴 경우 예약 가능 여부 먼저 확인"],"booking_links":[{"label":"전화 예약·문의","url":"tel:0507-1445-7910","note":"관광정보 등록번호. 네이버 플레이스 표기 0503-7152-3202도 있다"},{"label":"네이버 플레이스 (예약·위치)","url":"https://map.naver.com/p/entry/place/1873088598","note":"고캠핑 '예약페이지' 링크가 연결하는 지점"},{"label":"운영 블로그","url":"https://blog.naver.com/cjsdudghk208","note":"고캠핑 등록 홈페이지"}],"warnings":["서울에서 차로 4시간 안팎(304.9km). 1박 2일이면 왕복 8시간이 이동이다 — 2박 3일 권장.","요금은 고캠핑 등록 요금표(2026-01-14 수정) 기준이다. 예약 시점 값과 다를 수 있다.","단독 샤워실 여부는 등록 정보로 확인되지 않았다(내부 화장실은 확인). 예약 시 문의.","합천영상테마파크(화~일 09:00~18:00, 월 휴무)는 입장료를 확인하지 못했다 — 가려면 현장 확인."],"verified_at":"2026-11-30","sources":[{"label":"고캠핑 등록정보 (한국관광공사)","url":"https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=8181","checked_at":"2026-11-30","what":"'1일 1가족만의 독채 카라반', 카라반 요금표(158,000/178,000/210,000/230,000), 카라반 내부시설"},{"label":"관광정보 상세 (입실·퇴실·문의)","url":"https://www.ktourmap.com/spotDetails.jsp?contentId=2910206","checked_at":"2026-11-30","what":"입실 14:00/퇴실 11:00, 연중무휴, 전화 0507-1445-7910"},{"label":"해인사 관람·주차 안내","url":"https://visitkorea.bamboostand.kr/합천/장소/해인사","checked_at":"2026-11-30","what":"관람료 무료(2023-05-04~), 동절기 08:30~17:00, 주차 4,000원"},{"label":"이동 시간 (TMAP 경로 조회)","url":"https://map.kakao.com","checked_at":"2026-11-30","what":"서울역→캠핑장 304.9km / 257분"}]}]}</script>
+<script>
+(function(){
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("course-data").textContent);
+  var COURSES = DATA.courses || [];
+  var state = { cat: "all", q: "", course: null, tab: 1, people: 2, mode: null, opts: {} };
+
+  var $ = function(s, r){ return (r||document).querySelector(s); };
+  var el = function(tag, cls, txt){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  };
+  function won(n){ return (Math.round(n)).toLocaleString("ko-KR") + "원"; }
+  function esc(s){ return String(s == null ? "" : s); }
+  function mapUrl(q){
+    return "https://map.naver.com/p/search/" + encodeURIComponent(q || "");
+  }
+  function toast(msg){
+    var t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+  }
+
+  /* ---------- meta ---------- */
+  $("#appName").textContent = DATA.meta.app_name;
+  $("#appSub").textContent = DATA.meta.app_subtitle;
+  $("#updBadge").textContent = "마지막 업데이트 " + DATA.meta.updated_label.slice(5);
+  $("#notice").textContent = DATA.meta.notice;
+
+  /* ---------- cost engine ---------- */
+  function pickLodging(course, people){
+    var list = (course.cost_breakdown.lodging || []).slice();
+    if (!list.length) return null;
+    var fit = list.filter(function(l){ return (l.max_people || 2) >= people; });
+    var pool = fit.length ? fit : list;
+    pool.sort(function(a,b){ return a.price - b.price; });
+    return pool[0];
+  }
+  function calc(course, people, modeId, opts){
+    var modes = course.cost_breakdown.transport_modes || [];
+    var mode = modes.filter(function(m){ return m.id === modeId; })[0] || modes[0];
+    var lines = [];
+    function push(group, item){
+      var unit = item.unit || "per_group";
+      var qty = unit === "per_person" ? people : 1;
+      var amount = item.price * qty;
+      lines.push({ group: group, label: item.label, unit: unit, qty: qty, price: item.price, amount: amount,
+                   verified: !!item.verified, source: item.source || "", note: item.note || "" });
+    }
+    if (mode && mode.items) mode.items.forEach(function(i){ push("교통 · " + mode.label, i); });
+    var lod = pickLodging(course, people);
+    if (lod) lines.push({ group: "숙박", label: lod.label, unit: "per_group", qty: 1, price: lod.price,
+                          amount: lod.price, verified: true, source: lod.note, note: lod.note });
+    (course.cost_breakdown.food_items || []).forEach(function(i){ push("식비", i); });
+    (course.cost_breakdown.admission_items || []).forEach(function(i){ push("입장·주차", i); });
+    (course.cost_breakdown.options || []).forEach(function(o){
+      if (!opts[o.id]) return;
+      var unit = o.unit || "per_group";
+      var qty = unit === "per_person" ? people : 1;
+      lines.push({ group: "옵션", label: o.label, unit: unit, qty: qty, price: o.price, amount: o.price * qty,
+                   verified: true, source: o.note || "", note: o.note || "" });
+    });
+    var total = lines.reduce(function(s,l){ return s + l.amount; }, 0);
+    return { mode: mode, lodging: lod, lines: lines, total: total, perPerson: total / people };
+  }
+  function defaultMode(course){
+    var modes = course.cost_breakdown.transport_modes || [];
+    return (modes.filter(function(m){ return m.id === "transit"; })[0] || modes[0] || {}).id || "none";
+  }
+
+  /* ---------- home ---------- */
+  var cats = [
+    { id: "all", label: "전체" },
+    { id: "domestic", label: "국내 여행" },
+    { id: "private-camping", label: "프라이빗 캠핑" }
+  ];
+  function renderChips(){
+    var box = $("#chips"); box.innerHTML = "";
+    cats.forEach(function(c){
+      var b = el("button", "chip", c.label);
+      b.setAttribute("aria-pressed", String(state.cat === c.id));
+      b.dataset.cat = c.id;
+      b.addEventListener("click", function(){ state.cat = c.id; renderChips(); renderCards(); });
+      box.appendChild(b);
+    });
+  }
+  function matches(c){
+    if (state.cat !== "all" && c.category !== state.cat) return false;
+    if (!state.q) return true;
+    var hay = [c.title, c.region, c.summary, (c.tags||[]).join(" "), c.category_label,
+               (c.itinerary||[]).map(function(i){ return i.place + " " + i.title; }).join(" ")].join(" ").toLowerCase();
+    return hay.indexOf(state.q.toLowerCase()) !== -1;
+  }
+  function renderCards(){
+    var box = $("#cards"); box.innerHTML = "";
+    var list = COURSES.filter(matches);
+    $("#resultLine").textContent = list.length + "개 코스 · 전체 " + COURSES.length + "개";
+    if (!list.length){
+      box.appendChild(el("div", "empty", "해당하는 코스가 없습니다. 다른 검색어를 입력해 보세요."));
+      return;
+    }
+    list.forEach(function(c){
+      var card = el("button", "card");
+      card.type = "button";
+      card.setAttribute("data-course", c.id);
+      var body = el("div", "card-body");
+      var badges = el("div", "badges");
+      badges.appendChild(el("span", "tag", c.category_label));
+      if (c.private_badge) badges.appendChild(el("span", "tag private", "✓ " + c.private_badge.label));
+      badges.appendChild(el("span", "tag verified", c.verified_at + " 확인"));
+      body.appendChild(badges);
+      body.appendChild(el("h3", null, c.title));
+      body.appendChild(el("div", "meta", c.region + " · " + c.duration + " · " + c.season));
+      body.appendChild(el("p", "sum", c.summary));
+      var r = calc(c, 2, defaultMode(c), {});
+      var pr = el("div", "price-row");
+      pr.appendChild(el("b", null, "2인 약 " + won(Math.round(r.total / 1000) * 1000)));
+      pr.appendChild(el("span", null, (r.mode ? r.mode.label.split(" ")[0] : "") + " 기준 · 상세에서 인원별 계산"));
+      body.appendChild(pr);
+      card.appendChild(body);
+      card.addEventListener("click", function(){ openCourse(c.id); });
+      box.appendChild(card);
+    });
+  }
+  $("#q").addEventListener("input", function(e){ state.q = e.target.value.trim(); renderCards(); });
+
+  /* ---------- detail ---------- */
+  function openCourse(id){
+    state.course = COURSES.filter(function(c){ return c.id === id; })[0];
+    if (!state.course) return;
+    state.tab = 1;
+    state.people = 2;
+    state.mode = defaultMode(state.course);
+    state.opts = {};
+    $("#home").hidden = true;
+    $("#detail").hidden = false;
+    window.scrollTo(0, 0);
+    renderDetail();
+  }
+  function backHome(){
+    state.course = null;
+    $("#detail").hidden = true;
+    $("#home").hidden = false;
+    window.scrollTo(0, 0);
+  }
+  function renderDetail(){
+    var c = state.course;
+    var host = $("#detail");
+    host.innerHTML = "";
+
+    var top = el("div", "detail-top");
+    var back = el("button", "back", "← 코스 목록");
+    back.addEventListener("click", backHome);
+    top.appendChild(back);
+    top.appendChild(el("h2", "d-title", c.title));
+    var meta = el("div", "d-meta");
+    meta.appendChild(el("span", "tag", c.category_label));
+    if (c.private_badge) meta.appendChild(el("span", "tag private", "✓ " + c.private_badge.label));
+    meta.appendChild(el("span", "tag", c.region));
+    meta.appendChild(el("span", "tag", c.duration));
+    meta.appendChild(el("span", "tag verified", "확인일 " + c.verified_at));
+    top.appendChild(meta);
+    host.appendChild(top);
+
+    var tabs = el("div", "tabs");
+    [["추천 이유 · 블로그", 1], ["원스톱 일정", 2], ["실비 견적", 3]].forEach(function(t){
+      var b = el("button", "tab", t[0]);
+      b.setAttribute("role", "tab");
+      b.setAttribute("data-tab", String(t[1]));
+      b.setAttribute("aria-selected", String(state.tab === t[1]));
+      b.addEventListener("click", function(){ state.tab = t[1]; renderDetail(); });
+      tabs.appendChild(b);
+    });
+    host.appendChild(tabs);
+
+    var panel = el("div", "panel");
+    panel.id = "panel";
+    if (state.tab === 1) renderTabWhy(panel, c);
+    if (state.tab === 2) renderTabPlan(panel, c);
+    if (state.tab === 3) renderTabCost(panel, c);
+    host.appendChild(panel);
+
+    var foot = el("div", "foot");
+    foot.appendChild(el("div", null, DATA.meta.notice));
+    host.appendChild(foot);
+  }
+
+  function renderTabWhy(panel, c){
+    panel.appendChild(el("h4", null, "이 코스를 고른 이유"));
+    var ul = el("ul", "why");
+    (c.why_recommend || []).forEach(function(w){
+      var li = el("li");
+      li.appendChild(el("b", null, w.reason));
+      li.appendChild(el("span", null, w.detail));
+      ul.appendChild(li);
+    });
+    panel.appendChild(ul);
+
+    if (c.private_badge){
+      panel.appendChild(el("h4", null, "프라이빗 기준 충족 근거"));
+      var box = el("div", "evidence");
+      var hd = el("div", "hd", "✓ " + c.private_badge.label);
+      box.appendChild(hd);
+      box.appendChild(el("div", "sub", c.private_badge.headline));
+      var tbl = el("table", "crit");
+      (c.private_badge.criteria || []).forEach(function(cr){
+        var tr = el("tr");
+        tr.appendChild(el("td", null, (cr.met ? "충족 · " : "확인 필요 · ") + cr.criterion));
+        tr.appendChild(el("td", null, cr.evidence));
+        tbl.appendChild(tr);
+      });
+      box.appendChild(tbl);
+      if ((c.private_badge.evidence||[]).length){
+        var el2 = el("ul", "ev-list");
+        c.private_badge.evidence.forEach(function(e){ el2.appendChild(el("li", null, e)); });
+        box.appendChild(el2);
+      }
+      panel.appendChild(box);
+    }
+
+    panel.appendChild(el("h4", null, "블로그 포스팅 원고 (그대로 발행 가능)"));
+    var blog = el("div", "blog");
+    var pre = el("pre", null, c.blog_draft);
+    blog.appendChild(pre);
+    var bar = el("div", "copy-bar");
+    var btn = el("button", "btn", "블로그 원고 복사");
+    btn.id = "copyBlog";
+    var note = el("span", "copy-note", "약 " + c.blog_draft.replace(/\s/g,"").length.toLocaleString("ko-KR") + "자");
+    btn.addEventListener("click", function(){ copyText(c.blog_draft, btn, note); });
+    bar.appendChild(btn);
+    bar.appendChild(note);
+    blog.appendChild(bar);
+    panel.appendChild(blog);
+
+    if ((c.warnings||[]).length){
+      var wb = el("div", "warnbox");
+      wb.appendChild(el("b", null, "가기 전에 확인할 위험 요소"));
+      var wul = el("ul");
+      c.warnings.forEach(function(w){ wul.appendChild(el("li", null, w)); });
+      wb.appendChild(wul);
+      panel.appendChild(wb);
+    }
+
+    if ((c.sources||[]).length){
+      var src = el("div", "src");
+      src.appendChild(el("b", null, "출처 (확인일 " + c.verified_at + ")"));
+      var sul = el("ul");
+      c.sources.forEach(function(s){
+        var li = el("li");
+        var a = el("a", null, s.label);
+        a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        li.appendChild(a);
+        li.appendChild(el("div", null, s.what + " · 확인 " + s.checked_at));
+        sul.appendChild(li);
+      });
+      src.appendChild(sul);
+      panel.appendChild(src);
+    }
+  }
+
+  function copyText(text, btn, note){
+    btn.setAttribute("data-status", "trying");
+    var done = function(ok){
+      btn.setAttribute("data-status", ok ? "copied" : "failed");
+      if (ok){ btn.textContent = "복사됨 ✓"; if (note) note.textContent = "클립보드에 저장했습니다"; toast("블로그 원고를 복사했습니다"); }
+      else { btn.textContent = "복사 실패"; if (note) note.textContent = "브라우저가 복사를 막았습니다 — 원고를 길게 눌러 선택하세요"; toast("복사가 막혔습니다. 원고를 직접 선택하세요"); }
+      setTimeout(function(){ btn.textContent = "블로그 원고 복사"; }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallback(text)); });
+    } else { done(fallback(text)); }
+    function fallback(t){
+      try{
+        var ta = document.createElement("textarea");
+        ta.value = t; ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return !!ok;
+      } catch(e){ return false; }
+    }
+  }
+
+  function renderTabPlan(panel, c){
+    var days = {};
+    (c.itinerary||[]).forEach(function(it){ (days[it.day] = days[it.day] || []).push(it); });
+    Object.keys(days).sort().forEach(function(d){
+      var lb = el("div", "daylabel");
+      lb.appendChild(el("b", null, d + "일차"));
+      var items = days[d];
+      lb.appendChild(el("span", null, items[0].time + " ~ " + items[items.length-1].time + " · " + items.length + "개 지점"));
+      panel.appendChild(lb);
+      var ul = el("ul", "tl");
+      items.forEach(function(it){
+        var li = el("li");
+        li.setAttribute("data-itinerary", String(it.day) + "-" + it.time);
+        li.appendChild(el("div", "time", it.time));
+        li.appendChild(el("div", "ttl", it.title));
+        if (it.place && it.address) li.appendChild(el("div", "addr", it.place + " · " + it.address.replace(/^\s+/,"")));
+        var kv = el("div", "kv");
+        if (it.hours) kv.appendChild(el("i", null, "🕐 " + it.hours));
+        if (it.closed) kv.appendChild(el("i", "warn", "휴무 " + it.closed));
+        if (it.cost) kv.appendChild(el("i", null, "💰 " + it.cost));
+        if (kv.childNodes.length) li.appendChild(kv);
+        if (it.tip) li.appendChild(el("p", "tip", "TIP " + it.tip));
+        var links = el("div", "links");
+        if (it.map_query){
+          var a = el("a", null, "지도에서 보기");
+          a.href = mapUrl(it.map_query); a.target = "_blank"; a.rel = "noopener noreferrer";
+          links.appendChild(a);
+        }
+        if ((c.booking_links||[]).length && it.time === (c.itinerary[0] && c.itinerary[0].time) && links.childNodes.length){
+          var b = el("a", null, "예약·문의");
+          b.href = "#booking"; b.addEventListener("click", function(ev){ ev.preventDefault(); panel.querySelector("#booking") && panel.querySelector("#booking").scrollIntoView({behavior:"smooth"}); });
+          links.appendChild(b);
+        }
+        if (links.childNodes.length) li.appendChild(links);
+        ul.appendChild(li);
+      });
+      panel.appendChild(ul);
+    });
+
+    panel.appendChild(el("h4", null, "준비물 체크리스트"));
+    var cl = el("div", "checklist");
+    (c.checklist||[]).forEach(function(item, i){
+      var lab = el("label");
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.setAttribute("data-check", String(i));
+      lab.appendChild(cb);
+      lab.appendChild(el("span", null, item));
+      cl.appendChild(lab);
+    });
+    panel.appendChild(cl);
+
+    if ((c.booking_links||[]).length){
+      panel.appendChild(el("h4", null, "예약 · 문의 링크"));
+      var bk = el("div", "evidence");
+      bk.id = "booking";
+      var bul = el("ul", "ev-list");
+      c.booking_links.forEach(function(b){
+        var li = el("li");
+        if (b.url){
+          var a = el("a", null, b.label);
+          a.href = b.url; a.target = b.url.indexOf("tel:") === 0 ? "_self" : "_blank"; a.rel = "noopener noreferrer";
+          a.style.color = "var(--private)";
+          li.appendChild(a);
+        } else {
+          li.appendChild(el("b", null, b.label + " — "));
+        }
+        li.appendChild(el("span", null, " " + b.note));
+        bul.appendChild(li);
+      });
+      bk.appendChild(bul);
+      panel.appendChild(bk);
+    }
+
+    if ((c.warnings||[]).length){
+      var wb = el("div", "warnbox");
+      wb.appendChild(el("b", null, "이동 전 확인"));
+      var wul = el("ul");
+      c.warnings.forEach(function(w){ wul.appendChild(el("li", null, w)); });
+      wb.appendChild(wul);
+      panel.appendChild(wb);
+    }
+  }
+
+  function renderTabCost(panel, c){
+    panel.innerHTML = "";  // 인원·옵션 토글 시 다시 그린다
+    var ctl = el("div", "ctl");
+
+    var r1 = el("div", "row");
+    r1.appendChild(el("span", "lbl", "인원"));
+    var seg1 = el("div", "seg");
+    [1,2,4].forEach(function(n){
+      var b = el("button", null, n + "인");
+      b.setAttribute("data-people", String(n));
+      b.setAttribute("aria-pressed", String(state.people === n));
+      b.addEventListener("click", function(){ state.people = n; renderTabCost(panel, c); });
+      seg1.appendChild(b);
+    });
+    r1.appendChild(seg1);
+    ctl.appendChild(r1);
+
+    var modes = c.cost_breakdown.transport_modes || [];
+    if (modes.length){
+      var r2 = el("div", "row");
+      r2.appendChild(el("span", "lbl", "이동"));
+      var seg2 = el("div", "seg");
+      modes.forEach(function(m){
+        var b = el("button", null, m.label);
+        b.setAttribute("data-mode", m.id);
+        b.setAttribute("aria-pressed", String(state.mode === m.id));
+        b.addEventListener("click", function(){ state.mode = m.id; renderTabCost(panel, c); });
+        seg2.appendChild(b);
+      });
+      r2.appendChild(seg2);
+      ctl.appendChild(r2);
+    }
+
+    if ((c.cost_breakdown.options||[]).length){
+      c.cost_breakdown.options.forEach(function(o){
+        var lab = el("label", "opt");
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !!state.opts[o.id];
+        cb.setAttribute("data-option", o.id);
+        cb.addEventListener("change", function(){ state.opts[o.id] = cb.checked; renderTabCost(panel, c); });
+        lab.appendChild(cb);
+        lab.appendChild(el("span", null, o.label));
+        lab.appendChild(el("span", "p", "+" + won(o.price) + (o.unit === "per_person" ? " / 인" : "")));
+        ctl.appendChild(lab);
+      });
+    }
+    panel.appendChild(ctl);
+
+    var r = calc(c, state.people, state.mode, state.opts);
+
+    var tbl = el("table", "cost");
+    tbl.id = "costTable";
+    var thead = el("thead");
+    var hr = el("tr");
+    ["항목", "단가", "수량", "금액"].forEach(function(h){ hr.appendChild(el("th", null, h)); });
+    thead.appendChild(hr); tbl.appendChild(thead);
+    var tb = el("tbody");
+    var last = "";
+    r.lines.forEach(function(l){
+      if (l.group !== last){
+        var g = el("tr", "grp");
+        var gd = el("td", null, l.group); gd.colSpan = 4; g.appendChild(gd); tb.appendChild(g);
+        last = l.group;
+      }
+      var tr = el("tr");
+      tr.setAttribute("data-line", l.label);
+      var td1 = el("td");
+      var dot = el("span", "dot " + (l.verified ? "v" : "e"));
+      dot.title = l.verified ? "확인된 값" : "추정치";
+      td1.appendChild(dot);
+      td1.appendChild(el("span", null, l.label));
+      tr.appendChild(td1);
+      tr.appendChild(el("td", null, won(l.price)));
+      tr.appendChild(el("td", null, l.qty > 1 ? l.qty + (l.unit === "per_person" ? "인" : "") : "-"));
+      tr.appendChild(el("td", null, won(l.amount)));
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    panel.appendChild(tbl);
+
+    var tot = el("div", "total");
+    tot.id = "totalBox";
+    var left = el("div");
+    left.appendChild(el("div", "t1", state.people + "인 · " + (r.mode ? r.mode.label : "") + " 기준 총액"));
+    left.appendChild(el("b", null, won(r.total)));
+    tot.appendChild(left);
+    var right = el("small", null, "1인 평균 " + won(r.perPerson));
+    tot.appendChild(right);
+    panel.appendChild(tot);
+
+    if (r.lodging){
+      panel.appendChild(el("div", "note", "숙박은 인원에 맞는 가장 저렴한 상품으로 계산했습니다: " + r.lodging.label + " (" + r.lodging.note + ")"));
+    }
+    if (r.mode && r.mode.note) panel.appendChild(el("div", "note", "이동: " + r.mode.note));
+    panel.appendChild(el("div", "note", "● 초록 = 출처로 확인한 값, ○ 회색 = 추정치. 추정치는 인원·시점에 따라 달라질 수 있습니다."));
+
+    var bks = el("div", "copy-bar");
+    var cbtn = el("button", "btn ghost", "이 견적 요약 복사");
+    cbtn.addEventListener("click", function(){
+      var text = "[" + c.title + "] " + state.people + "인 · " + (r.mode ? r.mode.label : "") + "\n" +
+        r.lines.map(function(l){ return "- " + l.label + ": " + won(l.amount); }).join("\n") +
+        "\n합계: " + won(r.total) + " (1인 평균 " + won(r.perPerson) + ")\n" +
+        "확인일 " + c.verified_at + " · 요금은 변동될 수 있음";
+      copyText(text, cbtn, null);
+    });
+    bks.appendChild(cbtn);
+    panel.appendChild(bks);
+  }
+
+  /* ---------- modal ---------- */
+  function openModal(kind){
+    var m = $("#modal");
+    $("#modalTitle").textContent = kind === "json" ? "courses.json 미리보기" : "AI 업데이트 구조";
+    var body = $("#modalBody"); body.innerHTML = "";
+    if (kind === "json"){
+      var pre = el("pre", "json", JSON.stringify(DATA, null, 2));
+      body.appendChild(pre);
+      var bar = el("div", "copy-bar");
+      var back2 = el("button", "btn ghost", "← AI 업데이트 구조");
+      back2.id = "toPipeline";
+      back2.addEventListener("click", function(){ openModal("pipeline"); });
+      bar.appendChild(back2);
+      var b = el("button", "btn ghost", "JSON 복사");
+      b.id = "copyJson";
+      b.addEventListener("click", function(){ copyText(JSON.stringify(DATA, null, 2), b, null); });
+      bar.appendChild(b);
+      body.appendChild(bar);
+      body.appendChild(el("div", "copy-note", "코스 " + COURSES.length + "개 · 버전 " + DATA.meta.version + " · 이 화면의 데이터가 그대로 courses.json 입니다."));
+    } else {
+      var ol = el("ul", "flow");
+      (DATA.meta.pipeline || []).forEach(function(p){
+        var li = el("li");
+        li.appendChild(el("b", null, p.step));
+        li.appendChild(el("span", null, p.detail));
+        ol.appendChild(li);
+      });
+      body.appendChild(ol);
+      var noteBox = el("div", "warnbox");
+      noteBox.appendChild(el("b", null, "발행 규칙"));
+      var ul = el("ul");
+      [
+        "같은 JSON에서 블로그 원고와 앱 화면을 함께 만듭니다 — 값이 어긋날 일이 없습니다.",
+        "확인일(verified_at)이 지난 값은 그대로 두지 않고 재확인 후 갱신하거나 '확인 필요'로 표시합니다.",
+        "블로그 원고는 사실만 추출해 새로 씁니다. 원문 문장·사진은 가져오지 않습니다.",
+        "제휴 링크가 있으면 글 상단에 그 사실을 밝힙니다(표시광고법)."
+      ].forEach(function(t){ ul.appendChild(el("li", null, t)); });
+      noteBox.appendChild(ul);
+      body.appendChild(noteBox);
+
+      var jump = el("div", "copy-bar");
+      var jb = el("button", "btn ghost", "courses.json 미리보기 →");
+      jb.id = "toJson";
+      jb.addEventListener("click", function(){ openModal("json"); });
+      jump.appendChild(jb);
+      body.appendChild(jump);
+    }
+    body.scrollTop = 0;
+    m.classList.add("open");
+  }
+  function closeModal(){ $("#modal").classList.remove("open"); }
+  $("#btnJson").addEventListener("click", function(){ openModal("pipeline"); });
+  var jb2 = $("#btnJson2");
+  if (jb2) jb2.addEventListener("click", function(){ openModal("pipeline"); });
+  $("#btnCloseModal").addEventListener("click", closeModal);
+  $("#modal").addEventListener("click", function(e){ if (e.target === $("#modal")) closeModal(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeModal(); });
+
+  /* ---------- boot ---------- */
+  function syncHeaderHeight(){
+    var h = document.querySelector("header.top");
+    if (h) document.documentElement.style.setProperty("--top-h", h.offsetHeight + "px");
+  }
+  window.addEventListener("resize", syncHeaderHeight);
+  syncHeaderHeight();
+
+  window.__APP__ = { data: DATA, openCourse: openCourse, backHome: backHome, openModal: openModal, calc: calc, state: state };
+  renderChips();
+  renderCards();
+})();
+</script>
+</body>
+</html>
