@@ -1,0 +1,36 @@
+{
+  "id": "/travel-guide/",
+  "name": "원스톱 여행 가이드북",
+  "short_name": "여행가이드",
+  "description": "국내 여행·프라이빗 캠핑 코스를 일정·실비 견적·블로그 원고까지 한 번에 정리한 여행 가이드북.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/travel-guide/",
+  "scope": "/travel-guide/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#f7f5ef",
+  "theme_color": "#0f766e",
+  "categories": ["travel", "lifestyle", "navigation"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

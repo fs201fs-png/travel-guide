@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
+<meta name="color-scheme" content="light">
 <title>원스톱 여행 가이드북</title>
+
+<!-- 홈 화면 설치(PWA) — 안드로이드 크롬·삼성 인터넷에서 '앱 설치'로 열린다 -->
+<meta name="description" content="국내 여행·프라이빗 캠핑 코스를 일정·실비 견적·블로그 원고까지 한 번에 정리한 여행 가이드북.">
+<meta name="application-name" content="여행가이드">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="여행가이드">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root{
     --bg:#faf8f4; --card:#ffffff; --ink:#1c1c1e; --sub:#6b6b70; --line:#e8e4dc;
@@ -809,6 +821,16 @@
   renderChips();
   renderCards();
 })();
+
+/* 홈 화면 설치용 서비스 워커 — 오프라인에서도 열리게 한다.
+   file:// 로 파일을 직접 열 때는 등록하지 않는다(브라우저가 막고 에러만 남는다). */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function (err) {
+      console.warn('[PWA] 서비스 워커 등록 실패:', err && err.message);
+    });
+  });
+}
 </script>
 </body>
 </html>
