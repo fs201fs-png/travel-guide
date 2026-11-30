@@ -24,22 +24,59 @@ cd travel-guide && python3 -m http.server 8000
 # → http://localhost:8000
 ```
 
+## 홈 화면 설치(PWA) — 폰에서 앱처럼 쓰기
+
+배포 주소: **https://fs201fs-png.github.io/travel-guide/**
+
+`manifest.webmanifest` · `sw.js` · `icons/` 가 함께 배포되어, 주소창 없는 **전체 화면(standalone)** 앱으로 설치됩니다.
+
+- **삼성 인터넷**: 주소창 옆 ⋮ 메뉴 → **"앱 설치"**(없으면 "홈 화면에 추가") → 설치
+- **크롬**: 우상단 ⋮ → **"앱 설치"** 또는 **"홈 화면에 추가"**
+- 설치하면 홈 화면에 나침반 아이콘이 생기고, 열면 주소창·탭 없이 가이드북만 뜨는니다.
+- 한 번 연 코스는 **오프라인에서도** 열립니다(서비스 워커가 마지막 화면을 보관).
+
+| 파일 | 역할 |
+|---|---|
+| `manifest.webmanifest` | 앱 이름·아이콘·시작 URL·standalone 설정 |
+| `sw.js` | 서비스 워커 — 네트워크 우선, 끊기면 캐시로 폴백 |
+| `icons/icon-192.png` · `icon-512.png` | 홈 화면 아이콘 (나침반 배지) |
+| `icons/icon-512-maskable.png` | 안드로이드 적응형 아이콘 (안전 영역 80%) |
+| `icons/apple-touch-icon.png` | iOS 홈 화면용 180px |
+
+아이콘은 `scripts/make_icons.py` 로 다시 그립니다(색·모양은 #0f766e / #f7f5ef 테마에 맞춰져 있음).
+
+> **화면을 고친 뒤** 설치된 앱에서 바로 반영되지 않으면, `sw.js` 의 `CACHE_VERSION` 을 `travel-guide-v2` 처럼 올려 다시 배포하세요. 앱을 지우고 다시 설치해도 됩니다.
+
 ## 파일 구조
 
 ```
 travel-guide/
 ├── index.html                  # 빌드 결과물 (단일 파일 데모, 직접 수정하지 않음)
+├── manifest.webmanifest        # PWA 앱 정보(이름·아이콘·standalone)
+├── sw.js                       # PWA 서비스 워커(오프라인 폴백)
+├── icons/                      # PWA 아이콘 4종 (make_icons.py 생성물)
 ├── data/
 │   └── courses.json            # ★ 원본 데이터 (코스 5개)
 ├── src/
 │   └── index.template.html     # 화면 템플릿 (여기에 데이터를 심어 index.html 생성)
 ├── scripts/
-│   └── build.py                # courses.json → index.html 빌드
+│   ├── build.py                # courses.json → index.html 빌드
+│   ├── make_icons.py           # 나침반 아이콘 PNG 생성
+│   ├── deploy_pages.sh         # GitHub Pages 배포 (main + gh-pages)
+│   └── verify_pwa_live.py      # 배포본 설치 가능성 검사
 ├── tests/
 │   └── run_tests.py            # Playwright 자동 검증 + 스크린샷
 ├── screenshots/                # 검증 실행에서 생성된 화면 캡처
 └── README.md
 ```
+
+### 배포
+
+```bash
+bash travel-guide/scripts/deploy_pages.sh
+```
+
+`index.html` · `data/courses.json` · `manifest.webmanifest` · `sw.js` · `icons/` · `README.md` · `.nojekyll` 을 `.tmp/gh-travel-guide` 에 모아 커밋하고 `fs201fs-png/travel-guide` 의 `main` 과 `gh-pages` 에 올린 뒤, 배포 URL 에서 여섯 가지 파일이 모두 HTTP 200 인지 확인합니다.
 
 데이터를 고칠 때는 **항상 `data/courses.json` → 빌드 → 테스트** 순서입니다.
 `index.html` 을 직접 고치면 다음 빌드에서 사라집니다.
