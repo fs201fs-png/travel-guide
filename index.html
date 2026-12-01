@@ -686,7 +686,8 @@
         cb.addEventListener("change", function(){ state.opts[o.id] = cb.checked; renderTabCost(panel, c); });
         lab.appendChild(cb);
         lab.appendChild(el("span", null, o.label));
-        lab.appendChild(el("span", "p", "+" + won(o.price) + (o.unit === "per_person" ? " / 인" : "")));
+        // 할인 옵션(예: 루브르 EEA 요금)은 음수 가격이라 부호를 따로 붙인다.
+        lab.appendChild(el("span", "p", (o.price < 0 ? "−" : "+") + won(Math.abs(o.price)) + (o.unit === "per_person" ? " / 인" : "")));
         ctl.appendChild(lab);
       });
     }
