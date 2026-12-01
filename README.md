@@ -67,6 +67,8 @@ travel-guide/
 │   ├── build.py                # courses.json → index.html 빌드
 │   ├── make_icons.py           # 나침반 아이콘 PNG 생성
 │   ├── deploy_pages.sh         # GitHub Pages 배포 (main + gh-pages)
+│   ├── validate_batch.py       # 배치 파일 검증 + 병합 결과 대조
+│   ├── verify_live_35.py       # 배포본의 35개 코스·탭별 개수·신규 견적 확인
 │   └── verify_pwa_live.py      # 배포본 설치 가능성 검사
 ├── tests/
 │   └── run_tests.py            # Playwright 자동 검증 + 스크린샷
