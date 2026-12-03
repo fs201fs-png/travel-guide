@@ -78,6 +78,9 @@ travel-guide/
 │   ├── make_icons.py           # 나침반 아이콘 PNG 생성
 │   ├── deploy_pages.sh         # GitHub Pages 배포 (main + gh-pages)
 │   ├── validate_batch.py       # 배치 파일 검증 + 병합 결과 대조
+│   ├── validate_batch_v2.py    # 신규 6개 배치(각 10코스) 검증 + 병합 결과 대조
+│   ├── merge_batches_v2.py     # 신규 6개 배치를 courses.json 에 병합(백업·update_log 포함)
+│   ├── verify_live_120.py      # 배포본 120개 코스·탭별 개수·대표 견적 검증
 │   ├── verify_live_35.py       # 배포본의 코스 35개 시점 검증(이전 버전용, 참고)
 │   └── verify_pwa_live.py      # 배포본 설치 가능성 검사
 ├── tests/
