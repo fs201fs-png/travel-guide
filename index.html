@@ -2079,11 +2079,12 @@
       if (lod){
         var scale = baseNights > 0 ? nights / baseNights : nights;
         var amount = roundK(lod.price * scale);
-        var label = lod.label;
+        var label = lod.label.replace(/\s*\([^()]*\)\s*$/, "");
+        if ((lod.max_people || 2) > people) label += " · " + lod.max_people + "인실(넓게)";
         if (baseNights !== nights){
-          label = label.replace(/\s*\([^()]*\)\s*$/, "") + " · " + nights + "박 환산";
+          label += " · " + nights + "박 환산";
         } else {
-          label = label + " · " + nights + "박";
+          label += " · " + nights + "박";
         }
         lines.push({ cat: "숙박", label: label, amount: amount, est: baseNights !== nights,
           note: baseNights !== nights ? ("원자료 1회 " + won(lod.price) + " × " + nights + "박 추정") : lod.note, src: lod.note || "" });
@@ -2147,7 +2148,10 @@
     byCat["예비비"] += reserve;
 
     var total = lines.reduce(function(s, l){ return s + l.amount; }, 0);
-    return { lines: lines, cats: byCat, subtotal: subtotal, total: total, perPerson: total / people, mode: mode };
+    var lodLine = null;
+    lines.forEach(function(l){ if (l.cat === "숙박") lodLine = l; });
+    return { lines: lines, cats: byCat, subtotal: subtotal, total: total, perPerson: total / people, mode: mode,
+             lodgingLabel: lodLine ? lodLine.label : "" };
   }
 
   function planMetrics(days, variant, modeId){
@@ -2203,14 +2207,17 @@
     ];
     A.fit = "첫 방문 · 효율 중시 · " + planner.people + "인 · 예산을 아끼고 싶은 분";
 
+    var lodUp = !!(A.cost.lodgingLabel && B.cost.lodgingLabel && A.cost.lodgingLabel !== B.cost.lodgingLabel);
     B.concept = "여유 체류 · 로컬 힐링";
     B.sub = "Slow stay, local taste";
-    B.tagline = "머무는 시간을 늘리고 로컬 먹거리와 숙소에 투자했습니다. 사진과 휴식이 목적이라면 이쪽.";
+    B.tagline = lodUp
+      ? "머무는 시간을 늘리고 로컬 먹거리와 숙소에 투자했습니다. 사진과 휴식이 목적이라면 이쪽."
+      : "머무는 시간을 늘리고 로컬 먹거리·체험에 투자했습니다. 사진과 휴식이 목적이라면 이쪽.";
     B.pros = [
       { icon: "clock", title: "지점당 " + B.metrics.dwell + "분 체류 · 하루 " + Math.round(B.metrics.itemsPerDay) + "개 일정",
         detail: "이동을 줄이고 앉아서 쉬는 시간을 넣었습니다." },
-      { icon: "heart", title: "숙소 업그레이드 + 로컬 카페·간식",
-        detail: "같은 예약으로 더 좋은 객실과 먹거리를 챙깁니다." },
+      { icon: "heart", title: lodUp ? "숙소 업그레이드 + 로컬 카페·간식" : "로컬 카페·간식 + 체험 1회",
+        detail: lodUp ? ("A안보다 넓은 객실로 올렸습니다 · " + B.cost.lodgingLabel) : "같은 예약으로 먹거리와 체험을 더 챙깁니다." },
       { icon: "camera", title: "사진·휴식 중심 동선",
         detail: "아이·부모님 동반에도 무리 없는 속도입니다." }
     ];
