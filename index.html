@@ -648,6 +648,92 @@
   .chk-progress .bar i{display:block; height:100%; background:var(--teal); border-radius:999px; transition:width .25s}
   .chk-progress span{font-size:11px; color:var(--sub); font-variant-numeric:tabular-nums}
 
+  /* ============================================================
+     준비물 체크리스트 (여행 · 캠핑)
+     ============================================================ */
+  .gear{padding:28px 20px 0}
+  .gear-card{
+    position:relative; overflow:hidden; width:100%; text-align:left; display:flex; align-items:center; gap:14px;
+    padding:16px 18px; border-radius:20px; color:#fff; border:1px solid rgba(255,255,255,.09);
+    background:linear-gradient(140deg,#052c27 0%, #0a4a41 54%, #0f766e 138%);
+    box-shadow:var(--shadow); transition:transform .16s, box-shadow .16s;
+  }
+  .gear-card::after{
+    content:""; position:absolute; right:-54px; top:-58px; width:196px; height:196px; border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(196,127,23,.42), transparent 68%);
+  }
+  .gear-ico{
+    width:46px; height:46px; border-radius:15px; flex:none; display:grid; place-items:center; font-size:22px; line-height:1;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18);
+  }
+  .gear-tx{flex:1; min-width:0; position:relative; z-index:1}
+  .gear-tx b{display:block; font-size:15px; font-weight:800; letter-spacing:-0.03em; line-height:1.35}
+  .gear-tx span{display:block; font-size:11.5px; line-height:1.5; color:#bcd2cb; margin-top:3px}
+  .gear-go{
+    flex:none; position:relative; z-index:1; font-size:11.5px; font-weight:800; color:#052c27;
+    background:#f4c477; border-radius:999px; padding:8px 13px; white-space:nowrap;
+  }
+  @media (hover:hover){ .gear-card:hover{transform:translateY(-1px); box-shadow:var(--shadow-lg)} }
+
+  .ck-wrap{max-width:860px; margin:0 auto; padding:10px 20px 26px}
+  .ck-head{margin:2px 0 0}
+  .ck-title{font-size:25px; font-weight:800; letter-spacing:-0.045em; line-height:1.3}
+  .ck-sub{font-size:12px; color:var(--sub); line-height:1.6; margin-top:4px}
+  .ck-modes{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px}
+  .ck-mode{
+    display:flex; align-items:center; gap:8px; padding:13px 14px; border-radius:16px; text-align:left; line-height:1.3;
+    background:var(--surface); border:1px solid var(--line); color:var(--ink-2);
+    font-size:13.5px; font-weight:800; letter-spacing:-0.02em; box-shadow:var(--shadow-xs); transition:.16s;
+  }
+  .ck-mode .em{font-style:normal; font-size:17px; line-height:1; flex:none}
+  .ck-mode[aria-pressed="true"]{background:var(--teal-900); border-color:var(--teal-900); color:#fff; box-shadow:0 12px 24px -16px rgba(8,59,52,.95)}
+  .ck-filters{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:9px 14px 10px; margin-top:12px; box-shadow:var(--shadow-xs)}
+  .ck-frow{display:flex; align-items:center; gap:9px; flex-wrap:wrap; padding:4px 0}
+  .ck-flabel{width:46px; flex:none; font-size:10.5px; font-weight:800; letter-spacing:.08em; color:var(--sub); text-transform:uppercase}
+  .ck-seg{display:flex; flex-wrap:wrap; gap:3px; background:#f3efe4; border:1px solid var(--line); border-radius:12px; padding:3px}
+  .ck-pill{padding:7px 11px; border-radius:9px; font-size:12px; font-weight:700; color:var(--sub); white-space:nowrap; transition:.14s}
+  .ck-pill[aria-pressed="true"]{background:#fff; color:var(--teal-800); box-shadow:0 1px 3px rgba(16,32,29,.14)}
+  .ck-pill.on-kids[aria-pressed="true"]{background:var(--amber-soft); color:var(--amber-strong)}
+  .ck-fnote{font-size:10.5px; color:var(--sub-2); margin:6px 0 0 1px; line-height:1.5}
+
+  .ck-prog{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:14px 16px; margin-top:12px; box-shadow:var(--shadow-xs)}
+  .ck-prog-top{display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}
+  .ck-prog-top b{font-size:15px; font-weight:800; letter-spacing:-0.025em; font-variant-numeric:tabular-nums}
+  .ck-prog-top b i{font-style:normal; color:var(--teal-700)}
+  .ck-prog-top span{font-size:11px; color:var(--sub)}
+  .ck-bar{height:9px; border-radius:999px; background:#efeade; overflow:hidden; margin-top:9px}
+  .ck-bar i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,var(--teal-700),var(--teal-500)); transition:width .3s ease}
+  .ck-bar.full i{background:linear-gradient(90deg,#15803d,#22a35a)}
+
+  .ck-groups{margin-top:14px; display:flex; flex-direction:column; gap:12px}
+  .ck-group{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:2px 15px 6px; box-shadow:var(--shadow-xs)}
+  .ck-ghd{display:flex; align-items:center; gap:8px; padding:11px 0 7px; border-bottom:1px solid #f4efe3}
+  .ck-ghd .ic{font-size:15px; flex:none; line-height:1}
+  .ck-ghd b{flex:1; min-width:0; font-size:12.8px; font-weight:800; letter-spacing:-0.02em}
+  .ck-ghd .cnt{font-size:10.5px; color:var(--sub); font-variant-numeric:tabular-nums; background:#f3efe4; border-radius:999px; padding:2px 7px; flex:none}
+  .ck-ghd .cnt.done{background:var(--teal-soft); color:var(--teal-700)}
+  .ck-item{display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid #f7f2e7; cursor:pointer}
+  .ck-item:last-child{border-bottom:0}
+  .ck-item input{width:19px; height:19px; flex:none; margin:2px 0 0; accent-color:var(--teal); cursor:pointer}
+  .ck-tx{flex:1; min-width:0; font-size:12.9px; line-height:1.5}
+  .ck-name{display:block; letter-spacing:-0.01em}
+  .ck-note{display:block; font-size:11px; color:var(--sub); margin-top:1px; line-height:1.45}
+  .ck-item.on .ck-name{color:var(--sub-2); text-decoration:line-through}
+  .ck-del{width:27px; height:27px; border-radius:9px; flex:none; display:grid; place-items:center; font-size:12px; color:var(--sub-2); background:#f5f0e4; margin-top:-2px}
+  .ck-del:hover{background:var(--coral-soft); color:var(--coral)}
+  .ck-add{display:flex; gap:8px; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:12px; margin-top:12px; box-shadow:var(--shadow-xs)}
+  .ck-add input{flex:1; min-width:0; border:1px solid var(--line-2); border-radius:12px; padding:10px 12px; font-size:13px; background:#fffdf8; color:var(--ink)}
+  .ck-add input::placeholder{color:var(--sub-2)}
+  .ck-add input:focus{outline:2px solid #cfe4de; border-color:var(--teal-500)}
+  .ck-add button{flex:none; padding:10px 16px; border-radius:12px; background:var(--teal-700); color:#fff; font-size:12.5px; font-weight:800; white-space:nowrap}
+  .ck-add button:hover{background:var(--teal-800)}
+  .ck-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .ck-actions .btn{flex:1 1 150px}
+  .ck-actions .btn.warn{background:var(--coral-soft); color:var(--coral); border:1px solid #f3d7c9; font-weight:700}
+  .ck-actions .btn.warn.armed{background:var(--coral); color:#fff; border-color:var(--coral)}
+  .ck-hint{font-size:11px; color:var(--sub-2); line-height:1.65; margin-top:11px}
+  .ck-linkbar{margin-top:12px}
+
   /* 팁 */
   .tip-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
   .tip-list li{display:flex; gap:10px; background:var(--surface-2); border:1px solid #f0ebdf; border-radius:13px; padding:11px 12px}
@@ -750,6 +836,9 @@
     .guide-cover h2{font-size:33px}
     .g-figures .big b{font-size:30px}
     .summary-grid{grid-template-columns:1fr 1fr}
+    .gear{padding-top:36px}
+    .ck-wrap{padding-top:18px}
+    .ck-groups{display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:14px}
   }
   @media (hover:hover){
     .card:hover{transform:translateY(-2px); box-shadow:var(--shadow)}
@@ -785,6 +874,7 @@
         <span id="appSub">블로그 글이 그대로 일정이 되는 가이드</span>
       </div>
       <span class="upd" id="updBadge">업데이트</span>
+      <button class="icon-btn" id="btnChecklistTop" data-open-check title="준비물 체크리스트" aria-label="여행·캠핑 준비물 체크리스트">🎒</button>
       <button class="icon-btn" id="btnJson" title="AI 업데이트 구조 · JSON" aria-label="AI 업데이트 구조와 JSON 보기">{ }</button>
     </div>
     <nav class="steps" id="steps" aria-label="진행 단계">
@@ -917,6 +1007,18 @@
       </form>
     </section>
 
+    <!-- ===== 준비물 체크리스트 진입 ===== -->
+    <section class="gear" id="gear">
+      <button class="gear-card" id="btnChecklist" type="button" data-open-check data-from="home">
+        <span class="gear-ico" aria-hidden="true">🎒</span>
+        <span class="gear-tx">
+          <b>여행·캠핑 준비물 체크리스트</b>
+          <span>국내·국외 · 계절 · 아이 동반, 오토캠핑·글램핑까지 골라서 체크 · 자동 저장 · 가족톡 공유</span>
+        </span>
+        <span class="gear-go">열기 →</span>
+      </button>
+    </section>
+
     <!-- ===== 코스 둘러보기 ===== -->
     <section class="browse" id="browse">
       <div class="section-head">
@@ -948,6 +1050,7 @@
   <main id="planView" hidden></main>
   <main id="guideView" hidden></main>
   <main id="detail" hidden></main>
+  <main id="checkView" hidden></main>
 
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="AI 업데이트 구조와 JSON">
     <div class="sheet">
@@ -1188,11 +1291,11 @@
     });
   }
   function setView(v){
-    ["home", "planView", "guideView", "detail"].forEach(function(id){
+    ["home", "planView", "guideView", "detail", "checkView"].forEach(function(id){
       var n = document.getElementById(id);
       if (n) n.hidden = (id !== v);
     });
-    document.body.classList.toggle("no-steps", v === "detail");
+    document.body.classList.toggle("no-steps", v === "detail" || v === "checkView");
     setStep(v === "planView" ? 2 : v === "guideView" ? 3 : v === "detail" ? (planner.chosen ? 3 : planner.result ? 2 : 1) : 1);
     syncHeaderHeight();
     window.scrollTo(0, 0);
@@ -2715,6 +2818,7 @@
             '<div class="chk-progress"><div class="bar"><i style="width:' + (doneChecks / Math.max(1, totalChecks) * 100) + '%"></i></div>' +
               "<span>" + doneChecks + " / " + totalChecks + "</span></div>" +
             checkHTML + nearby +
+            '<div class="ck-linkbar"><button class="btn ghost" type="button" data-open-check data-from="guideView">🎒 여행·캠핑 준비물 전체 보기</button></div>' +
           "</section>" +
 
           // 5. 팁
@@ -3065,6 +3169,598 @@
     }, 380);
   });
 
+  /* ============================================================
+     준비물 체크리스트 (여행 · 캠핑)
+     — 조건(지역·계절·아이 동반 / 캠핑 형태·계절)에 맞는 항목만 골라 보여 준다.
+     — 체크 상태와 직접 추가한 항목은 이 기기(localStorage)에만 저장된다.
+     ============================================================ */
+  var CK_STORE = { state: "tgcheck.v1.state", checks: "tgcheck.v1.checks", custom: "tgcheck.v1.custom" };
+  var CK_GROUPS = {
+    travel: [
+      { id: "docs", icon: "📄", title: "필수 서류 · 결제", items: [
+        { id: "t-doc-id", name: "신분증 (주민등록증 · 운전면허증)", note: "숙소 체크인 · 렌터카에 필요", reg: "domestic" },
+        { id: "t-doc-book", name: "숙소 · 교통 예약 확인서", note: "화면 캡처도 좋아요" },
+        { id: "t-doc-money", name: "현금 소액 + 카드 2장" },
+        { id: "t-doc-passport", name: "여권 (유효기간 6개월 이상 남았는지)", reg: "overseas" },
+        { id: "t-doc-visa", name: "비자 · 입국 서류", note: "가는 나라 규정을 미리 확인", reg: "overseas" },
+        { id: "t-doc-ticket", name: "항공권 · e-티켓 (모바일 QR)", reg: "overseas" },
+        { id: "t-doc-ins", name: "해외여행자보험 증서", reg: "overseas" },
+        { id: "t-doc-license", name: "국제운전면허증", note: "렌터카를 빌릴 때", reg: "overseas" },
+        { id: "t-doc-kid", name: "아이 여권 · 가족관계증명서", kids: true, reg: "overseas" }
+      ] },
+      { id: "clothes", icon: "👕", title: "의류 · 신발", items: [
+        { id: "t-cl-change", name: "갈아입을 옷 (일수 + 1벌)" },
+        { id: "t-cl-under", name: "속옷 · 양말 (하루 2켤레 여유)" },
+        { id: "t-cl-shoes", name: "오래 걸어도 편한 신발" },
+        { id: "t-cl-slipper", name: "슬리퍼 · 실내화 (숙소용)" },
+        { id: "t-cl-pajama", name: "잠옷 · 편한 옷" },
+        { id: "t-cl-summer", name: "통풍 잘 되는 얇은 옷", season: "summer" },
+        { id: "t-cl-hat", name: "챙 넓은 모자 · 선글라스", season: "summer" },
+        { id: "t-cl-winter", name: "패딩 · 방풍 재킷", season: "winter" },
+        { id: "t-cl-inner", name: "내복 · 기모 레깅스", season: "winter" },
+        { id: "t-cl-acc", name: "목도리 · 장갑 · 귀마개", season: "winter" }
+      ] },
+      { id: "rain", icon: "🌧️", title: "비 · 바람 · 보온 대비", items: [
+        { id: "t-rn-umbrella", name: "접이식 우산 (가족 수만큼)" },
+        { id: "t-rn-coat", name: "우비 · 방수 재킷" },
+        { id: "t-rn-cover", name: "가방 · 캐리어 방수 커버" },
+        { id: "t-rn-pouch", name: "휴대폰 · 서류 지퍼백" },
+        { id: "t-rn-shoes", name: "젖어도 되는 여분 신발" },
+        { id: "t-rn-hotpack", name: "핫팩 (손 · 발 보온)", season: "winter" },
+        { id: "t-rn-thermos", name: "보온병 · 따뜻한 물", season: "winter" }
+      ] },
+      { id: "tech", icon: "🔌", title: "전자기기 · 충전", items: [
+        { id: "t-dv-charger", name: "휴대폰 충전기 · 케이블" },
+        { id: "t-dv-bank", name: "보조배터리", note: "기내 반입은 100Wh 이하" },
+        { id: "t-dv-camera", name: "카메라 · 여분 배터리 · 메모리" },
+        { id: "t-dv-ear", name: "이어폰 (이동 중 · 비행기)" },
+        { id: "t-dv-adapter", name: "멀티 어댑터 (국가별 플러그)", reg: "overseas" },
+        { id: "t-dv-volt", name: "변압기 · 110V 기기 확인", reg: "overseas" },
+        { id: "t-dv-kid", name: "아이 태블릿 · 영상 미리 내려받기", kids: true }
+      ] },
+      { id: "wash", icon: "🧴", title: "세면 · 생활", items: [
+        { id: "t-ws-tooth", name: "칫솔 · 치약 (소분)" },
+        { id: "t-ws-skin", name: "세안 · 스킨케어", note: "기내 반입은 100ml 이하" },
+        { id: "t-ws-towel", name: "수건 (숙소 제공 여부 확인)" },
+        { id: "t-ws-tissue", name: "물티슈 · 휴지" },
+        { id: "t-ws-bag", name: "지퍼백 · 비닐봉지", note: "젖은 옷 · 쓰레기용" },
+        { id: "t-ws-laundry", name: "빨래 비누 · 집게", note: "3박 이상이면 유용" }
+      ] },
+      { id: "med", icon: "💊", title: "상비약 · 건강", items: [
+        { id: "t-md-basic", name: "상비약 (해열 · 소화 · 지사제 · 밴드)" },
+        { id: "t-md-motion", name: "멀미약 (차 · 배 · 비행기)" },
+        { id: "t-md-rx", name: "정기 복용약 + 처방전" },
+        { id: "t-md-mask", name: "마스크 · 손소독제" },
+        { id: "t-md-sun", name: "선크림 · 립밤", season: "summer" },
+        { id: "t-md-bug", name: "모기 · 벌레 기피제", season: "summer" }
+      ] },
+      { id: "kids", icon: "🧸", title: "아이 동반 용품", items: [
+        { id: "t-kd-snack", name: "아이 간식 · 물병", kids: true },
+        { id: "t-kd-toy", name: "장난감 · 책 (이동 시간용)", kids: true },
+        { id: "t-kd-med", name: "체온계 · 해열제 · 상처 연고", kids: true },
+        { id: "t-kd-stroller", name: "유모차 또는 아기띠", note: "접이 여부 · 대여 가능 여부 확인", kids: true },
+        { id: "t-kd-diaper", name: "기저귀 · 물티슈 · 여분 옷", kids: true },
+        { id: "t-kd-motion", name: "아이 멀미 대비 (앞자리 · 멀미약)", kids: true }
+      ] },
+      { id: "etc", icon: "🎒", title: "이동 · 현장 편의", items: [
+        { id: "t-etc-daybag", name: "당일용 작은 배낭" },
+        { id: "t-etc-bottle", name: "텀블러 · 물" },
+        { id: "t-etc-snack", name: "이동 중 간식" },
+        { id: "t-etc-eco", name: "접이식 에코백 (기념품 · 짐)" },
+        { id: "t-etc-map", name: "오프라인 지도 · 예약 앱 미리 설치" },
+        { id: "t-etc-lock", name: "자물쇠 (캐리어 · 사물함)", reg: "overseas" },
+        { id: "t-etc-neck", name: "목베개 · 안대 (장거리)", reg: "overseas" }
+      ] }
+    ],
+    camping: [
+      { id: "stay", icon: "⛺", title: "숙영 · 텐트", items: [
+        { id: "c-st-tent", name: "텐트 (인원 · 계절 사양 확인)", kind: "auto" },
+        { id: "c-st-tarp", name: "타프 · 폴대 · 팩" },
+        { id: "c-st-ground", name: "그라운드시트 · 돗자리" },
+        { id: "c-st-hammer", name: "팩 해머 · 스토퍼" },
+        { id: "c-st-rope", name: "여분 로프 · 스트링" },
+        { id: "c-st-glam", name: "숙소 제공 품목 확인", note: "침구 · 취사도구 · 수건 제공 여부", kind: "glam" },
+        { id: "c-st-glam-rule", name: "입 · 퇴실 시간, 화기 · 반려동물 규정", kind: "glam" }
+      ] },
+      { id: "bed", icon: "🛏️", title: "침구 · 매트", items: [
+        { id: "c-bd-bag", name: "침낭", note: "동계는 -5℃ 이하 사양" },
+        { id: "c-bd-mat", name: "에어매트 · 발포매트" },
+        { id: "c-bd-pillow", name: "베개 · 쿠션" },
+        { id: "c-bd-blanket", name: "담요 · 모포" },
+        { id: "c-bd-liner", name: "침낭 라이너 (위생 · 보온)" },
+        { id: "c-bd-electric", name: "전기장판 · 온수매트", note: "사이트 전력 사용 가능 확인", season: "winter" }
+      ] },
+      { id: "cook", icon: "🔥", title: "취사 · 조리", items: [
+        { id: "c-ck-stove", name: "버너 · 부탄가스" },
+        { id: "c-ck-set", name: "코펠 · 프라이팬 · 집게" },
+        { id: "c-ck-dish", name: "식기 · 수저 · 컵" },
+        { id: "c-ck-knife", name: "칼 · 도마 · 가위" },
+        { id: "c-ck-fire", name: "화로대 · 불멍", note: "직화 · 불 사용 가능 여부 확인" },
+        { id: "c-ck-charcoal", name: "숯 · 장작 · 착화제", note: "캠핑장 반입 규정 확인" },
+        { id: "c-ck-grill", name: "그릴 · 석쇠" },
+        { id: "c-ck-cooler", name: "아이스박스 · 아이스팩" },
+        { id: "c-ck-water", name: "식수 · 세수 물", note: "사이트 수돗물 여부 확인" },
+        { id: "c-ck-foil", name: "은박지 · 기름종이 · 랩" },
+        { id: "c-ck-coffee", name: "핸드드립 · 커피 (선택)" }
+      ] },
+      { id: "winter", icon: "❄️", title: "동계 난방 · 보온", items: [
+        { id: "c-wn-heater", name: "난로 · 히터", note: "텐트 안 사용 가능 여부 확인", season: "winter" },
+        { id: "c-wn-co", name: "일산화탄소 경보기 (필수)", season: "winter" },
+        { id: "c-wn-insul", name: "단열 시트 · 결로 방지 매트", season: "winter" },
+        { id: "c-wn-hot", name: "핫팩 · 보온병", season: "winter" },
+        { id: "c-wn-cloth", name: "방한복 · 장갑 · 털모자", season: "winter" },
+        { id: "c-wn-wintertent", name: "동계용 텐트 · 스커트 확인", kind: "auto", season: "winter" },
+        { id: "c-wn-cover", name: "텐트 위 방수 · 방설 시트", season: "winter" }
+      ] },
+      { id: "summer", icon: "🌤️", title: "하계 냉방 · 방충", items: [
+        { id: "c-sm-fan", name: "서큘레이터 · 휴대 선풍기", season: "summer" },
+        { id: "c-sm-net", name: "모기장 · 모기향", season: "summer" },
+        { id: "c-sm-bug", name: "해충 기피제 · 벌레 스프레이", season: "summer" },
+        { id: "c-sm-shade", name: "캐노피 · 그늘막", season: "summer" },
+        { id: "c-sm-sun", name: "선크림 · 쿨토시 · 모자", season: "summer" },
+        { id: "c-sm-cool", name: "쿨매트 · 아이스 타월", season: "summer" }
+      ] },
+      { id: "power", icon: "💡", title: "조명 · 전기", items: [
+        { id: "c-pw-lantern", name: "랜턴 (메인 + 서브)" },
+        { id: "c-pw-head", name: "헤드랜턴 · 손전등" },
+        { id: "c-pw-reel", name: "릴선 · 연장선", note: "사이트 전력 · 콘센트 수 확인" },
+        { id: "c-pw-tap", name: "멀티탭 (방수형)" },
+        { id: "c-pw-bank", name: "파워뱅크 · 보조배터리" },
+        { id: "c-pw-cable", name: "충전 케이블 · 어댑터" }
+      ] },
+      { id: "hygiene", icon: "🚿", title: "위생 · 수납", items: [
+        { id: "c-hy-wash", name: "세면도구 · 수건" },
+        { id: "c-hy-tub", name: "설거지통 · 세제 · 수세미" },
+        { id: "c-hy-trash", name: "쓰레기봉투", note: "분리수거 · 종량제 규정 확인" },
+        { id: "c-hy-tissue", name: "화장지 · 물티슈", note: "화장실 · 개수대 위치 확인" },
+        { id: "c-hy-slipper", name: "슬리퍼 · 발매트" },
+        { id: "c-hy-box", name: "수납 박스 (식기 · 식료품 정리)" },
+        { id: "c-hy-table", name: "캠핑 테이블 · 의자" }
+      ] },
+      { id: "safety", icon: "🩹", title: "안전 · 비상", items: [
+        { id: "c-sf-first", name: "구급함 (밴드 · 소독 · 화상 연고)" },
+        { id: "c-sf-ext", name: "소화기 · 소화용수", note: "화기 사용 시" },
+        { id: "c-sf-glove", name: "내열 장갑 · 집게" },
+        { id: "c-sf-reflect", name: "야간 이동 반사판 · 후미등" },
+        { id: "c-sf-weather", name: "출발 전 일기예보 · 강풍 확인" },
+        { id: "c-sf-contact", name: "숙소 위치 · 비상 연락처 저장" }
+      ] }
+    ]
+  };
+  var ck = {
+    type: "travel", reg: "domestic", season: "all", kids: false,
+    camp: "auto", cseason: "all", checks: {},
+    custom: { travel: [], camping: [] }, ret: "home"
+  };
+
+  function ckLoad(){
+    try{
+      var s = JSON.parse(localStorage.getItem(CK_STORE.state) || "null");
+      if (s && typeof s === "object"){
+        if (s.type === "camping") ck.type = "camping";
+        if (s.reg === "overseas") ck.reg = "overseas";
+        if (["all", "summer", "winter"].indexOf(s.season) >= 0) ck.season = s.season;
+        if (typeof s.kids === "boolean") ck.kids = s.kids;
+        if (s.camp === "glam") ck.camp = "glam";
+        if (["all", "summer", "winter"].indexOf(s.cseason) >= 0) ck.cseason = s.cseason;
+      }
+      var c = JSON.parse(localStorage.getItem(CK_STORE.checks) || "null");
+      if (c && typeof c === "object"){
+        Object.keys(c).forEach(function(k){ if (c[k]) ck.checks[k] = true; });
+      }
+      var cu = JSON.parse(localStorage.getItem(CK_STORE.custom) || "null");
+      if (cu && typeof cu === "object"){
+        ["travel", "camping"].forEach(function(t){
+          if (Array.isArray(cu[t])){
+            ck.custom[t] = cu[t].filter(function(x){ return x && x.id && typeof x.name === "string" && x.name; }).slice(0, 40);
+          }
+        });
+      }
+    } catch(e){}
+  }
+  function ckSave(){
+    try{
+      localStorage.setItem(CK_STORE.state, JSON.stringify({
+        type: ck.type, reg: ck.reg, season: ck.season, kids: ck.kids, camp: ck.camp, cseason: ck.cseason
+      }));
+      localStorage.setItem(CK_STORE.checks, JSON.stringify(ck.checks));
+      localStorage.setItem(CK_STORE.custom, JSON.stringify(ck.custom));
+    } catch(e){}
+  }
+
+  /* 항목이 지금 조건에 보이는지 */
+  function ckShow(it){
+    if (ck.type === "travel"){
+      if (it.reg && it.reg !== ck.reg) return false;
+      if (it.kids && !ck.kids) return false;
+      if (it.season && it.season !== ck.season) return false;
+      return true;
+    }
+    if (it.kind && it.kind !== ck.camp) return false;
+    if (it.season && it.season !== ck.cseason) return false;
+    return true;
+  }
+  function ckList(){
+    var out = [];
+    CK_GROUPS[ck.type].forEach(function(g){
+      var items = g.items.filter(ckShow);
+      if (items.length) out.push({ id: g.id, icon: g.icon, title: g.title, items: items, mine: false });
+    });
+    var mine = ck.custom[ck.type];
+    if (mine.length){
+      out.push({ id: "mine", icon: "✍️", title: "내가 추가한 항목", mine: true,
+        items: mine.map(function(x){ return { id: x.id, name: x.name, mine: true }; }) });
+    }
+    return out;
+  }
+  function ckCondLabel(){
+    var s = [];
+    if (ck.type === "travel"){
+      s.push(ck.reg === "domestic" ? "국내" : "국외");
+      s.push({ all: "사계절", summer: "여름", winter: "겨울" }[ck.season]);
+      if (ck.kids) s.push("아이 동반");
+    } else {
+      s.push(ck.camp === "auto" ? "오토캠핑" : "글램핑·카라반");
+      s.push({ all: "사계절", summer: "하계", winter: "동계" }[ck.cseason]);
+    }
+    return s.join(" · ");
+  }
+  function ckStats(){
+    var total = 0, done = 0;
+    ckList().forEach(function(g){
+      g.items.forEach(function(it){ total++; if (ck.checks[it.id]) done++; });
+    });
+    return { total: total, done: done };
+  }
+
+  function currentView(){
+    var ids = ["planView", "guideView", "detail", "checkView"];
+    for (var i = 0; i < ids.length; i++){
+      var n = document.getElementById(ids[i]);
+      if (n && !n.hidden) return ids[i];
+    }
+    return "home";
+  }
+  function openChecklist(from){
+    var f = from || currentView();
+    ck.ret = (f === "guideView" || f === "planView" || f === "detail") ? f : "home";
+    setView("checkView");
+    renderChecklist();
+  }
+
+  function ckRow(label, opts, cur){
+    var row = el("div", "ck-frow");
+    row.appendChild(el("span", "ck-flabel", label));
+    var seg = el("div", "ck-seg");
+    opts.forEach(function(o){
+      var key = o[0], val = o[1];
+      var b = el("button", "ck-pill" + (key === "kids" && val === "on" ? " on-kids" : ""), o[2]);
+      b.type = "button";
+      b.setAttribute("data-ck", key);
+      b.setAttribute("data-val", val);
+      b.setAttribute("aria-pressed", String(cur === val));
+      b.addEventListener("click", function(){ ckPick(key, val); });
+      seg.appendChild(b);
+    });
+    row.appendChild(seg);
+    return row;
+  }
+  function ckPick(key, val){
+    if (key === "kids") ck.kids = (val === "on");
+    else if (key === "reg") ck.reg = val;
+    else if (key === "season") ck.season = val;
+    else if (key === "camp") ck.camp = val;
+    else if (key === "cseason") ck.cseason = val;
+    ckSave();
+    ckSyncPills();
+    renderCkGroups();
+  }
+  function ckSyncPills(){
+    $$("#ckFilters .ck-pill").forEach(function(b){
+      var k = b.dataset.ck, v = b.dataset.val, on;
+      if (k === "kids") on = ck.kids ? v === "on" : v === "off";
+      else on = ck[k] === v;
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function renderChecklist(){
+    var host = $("#checkView");
+    if (!host) return;
+    host.innerHTML = "";
+    var wrap = el("div", "ck-wrap");
+
+    var back = el("button", "back", ck.ret === "home" ? "← 홈으로" : ck.ret === "detail" ? "← 코스로 돌아가기" : "← 가이드로 돌아가기");
+    back.type = "button";
+    back.id = "ckBack";
+    back.addEventListener("click", function(){ setView(ck.ret); });
+    wrap.appendChild(back);
+
+    var head = el("div", "ck-head");
+    head.appendChild(el("h2", "ck-title", "🎒 준비물 체크리스트"));
+    head.appendChild(el("p", "ck-sub", "조건을 고르면 지금 챙겨야 할 것만 모아 보여 줍니다. 체크한 상태는 이 기기에 자동 저장됩니다."));
+    wrap.appendChild(head);
+
+    var modes = el("div", "ck-modes");
+    modes.id = "ckModes";
+    [["travel", "🧳", "여행 준비물"], ["camping", "⛺", "캠핑 준비물"]].forEach(function(m){
+      var b = el("button", "ck-mode");
+      b.type = "button";
+      b.id = "ckMode-" + m[0];
+      b.setAttribute("data-mode", m[0]);
+      b.setAttribute("aria-pressed", String(ck.type === m[0]));
+      b.appendChild(el("span", "em", m[1]));
+      b.appendChild(el("span", null, m[2]));
+      b.addEventListener("click", function(){
+        if (ck.type === m[0]) return;
+        ck.type = m[0];
+        ckSave();
+        renderChecklist();
+      });
+      modes.appendChild(b);
+    });
+    wrap.appendChild(modes);
+
+    var filters = el("div", "ck-filters");
+    filters.id = "ckFilters";
+    if (ck.type === "travel"){
+      filters.appendChild(ckRow("지역", [["reg", "domestic", "국내"], ["reg", "overseas", "국외"]], ck.reg));
+      filters.appendChild(ckRow("계절", [["season", "all", "사계절"], ["season", "summer", "여름"], ["season", "winter", "겨울"]], ck.season));
+      filters.appendChild(ckRow("동반", [["kids", "on", "아이 동반"], ["kids", "off", "어른만"]], ck.kids ? "on" : "off"));
+      filters.appendChild(el("p", "ck-fnote", "여름·겨울을 고르면 그 계절 전용 항목이 더해집니다."));
+    } else {
+      filters.appendChild(ckRow("형태", [["camp", "auto", "오토캠핑"], ["camp", "glam", "글램핑·카라반"]], ck.camp));
+      filters.appendChild(ckRow("계절", [["cseason", "all", "사계절"], ["cseason", "summer", "하계"], ["cseason", "winter", "동계"]], ck.cseason));
+      filters.appendChild(el("p", "ck-fnote", "하계·동계를 고르면 냉방·난방 항목이 더해집니다."));
+    }
+    wrap.appendChild(filters);
+
+    var prog = el("div", "ck-prog");
+    prog.id = "ckProg";
+    var ptop = el("div", "ck-prog-top");
+    var pb = el("b");
+    pb.id = "ckProgress";
+    pb.setAttribute("aria-live", "polite");
+    ptop.appendChild(pb);
+    ptop.appendChild(el("span", null, "현재 조건 기준"));
+    prog.appendChild(ptop);
+    var bar = el("div", "ck-bar");
+    bar.id = "ckBar";
+    bar.appendChild(el("i"));
+    prog.appendChild(bar);
+    wrap.appendChild(prog);
+
+    var groups = el("div", "ck-groups");
+    groups.id = "ckGroups";
+    wrap.appendChild(groups);
+
+    var add = el("form", "ck-add");
+    add.id = "ckAddForm";
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.id = "ckAddInput";
+    inp.maxLength = 40;
+    inp.autocomplete = "off";
+    inp.placeholder = "내 준비물 직접 추가 (예: 우산 2개)";
+    inp.setAttribute("aria-label", "내 준비물 직접 추가");
+    var addBtn = el("button", null, "추가");
+    addBtn.type = "submit";
+    add.appendChild(inp);
+    add.appendChild(addBtn);
+    add.addEventListener("submit", function(e){
+      e.preventDefault();
+      ckAdd(inp.value);
+    });
+    wrap.appendChild(add);
+
+    var acts = el("div", "ck-actions");
+    var copy = el("button", "btn");
+    copy.type = "button";
+    copy.id = "ckCopy";
+    copy.innerHTML = ico("copy") + " 체크리스트 복사";
+    copy.addEventListener("click", function(){ ckCopy(copy); });
+    var reset = el("button", "btn warn");
+    reset.type = "button";
+    reset.id = "ckReset";
+    reset.textContent = "체크 초기화";
+    ckBindReset(reset);
+    acts.appendChild(copy);
+    acts.appendChild(reset);
+    wrap.appendChild(acts);
+
+    wrap.appendChild(el("p", "ck-hint", "‘체크리스트 복사’를 누르면 가족톡·메시지에 그대로 붙여 넣을 수 있는 글로 만들어집니다. 직접 추가한 항목은 ‘체크 초기화’로는 지워지지 않습니다."));
+
+    host.appendChild(wrap);
+    renderCkGroups();
+  }
+
+  function renderCkGroups(){
+    var box = $("#ckGroups");
+    if (!box) return;
+    box.innerHTML = "";
+    ckList().forEach(function(g){
+      var card = el("section", "ck-group");
+      card.setAttribute("data-group", g.id);
+      var hd = el("div", "ck-ghd");
+      hd.appendChild(el("span", "ic", g.icon));
+      hd.appendChild(el("b", null, g.title));
+      var cnt = el("span", "cnt", "0/" + g.items.length);
+      hd.appendChild(cnt);
+      card.appendChild(hd);
+      g.items.forEach(function(it){ card.appendChild(ckItemNode(it)); });
+      box.appendChild(card);
+    });
+    ckUpdateProgress();
+  }
+
+  function ckItemNode(it){
+    var on = !!ck.checks[it.id];
+    var lab = el("label", "ck-item" + (on ? " on" : ""));
+    lab.setAttribute("data-item", it.id);
+    var inp = document.createElement("input");
+    inp.type = "checkbox";
+    inp.checked = on;
+    inp.setAttribute("data-ck-item", it.id);
+    inp.setAttribute("aria-label", it.name);
+    inp.addEventListener("change", function(){
+      if (inp.checked) ck.checks[it.id] = true; else delete ck.checks[it.id];
+      lab.classList.toggle("on", inp.checked);
+      ckSave();
+      ckUpdateProgress();
+    });
+    lab.appendChild(inp);
+    var tx = el("span", "ck-tx");
+    tx.appendChild(el("span", "ck-name", it.name));
+    if (it.note) tx.appendChild(el("span", "ck-note", it.note));
+    lab.appendChild(tx);
+    if (it.mine){
+      var del = el("button", "ck-del", "✕");
+      del.type = "button";
+      del.setAttribute("aria-label", it.name + " 삭제");
+      del.setAttribute("data-ck-del", it.id);
+      del.addEventListener("click", function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        ckRemove(it.id);
+      });
+      lab.appendChild(del);
+    }
+    return lab;
+  }
+
+  function ckUpdateProgress(){
+    var box = $("#ckGroups");
+    if (!box) return;
+    var total = 0, done = 0;
+    $$(".ck-group", box).forEach(function(card){
+      var items = $$(".ck-item", card), d = 0;
+      items.forEach(function(it){ total++; if (it.classList.contains("on")){ done++; d++; } });
+      var badge = $(".ck-ghd .cnt", card);
+      if (badge){
+        badge.textContent = d + "/" + items.length;
+        badge.classList.toggle("done", items.length > 0 && d === items.length);
+      }
+    });
+    var pb = $("#ckProgress");
+    if (pb) pb.innerHTML = "<i>" + done + "</i> / " + total + "개 준비 완료";
+    var bar = $("#ckBar"), fill = bar ? $("i", bar) : null;
+    var pct = total ? Math.round(done * 100 / total) : 0;
+    if (fill) fill.style.width = pct + "%";
+    if (bar) bar.classList.toggle("full", total > 0 && done === total);
+  }
+
+  function ckAdd(raw){
+    var name = String(raw || "").replace(/\s+/g, " ").trim();
+    var inp = $("#ckAddInput");
+    if (!name){
+      toast("추가할 준비물 이름을 입력해 주세요.");
+      if (inp) inp.focus();
+      return;
+    }
+    if (name.length > 40) name = name.slice(0, 40);
+    var list = ck.custom[ck.type];
+    if (list.some(function(x){ return x.name === name; })){
+      toast("이미 목록에 있는 항목입니다.");
+      if (inp){ inp.value = ""; inp.focus(); }
+      return;
+    }
+    if (list.length >= 40){
+      toast("직접 추가는 40개까지 됩니다.");
+      return;
+    }
+    list.push({ id: "cx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name });
+    ckSave();
+    renderCkGroups();
+    if (inp){ inp.value = ""; inp.focus(); }
+    toast("‘" + name + "’을(를) 추가했습니다.");
+  }
+  function ckRemove(id){
+    ["travel", "camping"].forEach(function(t){
+      ck.custom[t] = ck.custom[t].filter(function(x){ return x.id !== id; });
+    });
+    delete ck.checks[id];
+    ckSave();
+    renderCkGroups();
+    toast("항목을 삭제했습니다.");
+  }
+
+  function ckBindReset(btn){
+    var armed = false, tm = null;
+    function restore(){ armed = false; btn.classList.remove("armed"); btn.textContent = "체크 초기화"; }
+    btn.addEventListener("click", function(){
+      if (!armed){
+        armed = true;
+        btn.classList.add("armed");
+        btn.textContent = "한 번 더 누르면 지워집니다";
+        clearTimeout(tm);
+        tm = setTimeout(restore, 3200);
+        return;
+      }
+      clearTimeout(tm);
+      restore();
+      ck.checks = {};
+      ckSave();
+      renderCkGroups();
+      toast("체크를 초기화했습니다.");
+    });
+  }
+
+  function ckCopy(btn){
+    var list = ckList();
+    var st = ckStats();
+    var lines = [];
+    lines.push("🎒 " + (ck.type === "travel" ? "여행" : "캠핑") + " 준비물 체크리스트 · " + ckCondLabel());
+    lines.push("준비 완료 " + st.done + " / " + st.total);
+    lines.push("");
+    list.forEach(function(g){
+      lines.push("■ " + g.title);
+      g.items.forEach(function(it){ lines.push((ck.checks[it.id] ? "☑ " : "☐ ") + it.name); });
+      lines.push("");
+    });
+    lines.push("— 원스톱 여행 가이드북");
+    var text = lines.join("\n");
+
+    function done(ok){
+      btn.setAttribute("data-status", ok ? "copied" : "failed");
+      btn.textContent = ok ? "복사됨 ✓" : "복사 실패";
+      toast(ok ? "체크리스트를 복사했습니다. 가족톡에 붙여 넣으세요." : "복사를 막혔습니다. 직접 선택해 주세요.");
+      setTimeout(function(){
+        btn.innerHTML = ico("copy") + " 체크리스트 복사";
+        btn.removeAttribute("data-status");
+      }, 2400);
+    }
+    function fallback(t){
+      try{
+        var ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return !!ok;
+      } catch(e){ return false; }
+    }
+    btn.setAttribute("data-status", "trying");
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallback(text)); });
+    } else {
+      done(fallback(text));
+    }
+  }
+
+  /* 홈·가이드 어디서든 ‘준비물 체크리스트’ 버튼으로 들어온다. */
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    var b = (t && t.closest) ? t.closest("[data-open-check]") : null;
+    if (!b) return;
+    e.preventDefault();
+    openChecklist(b.getAttribute("data-from") || currentView());
+  });
+
   /* ---------- boot ---------- */
   function syncHeaderHeight(){
     var h = document.querySelector("header.top");
@@ -3072,13 +3768,14 @@
   }
   window.addEventListener("resize", syncHeaderHeight);
   loadInput();
+  ckLoad();
   renderPlannerForm();
   $("#regionInput").value = planner.region;
   $("#peopleInput").value = planner.people;
   syncPeople();
   syncHeaderHeight();
 
-  window.__APP__ = { data: DATA, openCourse: openCourse, backHome: backHome, openModal: openModal, calc: calc, state: state };
+  window.__APP__ = { data: DATA, openCourse: openCourse, backHome: backHome, openModal: openModal, calc: calc, state: state, openChecklist: openChecklist, ck: ck };
   window.__PLANNER__ = planner;
 
   renderChips();
