@@ -2424,39 +2424,6 @@
     return days;
   }
 
-  /* B안이 A안과 너무 비슷하면 가장 빡빡한 날의 '덜 중요한' 명소를 하나 덜어낸다. */
-  function forceRelax(plan){
-    var best = -1, bestIdx = -1;
-    plan.days.forEach(function(d, i){
-      var n = d.items.filter(function(it){ return it.kind === "sight"; }).length;
-      if (n > best){ best = n; bestIdx = i; }
-    });
-    if (bestIdx < 0 || best < 1) return;
-    var items = plan.days[bestIdx].items;
-    var pick = -1, bestScore = 1e9;
-    items.forEach(function(it, i){
-      if (it.kind !== "sight") return;
-      var sc = crowdScore(it) - (isMustSee(it, plan.base) ? 8 : 0);
-      if (sc < bestScore){ bestScore = sc; pick = i; }
-    });
-    if (pick < 0) return;
-    var already = items.some(function(x){ return /카페에서|자유 산책/.test(x.title || ""); });
-    items[pick] = { time: items[pick].time, title: already ? "자유 산책 · 숙소 근처" : "카페에서 40분 쉬어가기", place: "", address: "", hours: "", closed: "",
-      cost: "", tip: "명소 하나를 덜고 쉬는 시간입니다. 숙소 근처 카페를 추천합니다.", map: "",
-      kind: "food", flex: true, local: true };
-  }
-
-  /* B안 명소가 A안보다 적어질 때까지 한 곳씩 덜어낸다(최대 3회). */
-  function relaxUntilFewer(A, B){
-    var need = Math.max(1, B.metrics.sights - A.metrics.sights + 1);
-    for (var i = 0; i < Math.min(6, need) && B.metrics.sights >= A.metrics.sights; i++){
-      var before = B.metrics.sights;
-      forceRelax(B);
-      B.metrics = planMetrics(B.days, "B", B.modeId);
-      if (B.metrics.sights >= before) break;
-    }
-  }
-
   /* --- 비용: 기간·인원·이동수단에 맞춰 재계산 --- */
   function planCost(base, days, modeId, variant, pools){
     var cb = base.cost_breakdown || {};
@@ -2906,6 +2873,14 @@
 
   function makeRec(x, flavor, rank, isVariant){
     var plan = buildPlan(x.c, flavor.variant, siblingPools(x.c));
+    /* '로컬 맛집·카페형'은 말만 바꾸지 않고, 같은 동네 코스의 카페·시장 한 곳을 실제로 끼워 넣는다. */
+    if (flavor.id === "local"){
+      var injected = injectLocal(plan, x.c);
+      if (injected){
+        plan.days = injected;
+        plan.metrics = planMetrics(plan.days, flavor.variant, plan.modeId);
+      }
+    }
     decorateRec(plan, flavor, rank);
     return {
       key: "R" + rank, rank: rank, id: x.c.id + (isVariant ? "~v" + rank : ""),
