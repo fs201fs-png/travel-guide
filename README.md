@@ -124,6 +124,7 @@ travel-guide/
 │   ├── merge_batches_v2.py     # 신규 6개 배치를 courses.json 에 병합(백업·update_log 포함)
 │   ├── verify_live_140.py      # 배포본 140개 코스·탭별 개수·기간 필터·대표 견적 검증
 │   ├── merge_domestic_long_batch.py # 국내 장기 10코스 병합(백업·update_log 포함)
+│   ├── merge_batch1_25.py      # 1차 신규 25코스(온천 5 · 아이 10 · 국내 10) 병합(백업·update_log 포함)
 │   ├── make_batch_domestic_long_10.py # 국내 장기 10코스 배치 생성
 │   ├── verify_live_120.py      # 배포본 120개 시점 검증(이전 버전용, 참고)
 │   ├── verify_live_35.py       # 배포본의 코스 35개 시점 검증(이전 버전용, 참고)
