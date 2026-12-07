@@ -8,7 +8,7 @@
 <title>원스톱 여행 가이드북 · AI 종합 플래너</title>
 
 <!-- 홈 화면 설치(PWA) — 안드로이드 크롬·삼성 인터넷에서 '앱 설치'로 열린다 -->
-<meta name="description" content="지역·기간·인원만 넣으면 검증된 141개 코스와 블로그 인사이트로 최적의 두 가지 여행안(A안·B안)을 비교해 주고, 하루 일정·예산 영수증·체크리스트·블로그 원고까지 만들어 주는 AI 종합 여행 플래너.">
+<meta name="description" content="지역·기간·인원만 넣으면 검증된 141개 코스에서 성격이 다른 10가지 여행 코스를 골라 주고, 고른 코스로 하루 일정·예산 영수증·체크리스트·블로그 원고까지 만들어 주는 AI 종합 여행 플래너.">
 <meta name="application-name" content="여행가이드">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -419,7 +419,7 @@
   .empty{padding:44px 16px; text-align:center; color:var(--sub); font-size:13.5px}
 
   /* ============================================================
-     AI 플래너 — 2안 비교
+     AI 플래너 — 10선 추천 · 최종 가이드
      ============================================================ */
   .view{padding:0 20px; max-width:1180px; margin:0 auto}
   .plan-head{padding:26px 0 6px}
@@ -506,6 +506,85 @@
   }
   .btn-pick:hover{filter:brightness(1.06); transform:translateY(-1px)}
   .btn-pick .ic{font-size:16px}
+
+  /* ---------- AI 10선 추천 ---------- */
+  .rec-toolbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px}
+  .btn-reroll{
+    display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:800;
+    background:var(--ink); color:#fff; border-radius:999px; padding:10px 16px; box-shadow:0 12px 22px -16px rgba(8,59,52,.9);
+  }
+  .btn-reroll:hover{filter:brightness(1.08)}
+  .btn-reroll .ic{font-size:15px}
+  .rec-toolbar .round{font-size:11.5px; color:var(--sub)}
+  .rec-legend{display:flex; flex-wrap:wrap; gap:6px; margin-left:auto}
+  .rec-legend span{font-size:10.5px; padding:3px 8px; border-radius:999px; border:1px solid var(--line); background:var(--surface)}
+
+  .rec-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px}
+  .rec-card{
+    position:relative; display:flex; flex-direction:column; min-width:0;
+    background:var(--surface); border-radius:22px; border:1px solid rgba(231,225,211,.95);
+    box-shadow:var(--shadow-sm); padding:15px 15px 14px 18px; overflow:hidden;
+  }
+  .rec-card::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:#cfc8b8}
+  .rec-card.top::before{background:linear-gradient(180deg,var(--teal),#f4c477)}
+  .rec-card.is-cmp{border-color:#9fd3c7; box-shadow:0 0 0 2px #d9ece4, var(--shadow-sm)}
+  .rec-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .rec-rank{font-size:10.5px; font-weight:800; color:#fff; background:var(--ink); border-radius:7px; padding:3px 7px; letter-spacing:.02em}
+  .rec-card.top .rec-rank{background:var(--teal-700)}
+  .rec-badge{font-size:10px; font-weight:800; border-radius:999px; padding:3px 8px; letter-spacing:.01em}
+  .rec-badge.exact{background:#e3f2ec; color:#0d5c52}
+  .rec-badge.near{background:#e7f0f6; color:#2f6f8f}
+  .rec-badge.similar{background:#fbeedc; color:#9a5a0c}
+  .rec-badge.variant{background:#f1e9f6; color:#6b4a83}
+  .rec-badge.far{background:#f1eee6; color:#6b675c}
+  .rec-cmp{margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:10.8px; color:var(--sub); cursor:pointer}
+  .rec-cmp input{width:14px; height:14px; accent-color:var(--teal)}
+  .rec-card h3{font-size:15.5px; font-weight:800; letter-spacing:-0.03em; line-height:1.42; margin:9px 0 2px}
+  .rec-sub{font-size:11.2px; color:var(--sub); line-height:1.5}
+  .rec-why{
+    display:flex; gap:6px; font-size:11.8px; line-height:1.6; color:#2f4a41; margin:9px 0 0;
+    background:linear-gradient(160deg,#f3f9f6,#eef6f2); border:1px solid #dcece5; border-radius:12px; padding:8px 10px;
+  }
+  .rec-why .ic{font-size:13px; color:var(--teal-700); flex:none; margin-top:2px}
+  .rec-tags{display:flex; flex-wrap:wrap; gap:4px; margin-top:8px}
+  .rec-tags span{font-size:10.3px; color:#4c5a55; background:var(--surface-2); border:1px solid var(--line); border-radius:7px; padding:2px 7px}
+  .rec-figs{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px}
+  .rec-figs div{background:var(--surface-2); border:1px solid var(--line); border-radius:11px; padding:7px 9px; min-width:0}
+  .rec-figs span{display:block; font-size:9.8px; color:var(--sub)}
+  .rec-figs b{display:block; font-size:12.8px; font-weight:800; letter-spacing:-0.03em; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rec-days{margin-top:10px; border-top:1px dashed #f0ebdf; padding-top:8px}
+  .rec-days .pc-day{padding:3px 0}
+  .rec-days .pc-day .dnum{background:#efeade; color:#5d6157}
+  .rec-days .pc-day .dtext{font-size:11.6px}
+  .rec-cta{margin-top:auto; padding-top:12px}
+  .btn-rec{
+    width:100%; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    background:var(--teal-700); color:#fff; border-radius:12px; padding:11px; font-size:13px; font-weight:800;
+    box-shadow:0 12px 22px -18px rgba(8,59,52,.9); transition:.16s;
+  }
+  .btn-rec:hover{filter:brightness(1.07); transform:translateY(-1px)}
+  .btn-rec .ic{font-size:14px}
+
+  #recCompareBox{scroll-margin-top:calc(var(--top-h, 64px) + 14px)}
+  .rec-toolbar{scroll-margin-top:calc(var(--top-h, 64px) + 14px)}
+  .rec-cmpbar{
+    display:none; position:sticky; bottom:8px; z-index:30; margin-top:14px; align-items:center; gap:9px;
+    background:var(--ink); color:#fff; border-radius:16px; padding:11px 12px; box-shadow:0 18px 30px -18px rgba(8,59,52,.8);
+  }
+  .rec-cmpbar.on{display:flex}
+  .rec-cmpbar .tx{font-size:11.6px; color:#cfe0da; min-width:0; flex:1; line-height:1.45}
+  .rec-cmpbar .tx b{color:#fff; font-weight:800}
+  .rec-cmpbar button{
+    background:#f4c477; color:#3b2a07; border-radius:10px; padding:9px 12px; font-size:12px; font-weight:800; flex:none;
+  }
+  .rec-cmpbar .clr{background:transparent; color:#cfe0da; border:1px solid rgba(255,255,255,.28); padding:8px 10px; font-weight:700}
+
+  @media (min-width:740px){
+    .rec-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
+  @media (min-width:1060px){
+    .rec-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+  }
 
   /* 비교표 */
   .compare{margin-top:30px; background:var(--surface); border-radius:26px; border:1px solid rgba(231,225,211,.9); box-shadow:var(--shadow-sm); overflow:hidden}
@@ -880,7 +959,7 @@
     <nav class="steps" id="steps" aria-label="진행 단계">
       <button class="step" data-step="1" aria-current="step"><i>1</i>조건 입력</button>
       <span class="step-sep"></span>
-      <button class="step" data-step="2" disabled><i>2</i>AI 2안 비교</button>
+      <button class="step" data-step="2" disabled><i>2</i>AI 10선 추천</button>
       <span class="step-sep"></span>
       <button class="step" data-step="3" disabled><i>3</i>최종 가이드</button>
     </nav>
@@ -912,26 +991,26 @@
         </svg>
         <div class="hero-copy">
           <span class="eyebrow">AI TRAVEL PLANNER</span>
-          <h1>지역·기간·인원만 넣으면,<br><em>두 가지 최적안</em>이 나옵니다</h1>
-          <p>검증된 141개 코스와 블로그 인사이트, 실비 계산을 한 번에 비교합니다. 한 안을 고르면 하루 시간표부터 예산 영수증·체크리스트·블로그 원고까지 이어집니다.</p>
+          <h1>지역·기간·인원만 넣으면,<br><em>성격이 다른 10가지 코스</em>가 나옵니다</h1>
+          <p>검증된 141개 코스와 블로그 인사이트, 실비 계산을 한 번에 비교합니다. 10개 중 하나를 고르면 하루 시간표부터 예산 영수증·체크리스트·블로그 원고까지 이어집니다.</p>
           <div class="hero-stats">
             <div><b class="num">141</b><span>검증 코스</span></div>
-            <div><b class="num">2</b><span>AI 최적안</span></div>
+            <div><b class="num">10</b><span>AI 추천 코스</span></div>
             <div><b class="num">0원</b><span>이용 비용</span></div>
           </div>
         </div>
         <div class="hero-mock">
           <div class="mock-card">
-            <span>A PLAN</span>
+            <span>TOP 1</span>
             <b>핵심 정복 · 가성비</b>
             <em>하루 6곳 · 이동 최소 동선</em>
           </div>
           <div class="mock-card">
-            <span>B PLAN</span>
+            <span>TOP 2</span>
             <b>여유 체류 · 로컬 힐링</b>
             <em>지점당 105분 · 카페·시장</em>
           </div>
-          <div class="cap">화면 구성 예시</div>
+          <div class="cap">10선 중 2개 · 화면 구성 예시</div>
         </div>
       </div>
     </section>
@@ -945,7 +1024,7 @@
           </span>
           <div>
             <h2>AI 종합 여행 플래너</h2>
-            <p>조건을 넣으면 A안·B안 두 가지를 비교해 드립니다.</p>
+            <p>조건을 넣으면 성격이 다른 코스 10개를 골라 드립니다.</p>
           </div>
           <span class="badge-ai">무료 · 오프라인</span>
         </div>
@@ -1000,9 +1079,9 @@
         <div class="submit-row">
           <button class="btn-plan" id="btnPlan" type="submit">
             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"></path></svg>
-            AI 2안 만들기
+            AI 10개 코스 추천받기
           </button>
-          <span class="form-note">입력한 조건은 이 기기에만 저장됩니다. 결제·회원가입 없이 바로 비교합니다.</span>
+          <span class="form-note">입력한 조건은 이 기기에만 저장됩니다. 결제·회원가입 없이 바로 10개를 비교합니다.</span>
         </div>
       </form>
     </section>
@@ -1280,7 +1359,7 @@
   $("#q").addEventListener("input", function(e){ state.q = e.target.value.trim(); renderCards(); });
 
   /* ---------- view switching ---------- */
-  var STEP_TITLES = { 1: "조건 입력", 2: "AI 2안 비교", 3: "최종 가이드" };
+  var STEP_TITLES = { 1: "조건 입력", 2: "AI 10선 추천", 3: "최종 가이드" };
   function setStep(n){
     $$("#steps .step").forEach(function(b){
       var s = parseInt(b.dataset.step, 10);
@@ -1721,7 +1800,8 @@
      AI 종합 여행 플래너 — 엔진
      ============================================================ */
   var planner = { region: "", nights: 1, people: 2, mode: "auto", style: "balanced",
-                  result: null, chosen: null, matched: [] };
+                  result: null, chosen: null, chosenRec: null, matched: [],
+                  recs: [], seed: 0, round: 1, shown: {}, compared: [] };
 
   var PROVINCE = ["서울","부산","대구","인천","광주","대전","울산","세종","경기","강원","충북","충남","전북","전남","경북","경남","제주"];
   var CAT_HINT = [
@@ -2589,133 +2669,319 @@
       modeId: modeId, pools: pools };
   }
 
-  /* 스타일별 A/B안 성격과 문구. 같은 코스라도 고른 스타일에 맞춰 이름·설명이 달라진다. */
-  var STYLE_NARR = {
-    balanced: {
-      a: { concept: "핵심 정복 · 가성비", sub: "Move smart, see more",
-        tag: "핵심 명소를 하루 동선으로 압축했습니다. 이동을 줄이고 검증된 시간표 그대로 움직이는 실속형.",
-        mix: "핵심 {sights}곳을 {days}일 동선으로",
-        con1: "하루 일정이 빡빡합니다", con1d: "지점당 체류 {dwell}분 안팎이라 저녁 이후 여유가 짧습니다.",
-        con2: "카페·로컬 맛집 비중이 낮습니다", con2d: "식사 위주 동선이라 시장·카페 탐방은 줄어듭니다.",
-        fit: "첫 방문 · 효율 중시" },
-      b: { concept: "여유 체류 · 로컬 힐링", sub: "Slow stay, local taste",
-        tag: "머무는 시간을 늘리고 로컬 먹거리와 숙소에 투자했습니다. 사진과 휴식이 목적이라면 이쪽.",
-        pro2: "로컬 카페·간식 + 체험 1회", pro2d: "같은 예약으로 먹거리와 체험을 더 챙깁니다.",
-        pro3: "사진·휴식 중심 동선", pro3d: "아이·부모님 동반에도 무리 없는 속도입니다.",
-        con2: "인기 맛집은 웨이팅·예약 변수", con2d: "점심·저녁 시간대를 30분 앞당기면 대기가 줄어듭니다.",
-        fit: "재방문 · 사진·맛집" }
-    },
-    value: {
-      a: { concept: "알뜰 동선 · 무료 우선", sub: "Pay less, see more",
-        tag: "입장료가 낮은 명소와 시장·산책 위주로 골라 총액을 낮췄습니다. 교통도 요금이 싼 쪽으로 계산했습니다.",
-        mix: "무료·저렴 명소 {sights}곳 중심",
-        con1: "무료 명소는 대기·혼잡 변수", con1d: "입장료가 없으면 사람이 몰립니다. 오전 일찍 움직이세요.",
-        con2: "유료 체험은 거의 빠집니다", con2d: "아이·가족 체험을 원하면 옵션으로 하나 더 넣으세요.",
-        fit: "예산 우선 · 알뜰 여행" },
-      b: { concept: "알뜰 여유 · 시장과 산책", sub: "Save first, then slow down",
-        tag: "숙소는 한 단계만 올리고 돈은 시장·산책·간식에 썼습니다. 지출을 크게 늘리지 않는 여유형입니다.",
-        pro2: "시장·간식 + 무료 산책 위주", pro2d: "유료 체험 대신 시장과 산책으로 하루를 채웁니다.",
-        pro3: "지출을 늘리지 않는 속도", pro3d: "A안과의 총액 차이를 작게 유지하면서 하루를 느리게 씁니다.",
-        con2: "유료 전망대·체험은 포기", con2d: "아이 체험이 목적이면 A안의 옵션을 확인하세요.",
-        fit: "가성비 + 여유 둘 다" }
-    },
-    relaxed: {
-      a: { concept: "여유·힐링 · 짧은 이동", sub: "Fewer stops, longer stays",
-        tag: "꼭 봐야 할 곳만 남기고 하루 일정 수를 줄였습니다. 온천·숙소에 돌아오는 시간을 넓혔습니다.",
-        mix: "이동 {moves}회로 줄인 {sights}곳",
-        con1: "B안보다는 촘촘합니다", con1d: "그래도 하루 {items}개 일정이라 저녁에는 거의 비어 있습니다.",
-        con2: "보고 싶은 곳을 하나는 포기합니다", con2d: "명소를 더 넣으려면 '균형' 스타일로 다시 계산해 보세요.",
-        fit: "휴식 우선 · 느긋한 여행" },
-      b: { concept: "온천·숙소 힐링", sub: "Rest is the itinerary",
-        tag: "온천·스파와 넓은 객실, 카페에 시간을 쓴 하루입니다. 일정보다 쉬는 시간이 중심입니다.",
-        pro2: "온천·스파 + 넓은 객실", pro2d: "몸을 녹이는 시간을 하루 한 번씩 넣었습니다.",
-        pro3: "낮잠·산책이 들어간 동선", pro3d: "아이·부모님과 가도 체력 부담이 적습니다.",
-        con2: "온천·스파는 예약·휴무 확인 필요", con2d: "노천탕 정기 휴무일과 입장 마감 시간을 먼저 확인하세요.",
-        fit: "힐링 · 온천 · 여유" }
-    },
-    kids: {
-      a: { concept: "아이 맞춤 · 체험 우선", sub: "Small steps, big smiles",
-        tag: "박물관·동물원·체험처럼 아이가 지루할 틈 없는 곳을 앞에 두었습니다. 이동은 짧게 끊었습니다.",
-        mix: "아이 눈높이 {sights}곳 + 낮잠 시간",
-        con1: "아이 컨디션에 따라 일정이 밀립니다", con1d: "낮잠·식사 시간이 늦어지면 명소 하나는 과감히 미루세요.",
-        con2: "어른 취향 명소는 줄었습니다", con2d: "카페·야경 위주 여행을 원하면 '균형' 스타일이 낫습니다.",
-        fit: "아이 동반 · 체험 우선" },
-      b: { concept: "아이 페이스 · 낮잠 포함", sub: "Nap first, then play",
-        tag: "숙소에서 낮잠 60분을 빼고, 체험은 하루 한 가지로 줄였습니다. 아이가 지치지 않는 속도입니다.",
-        pro2: "숙소 업그레이드 + 아이 체험 1회", pro2d: "넓은 객실에서 낮잠을 재우고 오후에 체험 하나를 넣었습니다.",
-        pro3: "낮잠·간식이 들어간 동선", pro3d: "유모차·기저귀 갈 곳을 기준으로 동선을 짰습니다.",
-        con2: "체험 예약은 미리 해야 합니다", con2d: "주말 체험은 마감이 빨라요. 가기 전에 예약 상황을 확인하세요.",
-        fit: "아이 동반 · 느긋한 속도" }
-    }
+  /* ============================================================
+     AI 10선 추천 — 후보 넓히기 · 다양성 선택 · 렌더
+     — 1순위는 지역/테마 정확 일치, 그다음 같은 권역, 그다음 유사 테마, 마지막은 취향 확장.
+     — 같은 코스는 한 번만, 같은 권역·카테고리가 몰리면 점수를 깎아 10개를 고르게 편다.
+     — '다시 추천'은 시드와 노출 이력으로 조합을 바꾼다(같은 10개가 반복되지 않게).
+     ============================================================ */
+  var PROV_GROUP = {
+    "서울": "수도권", "경기": "수도권", "인천": "수도권",
+    "강원": "강원",
+    "충북": "충청", "충남": "충청", "대전": "충청", "세종": "충청",
+    "전북": "전라", "전남": "전라", "광주": "전라",
+    "경북": "경상", "경남": "경상", "대구": "경상", "부산": "경상", "울산": "경상",
+    "제주": "제주"
   };
-  function fmt(str, plan){
-    return String(str)
-      .replace(/\{sights\}/g, plan.metrics.sights)
-      .replace(/\{moves\}/g, plan.metrics.moves)
-      .replace(/\{days\}/g, plan.days.length)
-      .replace(/\{items\}/g, Math.round(plan.metrics.itemsPerDay))
-      .replace(/\{dwell\}/g, plan.metrics.dwell);
+  var GROUP_NEAR = {
+    "수도권": ["수도권", "강원", "충청"],
+    "강원": ["강원", "수도권", "충청", "경상"],
+    "충청": ["충청", "수도권", "강원", "전라", "경상"],
+    "전라": ["전라", "충청", "경상", "제주"],
+    "경상": ["경상", "강원", "충청", "전라", "제주"],
+    "제주": ["제주", "전라", "경상"]
+  };
+  var TIER_RANK = { exact: 0, near: 1, similar: 2, far: 3, variant: 4 };
+  var TIER_BADGE = {
+    exact: "조건 정확 일치", near: "인근 권역 추천", similar: "유사 테마 추천",
+    far: "취향 확장 추천", variant: "같은 코스 변형"
+  };
+  var SEA_RE = /(바다|해변|해안|해수욕|포구|항구|해상|갯벌|섬|일출|일몰|노을)/;
+
+  function courseProv(c){
+    var toks = tokensOf(String(c.region || "").split("(")[0]);
+    for (var i = 0; i < toks.length; i++){ if (PROVINCE.indexOf(toks[i]) >= 0) return toks[i]; }
+    return "";
+  }
+  /* 같은 시·군이 몰리지 않게 하는 단위: 국내는 광역(도), 국외는 나라 */
+  function areaKey(c){
+    var prov = courseProv(c);
+    if (prov) return prov;
+    var toks = tokensOf(String(c.region || "").split("(")[0]);
+    return toks[0] || String(c.region || "");
+  }
+  function hashNum(str){
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h;
+  }
+  function jitter(id){
+    return (hashNum(id + "#" + planner.seed) % 1000) / 1000 * 24 - 12;   // -12 ~ +12
+  }
+  function queryCtx(){
+    var q = planner.region || "";
+    var near = NEAR_RE.test(q);
+    var toks = String(q).split(/[\s·,\/()]+/).map(normQ)
+      .filter(function(t){ return t.length >= 2 && !(near && t === "서울"); });
+    var provs = toks.filter(function(t){ return PROVINCE.indexOf(t) >= 0; });
+    var ctx = { q: q, toks: toks, near: near, overseas: OVERSEAS_Q.test(q),
+                group: provs.length ? PROV_GROUP[provs[0]] : "" };
+    /* '도쿄'·'파리'처럼 나라 이름 없이 도시만 넣어도 해외 코스를 찾는다. */
+    if (!ctx.overseas && toks.length){
+      ctx.overseas = COURSES.some(function(c){
+        return c.category === "overseas" && regionHit(c, ctx);
+      });
+    }
+    return ctx;
+  }
+  function regionHit(c, ctx){
+    var reg = normQ(c.region), ti = normQ(c.title);
+    return ctx.toks.some(function(t){ return reg.indexOf(t) >= 0 || ti.indexOf(t) >= 0; });
+  }
+  /* 코스의 '지역' 자체가 맞는지 — 전국 순환 코스처럼 제목에만 스치는 경우보다 앞세운다. */
+  function regionStrong(c, ctx){
+    var reg = normQ(c.region);
+    return ctx.toks.some(function(t){ return reg.indexOf(t) >= 0; });
+  }
+  function themeHit(c, catHint){
+    return themeFit(c) > 0 || !!(catHint && c.category === catHint);
+  }
+  function tierOf(c, ctx, catHint, exactCats){
+    if (regionHit(c, ctx)) return "exact";
+    if (themeHit(c, catHint)) return "exact";
+    var g = PROV_GROUP[courseProv(c)];
+    if (ctx.group && GROUP_NEAR[ctx.group] && GROUP_NEAR[ctx.group].indexOf(g) >= 0){
+      /* 제주에서 내륙 코스까지 '인근'이라 부르지 않는다 — 바다·해안 결이 있는 곳만. */
+      if (ctx.group === "제주" && g !== "제주" && !SEA_RE.test(courseText(c).all)) return "similar";
+      return "near";
+    }
+    if (c.category !== "domestic" && c.category !== "overseas" && exactCats[c.category]) return "similar";
+    /* 해외 여행은 다른 나라 코스도 '같은 테마'로 묶는다(국내 코스가 섞이지 않게). */
+    if (ctx.overseas && c.category === "overseas") return "similar";
+    if (styleFit(c) > 0) return "similar";
+    return "far";
   }
 
-  function narrate(A, B){
-    var diff = B.cost.total - A.cost.total;
-    var ppDiff = Math.round(diff / Math.max(1, planner.people));
-    var st = STYLE_LABEL[planner.style] ? planner.style : "balanced";
-    var N = STYLE_NARR[st];
-    var modeId = (A.cost.mode && A.cost.mode.id) || "transit";
-    var dur = durLabel(planner.nights);
-    var lodUp = !!(A.cost.lodgingLabel && B.cost.lodgingLabel && A.cost.lodgingLabel !== B.cost.lodgingLabel);
-    var modePro = modeId === "car"
-      ? { icon: "car", title: "자차 동선 · 짐·아이 동반 편함",
-          detail: "렌터카·주유·주차비를 견적에 넣었습니다. 주차 가능 여부는 일정 카드에 표시했습니다." }
-      : { icon: "route", title: "대중교통 중심 · 주차 걱정 없음",
-          detail: "KTX·버스 요금을 넣었고, 역·터미널에서 숙소까지 동선을 확인했습니다." };
-    var modeCon = modeId === "car"
-      ? { title: "주차·통행 시간 변수", detail: "성수기 주차장 만차를 대비해 대체 주차장을 하나씩 적어 두세요." }
-      : { title: "짐이 많으면 이동이 번거롭습니다", detail: "캐리어는 역 보관함을 쓰고 숙소 체크인 시간을 먼저 확인하세요." };
-
-    A.concept = N.a.concept;
-    A.sub = N.a.sub;
-    A.tagline = A.base.region + " " + dur + " · " + N.a.tag + " (" + STYLE_LABEL[st] + " · " +
-      (modeId === "car" ? "자차" : "대중교통") + " 기준)";
-    A.pros = [
-      { icon: "wallet", title: "총 " + won(A.cost.total) + " · 1인 " + won(A.cost.perPerson),
-        detail: diff > 0 ? ("B안보다 " + won(diff) + " 저렴합니다. 같은 기간·인원 기준입니다.") : "예산을 가장 낮춘 구성입니다." },
-      { icon: "route", title: fmt(N.a.mix, A),
-        detail: "하루 평균 " + (A.metrics.sights / Math.max(1, A.days.length)).toFixed(1) + "곳 · 이동 " +
-          A.metrics.movesPerDay.toFixed(1) + "회 · " +
-          (st === "kids" ? "낮잠·간식 시간을 빼고 짠 동선입니다." : st === "value" ? "무료·저렴한 곳 위주라 입장료가 작습니다." : "체류 시간을 고르게 나눴습니다.") },
-      modePro
-    ];
-    A.cons = [
-      { title: fmt(N.a.con1, A), detail: fmt(N.a.con1d, A) },
-      modeCon
-    ];
-    A.fit = N.a.fit + " · " + planner.people + "인 · " + (modeId === "car" ? "자차" : "대중교통");
-
-    B.concept = N.b.concept;
-    B.sub = N.b.sub;
-    B.tagline = lodUp
-      ? (N.b.tag + (st === "balanced" ? " 숙소도 A안보다 한 단계 위 객실로 올렸습니다." : ""))
-      : N.b.tag;
-    B.pros = [
-      { icon: "clock", title: "지점당 " + B.metrics.dwell + "분 체류 · 명소 " + B.metrics.sights + "곳",
-        detail: "이동을 줄이고 앉아서 쉬는 시간을 넣었습니다." },
-      { icon: "heart", title: lodUp ? (N.b.pro2 + " · 넓은 객실") : N.b.pro2,
-        detail: lodUp ? (N.b.pro2d + " · " + B.cost.lodgingLabel) : N.b.pro2d },
-      { icon: st === "kids" ? "users" : "camera", title: N.b.pro3, detail: N.b.pro3d }
-    ];
-    B.cons = [
-      { title: diff > 0 ? ("A안보다 " + won(diff) + " 더 듭니다") : "체류가 길어 일정이 늘어납니다",
-        detail: diff > 0 ? ("1인 " + won(ppDiff) + " 차이입니다.") : "대신 하루가 느긋해집니다." },
-      { title: N.b.con2, detail: N.b.con2d }
-    ];
-    B.fit = N.b.fit + " · " + planner.people + "인 · " + (modeId === "car" ? "자차" : "대중교통");
-
-    A.title = A.base.region + " " + dur + " · " + A.concept;
-    B.title = B.base.region + " " + dur + " · " + B.concept;
-    return { A: A, B: B };
+  function buildCands(matched, ctx, catHint){
+    var rel = {};
+    matched.forEach(function(m){ rel[m.c.id] = m.score; });
+    var pool = COURSES.filter(function(c){
+      return ctx.overseas ? c.category === "overseas" : c.category !== "overseas";
+    });
+    /* 1박 이상을 골랐으면 당일 코스는 빼고 고른다(당일 코스로 2박을 만들면 일정이 늘어진다). */
+    if (planner.nights > 0){
+      var overNight = pool.filter(function(c){ return nightsOf(c) !== 0; });
+      if (overNight.length >= 12) pool = overNight;
+    }
+    var exactCats = {}, provTally = {};
+    pool.forEach(function(c){
+      if (!(regionHit(c, ctx) || themeHit(c, catHint))) return;
+      exactCats[c.category] = 1;
+      var pv = courseProv(c);
+      if (pv) provTally[pv] = (provTally[pv] || 0) + 1;
+    });
+    /* '포천'처럼 도 이름이 아닌 지역을 넣어도, 맞은 코스의 광역으로 권역을 잡는다. */
+    if (!ctx.group){
+      var bestProv = Object.keys(provTally).sort(function(a, b){ return provTally[b] - provTally[a]; })[0];
+      if (bestProv) ctx.group = PROV_GROUP[bestProv];
+    }
+    return pool.map(function(c){
+      return {
+        c: c, tier: tierOf(c, ctx, catHint, exactCats), rel: rel[c.id] || 0,
+        area: areaKey(c), cat: c.category, nights: nightsOf(c), strong: regionStrong(c, ctx)
+      };
+    });
   }
+
+  function candScore(x, provN, catN, provs, cats){
+    var s = -TIER_RANK[x.tier] * 1000;
+    s += Math.min(40, x.rel * 0.25);
+    if (x.strong) s += 26;
+    s += fitScore(x.c, true);
+    s += jitter(x.c.id);
+    s -= 16 * Math.min(3, (planner.shown && planner.shown[x.c.id]) || 0);
+    if ((provN[x.area] || 0) >= 2) s -= 18;
+    if (provs.length && provs[provs.length - 1] === x.area) s -= 8;
+    if ((catN[x.cat] || 0) >= 4) s -= 14;
+    if (cats.length >= 2 && cats[cats.length - 1] === x.cat && cats[cats.length - 2] === x.cat) s -= 12;
+    return s;
+  }
+
+  function pickCandidates(cands, n){
+    var picked = [], used = {}, provN = {}, catN = {}, provs = [], cats = [];
+    while (picked.length < n){
+      var best = null, bestS = -1e15;
+      for (var i = 0; i < cands.length; i++){
+        var x = cands[i];
+        if (used[x.c.id]) continue;
+        var s = candScore(x, provN, catN, provs, cats);
+        if (s > bestS){ bestS = s; best = x; }
+      }
+      if (!best) break;
+      picked.push(best);
+      used[best.c.id] = 1;
+      provN[best.area] = (provN[best.area] || 0) + 1;
+      catN[best.cat] = (catN[best.cat] || 0) + 1;
+      provs.push(best.area);
+      cats.push(best.cat);
+    }
+    return picked;
+  }
+
+  /* --- 10개 카드의 '결' — 같은 조건이라도 코스마다 콘셉트·예산·일정을 다르게 잡는다 --- */
+  var FLAVORS = [
+    { id: "core", label: "핵심 정복형", variant: "A", concept: "핵심 정복 · 가성비",
+      blurb: "대표 명소를 하루 동선으로 압축", fit: "첫 방문 · 효율 중시",
+      pro: "이동을 줄인 알찬 동선", proDetail: "대표 명소를 먼저 돌고 하루 동선을 짧게 끊었습니다.",
+      con: "하루 일정이 빡빡합니다", conDetail: "지점당 체류가 60~75분이라 저녁 이후 여유는 짧습니다." },
+    { id: "slow", label: "여유 힐링형", variant: "B", concept: "여유 체류 · 로컬 힐링",
+      blurb: "머무는 시간을 늘린 느긋한 구성", fit: "재방문 · 사진·휴식",
+      pro: "지점당 체류를 늘린 동선", proDetail: "명소 하나를 덜고 카페·산책으로 하루를 채웁니다.",
+      con: "보고 싶은 곳 하나는 미룹니다", conDetail: "명소를 더 넣고 싶으면 핵심 정복형 카드를 고르세요." },
+    { id: "value", label: "가성비 알뜰형", variant: "A", concept: "알뜰 동선 · 무료 우선",
+      blurb: "무료·저렴한 명소와 시장 위주", fit: "예산 우선 · 알뜰 여행",
+      pro: "입장료를 낮춘 구성", proDetail: "무료 산책로·시장을 앞세워 총액을 낮췄습니다.",
+      con: "유료 체험은 거의 빠집니다", conDetail: "아이 체험이 목적이면 다른 카드의 옵션을 보세요." },
+    { id: "local", label: "로컬 맛집·카페형", variant: "B", concept: "로컬 맛집 · 시장 산책",
+      blurb: "시장·카페·간식에 시간을 쓴 구성", fit: "미식 · 로컬 감성",
+      pro: "로컬 먹거리를 더한 동선", proDetail: "같은 권역 검증 코스의 카페·시장 한 곳을 끼워 넣었습니다.",
+      con: "인기 맛집은 대기 변수", conDetail: "점심·저녁을 30분 앞당기면 기다림이 줄어듭니다." },
+    { id: "kids", label: "아이 맞춤형", variant: "A", concept: "아이 맞춤 · 체험 우선",
+      blurb: "아이 눈높이 체험과 낮잠 시간", fit: "아이 동반 · 체험 우선",
+      pro: "낮잠·간식이 들어간 동선", proDetail: "아이가 지치지 않게 오후에 30분을 비워 둡니다.",
+      con: "아이 컨디션에 따라 밀립니다", conDetail: "낮잠이 늦어지면 명소 하나는 과감히 미루세요." },
+    { id: "photo", label: "사진·노을형", variant: "B", concept: "사진 명소 · 노을 동선",
+      blurb: "빛이 좋은 시간에 사진 명소", fit: "사진 · 감성 여행",
+      pro: "노을·야경 시간을 맞춘 동선", proDetail: "오후 일정을 늦춰 해 질 무렵 명소에 서게 합니다.",
+      con: "날씨에 따라 사진이 갈립니다", conDetail: "흐리면 실내 명소로 순서를 바꾸는 편이 좋습니다." },
+    { id: "nature", label: "자연·산책형", variant: "A", concept: "자연 산책 · 숲·계곡",
+      blurb: "숲·계곡·산책로 중심의 하루", fit: "자연 · 걷기 좋아함",
+      pro: "사람이 적은 산책로 위주", proDetail: "실내 명소보다 야외 산책로를 먼저 배치했습니다.",
+      con: "우천 시 대안이 필요합니다", conDetail: "비가 오면 실내 명소로 순서를 바꾸세요." },
+    { id: "food", label: "시장 먹거리형", variant: "B", concept: "시장 먹거리 · 미식 동선",
+      blurb: "시장·향토 음식으로 채운 하루", fit: "먹거리 · 시장 좋아함",
+      pro: "향토 음식·시장을 중심에", proDetail: "끼니마다 지역 대표 음식을 넣었습니다.",
+      con: "식사 시간이 길어집니다", conDetail: "다음 일정은 30분 여유를 두고 잡으세요." }
+  ];
+  var FLAVOR_BY_ID = {};
+  FLAVORS.forEach(function(f){ FLAVOR_BY_ID[f.id] = f; });
+  var STYLE_FLAVOR_FIRST = { balanced: "core", value: "value", relaxed: "slow", kids: "kids" };
+  function flavorOrder(){
+    var ids = ["core", "slow", "value", "local", "kids", "photo", "nature", "food"];
+    var first = STYLE_FLAVOR_FIRST[planner.style] || "core";
+    var idx = ids.indexOf(first);
+    if (idx > 0) ids = [first].concat(ids.slice(0, idx), ids.slice(idx + 1));
+    var shift = (planner.seed || 0) % ids.length;
+    if (shift) ids = ids.slice(shift).concat(ids.slice(0, shift));
+    return ids.map(function(id){ return FLAVOR_BY_ID[id]; });
+  }
+
+  function decorateRec(plan, flavor, rank){
+    var mode = plan.cost.mode;
+    var modeLabel = mode && mode.id === "car" ? "자차" : "대중교통";
+    plan.key = "R" + rank;
+    plan.rank = rank;
+    plan.flavorId = flavor.id;
+    plan.flavorLabel = flavor.label;
+    plan.concept = flavor.concept;
+    plan.sub = flavor.label;
+    plan.tagline = plan.base.region + " " + durLabel(planner.nights) + " · " + flavor.blurb +
+      " (" + STYLE_LABEL[planner.style] + " · " + modeLabel + " 기준)";
+    plan.fit = flavor.fit + " · " + planner.people + "인 · " + modeLabel;
+    plan.pros = [
+      { icon: "wallet", title: "총 " + won(plan.cost.total) + " · 1인 " + won(plan.cost.perPerson),
+        detail: planner.people + "인 · " + durLabel(planner.nights) + " 기준 예상치입니다." },
+      { icon: "route", title: "명소 " + plan.metrics.sights + "곳 · 이동 " + plan.metrics.moves + "회",
+        detail: "동선 효율 " + plan.metrics.eff + "점 · 지점당 체류 " + plan.metrics.dwell + "분입니다." },
+      { icon: "heart", title: flavor.pro, detail: flavor.proDetail }
+    ];
+    plan.cons = [
+      { title: flavor.con, detail: flavor.conDetail },
+      { title: "요금·영업시간은 확인일 기준", detail: plan.base.verified_at + " 확인 값이라 방문 전에 한 번 더 확인하세요." }
+    ];
+    return plan;
+  }
+
+  function makeRec(x, flavor, rank, isVariant){
+    var plan = buildPlan(x.c, flavor.variant, siblingPools(x.c));
+    decorateRec(plan, flavor, rank);
+    return {
+      key: "R" + rank, rank: rank, id: x.c.id + (isVariant ? "~v" + rank : ""),
+      base: x.c, plan: plan, tier: isVariant ? "variant" : x.tier, flavor: flavor,
+      area: x.area, cat: x.cat, reason: "", tags: []
+    };
+  }
+
+  /* 10개를 다 만든 뒤에 서로 비교해 'AI가 고른 이유'를 붙인다(가장 싼·가장 알찬·가장 가벼운). */
+  function annotateRecs(recs){
+    var minT = 1e15, maxS = -1, minM = 1e15;
+    recs.forEach(function(r){
+      if (r.plan.cost.total < minT) minT = r.plan.cost.total;
+      if (r.plan.metrics.sights > maxS) maxS = r.plan.metrics.sights;
+      if (r.plan.metrics.moves < minM) minM = r.plan.metrics.moves;
+    });
+    recs.forEach(function(r){
+      var p = r.plan, b = r.base, why;
+      if (r.tier === "exact") why = "'" + planner.region + "' 조건에 바로 닿는 검증 코스입니다.";
+      else if (r.tier === "near") why = planner.region + "와 가까운 권역(" + b.region + ")의 검증 코스입니다.";
+      else if (r.tier === "similar") why = "테마·취향이 겹치는 " + b.region + " 코스를 함께 골랐습니다.";
+      else if (r.tier === "variant") why = "같은 코스를 '" + r.flavor.label + "'으로 다시 짠 변형입니다.";
+      else why = b.region + "에서 새로 눈여겨볼 만한 검증 코스입니다.";
+      var facts = [];
+      if (p.cost.total === minT) facts.push("10개 중 예산이 가장 낮습니다");
+      if (p.metrics.sights === maxS) facts.push("명소 " + p.metrics.sights + "곳으로 가장 알찹니다");
+      if (p.metrics.moves === minM) facts.push("이동 " + p.metrics.moves + "회로 가장 가볍습니다");
+      if (nightsOf(b) === planner.nights) facts.push("기간이 정확히 맞습니다");
+      r.reason = why + (facts.length ? " " + facts.join(" · ") + "." : "");
+      p.reason = r.reason;
+      p.tags = [
+        STYLE_LABEL[planner.style],
+        (p.cost.mode && p.cost.mode.id === "car" ? "자차" : "대중교통"),
+        durLabel(planner.nights),
+        "1인 " + won(p.cost.perPerson),
+        "명소 " + p.metrics.sights + "곳"
+      ];
+      r.tags = p.tags;
+    });
+  }
+
+  function buildRecs(){
+    var catHint = null;
+    CAT_HINT.some(function(h){ if (h.re.test(planner.region)) { catHint = h.cat; return true; } return false; });
+    var matched = matchCourses(planner.region, catHint);
+    planner.matched = matched;
+    var ctx = queryCtx();
+    var cands = buildCands(matched, ctx, catHint);
+    var picked = pickCandidates(cands, 10);
+    var flavors = flavorOrder();
+    var recs = [];
+    picked.forEach(function(x){
+      recs.push(makeRec(x, flavors[recs.length % flavors.length], recs.length + 1, false));
+    });
+    /* 후보가 10개보다 적은 극단: 같은 코스를 콘셉트별로 다시 짜서 채운다(일정·예산·문구가 달라진다). */
+    var vi = 0;
+    while (recs.length < 10 && picked.length){
+      var src = picked[vi % picked.length];
+      var fl = flavors[(recs.length + 2) % flavors.length];
+      if (fl.variant === "A") fl = FLAVORS[(FLAVORS.indexOf(fl) + 1) % FLAVORS.length];
+      recs.push(makeRec(src, fl, recs.length + 1, true));
+      vi++;
+    }
+    annotateRecs(recs);
+    planner.recs = recs;
+    planner.result = { A: recs[0].plan, B: (recs[1] || recs[0]).plan, recs: recs,
+      matched: matched, fallback: !matched.length };
+    planner.shown = planner.shown || {};
+    recs.forEach(function(r){ planner.shown[r.base.id] = (planner.shown[r.base.id] || 0) + 1; });
+    return recs;
+  }
+
+  function recByRank(rank){
+    var list = planner.recs || [];
+    for (var i = 0; i < list.length; i++){ if (list[i].rank === rank) return list[i]; }
+    return null;
+  }
+  function recLabel(rec){ return rec.rank + "순위 · " + rec.flavor.label; }
 
   function daysPeek(plan){
     return plan.days.map(function(d){
@@ -2729,69 +2995,37 @@
     });
   }
 
-  /* --- 렌더: 2안 비교 --- */
-  function splitBar(cost){
-    var t = Math.max(1, cost.total);
-    var parts = [
-      { k: "교통", c: "c1", v: cost.cats["교통"] },
-      { k: "숙박", c: "c2", v: cost.cats["숙박"] },
-      { k: "식비", c: "c3", v: cost.cats["식비"] },
-      { k: "입장·체험", c: "c4", v: cost.cats["입장·체험"] },
-      { k: "예비비", c: "c5", v: cost.cats["예비비"] }
-    ];
-    var bar = '<div class="splitbar" aria-hidden="true">' + parts.map(function(p){
-      return '<i class="' + p.c + '" style="width:' + (p.v / t * 100).toFixed(2) + '%"></i>';
-    }).join("") + "</div>";
-    var legend = '<div class="legend">' + parts.map(function(p){
-      return '<span><i class="' + p.c + '"></i>' + p.k + " <b>" + won(p.v) + "</b></span>";
-    }).join("") + "</div>";
-    return bar + legend;
+  /* 코스 원제목에 붙은 '1박 2일'은 사용자가 고른 기간과 다를 수 있어 카드에서는 뺀다. */
+  function courseTitleShort(c){
+    return String(c.title || "")
+      .replace(/\s*\(?\s*\d+\s*박\s*\d+\s*일[^)]*\)?\s*$/, "")
+      .replace(/\s*당일[^)]*$/, "")
+      .trim() || String(c.title || "");
   }
 
-  function planCardHTML(plan, other, n){
-    var diff = other ? plan.cost.total - other.cost.total : 0;
-    var diffHTML = "";
-    if (other){
-      diffHTML = diff > 0
-        ? '<span class="pc-diff add">+' + won(diff) + "</span>"
-        : '<span class="pc-diff save">−' + won(-diff) + "</span>";
-    }
-    var facts = [
-      { ic: "calendar", k: "일정", v: (plan.days.length - 1) + "박 " + plan.days.length + "일" },
-      { ic: "pin", k: "명소", v: plan.metrics.sights + "곳 · 이동 " + plan.metrics.moves + "회" },
-      { ic: "route", k: "동선 효율", v: plan.metrics.eff + "점" },
-      { ic: "clock", k: "체류", v: "지점당 " + plan.metrics.dwell + "분" }
-    ];
-    var peek = daysPeek(plan).map(function(p){
-      return '<div class="pc-day"><span class="dnum">D' + p.day + '</span><span class="dtext">' + esc(p.text) + "</span></div>";
+  function recCardHTML(rec){
+    var p = rec.plan;
+    var peek = daysPeek(p).map(function(d){
+      return '<div class="pc-day"><span class="dnum">D' + d.day + '</span><span class="dtext">' + esc(d.text) + "</span></div>";
     }).join("");
-    var pros = plan.pros.map(function(p){
-      return "<li>" + ico(p.icon) + '<span><b>' + esc(p.title) + "</b><br>" + esc(p.detail) + "</span></li>";
-    }).join("");
-    var cons = plan.cons.map(function(c){
-      return "<li>" + ico("alert") + "<span><b>" + esc(c.title) + "</b><br>" + esc(c.detail) + "</span></li>";
-    }).join("");
-
-    return '' +
-      '<article class="plan-card ' + (n === "A" ? "pa" : "pb") + '" data-plan="' + n + '">' +
-        '<div class="pc-head">' +
-          '<span class="pc-tag"><i></i>' + n + "안 · " + esc(plan.concept) + "</span>" +
-          "<h3>" + esc(plan.concept.split(" · ")[0]) + " 코스</h3>" +
-          "<p>" + esc(plan.tagline) + "</p>" +
-          '<div class="pc-cost"><b class="num">' + won(plan.cost.total) + "</b>" +
-            "<span>" + planner.people + "인 · 1인 " + won(plan.cost.perPerson) + "</span>" + diffHTML + "</div>" +
-          splitBar(plan.cost) +
+    return "" +
+      '<article class="rec-card' + (rec.rank <= 3 ? " top" : "") + '" data-rec="' + rec.rank + '" data-recid="' + esc(rec.id) + '" data-cat="' + esc(rec.cat) + '">' +
+        '<div class="rec-top">' +
+          '<span class="rec-rank">' + rec.rank + "순위</span>" +
+          '<span class="rec-badge ' + rec.tier + '">' + esc(TIER_BADGE[rec.tier] || "추천") + "</span>" +
+          '<label class="rec-cmp"><input type="checkbox" data-cmp="' + rec.rank + '" aria-label="' + rec.rank + '순위를 비교에 담기">비교</label>' +
         "</div>" +
-        '<div class="pc-facts">' + facts.map(function(f){
-          return '<div class="fact"><span>' + ico(f.ic) + esc(f.k) + "</span><b>" + esc(f.v) + "</b></div>";
-        }).join("") + "</div>" +
-        '<div class="pc-days"><h4>일자별 핵심 동선</h4>' + peek + "</div>" +
-        '<div class="proscons">' +
-          '<div class="pc-block pro"><h5>' + ico("check") + "이런 점이 좋아요</h5><ul>" + pros + "</ul></div>" +
-          '<div class="pc-block con"><h5>' + ico("alert") + "이 점은 미리 알아두세요</h5><ul>" + cons + "</ul></div>" +
+        "<h3>" + esc(courseTitleShort(p.base)) + "</h3>" +
+        '<div class="rec-sub">' + esc(rec.flavor.label) + " · " + esc(p.tagline) + "</div>" +
+        '<p class="rec-why">' + ico("spark") + "<span>" + esc(rec.reason) + "</span></p>" +
+        '<div class="rec-tags">' + rec.tags.map(function(t){ return "<span>" + esc(t) + "</span>"; }).join("") + "</div>" +
+        '<div class="rec-figs">' +
+          "<div><span>총 예상</span><b>" + won(p.cost.total) + "</b></div>" +
+          "<div><span>1인</span><b>" + won(p.cost.perPerson) + "</b></div>" +
+          "<div><span>명소</span><b>" + p.metrics.sights + "곳</b></div>" +
         "</div>" +
-        '<div class="pc-fit"><b>추천</b> · ' + esc(plan.fit) + "</div>" +
-        '<div class="pc-cta"><button class="btn-pick" type="button" data-pick="' + n + '">' + n + "안으로 최종 가이드 만들기 " + ico("arrow") + "</button></div>" +
+        '<div class="rec-days">' + peek + "</div>" +
+        '<div class="rec-cta"><button class="btn-rec" type="button" data-pick="' + rec.rank + '">이 코스로 최종 가이드 만들기 ' + ico("arrow") + "</button></div>" +
       "</article>";
   }
 
@@ -2812,64 +3046,186 @@
     return "<tr><th>" + label + "</th>" + cell(a, "pa") + cell(b, "pb") + "</tr>";
   }
 
-  function renderPlanView(){
-    var A = planner.result.A, B = planner.result.B;
+  function compareRows(pa, pb){
+    var rows = "";
+    rows += cmpRow("총 예상 비용", { v: pa.cost.total, t: won(pa.cost.total) }, { v: pb.cost.total, t: won(pb.cost.total) }, { lower: true });
+    rows += cmpRow("1인당 비용", { v: pa.cost.perPerson, t: won(pa.cost.perPerson) }, { v: pb.cost.perPerson, t: won(pb.cost.perPerson) }, { lower: true });
+    rows += cmpRow("교통", { v: pa.cost.cats["교통"], t: won(pa.cost.cats["교통"]) }, { v: pb.cost.cats["교통"], t: won(pb.cost.cats["교통"]) }, { lower: true });
+    rows += cmpRow("숙박", { v: pa.cost.cats["숙박"], t: won(pa.cost.cats["숙박"]) }, { v: pb.cost.cats["숙박"], t: won(pb.cost.cats["숙박"]) }, { lower: true });
+    rows += cmpRow("식비", { v: pa.cost.cats["식비"], t: won(pa.cost.cats["식비"]) }, { v: pb.cost.cats["식비"], t: won(pb.cost.cats["식비"]) }, { lower: true });
+    rows += cmpRow("입장·체험", { v: pa.cost.cats["입장·체험"], t: won(pa.cost.cats["입장·체험"]) }, { v: pb.cost.cats["입장·체험"], t: won(pb.cost.cats["입장·체험"]) }, { lower: true });
+    rows += cmpRow("예비비", { v: pa.cost.cats["예비비"], t: won(pa.cost.cats["예비비"]) }, { v: pb.cost.cats["예비비"], t: won(pb.cost.cats["예비비"]) }, { lower: true });
+    rows += cmpRow("명소 수", { v: pa.metrics.sights, t: pa.metrics.sights + "곳" }, { v: pb.metrics.sights, t: pb.metrics.sights + "곳" }, {});
+    rows += cmpRow("이동 횟수", { v: pa.metrics.moves, t: pa.metrics.moves + "회" }, { v: pb.metrics.moves, t: pb.metrics.moves + "회" }, { lower: true });
+    rows += cmpRow("이동 피로도", { v: pa.metrics.fatigue }, { v: pb.metrics.fatigue }, { dots: true, lower: true });
+    rows += cmpRow("동선 효율", { v: pa.metrics.eff + "점" }, { v: pb.metrics.eff + "점" }, { text: true });
+    rows += cmpRow("여유도", { v: pa.metrics.leisure }, { v: pb.metrics.leisure }, { dots: true });
+    rows += cmpRow("추천 여행자", { v: pa.fit }, { v: pb.fit }, { text: true, bar: false });
+    return rows;
+  }
+
+  function renderCompare(){
+    if (planner.compared.length !== 2) return;
+    var A = recByRank(planner.compared[0]), B = recByRank(planner.compared[1]);
+    if (!A || !B) return;
+    var box = $("#recCompare");
+    if (!box) return;
+    box.innerHTML = '<section class="compare" id="recCompareBox">' +
+        '<div class="compare-head"><h3>선택한 2개 한눈에 비교</h3><p>' + esc(recLabel(A)) + " vs " + esc(recLabel(B)) +
+          " · 초록 표시는 더 유리한 쪽입니다.</p></div>" +
+        '<table class="cmp"><thead><tr><th></th><th>' + esc(A.rank + "순위") + "</th><th>" + esc(B.rank + "순위") + "</th></tr></thead><tbody>" +
+          compareRows(A.plan, B.plan) + "</tbody></table>" +
+        '<div class="cmp-note">' + esc(A.plan.base.verified_at) + " 확인 요금을 " + planner.people +
+          "인 기준으로 다시 계산한 값입니다. 실제 결제 금액은 예약 시점에 달라질 수 있습니다.</div>" +
+        '<div class="pc-cta" style="display:flex;gap:8px;flex-wrap:wrap;padding-top:0">' +
+          '<button class="btn ghost" type="button" data-pick="' + A.rank + '">' + A.rank + '순위로 최종 가이드</button>' +
+          '<button class="btn ghost" type="button" data-pick="' + B.rank + '">' + B.rank + '순위로 최종 가이드</button>' +
+        "</div></section>";
+    $$("[data-pick]", box).forEach(function(b){
+      b.addEventListener("click", function(){ chooseRec(parseInt(b.getAttribute("data-pick"), 10)); });
+    });
+    box.scrollIntoView({ block: "start" });
+  }
+
+  function updateCmp(){
+    var boxes = $$("#planView [data-cmp]");
+    boxes.forEach(function(b){
+      var rank = parseInt(b.getAttribute("data-cmp"), 10);
+      var on = planner.compared.indexOf(rank) >= 0;
+      b.checked = on;
+      var card = b.closest(".rec-card");
+      if (card) card.classList.toggle("is-cmp", on);
+    });
+    var bar = $("#recCmpBar"), tx = $("#recCmpTxt");
+    if (!bar) return;
+    if (planner.compared.length === 2){
+      var a = recByRank(planner.compared[0]), b2 = recByRank(planner.compared[1]);
+      tx.innerHTML = "<b>" + esc(a.rank + "순위") + "</b> ↔ <b>" + esc(b2.rank + "순위") + "</b> · " +
+        esc(a.flavor.label) + " vs " + esc(b2.flavor.label);
+      bar.classList.add("on");
+    } else {
+      bar.classList.remove("on");
+      if (tx) tx.textContent = "";
+      var cbox = $("#recCompare");
+      if (cbox) cbox.innerHTML = "";
+    }
+  }
+
+  function bindRecActions(){
     var host = $("#planView");
-    var matchCount = planner.matched.length;
+    $$("[data-pick]", host).forEach(function(b){
+      b.addEventListener("click", function(){ chooseRec(parseInt(b.getAttribute("data-pick"), 10)); });
+    });
+    $$("[data-cmp]", host).forEach(function(b){
+      b.addEventListener("change", function(){
+        var rank = parseInt(b.getAttribute("data-cmp"), 10);
+        var i = planner.compared.indexOf(rank);
+        if (b.checked && i < 0){
+          if (planner.compared.length >= 2){
+            b.checked = false;
+            toast("비교는 2개까지 담을 수 있습니다. 하나를 해제하고 다시 눌러 주세요.");
+            return;
+          }
+          planner.compared.push(rank);
+        } else if (!b.checked && i >= 0){
+          planner.compared.splice(i, 1);
+        }
+        updateCmp();
+      });
+    });
+    ["#btnReroll", "#btnReroll2"].forEach(function(sel){
+      var b = $(sel);
+      if (b) b.addEventListener("click", reroll);
+    });
+    var bc = $("#btnRecCmp");
+    if (bc) bc.addEventListener("click", renderCompare);
+    var bcl = $("#btnRecCmpClear");
+    if (bcl) bcl.addEventListener("click", function(){ planner.compared = []; updateCmp(); });
+    var rp = $("#btnReplan");
+    if (rp) rp.addEventListener("click", function(){ setView("home"); $("#regionInput").focus(); });
+    updateCmp();
+  }
+
+  function reroll(){
+    planner.seed = (planner.seed || 0) + 1;
+    planner.round = (planner.round || 1) + 1;
+    planner.compared = [];
+    var btns = $$("#btnReroll, #btnReroll2");
+    btns.forEach(function(b){ b.disabled = true; });
+    var host = $("#planView");
+    if (host) host.setAttribute("aria-busy", "true");
+    setTimeout(function(){
+      try {
+        buildRecs();
+        renderPlanView();
+        setStep(2);
+        var head = $("#planView .rec-toolbar");
+        if (head) head.scrollIntoView({ block: "start" });
+      } catch (err){
+        console.error(err);
+        toast("새 조합을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      } finally {
+        $$("#btnReroll, #btnReroll2").forEach(function(b){ b.disabled = false; });
+        if (host) host.removeAttribute("aria-busy");
+      }
+    }, 40);
+  }
+
+  /* --- 렌더: 10선 추천 --- */
+  function renderPlanView(){
+    var recs = planner.recs || [];
+    var host = $("#planView");
+    if (!host || !recs.length) return;
+    var counts = { exact: 0, near: 0, similar: 0, far: 0, variant: 0 };
+    recs.forEach(function(r){ counts[r.tier] = (counts[r.tier] || 0) + 1; });
     var styleIntro = {
-      balanced: "A안은 이동과 비용을 줄이고, B안은 체류와 로컬 경험에 무게를 뒀습니다.",
-      value: "A안은 무료·저렴 명소로 총액을 낮추고, B안은 지출을 조금만 늘려 시장과 산책을 더했습니다.",
-      relaxed: "A안은 꼭 볼 곳만 남기고, B안은 온천·숙소에서 쉬는 시간을 크게 넣었습니다.",
-      kids: "A안은 아이 체험을 앞세우고, B안은 낮잠 60분과 체험 1회로 속도를 줄였습니다."
+      balanced: "핵심 정복형부터 여유·로컬형까지 결이 다른 카드를 섞었습니다.",
+      value: "무료·저렴 명소를 앞세운 카드부터 시장·산책 카드까지 섞었습니다.",
+      relaxed: "이동을 줄이고 온천·숙소에서 쉬는 카드를 앞에 두었습니다.",
+      kids: "아이 체험과 낮잠 30분이 들어간 카드를 앞에 두었습니다."
     }[planner.style] || "";
     var modeIntro = planner.mode === "auto" ? "" : "이동수단은 " + (planner.mode === "car" ? "자차" : "대중교통") + " 기준으로 계산했습니다.";
     var cond = [
       { t: "지역", v: planner.region || "추천" },
-      { t: "기간", v: planner.nights === 0 ? "당일치기" : planner.nights + "박 " + (planner.nights + 1) + "일" },
+      { t: "기간", v: durLabel(planner.nights) },
       { t: "인원", v: planner.people + "인" },
-      { t: "이동", v: A.cost.mode ? A.cost.mode.label.split(" ")[0] : "기본" },
+      { t: "이동", v: planner.mode === "auto" ? (recs[0].plan.cost.mode ? recs[0].plan.cost.mode.label.split(" ")[0] : "기본") : (planner.mode === "car" ? "자차" : "대중교통") },
       { t: "스타일", v: STYLE_LABEL[planner.style] }
     ];
     var condHTML = cond.map(function(c){ return "<span>" + esc(c.t) + " <b>" + esc(c.v) + "</b></span>"; }).join("");
-    var rows = "";
-    rows += cmpRow("총 예상 비용", { v: A.cost.total, t: won(A.cost.total) }, { v: B.cost.total, t: won(B.cost.total) }, { lower: true });
-    rows += cmpRow("1인당 비용", { v: A.cost.perPerson, t: won(A.cost.perPerson) }, { v: B.cost.perPerson, t: won(B.cost.perPerson) }, { lower: true });
-    rows += cmpRow("교통", { v: A.cost.cats["교통"], t: won(A.cost.cats["교통"]) }, { v: B.cost.cats["교통"], t: won(B.cost.cats["교통"]) }, { lower: true });
-    rows += cmpRow("숙박", { v: A.cost.cats["숙박"], t: won(A.cost.cats["숙박"]) }, { v: B.cost.cats["숙박"], t: won(B.cost.cats["숙박"]) }, { lower: true });
-    rows += cmpRow("식비", { v: A.cost.cats["식비"], t: won(A.cost.cats["식비"]) }, { v: B.cost.cats["식비"], t: won(B.cost.cats["식비"]) }, { lower: true });
-    rows += cmpRow("입장·체험", { v: A.cost.cats["입장·체험"], t: won(A.cost.cats["입장·체험"]) }, { v: B.cost.cats["입장·체험"], t: won(B.cost.cats["입장·체험"]) }, { lower: true });
-    rows += cmpRow("예비비", { v: A.cost.cats["예비비"], t: won(A.cost.cats["예비비"]) }, { v: B.cost.cats["예비비"], t: won(B.cost.cats["예비비"]) }, { lower: true });
-    rows += cmpRow("이동 피로도", { v: A.metrics.fatigue }, { v: B.metrics.fatigue }, { dots: true, lower: true });
-    rows += cmpRow("동선 효율", { v: A.metrics.eff + "점" }, { v: B.metrics.eff + "점" }, { text: true });
-    rows += cmpRow("여유도", { v: A.metrics.leisure }, { v: B.metrics.leisure }, { dots: true });
-    rows += cmpRow("추천 여행자", { v: A.fit }, { v: B.fit }, { text: true, bar: false });
+    var legend = ["exact", "near", "similar", "far", "variant"].filter(function(t){ return counts[t] > 0; })
+      .map(function(t){ return '<span class="rec-badge ' + t + '">' + esc(TIER_BADGE[t]) + " " + counts[t] + "</span>"; }).join("");
 
-    host.innerHTML = '' +
+    host.innerHTML = "" +
       '<div class="view">' +
         '<div class="plan-head">' +
-          '<div class="kicker">' + ico("spark") + "AI 2안 비교 · " + esc(DATA.meta.updated_label.slice(0, 10)) + " 데이터 기준</div>" +
-          "<h2>" + esc(planner.region) + " " + (planner.nights === 0 ? "당일치기" : planner.nights + "박 " + (planner.nights + 1) + "일") +
-            " · " + planner.people + "인<br><em>성격이 다른 두 가지 최적안</em>입니다</h2>" +
-          "<p>141개 검증 코스 중 " + matchCount + "개가 조건에 맞았습니다. " + esc(styleIntro) + " " + esc(modeIntro) + "</p>" +
+          '<div class="kicker">' + ico("spark") + "AI 10선 추천 · " + esc(DATA.meta.updated_label.slice(0, 10)) + " 데이터 기준</div>" +
+          "<h2>" + esc(planner.region) + " " + durLabel(planner.nights) + " · " + planner.people +
+            "인<br><em>성격이 다른 10가지 코스</em>를 골랐습니다</h2>" +
+          "<p>141개 검증 코스 중 조건에 맞는 " + counts.exact + "개와 인근·유사 코스로 10개를 채웠습니다. " +
+            esc(styleIntro) + " " + esc(modeIntro) + "</p>" +
           (planner.result.fallback
-            ? '<div class="alt-line" style="margin-top:10px"><b>안내</b><span>‘' + esc(planner.region) + '’와 바로 맞는 코스가 없어 가장 가까운 검증 코스로 제안했습니다. 지역 이름을 짧게(예: 제주, 강릉) 넣으면 더 정확합니다.</span></div>'
+            ? '<div class="alt-line" style="margin-top:10px"><b>안내</b><span>‘' + esc(planner.region) +
+              "’와 바로 맞는 코스가 없어 스타일·기간에 가까운 코스로 10개를 골랐습니다. 지역 이름을 짧게(예: 제주, 강릉) 넣으면 더 정확합니다.</span></div>"
             : "") +
-          '<div class="plan-cond">' + condHTML + '<span class="ai">' + ico("spark") + "AI 계산 · " + A.cost.lines.length + "개 비용 항목</span></div>" +
+          '<div class="plan-cond">' + condHTML + '<span class="ai">' + ico("spark") + "추천 " + (planner.round || 1) + "회차</span></div>" +
         "</div>" +
-        '<div class="plan-grid">' + planCardHTML(A, B, "A") + planCardHTML(B, A, "B") + "</div>" +
-        '<section class="compare">' +
-          '<div class="compare-head"><h3>한눈에 비교</h3><p>아래로 갈수록 여행의 결이 달라집니다. 초록 표시는 더 유리한 쪽입니다.</p></div>' +
-          '<table class="cmp"><thead><tr><th></th><th>A안</th><th>B안</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-          '<div class="cmp-note">비용은 ' + esc(A.base.verified_at) + " 확인 요금을 바탕으로 " + planner.people + "인 기준으로 다시 계산한 값입니다. 숙박·식비는 일수에 맞춰 1일 평균으로 환산했고, 예비비는 A안 8% · B안 12%를 붙였습니다. 실제 결제 금액은 예약 시점에 달라질 수 있습니다.</div>" +
-        "</section>" +
-        '<div class="guide-cta"><button class="btn ghost" id="btnReplan" type="button">← 조건 다시 입력</button></div>' +
+        '<div class="rec-toolbar">' +
+          '<button class="btn-reroll" id="btnReroll" type="button">🔄 다른 조합 10개 다시 추천</button>' +
+          '<span class="round">누를 때마다 순위와 조합이 바뀝니다</span>' +
+          (legend ? '<div class="rec-legend">' + legend + "</div>" : "") +
+        "</div>" +
+        '<div class="rec-cmpbar" id="recCmpBar"><span class="tx" id="recCmpTxt"></span>' +
+          '<button id="btnRecCmp" type="button">한눈에 비교</button>' +
+          '<button class="clr" id="btnRecCmpClear" type="button">해제</button></div>' +
+        '<div class="rec-grid" id="recGrid">' + recs.map(recCardHTML).join("") + "</div>" +
+        '<div id="recCompare"></div>' +
+        '<div class="guide-cta">' +
+          '<button class="btn ghost" id="btnReplan" type="button">← 조건 다시 입력</button>' +
+          '<button class="btn ghost" id="btnReroll2" type="button">🔄 다른 조합 10개 다시 추천</button>' +
+        "</div>" +
       "</div>";
-
-    $$("[data-pick]", host).forEach(function(b){
-      b.addEventListener("click", function(){ choosePlan(b.dataset.pick); });
-    });
-    var rp = $("#btnReplan");
-    if (rp) rp.addEventListener("click", function(){ setView("home"); $("#regionInput").focus(); });
+    bindRecActions();
   }
 
   /* --- 최종 가이드 --- */
@@ -3038,7 +3394,7 @@
 
   function buildBlog(plan){
     var L = [];
-    L.push("[여행] " + planner.region + " " + (planner.nights === 0 ? "당일치기" : planner.nights + "박 " + (planner.nights + 1) + "일") +
+    L.push("[여행] " + plan.base.region + " " + durLabel(planner.nights) +
       " 코스 — " + plan.concept.split(" · ")[0] + " (" + planner.people + "인 기준 총 " + won(plan.cost.total) + ")");
     L.push("");
     L.push("한 줄 요약: " + plan.tagline);
@@ -3080,10 +3436,12 @@
     return L.join("\n");
   }
 
-  function choosePlan(key){
-    var plan = planner.result[key];
-    planner.chosen = plan;
-    renderGuide(plan);
+  function chooseRec(rank){
+    var rec = recByRank(rank);
+    if (!rec) return;
+    planner.chosen = rec.plan;
+    planner.chosenRec = rec;
+    renderGuide(rec.plan);
     setView("guideView");
     setStep(3);
   }
@@ -3160,8 +3518,8 @@
           '<g fill="#f4c477"><circle cx="120" cy="300" r="4"></circle><circle cx="300" cy="188" r="3.4"></circle><circle cx="470" cy="148" r="4.6"></circle></g>' +
         '</svg>' +
         '<div class="inner">' +
-          '<span class="g-tag">' + ico("spark") + "FINAL GUIDE · " + plan.key + "안 · " + esc(plan.concept) + "</span>" +
-          "<h2>" + esc(planner.region) + " " + (planner.nights === 0 ? "당일치기" : planner.nights + "박 " + (planner.nights + 1) + "일") +
+          '<span class="g-tag">' + ico("spark") + "FINAL GUIDE · 추천 " + (plan.rank || 1) + "순위 · " + esc(plan.flavorLabel || plan.concept) + "</span>" +
+          "<h2>" + esc(plan.base.region) + " " + durLabel(planner.nights) +
             "<br>" + esc(plan.concept.split(" · ")[0]) + " 코스</h2>" +
           '<div class="g-sub">' + esc(plan.tagline) + "</div>" +
           '<div class="g-figures">' +
@@ -3178,11 +3536,7 @@
             '<div class="summary-grid">' + summaryFacts.map(function(f){
               return '<div class="fact"><span>' + ico(f.ic) + esc(f.k) + "</span><b>" + esc(f.v) + "</b></div>";
             }).join("") + "</div>" +
-            '<div class="why-box"><b>' + esc(plan.key === "A" ? "이동을 최소화한 실속 동선" : "머무는 시간을 늘린 구성") + '</b><p>' +
-              esc(plan.key === "A"
-                ? "대표 명소를 먼저 돌고 하루 평균 " + Math.round(plan.metrics.itemsPerDay) + "개 일정을 소화합니다. 같은 조건에서 예산은 " + won(Math.max(0, planner.result.B.cost.total - plan.cost.total)) + " 더 적습니다."
-                : "대표 명소는 남기고 하루에 한 번은 카페에서 쉬어갑니다. 남는 예산은 숙소 등급과 로컬 먹거리에 더 썼습니다.") +
-              "</p></div>" +
+            '<div class="why-box"><b>' + esc("AI 추천 이유 · " + plan.concept) + '</b><p>' + esc(plan.reason || plan.tagline) + "</p></div>" +
             '<div class="nearby" style="margin-top:12px">' +
               plan.days.slice(0, 3).map(function(d){
                 return '<div class="fact"><span>DAY ' + d.day + "</span><b>" + esc(d.theme || "이동") + "</b></div>";
@@ -3232,7 +3586,7 @@
         "</div>" +
 
         '<div class="guide-cta">' +
-          '<button class="btn ghost" id="btnBackPlans" type="button">← 2안 비교로</button>' +
+          '<button class="btn ghost" id="btnBackPlans" type="button">← 10선 추천으로</button>' +
           '<button class="btn ghost" id="btnBackHome2" type="button">조건 다시 입력</button>' +
           '<button class="btn" id="btnCopyAll" type="button">' + ico("copy") + "가이드 전체 복사</button>" +
         "</div>" +
@@ -3427,81 +3781,9 @@
     } catch(e){}
   }
 
-  /* --- 제출 → 2안 생성 --- */
+  /* --- 제출 → 10선 추천 생성 --- */
   function buildResult(){
-    var catHint = null;
-    CAT_HINT.some(function(h){ if (h.re.test(planner.region)) { catHint = h.cat; return true; } return false; });
-    var matched = matchCourses(planner.region, catHint);
-    planner.matched = matched;
-
-    var usable = matched.filter(function(m){
-      if (planner.nights === 0) return true;
-      return (m.nights || 0) >= 1 || m.nights === null;
-    });
-    if (!usable.length) usable = matched;
-    var fallbackUsed = false;
-    if (!usable.length){
-      /* 조건에 맞는 키워드가 하나도 없을 때도 기간·인원·이동수단·스타일로 줄을 세운다.
-         (예전에는 국내 첫 8개 중 첫 코스가 늘 뽑혀서 스타일을 바꿔도 같은 결과가 나왔다.) */
-      var pool = COURSES.filter(function(c){
-        return OVERSEAS_Q.test(planner.region) || c.category !== "overseas";
-      });
-      usable = pool.map(function(c){ return { c: c, score: fitScore(c, true), nights: nightsOf(c) }; })
-        .sort(function(a, b){ return b.score - a.score; }).slice(0, 8);
-      fallbackUsed = true;
-    }
-
-    /* 요청한 이동수단으로 갈 수 없는 코스(예: 자차 전용 캠핑장)는 1순위에서 뺀다. */
-    if (planner.mode !== "auto" && usable.length){
-      var modeOk = usable.filter(function(o){
-        return ((o.c.cost_breakdown || {}).transport_modes || []).some(function(m){ return m.id === planner.mode; });
-      });
-      if (modeOk.length) usable = modeOk;
-    }
-
-    var baseA = usable[0].c;
-    var baseB = null;
-    var approxUsed = !fallbackUsed && matched.length > 0 && !!matched[0].approx;
-    if (!fallbackUsed && !approxUsed){
-      for (var i = 1; i < Math.min(8, usable.length); i++){
-        var cand = usable[i].c;
-        if (cand.id === baseA.id) continue;
-        /* 같은 기간의 다른 코스만 B안으로 쓴다. 기간이 다르면 A안 코스를 변형하는 편이 정확하다. */
-        if (usable[i].nights === planner.nights && usable[i].score >= usable[0].score * 0.4){ baseB = cand; break; }
-      }
-    }
-
-    var poolsA = siblingPools(baseA);
-    var A = buildPlan(baseA, "A", poolsA);
-
-    var B;
-    if (baseB){
-      var poolsB = siblingPools(baseB);
-      B = buildPlan(baseB, "B", poolsB);
-    } else {
-      B = buildPlan(baseA, "B", poolsA);
-    }
-
-    /* A가 항상 더 저렴하도록: 뒤집히면 역할을 바꾼다 */
-    if (B.cost.total < A.cost.total){
-      var tmp = A; A = B; B = tmp;
-      A.key = "A"; B.key = "B";
-    }
-
-    // B에 로컬 명소가 하나도 안 들어갔으면 같은 지역 코스의 먹거리 한 곳을 보강
-    if (!B.days.some(function(d){ return d.items.some(function(it){ return it.local; }); })){
-      var inject = injectLocal(B, baseA);
-      if (inject) B.days = inject;
-    }
-
-    // B의 성격이 A와 구분되도록: 명소 수가 같거나 많으면 가장 빡빡한 날을 덜어낸다
-    if (B.metrics.sights >= A.metrics.sights){
-      relaxUntilFewer(A, B);
-    }
-
-    narrate(A, B);
-    planner.result = { A: A, B: B, matched: matched, fallback: fallbackUsed || approxUsed };
-    return planner.result;
+    return buildRecs();
   }
 
   function injectLocal(plan, base){
@@ -3547,10 +3829,14 @@
       return;
     }
     saveInput();
+    planner.seed = 0;
+    planner.round = 1;
+    planner.shown = {};
+    planner.compared = [];
     var btn = $("#btnPlan");
     btn.disabled = true;
     var host = $("#planView");
-    host.innerHTML = '<div class="view loading"><div class="loading-line"><span class="spin"></span>141개 코스와 블로그 인사이트를 비교하고 있습니다…</div>' +
+    host.innerHTML = '<div class="view loading"><div class="loading-line"><span class="spin"></span>AI가 141개 코스에서 조건에 맞는 10개를 고르고 있습니다…</div>' +
       '<div class="sk" style="height:120px;margin-bottom:12px"></div>' +
       '<div class="sk" style="height:220px;margin-bottom:12px"></div>' +
       '<div class="sk" style="height:160px"></div></div>';
