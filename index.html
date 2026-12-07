@@ -3223,6 +3223,12 @@
       relaxed: "이동을 줄이고 온천·숙소에서 쉬는 카드를 앞에 두었습니다.",
       kids: "아이 체험과 낮잠 30분이 들어간 카드를 앞에 두었습니다."
     }[planner.style] || "";
+    /* 1순위 카드가 그 스타일이 아니면(온천·스파가 앞설 때) 문장을 사실대로 바꾼다. */
+    var topRec = recs[0] || {};
+    if (planner.style === "kids" && !(topRec.cat === "kids" || topRec.flavorId === "kids"))
+      styleIntro = "아이 동반 기준으로 낮잠·간식 시간을 넣어 일정을 짰습니다.";
+    if (planner.style === "relaxed" && !(topRec.cat === "spa" || topRec.cat === "private-camping" || topRec.flavorId === "slow"))
+      styleIntro = "온천·숙소에서 쉬는 블록을 넣어 일정을 짰습니다.";
     var modeIntro = planner.mode === "auto" ? "" : "이동수단은 " + (planner.mode === "car" ? "자차" : "대중교통") + " 기준으로 계산했습니다.";
     var cond = [
       { t: "지역", v: planner.region || "추천" },
