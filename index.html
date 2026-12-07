@@ -2025,8 +2025,12 @@
 
   /* --- 지리적으로 맞는 풀: 같은 시·군 토큰 / 같은 광역 --- */
   function siblingPools(base){
-    var strictTok = tokensOf(base.region).filter(function(t){ return PROVINCE.indexOf(t) < 0; });
-    var provTok = tokensOf(base.region).filter(function(t){ return PROVINCE.indexOf(t) >= 0; });
+    /* "(서울 출발)" 같은 부가 설명은 지역 토큰이 아니다 — 출발 도시 코스가 섞이지 않도록 뺀다. */
+    var core = String(base.region || "").split("(")[0];
+    var NOISE = ["출발", "도착", "경유", "시내", "일대"];
+    var toks = tokensOf(core).filter(function(t){ return NOISE.indexOf(t) < 0; });
+    var strictTok = toks.filter(function(t){ return PROVINCE.indexOf(t) < 0; });
+    var provTok = toks.filter(function(t){ return PROVINCE.indexOf(t) >= 0; });
     var strict = [], wide = [];
     COURSES.forEach(function(c){
       if (c.id === base.id) return;
@@ -2084,10 +2088,28 @@
     }), extra: true, theme: "자유 일정 · 여유 하루" };
   }
 
+  /* 스타일에 맞는 '하루'를 우선 고른다 — 같은 지역·같은 기간이라도 아이 동반/여유/가성비에 따라 붙는 날이 달라진다. */
+  function dayStyleScore(c, d){
+    var re = STYLE_LEX[planner.style];
+    if (!re) return 0;
+    var s = 0;
+    if (planner.style === "kids" && c.category === "kids") s += 4;
+    if (planner.style === "relaxed" && (c.category === "spa" || c.category === "private-camping")) s += 4;
+    if (planner.style === "value" && c.category === "train") s += 3;
+    d.items.forEach(function(it){
+      var t = (it.title || "") + " " + (it.place || "");
+      if (re.test(t)) s += 1;
+      if (planner.style === "value" && /무료/.test(it.cost || "")) s += 1;
+    });
+    return Math.min(10, s);
+  }
+
   function extraDayCandidates(base, pools, used, variant){
     var out = [];
     function consider(list, near){
       list.forEach(function(c){
+        /* 캠핑장의 '하루'는 숙박이 캠핑일 때만 붙인다(호텔 일정에 캠핑 사이트가 끼지 않도록). */
+        if (c.category === "private-camping" && base.category !== "private-camping") return;
         var bd = courseDays(c);
         bd.forEach(function(d, i){
           if (i === 0) return;                      // 첫날은 이동일이라 제외
@@ -2097,13 +2119,15 @@
           var fresh = keep.filter(function(it){ return !usedKey(used, normQ(it.place || it.title)); });
           if (fresh.length < 2) return;
           var fit = keep.filter(function(it){ return poiFitsBase(it, base); }).length;
-          out.push({ c: c, d: d, near: near, fit: fit, density: keep.length });
+          out.push({ c: c, d: d, near: near, fit: fit, density: keep.length, st: dayStyleScore(c, d) });
         });
       });
     }
     consider(pools.strict, false);
     consider(pools.wide, true);
     out.sort(function(a, b){
+      if (a.near !== b.near) return a.near ? 1 : -1;   // 같은 시·군의 '하루'를 먼저 쓴다
+      if (b.st !== a.st) return b.st - a.st;
       if (variant === "B") return (b.fit - a.fit) || (a.density - b.density);
       return (b.fit - a.fit) || (b.density - a.density);
     });
