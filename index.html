@@ -2463,10 +2463,15 @@
       byCat["식비"] += extra;
     }
 
-    var adm = roundK(admPP * dayRatioFood * people * (variant === "B" ? 0.85 : 1));
+    /* 가성비 스타일은 무료·저렴 명소를 앞세우므로 입장료를 20% 낮춰 잡는다(추정). */
+    var valueCut = planner.style === "value" ? 0.8 : 1;
+    var adm = roundK(admPP * dayRatioFood * people * (variant === "B" ? 0.85 : 1) * valueCut);
     if (adm > 0){
-      lines.push({ cat: "입장·체험", label: "입장·주차 " + days.length + "일", amount: adm, est: dayRatioFood !== 1,
-        note: "코스 입장료 1일 평균 " + won(admPP) + "/인 기준" + (variant === "B" ? " · 일부 유료 명소를 무료 산책으로 대체" : "") });
+      lines.push({ cat: "입장·체험", label: "입장·주차 " + days.length + "일", amount: adm,
+        est: dayRatioFood !== 1 || valueCut !== 1,
+        note: "코스 입장료 1일 평균 " + won(admPP) + "/인 기준" +
+          (variant === "B" ? " · 일부 유료 명소를 무료 산책으로 대체" : "") +
+          (valueCut !== 1 ? " · 가성비 스타일이라 무료 명소 위주로 20% 낮춰 잡음" : "") });
       byCat["입장·체험"] += adm;
     }
     if (variant === "B"){
