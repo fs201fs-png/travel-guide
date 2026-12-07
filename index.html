@@ -2715,8 +2715,10 @@
     for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
     return h;
   }
-  function jitter(id){
-    return (hashNum(id + "#" + planner.seed) % 1000) / 1000 * 24 - 12;   // -12 ~ +12
+  /* 같은 등급 안에서 순서를 흔든다. 정확 일치 코스는 조건에 맞는 순서를 지키도록 폭을 좁게. */
+  function jitter(id, tier){
+    var span = tier === "exact" ? 10 : 26;
+    return (hashNum(id + "#" + planner.seed) % 1000) / 1000 * span * 2 - span;
   }
   function queryCtx(){
     var q = planner.region || "";
@@ -2798,12 +2800,12 @@
     s += Math.min(40, x.rel * 0.25);
     if (x.strong) s += 26;
     s += fitScore(x.c, true);
-    s += jitter(x.c.id);
-    s -= 16 * Math.min(3, (planner.shown && planner.shown[x.c.id]) || 0);
+    s += jitter(x.c.id, x.tier);
+    s -= 24 * Math.min(3, (planner.shown && planner.shown[x.c.id]) || 0);
     if ((provN[x.area] || 0) >= 2) s -= 18;
     if (provs.length && provs[provs.length - 1] === x.area) s -= 8;
     if ((catN[x.cat] || 0) >= 4) s -= 14;
-    if (cats.length >= 2 && cats[cats.length - 1] === x.cat && cats[cats.length - 2] === x.cat) s -= 12;
+    if (cats.length >= 2 && cats[cats.length - 1] === x.cat && cats[cats.length - 2] === x.cat) s -= 40;
     return s;
   }
 
