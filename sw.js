@@ -12,7 +12,7 @@
  *
  * 배포 시 파일을 바꿨다면 CACHE_VERSION 을 올린다.
  */
-var CACHE_VERSION = 'travel-guide-v25';
+var CACHE_VERSION = 'travel-guide-v26';
 var SHELL = [
   './',
   './index.html',
