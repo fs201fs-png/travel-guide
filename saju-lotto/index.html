@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1e6d3">
+<meta name="description" content="사주(四柱) 오행으로 뽑는 로또 6/45 번호 생성기 — 최동경 님 사주 풀이">
+<title>사주 로또 — 사주 풀이로 뽑는 6/45</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b23a2e'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-size='38' fill='%23fff6ec'%3E%E5%A3%AC%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f1e6d3; --paper-2:#fbf5e8; --paper-3:#f6eddc;
+  --ink:#241f18; --ink-soft:#5b5142; --muted:#8d8170;
+  --line:rgba(122,96,58,.20); --line-strong:rgba(122,96,58,.34);
+  --gold:#b0862a; --gold-2:#d9b667; --gold-ink:#6c4f14;
+  --seal:#b23a2e;
+  --wood:#4a7a46; --fire:#bd4630; --earth:#a5762a; --metal:#767a84; --water:#2e5c85;
+  --wood-bg:rgba(74,122,70,.10); --fire-bg:rgba(189,70,48,.10); --earth-bg:rgba(165,118,42,.12);
+  --metal-bg:rgba(118,122,132,.12); --water-bg:rgba(46,92,133,.10);
+  --shadow:0 14px 34px -22px rgba(66,44,12,.55);
+  --bs:clamp(38px,11.4vw,46px);
+  --serif:'Hahmlet','Nanum Myeongjo','Apple SD Gothic Neo',serif;
+  --sans:'Pretendard',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#131009; --paper-2:#1d1913; --paper-3:#18140e;
+    --ink:#f0e7d6; --ink-soft:#c6baa6; --muted:#93877a;
+    --line:rgba(214,184,132,.16); --line-strong:rgba(214,184,132,.28);
+    --gold:#d8b264; --gold-2:#8d6f2c; --gold-ink:#f0d79a;
+    --seal:#c95a45;
+    --wood:#84b478; --fire:#e37b60; --earth:#d6ab61; --metal:#adb1bc; --water:#82aed2;
+    --wood-bg:rgba(132,180,120,.14); --fire-bg:rgba(227,123,96,.14); --earth-bg:rgba(214,171,97,.14);
+    --metal-bg:rgba(173,177,188,.14); --water-bg:rgba(130,174,210,.14);
+    --shadow:0 16px 40px -24px rgba(0,0,0,.95);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(115% 70% at 8% -8%, rgba(214,178,96,.16), transparent 60%),
+    radial-gradient(90% 60% at 100% 4%, rgba(178,58,46,.07), transparent 62%),
+    radial-gradient(80% 60% at 50% 108%, rgba(70,60,40,.10), transparent 65%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.13'/></svg>");
+  background-attachment:scroll;
+  color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.55;
+  -webkit-text-size-adjust:100%; overflow-x:hidden;
+}
+@media (prefers-color-scheme: dark){
+  body{background-image:
+    radial-gradient(120% 60% at 8% -10%, rgba(216,178,100,.075), transparent 58%),
+    radial-gradient(90% 55% at 100% 2%, rgba(201,90,69,.07), transparent 60%),
+    radial-gradient(80% 50% at 50% 106%, rgba(0,0,0,.45), transparent 62%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.09'/></svg>");}
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px calc(30px + env(safe-area-inset-bottom))}
+@media(min-width:940px){
+  .wrap{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:16px 22px;align-items:start}
+  .top{grid-column:1/-1}
+  .wrap > .col{display:contents}
+  .card-saju{grid-column:1;grid-row:2}
+  .card-oh{grid-column:1;grid-row:3}
+  .card-saved{grid-column:1;grid-row:4}
+  .card-lotto{grid-column:2;grid-row:2/span 3}
+}
+.col{min-width:0;display:flex;flex-direction:column;gap:14px}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;gap:12px;padding:2px 2px 4px}
+.seal{width:52px;height:52px;flex:0 0 auto;filter:drop-shadow(0 6px 10px rgba(120,40,20,.28))}
+.seal rect.bg{fill:var(--seal)}
+.seal rect.in{fill:none;stroke:rgba(255,246,236,.55);stroke-width:1.6}
+.seal text{fill:#fff6ec;font-family:var(--serif);font-size:34px}
+.titles{min-width:0}
+h1{font-family:var(--serif);font-weight:600;font-size:27px;letter-spacing:.04em;line-height:1.15}
+h1 small{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--gold);vertical-align:3px;margin-left:6px}
+.top-sub{font-size:12.5px;color:var(--ink-soft);margin-top:3px;letter-spacing:.01em}
+.top-sub b{color:var(--ink);font-weight:600}
+
+/* ---------- card ---------- */
+.card{
+  position:relative;background:var(--paper-2);border:1px solid var(--line);
+  border-radius:18px;padding:15px 15px 16px;box-shadow:var(--shadow);
+}
+.card::after{
+  content:"";position:absolute;inset:5px;border-radius:14px;border:1px solid var(--line);
+  opacity:.45;pointer-events:none;
+}
+.card-head{display:flex;align-items:baseline;gap:8px;margin-bottom:12px;position:relative;z-index:1}
+.card-head h2{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.14em;color:var(--gold)}
+.card-head .lane{flex:1;height:1px;background:linear-gradient(90deg,var(--line-strong),transparent)}
+.card-head .tail{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em}
+
+/* ---------- who ---------- */
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.who-name{font-weight:700;font-size:14.5px}
+.who-dob{font-size:11.5px;color:var(--ink-soft);font-family:var(--mono);letter-spacing:-.01em}
+.zzim{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--earth-bg);color:var(--earth);border:1px solid var(--line)}
+.linkbtn{margin-left:auto;font-size:12px;color:var(--gold);text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+
+/* ---------- pillars ---------- */
+.pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:4px}
+.pillar{
+  position:relative;text-align:center;padding:8px 2px 9px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));
+  border:1px solid var(--line);
+}
+@media (prefers-color-scheme: dark){.pillar{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0))}}
+.pillar.day{border-color:var(--line-strong);box-shadow:inset 0 0 0 1px rgba(176,134,42,.18)}
+.p-label{font-size:10.5px;letter-spacing:.2em;color:var(--muted);margin-bottom:4px}
+.p-char{font-family:var(--serif);font-size:clamp(26px,8vw,34px);line-height:1.14;font-weight:600}
+.p-ko{font-size:10.5px;color:var(--muted);margin-top:4px;letter-spacing:.05em}
+.pillar.unknown .p-char{color:var(--muted);font-family:var(--sans);font-weight:400}
+.pillar.tap{cursor:pointer}
+.pillar.tap .p-ko{color:var(--gold)}
+.el-wood{color:var(--wood)} .el-fire{color:var(--fire)} .el-earth{color:var(--earth)}
+.el-metal{color:var(--metal)} .el-water{color:var(--water)}
+
+/* ---------- hour chips ---------- */
+.hours-label{display:flex;align-items:center;gap:6px;margin:13px 0 7px;font-size:11.5px;color:var(--ink-soft)}
+.hours-label b{color:var(--gold);font-weight:600;letter-spacing:.06em}
+.hours-label .none{margin-left:auto;border:1px dashed var(--line-strong);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink-soft)}
+.hours-label .none.on{border-style:solid;border-color:var(--gold);color:var(--gold-ink);background:rgba(217,182,103,.18)}
+.hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(min-width:560px){.hours{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.hchip{
+  border:1px solid var(--line);border-radius:11px;padding:6px 2px 5px;text-align:center;
+  background:transparent;transition:background .15s,border-color .15s,transform .12s;
+}
+.hchip:active{transform:scale(.96)}
+.hchip b{display:block;font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.1}
+.hchip span{display:block;font-size:9.5px;color:var(--muted);font-family:var(--mono);margin-top:1px}
+.hchip.on{border-color:var(--gold);background:linear-gradient(180deg,rgba(217,182,103,.25),rgba(217,182,103,.08))}
+.hchip.on span{color:var(--gold-ink)}
+.hchip.none{border-style:dashed}
+.hchip.none b{font-family:var(--sans);font-size:12px;padding:3px 0}
+
+/* ---------- reading ---------- */
+.reading{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line)}
+.r-lead{font-family:var(--serif);font-size:14.5px;line-height:1.7;color:var(--ink)}
+.r-body{font-size:12.8px;line-height:1.68;color:var(--ink-soft);margin-top:6px}
+.needs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.need{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:4px 9px 4px 6px;border-radius:999px;border:1px solid var(--line);background:var(--paper-3)}
+.need b{font-family:var(--serif);font-size:14px;line-height:1}
+.need i{font-style:normal;color:var(--muted);font-size:10.5px}
+
+/* ---------- bars ---------- */
+.bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;align-items:end;height:132px;padding:0 2px}
+.bar-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bar-val{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-bottom:3px}
+.bar-track{width:100%;max-width:44px;height:88px;display:flex;align-items:flex-end;border-radius:7px;background:linear-gradient(180deg,transparent,rgba(120,96,58,.07));overflow:hidden;position:relative}
+.bar-fill{width:100%;border-radius:7px 7px 3px 3px;min-height:3px;transition:height .55s cubic-bezier(.2,.8,.2,1);position:relative}
+.bar-fill::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 60%)}
+.b-wood{background:linear-gradient(180deg,var(--wood),rgba(74,122,70,.55))}
+.b-fire{background:linear-gradient(180deg,var(--fire),rgba(189,70,48,.55))}
+.b-earth{background:linear-gradient(180deg,var(--earth),rgba(165,118,42,.55))}
+.b-metal{background:linear-gradient(180deg,var(--metal),rgba(118,122,132,.5))}
+.b-water{background:linear-gradient(180deg,var(--water),rgba(46,92,133,.55))}
+.bar-name{margin-top:6px;font-family:var(--serif);font-size:14px;text-align:center;line-height:1.1}
+.bar-name span{display:block;font-family:var(--sans);font-size:9.5px;color:var(--muted);margin-top:1px}
+.bar-item.weak .bar-name span{color:var(--gold);font-weight:600}
+.legend{margin-top:11px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.legend b{font-weight:600;color:var(--ink-soft);font-family:var(--mono);font-size:11px}
+
+/* ---------- panel (다른 사주) ---------- */
+.panel{margin-top:12px;padding:12px;border-radius:14px;border:1px dashed var(--line-strong);background:var(--paper-3)}
+.panel[hidden]{display:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:11px;background:rgba(120,96,58,.10);margin-bottom:9px}
+.seg button{border-radius:8px;padding:7px 0;font-size:13px;color:var(--ink-soft);font-weight:600}
+.seg button.on{background:var(--paper-2);color:var(--ink);box-shadow:0 1px 4px rgba(50,30,0,.12)}
+.row3{display:grid;grid-template-columns:1.2fr .9fr .9fr;gap:6px;margin-bottom:7px}
+select{
+  width:100%;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper-2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238d8170'/></svg>") no-repeat right 10px center;
+  padding:9px 26px 9px 10px;font-size:13px;color:var(--ink);font-family:var(--sans);
+}
+select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-soft);margin:2px 0 8px}
+.chk input{width:16px;height:16px;accent-color:var(--gold)}
+.chk[hidden]{display:none}
+.panel-actions{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:9px}
+.err{font-size:12px;color:var(--seal);margin-top:7px}
+.err[hidden]{display:none}
+
+/* ---------- buttons ---------- */
+.btn{border-radius:12px;padding:11px 16px;font-weight:700;font-size:14px;letter-spacing:.01em;transition:transform .12s,filter .15s}
+.btn:active{transform:scale(.98)}
+.btn-primary{
+  color:#2b1d05;background:linear-gradient(180deg,#e8c877,#c79a37 60%,#b0862a);
+  box-shadow:0 10px 20px -12px rgba(150,105,20,.9),inset 0 1px 0 rgba(255,255,255,.55);
+}
+@media (prefers-color-scheme: dark){.btn-primary{color:#241a06;background:linear-gradient(180deg,#e5c479,#c09438 60%,#a67e24)}}
+.btn-ghost{border:1px solid var(--line-strong);color:var(--ink);background:transparent}
+.btn-ghost:active{background:rgba(120,96,58,.08)}
+
+/* ---------- ticket ---------- */
+.ticket{padding-bottom:14px}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.tno{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--muted)}
+.tlogo{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--gold-ink);border:1px solid var(--line-strong);border-radius:6px;padding:2px 7px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mode{border:1px solid var(--line);border-radius:12px;padding:8px 5px 7px;text-align:center;background:transparent;transition:border-color .15s,background .15s}
+.mode b{display:block;font-size:12.5px;font-weight:700;letter-spacing:-.01em}
+.mode span{display:block;font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.mode.on{border-color:var(--gold);background:linear-gradient(180deg,rgba(217,182,103,.22),rgba(217,182,103,.06))}
+.mode.on b{color:var(--gold-ink)}
+.todayline{margin-top:9px;font-size:11.5px;color:var(--ink-soft);display:flex;gap:6px;align-items:flex-start;line-height:1.5}
+.todayline .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex:0 0 auto;margin-top:5px}
+.perf{position:relative;margin:13px -15px 12px;height:20px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.perf::before,.perf::after{content:"";flex:1;border-top:1px dashed var(--line-strong)}
+.perf span{font-size:10px;letter-spacing:.22em;color:var(--muted);white-space:nowrap}
+.draw-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.games{margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.game{border-radius:13px;border:1px solid var(--line);padding:9px 10px 10px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0))}
+@media (prefers-color-scheme: dark){.game{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0))}}
+.g-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.g-no{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.08em}
+.g-btns{margin-left:auto;display:flex;gap:4px}
+.icon-btn{font-size:11px;padding:3px 7px;border-radius:8px;border:1px solid var(--line);color:var(--ink-soft);line-height:1.4}
+.icon-btn.on{color:var(--gold-ink);border-color:var(--gold);background:rgba(217,182,103,.16)}
+.balls{display:flex;gap:clamp(4px,1.6vw,9px);justify-content:center;flex-wrap:nowrap}
+.ball{
+  position:relative;width:var(--bs);height:var(--bs);border-radius:50%;flex:0 0 auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:700;color:#fff;font-size:calc(var(--bs)*.35);line-height:1;
+  box-shadow:inset -3px -5px 9px rgba(0,0,0,.24),inset 3px 4px 8px rgba(255,255,255,.38),0 5px 10px -6px rgba(0,0,0,.55);
+  transform:scale(.2);opacity:0;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .25s,box-shadow .2s;
+}
+.ball::after{content:"";position:absolute;top:12%;left:20%;width:34%;height:26%;border-radius:50%;background:rgba(255,255,255,.45);filter:blur(2px);pointer-events:none}
+.ball.in{transform:scale(1);opacity:1}
+.ball .bn{margin-top:-6%;letter-spacing:-.02em}
+.ball .be{position:absolute;bottom:15%;font-family:var(--serif);font-size:calc(var(--bs)*.2);opacity:.85;font-weight:600}
+.ball.pick{box-shadow:0 0 0 2px var(--gold),inset -3px -5px 9px rgba(0,0,0,.24),0 6px 12px -6px rgba(0,0,0,.5)}
+.r-y{background:radial-gradient(circle at 32% 26%,#ffe89a,#f2c53d 55%,#c8991d);color:#3f2c02}
+.r-b{background:radial-gradient(circle at 32% 26%,#9dc7f9,#3c7bd2 55%,#1f4c94)}
+.r-r{background:radial-gradient(circle at 32% 26%,#ffa599,#d0473a 55%,#96241a)}
+.r-g{background:radial-gradient(circle at 32% 26%,#cdd0d6,#8b8e99 55%,#5b5f6b)}
+.r-e{background:radial-gradient(circle at 32% 26%,#a6e5a3,#3f9d47 55%,#1e6a2c)}
+.g-why{margin-top:9px;font-size:11.5px;color:var(--ink-soft);line-height:1.5;display:flex;gap:6px;align-items:flex-start;min-height:2.6em}
+.g-why .k{font-family:var(--serif);color:var(--gold);flex:0 0 auto}
+.empty{font-size:12.5px;color:var(--muted);text-align:center;padding:20px 8px;line-height:1.7}
+
+/* ---------- saved ---------- */
+.saved-list{display:flex;flex-direction:column;gap:8px}
+.save-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 9px;background:var(--paper-3)}
+.save-balls{display:flex;gap:3px;flex-wrap:wrap;min-width:0;flex:1}
+.mini{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9.5px;font-weight:700;color:#fff;box-shadow:inset -1px -2px 4px rgba(0,0,0,.2)}
+.mini.r-y{color:#3f2c02}
+.save-meta{font-size:10px;color:var(--muted);font-family:var(--mono);text-align:right;line-height:1.35;flex:0 0 auto}
+.save-actions{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
+
+/* ---------- footer + toast ---------- */
+.foot{grid-column:1/-1;margin-top:6px;padding:0 4px;font-size:10.5px;color:var(--muted);line-height:1.7}
+.foot b{color:var(--ink-soft);font-weight:600}
+#toast{
+  position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  background:#2a241b;color:#f7f0e2;font-size:12.5px;padding:9px 15px;border-radius:11px;
+  box-shadow:0 12px 30px -14px rgba(0,0,0,.8);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;
+  max-width:calc(100vw - 32px);z-index:30;text-align:center;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){
+  .ball{transition:none;transform:scale(1);opacity:1}
+  .bar-fill{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg class="seal" viewBox="0 0 64 64" aria-hidden="true">
+      <rect class="bg" x="2" y="2" width="60" height="60" rx="13"></rect>
+      <rect class="in" x="8.5" y="8.5" width="47" height="47" rx="8"></rect>
+      <text x="32" y="45.5" text-anchor="middle">壬</text>
+    </svg>
+    <div class="titles">
+      <h1>사주 로또<small>6/45</small></h1>
+      <p class="top-sub" id="topSub">사주 여덟 글자의 오행으로 뽑는 번호</p>
+    </div>
+  </header>
+
+  <div class="col">
+    <!-- ============ 사주 ============ -->
+    <section class="card card-saju" aria-labelledby="h-saju">
+      <div class="card-head"><h2 id="h-saju">四柱八字</h2><span class="lane"></span><span class="tail" id="sajuTail">삼주</span></div>
+
+      <div class="who">
+        <span class="who-name" id="whoName">최동경 님</span>
+        <span class="zzim" id="whoZzim">뱀띠 · 巳</span>
+        <span class="who-dob" id="whoDob">음 1977.11.1 · 양 1977.12.11</span>
+        <button class="linkbtn" id="btnOther" aria-expanded="false" aria-controls="otherPanel">다른 사주로 보기</button>
+        <button class="linkbtn" id="btnBack" type="button" hidden>내 사주로</button>
+      </div>
+
+      <div class="pillars" id="pillars"></div>
+
+      <div class="hours-label"><b>시주</b><span>태어난 시간을 알면 한 칸이 더 채워집니다</span><button class="none" id="hourNone" type="button">시간 모름</button></div>
+      <div class="hours" id="hours"></div>
+
+      <div class="reading">
+        <p class="r-lead" id="rLead"></p>
+        <p class="r-body" id="rBody"></p>
+        <div class="needs" id="needs"></div>
+      </div>
+
+      <div class="panel" id="otherPanel" hidden>
+        <div class="seg" id="calSeg" role="group" aria-label="달력 기준">
+          <button data-cal="solar" class="on" type="button">양력</button>
+          <button data-cal="lunar" type="button">음력</button>
+        </div>
+        <div class="row3">
+          <select id="selY" aria-label="태어난 해"></select>
+          <select id="selM" aria-label="태어난 달"></select>
+          <select id="selD" aria-label="태어난 날"></select>
+        </div>
+        <label class="chk" id="leapWrap" hidden><input type="checkbox" id="leapChk"> 윤달(閏月)입니다</label>
+        <select id="selH" aria-label="태어난 시진"></select>
+        <p class="err" id="otherErr" hidden></p>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="applyOther" type="button">이 사주로 보기</button>
+          <button class="btn btn-ghost" id="backPreset" type="button">내 사주로</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 오행 ============ -->
+    <section class="card card-oh" aria-labelledby="h-oh">
+      <div class="card-head"><h2 id="h-oh">五行 分布</h2><span class="lane"></span><span class="tail" id="ohTail">천간·지지·지장간</span></div>
+      <div class="bars" id="bars"></div>
+      <p class="legend" id="legend"></p>
+    </section>
+  </div>
+
+  <div class="col">
+    <!-- ============ 로또 ============ -->
+    <section class="card ticket card-lotto" aria-labelledby="h-lotto">
+      <div class="card-head"><h2 id="h-lotto">번호 추첨</h2><span class="lane"></span><span class="tail">五運六氣</span></div>
+      <div class="thead">
+        <span class="tno" id="tno">제 1977-11-01 호</span>
+        <span class="tlogo">LOTTO 6/45</span>
+      </div>
+
+      <div class="modes" role="group" aria-label="추천 방식" id="modes">
+        <button class="mode on" data-mode="balance" type="button"><b>사주 균형</b><span id="m1sub">부족한 오행 채우기</span></button>
+        <button class="mode" data-mode="today" type="button"><b>오늘의 기운</b><span id="m2sub">오늘 일진과의 합·충</span></button>
+        <button class="mode" data-mode="luck" type="button"><b>행운 믹스</b><span>완전 무작위</span></button>
+      </div>
+      <p class="todayline" id="todayLine"><span class="dot"></span><span id="todayText"></span></p>
+
+      <div class="perf"><span>여섯 개</span></div>
+
+      <div class="draw-row">
+        <button class="btn btn-primary" id="draw1" type="button">1게임 뽑기</button>
+        <button class="btn btn-ghost" id="draw5" type="button">5게임 뽑기</button>
+      </div>
+
+      <div class="games" id="games" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ 저장함 ============ -->
+    <section class="card card-saved" aria-labelledby="h-saved">
+      <div class="card-head"><h2 id="h-saved">번호 저장함</h2><span class="lane"></span><span class="tail" id="savedTail">0</span></div>
+      <div class="saved-list" id="savedList"></div>
+      <div id="savedEmpty" class="empty">마음에 드는 게임의 ☆를 누르면<br>여기에 남아 다음에 열어도 그대로입니다.</div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <p><b>만세력</b> — 음양력 변환은 한국천문연구원 음력 표(1950~2050)를 내장했고, 년주·월주는 입춘·대설 같은 <b>절입 시각</b>을 태양 황경으로 계산해 나눕니다(±10분 오차 가능). 일주는 자정에 바뀌는 기준입니다.</p>
+    <p>시간을 모르면 시주를 빼고 삼주로 풉니다. 번호는 사주의 오행 분포와 하도낙서 오행수(水1·6 火2·7 木3·8 金4·9 土5·0)를 가중치로 쓴 <b>재미용</b> 추첨이며, 당첨을 보장하지 않습니다.</p>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   1. 기본 자료
+   ========================================================= */
+var STEMS   = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+var STEM_KO = ['갑','을','병','정','무','기','경','신','임','계'];
+var BRANCHS = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+var BR_KO   = ['자','축','인','묘','진','사','오','미','신','유','술','해'];
+var ZODIAC  = ['쥐','소','범','토끼','용','뱀','말','양','원숭이','닭','개','돼지'];
+
+var EL      = ['목','화','토','금','수'];            // 0목 1화 2토 3금 4수
+var EL_HAN  = ['木','火','土','金','水'];
+var EL_KEY  = ['wood','fire','earth','metal','water'];
+var EL_KO2  = ['나무','불','흙','쇠','물'];
+var S_EL    = [0,0,1,1,2,2,3,3,4,4];                  // 천간 오행
+var BR_EL   = [4,2,0,0,2,1,1,2,3,3,2,4];              // 지지 오행
+var HIDDEN  = [[4],[2,4,3],[0,1,2],[0],[2,0,4],[1,3,2],[1,2],[2,1,0],[3,4,2],[3],[2,3,1],[4,0]];
+
+var HOUR_RANGE = ['23–01','01–03','03–05','05–07','07–09','09–11','11–13','13–15','15–17','17–19','19–21','21–23'];
+var SEASON_TERM = ['입춘','경칩','청명','입하','망종','소서','입추','백로','한로','입동','대설','소한'];
+
+/* 하도낙서 오행수: 끝수 1·6水 2·7火 3·8木 4·9金 5·0土 */
+var DIGIT_EL = [2,4,1,0,3,2,4,1,0,3];   // index = 끝수
+
+/* 삼합국(지지 3개 → 오행), 육합, 충 */
+var SAMHAP = [[8,0,4,4],[11,3,7,0],[2,6,10,1],[5,9,1,3]];  // [지지…, 오행]
+function yukhap(b){ return (1 - b + 12) % 12; }
+
+/* 한국천문연구원 음력 표 1950~2050 (연 단위 16비트 패킹) */
+var LUNAR_BASE_YEAR = 1950;
+var LUNAR_BASE_ORD  = 711905;   /* 음력 1950-01-01 = 양력 1950-02-17 */
+var LUNAR_DATA = [
+  0x0b4a0, 0x0b550, 0x15555, 0x04db0, 0x025b0, 0x18573, 0x052b0, 0x0a9b8, 0x06950, 0x06aa0, 0x0aea6, 0x0ab50,
+  0x04b60, 0x0aae4, 0x0a570, 0x05270, 0x07263, 0x0d950, 0x06b57, 0x056a0, 0x09ad0, 0x04dd5, 0x04ae0, 0x0a4e0,
+  0x0d4d4, 0x0d250, 0x0d598, 0x0b540, 0x0d6a0, 0x195a6, 0x095b0, 0x049b0, 0x0a9b4, 0x0a4b0, 0x0b27a, 0x06a50,
+  0x06d40, 0x0b756, 0x02b60, 0x095b0, 0x04b75, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06d98, 0x05ad0, 0x02b60,
+  0x096e5, 0x092e0, 0x0c960, 0x0e954, 0x0d4a0, 0x0da50, 0x07552, 0x056c0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+  0x0a950, 0x0b4a0, 0x1b4a3, 0x0b550, 0x055d9, 0x04ba0, 0x0a5b0, 0x05575, 0x052b0, 0x0a950, 0x0b954, 0x06aa0,
+  0x0ad50, 0x06b52, 0x04b60, 0x0a6e6, 0x0a570, 0x05270, 0x06a65, 0x0d930, 0x05aa0, 0x0b6a3, 0x096d0, 0x04afb,
+  0x04ae0, 0x0a4d0, 0x1d0d6, 0x0d250, 0x0d520, 0x0dd45, 0x0b6a0, 0x096d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0,
+  0x0b250, 0x1b255, 0x06d40, 0x0ada0, 0x14b63
+];
+
+/* 기본 사주 — 丁巳年 壬子月 壬寅日 (일간 壬水, 뱀띠). 생년월일 숫자는 페이지에 담지 않습니다. */
+var PRESET = {
+  pillars:[[3,5],[8,0],[8,2]],
+  hour:null
+};
+
+/* =========================================================
+   2. 음양력 · 만세력
+   ========================================================= */
+function lunarLeapMonth(y){ return LUNAR_DATA[y - LUNAR_BASE_YEAR] & 0xf; }
+function lunarLeapDays(y){
+  var d = LUNAR_DATA[y - LUNAR_BASE_YEAR];
+  return (d & 0xf) === 0 ? 0 : ((d & 0x10000) ? 30 : 29);
+}
+function lunarMonthDays(y,m){
+  return (LUNAR_DATA[y - LUNAR_BASE_YEAR] & (0x10000 >> m)) ? 30 : 29;
+}
+function lunarYearDays(y){
+  var s = 348, i, d = LUNAR_DATA[y - LUNAR_BASE_YEAR];
+  for(i = 15; i > 3; i--){ if(d & (1 << i)) s++; }
+  return s + lunarLeapDays(y);
+}
+function jdnOf(y,m,d){ return Math.floor(Date.UTC(y, m-1, d) / 86400000) + 2440588; }
+function ordinalOf(y,m,d){ return jdnOf(y,m,d) - 1721425; }
+function ymdOfOrdinal(o){
+  var t = (o - 719163) * 86400000, dt = new Date(t);
+  return [dt.getUTCFullYear(), dt.getUTCMonth()+1, dt.getUTCDate()];
+}
+function lunarToSolar(ly,lm,ld,leap){
+  if(ly < LUNAR_BASE_YEAR || ly > LUNAR_BASE_YEAR + LUNAR_DATA.length - 1) return null;
+  var o = LUNAR_BASE_ORD, y, m;
+  for(y = LUNAR_BASE_YEAR; y < ly; y++) o += lunarYearDays(y);
+  for(m = 1; m < lm; m++){
+    o += lunarMonthDays(ly, m);
+    if(lunarLeapMonth(ly) === m) o += lunarLeapDays(ly);
+  }
+  if(leap){
+    if(lunarLeapMonth(ly) !== lm) return null;
+    o += lunarMonthDays(ly, lm);
+  }
+  var base = ymdOfOrdinal(o + ld - 1);
+  return base;
+}
+function solarToLunar(sy,sm,sd){
+  var n = ordinalOf(sy,sm,sd) - LUNAR_BASE_ORD, y = LUNAR_BASE_YEAR, m = 1, dim;
+  if(n < 0) return null;
+  while(y <= LUNAR_BASE_YEAR + LUNAR_DATA.length - 1 && n >= lunarYearDays(y)){ n -= lunarYearDays(y); y++; }
+  if(y > LUNAR_BASE_YEAR + LUNAR_DATA.length - 1) return null;
+  for(;;){
+    dim = lunarMonthDays(y, m);
+    if(n < dim) return {y:y, m:m, d:n+1, leap:false};
+    n -= dim;
+    if(lunarLeapMonth(y) === m){
+      dim = lunarLeapDays(y);
+      if(n < dim) return {y:y, m:m, d:n+1, leap:true};
+      n -= dim;
+    }
+    m++;
+    if(m > 12) return null;
+  }
+}
+
+/* 태양 황경 (Meeus 저정밀, ±0.01° ≈ ±10분) */
+function jdUTC(y,mo,d,hourKST){
+  var a = Math.floor((14 - mo) / 12), yy = y + 4800 - a, mm = mo + 12*a - 3;
+  var jdn = d + Math.floor((153*mm + 2)/5) + 365*yy + Math.floor(yy/4) - Math.floor(yy/100) + Math.floor(yy/400) - 32045;
+  return jdn - 0.5 + (hourKST - 9) / 24;
+}
+function sunLongitude(jd){
+  var T = (jd - 2451545) / 36525;
+  var rad = Math.PI/180;
+  var L0 = 280.46646 + 36000.76983*T + 0.0003032*T*T;
+  var M  = (357.52911 + 35999.05029*T - 0.0001537*T*T) * rad;
+  var C  = (1.914602 - 0.004817*T - 0.000014*T*T) * Math.sin(M)
+         + (0.019993 - 0.000101*T) * Math.sin(2*M)
+         + 0.000289 * Math.sin(3*M);
+  var Om = (125.04 - 1934.136*T) * rad;
+  var L  = L0 + C - 0.00569 - 0.00478*Math.sin(Om);
+  return ((L % 360) + 360) % 360;
+}
+
+/* 사주 계산: hb = 시지 index, null이면 모름 */
+function computeSaju(y, m, d, hb){
+  var hourGuess = 12;
+  if(hb !== null && hb !== undefined) hourGuess = (hb === 0 ? 0.5 : hb*2 + 0.5);
+  var lon  = sunLongitude(jdUTC(y, m, d, hourGuess));
+  var mbi  = Math.floor(((lon - 315 + 360) % 360) / 30);   // 0=寅월 … 11=丑월
+  var mBr  = (mbi + 2) % 12;
+  var effY = (mbi === 11 && m <= 2) ? y - 1 : y;
+  var yIdx = ((effY - 4) % 60 + 60) % 60;
+  var yStem = yIdx % 10, yBr = yIdx % 12;
+  var mStem = (2*yStem + 2 + mbi) % 10;
+  var dIdx  = (jdnOf(y,m,d) + 49) % 60;
+  var dStem = dIdx % 10, dBr = dIdx % 12;
+  var hStem = null, hBr = null;
+  if(hb !== null && hb !== undefined){ hStem = (2*dStem + hb) % 10; hBr = hb; }
+  return {
+    yStem:yStem, yBr:yBr, mStem:mStem, mBr:mBr, dStem:dStem, dBr:dBr,
+    hStem:hStem, hBr:hBr, mbi:mbi, effYear:effY, lon:lon
+  };
+}
+
+/* =========================================================
+   3. 오행 분석
+   ========================================================= */
+function elementScores(sj){
+  var s = [0,0,0,0,0];
+  var list = [[sj.yStem,sj.yBr],[sj.mStem,sj.mBr],[sj.dStem,sj.dBr]];
+  if(sj.hStem !== null) list.push([sj.hStem, sj.hBr]);
+  list.forEach(function(p){
+    var se = S_EL[p[0]], be = BR_EL[p[1]];
+    s[se] += 1;
+    s[be] += 1.5;
+    HIDDEN[p[1]].forEach(function(h){ if(h !== be) s[h] += 0.4; });
+  });
+  return s;
+}
+function charCounts(sj){
+  var c = [0,0,0,0,0];
+  c[S_EL[sj.yStem]]++; c[BR_EL[sj.yBr]]++;
+  c[S_EL[sj.mStem]]++; c[BR_EL[sj.mBr]]++;
+  c[S_EL[sj.dStem]]++; c[BR_EL[sj.dBr]]++;
+  if(sj.hStem !== null){ c[S_EL[sj.hStem]]++; c[BR_EL[sj.hBr]]++; }
+  return c;
+}
+/* 보완 오행 가중치 (0~1) */
+function needWeights(sj, scores){
+  var max = Math.max.apply(null, scores);
+  var dayEl = S_EL[sj.dStem];
+  var producer = (dayEl + 4) % 5;
+  var w = scores.map(function(v){ return (max - v) / max; });
+
+  var mb = sj.mBr;
+  if(mb === 11 || mb === 0 || mb === 1){ w[1] += 0.85; }        /* 겨울 → 火 조후 */
+  else if(mb === 5 || mb === 6 || mb === 7){ w[4] += 0.85; }    /* 여름 → 水 조후 */
+  else if(mb === 2 || mb === 3 || mb === 4){ w[2] += 0.25; w[3] += 0.18; }
+  else { w[1] += 0.30; w[4] += 0.15; }
+
+  if(scores[dayEl] >= 3.2){ w[dayEl] *= 0.25; w[producer] *= 0.5; }
+  else if(scores[dayEl] <= 1.7){ w[dayEl] += 0.45; w[producer] += 0.30; }
+
+  var mx = Math.max.apply(null, w) || 1;
+  return w.map(function(v){ return Math.max(0, v) / mx; });
+}
+/* 일간 기준 십성 이름 */
+function roleOf(dayEl, e){
+  if(e === dayEl) return '비겁 · 동료';
+  if((e + 1) % 5 === dayEl) return '인성 · 배움';
+  if((dayEl + 1) % 5 === e) return '식상 · 표현';
+  if((dayEl + 2) % 5 === e) return '재성 · 돈';
+  return '관성 · 책임';
+}
+var STEM_DESC = [
+  '큰 나무, 곧게 뻗어 하늘을 받치는 기둥',
+  '풀과 덩굴, 꺾여도 다시 일어나는 유연함',
+  '태양, 환하게 비추고 크게 타오르는 열정',
+  '촛불, 어둠 속을 은근히 밝히는 온기',
+  '산, 흔들리지 않는 두터운 중심',
+  '밭흙, 심고 기르는 손',
+  '원석과 도끼, 단단하게 베어내는 결단',
+  '보석과 칼날, 예리하게 갈라내는 감각',
+  '큰 강과 바다, 넓게 흐르며 모두를 받는 힘',
+  '이슬과 시냇물, 소리 없이 스며드는 지혜'
+];
+var SEASON_TEXT = {
+  winter:'한겨울에 태어난 물이라 깊고 차갑습니다. 따뜻한 火가 없으면 재능이 얼어붙고, 土로 물길을 잡아야 비로소 흐릅니다.',
+  summer:'한여름 불의 계절에 태어나 열기가 먼저입니다. 水로 식히고 金으로 숨통을 틔워야 균형이 잡힙니다.',
+  spring:'봄의 기운 속에 태어나 자라려는 힘이 강합니다. 金으로 가지를 다듬고 土로 뿌리를 내려야 합니다.',
+  autumn:'가을의 결에서 태어나 맺고 거두는 힘이 강합니다. 火로 온기를, 水로 윤기를 더하면 좋습니다.'
+};
+
+function seasonOf(mBr){
+  if(mBr === 11 || mBr === 0 || mBr === 1) return 'winter';
+  if(mBr === 5 || mBr === 6 || mBr === 7) return 'summer';
+  if(mBr === 2 || mBr === 3 || mBr === 4) return 'spring';
+  return 'autumn';
+}
+
+/* =========================================================
+   4. 상태
+   ========================================================= */
+var LS = {hour:'saju_lotto_hour', mode:'saju_lotto_mode', saved:'saju_lotto_saved_list', birth:'saju_lotto_birth'};
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+var state = {
+  view:'preset',                    /* preset | other */
+  birth:null,                       /* 다른 사주를 볼 때만 [y,m,d] */
+  hour:null,
+  mode:'balance',
+  games:[],
+  saved:[],
+  panelCal:'solar'
+};
+
+/* 저장값 복원 */
+(function restore(){
+  var h = lsGet(LS.hour);
+  if(h === 'unknown' || h === null){ state.hour = null; }
+  else { var n = parseInt(h,10); state.hour = (n >= 0 && n <= 11) ? n : null; }
+  var m = lsGet(LS.mode);
+  if(m === 'balance' || m === 'today' || m === 'luck') state.mode = m;
+  try{
+    var raw = lsGet(LS.saved);
+    if(raw){ var arr = JSON.parse(raw); if(Array.isArray(arr)) state.saved = arr.filter(function(x){ return x && Array.isArray(x.nums) && x.nums.length === 6; }); }
+  }catch(e){}
+})();
+
+/* =========================================================
+   5. 계산 결과 캐시
+   ========================================================= */
+var cache = {};
+function sajuFromPillars(p, hb){
+  var hStem = (hb === null || hb === undefined) ? null : (2*p[2][0] + hb) % 10;
+  return {yStem:p[0][0], yBr:p[0][1], mStem:p[1][0], mBr:p[1][1], dStem:p[2][0], dBr:p[2][1],
+          hStem:hStem, hBr:(hb === null || hb === undefined) ? null : hb, fromPreset:true};
+}
+function currentSaju(){
+  var key = state.view === 'preset'
+    ? 'preset-' + state.hour
+    : 'other-' + state.birth.y + '-' + state.birth.m + '-' + state.birth.d + '-' + state.hour;
+  if(cache.key !== key){
+    var sj = state.view === 'preset'
+      ? sajuFromPillars(PRESET.pillars, state.hour)
+      : computeSaju(state.birth.y, state.birth.m, state.birth.d, state.hour);
+    var scores = elementScores(sj);
+    cache = {key:key, sj:sj, scores:scores, chars:charCounts(sj), needs:needWeights(sj, scores)};
+  }
+  return cache;
+}
+function todayInfo(){
+  var now = new Date();
+  var y = now.getFullYear(), m = now.getMonth()+1, d = now.getDate();
+  var sj = computeSaju(y, m, d, null);
+  var wd = ['일','월','화','수','목','금','토'][now.getDay()];
+  return {y:y, m:m, d:d, wd:wd, stem:sj.dStem, branch:sj.dBr,
+          text:STEMS[sj.dStem] + BRANCHS[sj.dBr],
+          el:S_EL[sj.dStem], brEl:BR_EL[sj.dBr]};
+}
+function todayRelation(sj){
+  var t = todayInfo();
+  var sb = [sj.yBr, sj.mBr, sj.dBr];
+  if(sj.hBr !== null) sb.push(sj.hBr);
+  var samEl = null, samWith = [];
+  SAMHAP.forEach(function(g){
+    var members = [g[0],g[1],g[2]];
+    if(members.indexOf(t.branch) < 0) return;
+    var partners = members.filter(function(x){ return x !== t.branch && sb.indexOf(x) >= 0; });
+    if(partners.length){ samEl = g[3]; samWith = partners; }
+  });
+  var chong = sb.filter(function(b){ return (b + 6) % 12 === t.branch; });
+  var hap   = sb.filter(function(b){ return yukhap(b) === t.branch; });
+  return {t:t, samEl:samEl, samWith:samWith, chong:chong, hap:hap, branches:sb};
+}
+
+/* =========================================================
+   6. 번호 추첨
+   ========================================================= */
+function digitElement(n){ return DIGIT_EL[n % 10]; }
+
+function buildWeights(){
+  var c = currentSaju(), sj = c.sj, needs = c.needs;
+  var rel = todayRelation(sj);
+  var w = {}, why = {};
+  for(var n = 1; n <= 45; n++){
+    var e = digitElement(n);
+    var pair = {0:'3·8',1:'2·7',2:'5·0',3:'4·9',4:'1·6'}[e];
+    var base = 1 + (state.mode === 'luck' ? 0 : 2.4 * needs[e]);
+    var rs = [];
+    if(state.mode === 'balance'){
+      rs.push([needs[e] * 2.4, needs[e] > 0.55 ? '부족한 기운 보완' : '이미 넘치는 기운, 균형용']);
+    }else if(state.mode === 'today'){
+      var t = rel.t;
+      if(e === t.el){ base += 1.15; rs.push([1.15, '오늘 ' + STEMS[t.stem] + '(' + EL_HAN[t.el] + ') 기운과 같은 결']); }
+      if(rel.samEl === e){ base += 1.5; rs.push([1.5, '오늘 ' + BRANCHS[t.branch] + '·' + rel.samWith.map(function(b){return BRANCHS[b];}).join('·') + ' ' + EL_HAN[e] + '局']); }
+      rel.chong.forEach(function(b){
+        if(BR_EL[b] === e){ base -= 1.0; rs.push([1.0, '오늘 ' + BRANCHS[t.branch] + '↔' + BRANCHS[b] + ' 沖, 오늘은 눌리는 결']); }
+      });
+      rel.hap.forEach(function(b){
+        if(BR_EL[b] === e){ base += 0.55; rs.push([0.55, '오늘 ' + BRANCHS[t.branch] + '↔' + BRANCHS[b] + ' 六合']); }
+      });
+      if(!rs.length) rs.push([needs[e]*2.4, needs[e] > 0.55 ? '부족한 기운 보완' : '균형용']);
+    }else{
+      rs.push([0.001, '행운 믹스']);
+    }
+    rs.sort(function(a,b){ return b[0] - a[0]; });
+    w[n] = Math.max(0.18, base);
+    why[n] = rs[0][1];
+  }
+  return {w:w, why:why, rel:rel};
+}
+
+function drawOne(W){
+  var pool = [], n;
+  for(n = 1; n <= 45; n++) pool.push(n);
+  var picked = [], used = {};
+  while(picked.length < 6){
+    var cand = [], total = 0, i, e;
+    for(i = 0; i < pool.length; i++){
+      e = digitElement(pool[i]);
+      if((used[e] || 0) >= 3) continue;
+      cand.push(pool[i]); total += W.w[pool[i]];
+    }
+    if(!total){ cand = pool.slice(); total = 0; cand.forEach(function(x){ total += W.w[x]; }); }
+    var r = Math.random() * total, sel = cand[cand.length - 1];
+    for(i = 0; i < cand.length; i++){ r -= W.w[cand[i]]; if(r <= 0){ sel = cand[i]; break; } }
+    picked.push(sel);
+    used[digitElement(sel)] = (used[digitElement(sel)] || 0) + 1;
+    pool.splice(pool.indexOf(sel), 1);
+  }
+  picked.sort(function(a,b){ return a - b; });
+  return picked;
+}
+
+function elementTally(nums){
+  var t = [0,0,0,0,0];
+  nums.forEach(function(n){ t[digitElement(n)]++; });
+  return t;
+}
+function tallyText(t){
+  var out = [];
+  [4,1,0,2,3].forEach(function(e){ if(t[e]) out.push(EL_HAN[e] + t[e]); });
+  return out.join(' · ');
+}
+function summaryFor(nums, rel){
+  var t = elementTally(nums);
+  var head = tallyText(t) + ' — ';
+  if(state.mode === 'balance'){
+    var c0 = currentSaju();
+    var order = [0,1,2,3,4].slice().sort(function(a,b){ return c0.needs[b] - c0.needs[a]; });
+    var top3 = order.slice(0,3);
+    var filled = top3.filter(function(e){ return t[e] > 0; }).slice(0,2).map(function(e){ return EL_HAN[e]; });
+    return head + (filled.length ? '부족한 ' + filled.join('·') + ' 쪽을 먼저 채웠습니다.' : '오행을 고루 담았습니다.');
+  }
+  if(state.mode === 'today'){
+    var bits = [];
+    if(rel.samEl !== null) bits.push(EL_HAN[rel.samEl] + '局을 살리고');
+    if(rel.chong.length) bits.push('沖하는 ' + rel.chong.map(function(b){return EL_HAN[BR_EL[b]];}).join('·') + ' 쪽은 줄였습니다');
+    return head + '오늘 ' + rel.t.text + '日 — ' + (bits.length ? bits.join(', ') : '기운을 고루 담았습니다') + '.';
+  }
+  return head + '완전 무작위, 오늘의 행운 믹스입니다.';
+}
+
+/* =========================================================
+   7. 렌더
+   ========================================================= */
+var $ = function(id){ return document.getElementById(id); };
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function elKeyOf(e){ return EL_KEY[e]; }
+
+function renderAll(){
+  renderWho(); renderPillars(); renderHours(); renderBars(); renderReading();
+  renderModes(); renderToday();
+}
+
+function renderWho(){
+  var c = currentSaju();
+  var isPreset = state.view === 'preset';
+  $('whoName').textContent = isPreset ? '내 사주' : '다른 사주';
+  $('btnOther').hidden = false;
+  $('btnBack').hidden = isPreset;
+  $('whoZzim').textContent = ZODIAC[c.sj.yBr] + '띠 · ' + BRANCHS[c.sj.yBr];
+  $('whoZzim').className = 'zzim';
+  if(isPreset){
+    $('whoDob').textContent = c.sj.hStem === null ? '시주 미상 · 三柱 풀이' : '四柱 풀이';
+  }else{
+    var lunar = solarToLunar(state.birth.y, state.birth.m, state.birth.d);
+    var dob = '';
+    if(lunar) dob += '음 ' + lunar.y + '.' + lunar.m + '.' + lunar.d + (lunar.leap ? '(윤)' : '') + ' · ';
+    dob += '양 ' + state.birth.y + '.' + state.birth.m + '.' + state.birth.d;
+    $('whoDob').textContent = dob;
+  }
+  var four = STEMS[c.sj.yStem]+BRANCHS[c.sj.yBr] + ' 년 · ' + STEMS[c.sj.mStem]+BRANCHS[c.sj.mBr] + ' 월 · ' + STEMS[c.sj.dStem]+BRANCHS[c.sj.dBr] + ' 일';
+  if(c.sj.hStem !== null) four += ' · ' + STEMS[c.sj.hStem]+BRANCHS[c.sj.hBr] + ' 시';
+  $('topSub').innerHTML = four.replace(/·/g,'<span style="opacity:.4">·</span>');
+  $('sajuTail').textContent = c.sj.hStem === null ? '삼주(三柱)' : '사주(四柱)';
+  $('tno').textContent = '제 ' + STEMS[c.sj.dStem] + BRANCHS[c.sj.dBr] + ' 호';
+}
+
+function renderPillars(){
+  var c = currentSaju(), sj = c.sj;
+  var rows = [
+    {label:'년', stem:sj.yStem, br:sj.yBr},
+    {label:'월', stem:sj.mStem, br:sj.mBr},
+    {label:'일', stem:sj.dStem, br:sj.dBr, day:true}
+  ];
+  if(sj.hStem !== null) rows.push({label:'시', stem:sj.hStem, br:sj.hBr});
+  else rows.push({label:'시', unknown:true});
+
+  var html = rows.map(function(r){
+    if(r.unknown){
+      return '<div class="pillar unknown tap" data-goto-hour="1" role="button" tabindex="0" aria-label="태어난 시진 고르기">'
+        + '<div class="p-label">시</div><div class="p-char">?</div><div class="p-char">?</div>'
+        + '<div class="p-ko">모름</div></div>';
+    }
+    var se = S_EL[r.stem], be = BR_EL[r.br];
+    return '<div class="pillar' + (r.day ? ' day' : '') + '">'
+      + '<div class="p-label">' + r.label + '</div>'
+      + '<div class="p-char el-' + elKeyOf(se) + '">' + STEMS[r.stem] + '</div>'
+      + '<div class="p-char el-' + elKeyOf(be) + '">' + BRANCHS[r.br] + '</div>'
+      + '<div class="p-ko">' + STEM_KO[r.stem] + ' · ' + BR_KO[r.br] + '</div></div>';
+  }).join('');
+  $('pillars').innerHTML = html;
+
+  var unk = $('pillars').querySelector('[data-goto-hour]');
+  if(unk){
+    unk.addEventListener('click', function(){ $('hours').scrollIntoView({block:'center', behavior:'smooth'}); });
+    unk.addEventListener('keydown', function(ev){ if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); unk.click(); } });
+  }
+}
+
+function renderHours(){
+  var html = '';
+  for(var i = 0; i < 12; i++){
+    html += '<button class="hchip' + (state.hour === i ? ' on' : '') + '" data-h="' + i + '" type="button" aria-pressed="' + (state.hour===i) + '">'
+      + '<b class="el-' + elKeyOf(BR_EL[i]) + '">' + BRANCHS[i] + '</b>'
+      + '<span>' + BR_KO[i] + ' ' + HOUR_RANGE[i] + '</span></button>';
+  }
+  $('hours').innerHTML = html;
+  var nb = $('hourNone');
+  if(nb){
+    nb.classList.toggle('on', state.hour === null);
+    nb.setAttribute('aria-pressed', state.hour === null ? 'true' : 'false');
+  }
+}
+
+function renderBars(){
+  var c = currentSaju(), scores = c.scores, chars = c.chars;
+  var max = Math.max.apply(null, scores) || 1;
+  var order = [0,1,2,3,4];
+  var weak = order.slice().sort(function(a,b){ return scores[a] - scores[b]; }).slice(0,2);
+  var html = order.map(function(e){
+    var h = Math.max(3, Math.round(scores[e] / max * 100));
+    return '<div class="bar-item' + (weak.indexOf(e) >= 0 ? ' weak' : '') + '">'
+      + '<div class="bar-val">' + (Math.round(scores[e]*10)/10).toFixed(1) + '</div>'
+      + '<div class="bar-track"><div class="bar-fill b-' + elKeyOf(e) + '" style="height:' + h + '%"></div></div>'
+      + '<div class="bar-name el-' + elKeyOf(e) + '">' + EL_HAN[e] + '<span>' + EL_KO2[e] + ' · ' + chars[e] + '자</span></div>'
+      + '</div>';
+  }).join('');
+  $('bars').innerHTML = html;
+
+  var hiddenLine = '지장간까지 더한 값입니다. 글자 수로는 ' + order.map(function(e){ return EL_HAN[e] + ' ' + chars[e]; }).join(' · ') + '.';
+  $('legend').innerHTML = hiddenLine + '<br>가장 얇은 두 기운은 금빛으로 표시했습니다 — 번호를 뽑을 때 이쪽에 무게를 둡니다.';
+  $('ohTail').textContent = c.sj.hStem === null ? '천간·지지·지장간' : '사주 8자 + 지장간';
+}
+
+function renderReading(){
+  var c = currentSaju(), sj = c.sj, scores = c.scores, needs = c.needs;
+  var dayEl = S_EL[sj.dStem];
+  var elName = EL_HAN[dayEl] + '(' + EL_KO2[dayEl] + ')';
+  var lead = STEM_KO[sj.dStem] + EL[dayEl] + ' 일간 — ' + STEM_DESC[sj.dStem] + '.';
+  $('rLead').textContent = lead;
+
+  var sorted = [0,1,2,3,4].slice().sort(function(a,b){ return scores[b] - scores[a]; });
+  var strongest = sorted[0], weakest = sorted[4];
+  var body = '';
+  body += '가장 강한 기운은 ' + EL_HAN[strongest] + '(' + (Math.round(scores[strongest]*10)/10).toFixed(1) + ')';
+  if(scores[weakest] < 1.2) body += ', 가장 비어 있는 기운은 ' + EL_HAN[weakest] + '(' + (Math.round(scores[weakest]*10)/10).toFixed(1) + ')';
+  body += '입니다. ';
+  body += SEASON_TEXT[seasonOf(sj.mBr)];
+
+  var rank = [0,1,2,3,4].slice().sort(function(a,b){ return needs[b] - needs[a]; });
+  var pick = rank.slice(0,3);
+  body += ' 이 사주에서 채울 순서는 ' + pick.map(function(e){ return EL_HAN[e]; }).join(' → ') + '입니다.';
+  var producer = (dayEl + 4) % 5;
+  if(needs[producer] < needs[pick[2]] - 0.05){
+    body += ' ' + EL_HAN[producer] + '(' + EL_KO2[producer] + ')은 ' + EL_HAN[dayEl] + '를 더 키우는 기운이라 뒤로 미뤘습니다.';
+  }
+  $('rBody').textContent = body;
+
+  $('needs').innerHTML = pick.map(function(e, i){
+    return '<span class="need"><b class="el-' + elKeyOf(e) + '">' + EL_HAN[e] + '</b>'
+      + '<i>' + (i === 0 ? '먼저' : (i === 1 ? '다음' : '받쳐주는')) + ' · ' + roleOf(dayEl, e) + '</i></span>';
+  }).join('');
+}
+
+function renderModes(){
+  var wrap = $('modes');
+  Array.prototype.forEach.call(wrap.querySelectorAll('.mode'), function(b){
+    var on = b.getAttribute('data-mode') === state.mode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  var rank = [0,1,2,3,4].slice().sort(function(a,b){ return currentSaju().needs[b] - currentSaju().needs[a]; });
+  $('m1sub').textContent = EL_HAN[rank[0]] + '·' + EL_HAN[rank[1]] + ' 채우기';
+}
+function renderToday(){
+  var rel = todayRelation(currentSaju().sj), t = rel.t;
+  var bits = [];
+  bits.push(t.y + '.' + t.m + '.' + t.d + '(' + t.wd + ') ' + t.text + '日');
+  if(rel.samEl !== null) bits.push(EL_HAN[rel.samEl] + '局(' + rel.samWith.map(function(b){return BRANCHS[b];}).concat([BRANCHS[t.branch]]).join('·') + ')');
+  if(rel.chong.length) bits.push('沖(' + BRANCHS[rel.chong[0]] + '↔' + BRANCHS[t.branch] + ')');
+  if(rel.hap.length) bits.push('六合(' + BRANCHS[rel.hap[0]] + '↔' + BRANCHS[t.branch] + ')');
+  $('todayText').textContent = bits.join(' · ') + ' — 「오늘의 기운」은 이 관계를 가중치로 씁니다.';
+  $('m2sub').textContent = t.text + '日과의 합·충';
+}
+
+/* ---------- 게임 ---------- */
+function ballClass(n){
+  if(n <= 10) return 'r-y';
+  if(n <= 20) return 'r-b';
+  if(n <= 30) return 'r-r';
+  if(n <= 40) return 'r-g';
+  return 'r-e';
+}
+function renderGames(){
+  var host = $('games');
+  if(!state.games.length){
+    host.innerHTML = '<p class="empty">아직 뽑은 번호가 없습니다.<br>위의 <b>1게임</b> 또는 <b>5게임</b>을 눌러 주세요.</p>';
+    return;
+  }
+  host.innerHTML = state.games.map(function(g, gi){
+    var balls = g.nums.map(function(n){
+      return '<button class="ball ' + ballClass(n) + '" data-n="' + n + '" data-g="' + gi + '" type="button" aria-label="' + n + '번">'
+        + '<span class="bn">' + pad2(n) + '</span><span class="be">' + EL_HAN[digitElement(n)] + '</span></button>';
+    }).join('');
+    var saved = isSaved(g.nums);
+    return '<div class="game" data-g="' + gi + '">'
+      + '<div class="g-top"><span class="g-no">' + (gi+1) + '게임</span>'
+      + '<div class="g-btns">'
+      + '<button class="icon-btn star' + (saved ? ' on' : '') + '" data-star="' + gi + '" type="button" aria-label="저장">' + (saved ? '★ 저장됨' : '☆ 저장') + '</button>'
+      + '<button class="icon-btn" data-copy="' + gi + '" type="button">복사</button>'
+      + '</div></div>'
+      + '<div class="balls">' + balls + '</div>'
+      + '<p class="g-why" data-why="' + gi + '"><span class="k">❖</span><span>' + g.summary + '</span></p>'
+      + '</div>';
+  }).join('');
+  // 순차 등장
+  var balls = host.querySelectorAll('.ball');
+  Array.prototype.forEach.call(balls, function(b, i){
+    setTimeout(function(){ b.classList.add('in'); }, 30 + i * 45);
+  });
+}
+
+function isSaved(nums){
+  var key = nums.join(',');
+  return state.saved.some(function(s){ return s.nums.join(',') === key; });
+}
+
+/* ---------- 저장함 ---------- */
+function renderSaved(){
+  var host = $('savedList');
+  $('savedTail').textContent = state.saved.length ? state.saved.length + '개' : '비어 있음';
+  $('savedEmpty').hidden = state.saved.length > 0;
+  host.innerHTML = state.saved.map(function(s, i){
+    var balls = s.nums.map(function(n){ return '<span class="mini ' + ballClass(n) + '">' + pad2(n) + '</span>'; }).join('');
+    var dt = new Date(s.t);
+    var meta = (dt.getMonth()+1) + '.' + dt.getDate() + '<br>' + modeLabel(s.mode);
+    return '<div class="save-item" data-si="' + i + '"><div class="save-balls">' + balls + '</div>'
+      + '<div class="save-meta">' + meta + '</div>'
+      + '<div class="save-actions"><button class="icon-btn" data-scopy="' + i + '" type="button">복사</button>'
+      + '<button class="icon-btn" data-sdel="' + i + '" type="button">삭제</button></div></div>';
+  }).join('');
+}
+function modeLabel(m){
+  return m === 'today' ? '오늘 기운' : (m === 'luck' ? '행운' : '사주 균형');
+}
+
+/* =========================================================
+   8. 동작
+   ========================================================= */
+function doDraw(count){
+  var W = buildWeights();
+  var games = [], tries;
+  for(var i = 0; i < count; i++){
+    var nums, k = 0;
+    do{ nums = drawOne(W); k++; }while(k < 30 && games.some(function(g){ return g.nums.join(',') === nums.join(','); }));
+    games.push({nums:nums, summary:summaryFor(nums, W.rel)});
+  }
+  state.games = games;
+  renderGames();
+  var msg = count === 1 ? '1게임 뽑았습니다' : '5게임 뽑았습니다';
+  toast(msg + ' — 공을 누르면 이유가 보입니다');
+}
+
+function drawSummaryPulse(){ /* 시진 변경 시 재추첨 */ }
+
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove('on'); }, 1800);
+}
+
+function copyNums(nums){
+  var text = nums.map(pad2).join(', ');
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){ toast('복사했어요 — ' + text); }, fallback);
+  }else{ fallback(); }
+  function fallback(){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.setAttribute('readonly','');
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(ok ? '복사했어요 — ' + text : '복사가 안 됐어요');
+    }catch(e){ toast('복사가 안 됐어요'); }
+  }
+}
+
+/* --- 시진 --- */
+function setHour(h){
+  state.hour = h;
+  lsSet(LS.hour, h === null ? 'unknown' : String(h));
+  renderAll();
+  if(state.games.length) doDraw(state.games.length);
+}
+$('hours').addEventListener('click', function(ev){
+  var b = ev.target.closest('.hchip');
+  if(!b) return;
+  setHour(parseInt(b.getAttribute('data-h'), 10));
+});
+$('hourNone').addEventListener('click', function(){ setHour(null); });
+
+/* --- 모드 --- */
+$('modes').addEventListener('click', function(ev){
+  var b = ev.target.closest('.mode');
+  if(!b) return;
+  state.mode = b.getAttribute('data-mode');
+  lsSet(LS.mode, state.mode);
+  renderModes();
+  if(state.games.length) doDraw(state.games.length);
+});
+
+/* --- 뽑기 --- */
+$('draw1').addEventListener('click', function(){ doDraw(1); });
+$('draw5').addEventListener('click', function(){ doDraw(5); });
+
+/* --- 게임 안 동작 --- */
+$('games').addEventListener('click', function(ev){
+  var ball = ev.target.closest('.ball');
+  if(ball){
+    var gi = parseInt(ball.getAttribute('data-g'), 10);
+    var n  = parseInt(ball.getAttribute('data-n'), 10);
+    var game = state.games[gi];
+    if(!game) return;
+    var whyEl = $('games').querySelector('[data-why="' + gi + '"]');
+    var row = ball.parentNode;
+    Array.prototype.forEach.call(row.querySelectorAll('.ball'), function(b){ b.classList.remove('pick'); });
+    if(ball.dataset.picked === '1'){
+      ball.dataset.picked = ''; whyEl.lastElementChild.textContent = game.summary;
+    }else{
+      Array.prototype.forEach.call(row.querySelectorAll('.ball'), function(b){ b.dataset.picked = ''; });
+      ball.dataset.picked = '1'; ball.classList.add('pick');
+      var e = digitElement(n);
+      var reason = buildWeights().why[n];
+      whyEl.lastElementChild.textContent = pad2(n) + '번 · ' + EL_HAN[e] + '(' + EL_KO2[e] + ') 끝수 ' + (n % 10) + ' — ' + reason;
+    }
+    return;
+  }
+  var star = ev.target.closest('[data-star]');
+  if(star){
+    var g2 = state.games[parseInt(star.getAttribute('data-star'), 10)];
+    if(!g2) return;
+    if(isSaved(g2.nums)){
+      state.saved = state.saved.filter(function(s){ return s.nums.join(',') !== g2.nums.join(','); });
+      toast('저장함에서 뺐습니다');
+    }else{
+      state.saved.unshift({t:Date.now(), mode:state.mode, nums:g2.nums.slice(), why:g2.summary});
+      if(state.saved.length > 30) state.saved.length = 30;
+      toast('저장했어요 — ' + g2.nums.map(pad2).join(', '));
+    }
+    lsSet(LS.saved, JSON.stringify(state.saved));
+    renderSaved(); renderGames();
+    return;
+  }
+  var cp = ev.target.closest('[data-copy]');
+  if(cp){
+    var g3 = state.games[parseInt(cp.getAttribute('data-copy'), 10)];
+    if(g3) copyNums(g3.nums);
+  }
+});
+
+/* --- 저장함 --- */
+$('savedList').addEventListener('click', function(ev){
+  var c = ev.target.closest('[data-scopy]');
+  if(c){ var s = state.saved[parseInt(c.getAttribute('data-scopy'),10)]; if(s) copyNums(s.nums); return; }
+  var d = ev.target.closest('[data-sdel]');
+  if(d){
+    var i = parseInt(d.getAttribute('data-sdel'),10);
+    state.saved.splice(i, 1);
+    lsSet(LS.saved, JSON.stringify(state.saved));
+    renderSaved(); renderGames();
+    toast('지웠습니다');
+  }
+});
+
+/* --- 다른 사주 panel --- */
+function fillSelects(){
+  var ySel = $('selY'), mSel = $('selM'), dSel = $('selD'), hSel = $('selH');
+  var html = '';
+  for(var y = 2026; y >= 1950; y--) html += '<option value="' + y + '">' + y + '년</option>';
+  ySel.innerHTML = html;
+  html = '';
+  for(var m = 1; m <= 12; m++) html += '<option value="' + m + '">' + m + '월</option>';
+  mSel.innerHTML = html;
+  html = '';
+  for(var d = 1; d <= 31; d++) html += '<option value="' + d + '">' + d + '일</option>';
+  dSel.innerHTML = html;
+  html = '<option value="none">시간 모름 (삼주)</option>';
+  for(var i = 0; i < 12; i++) html += '<option value="' + i + '">' + BRANCHS[i] + '시 · ' + BR_KO[i] + ' (' + HOUR_RANGE[i] + ')</option>';
+  hSel.innerHTML = html;
+
+  var b = (state.view === 'other' && state.birth) ? state.birth : {y:1990, m:1, d:1};
+  ySel.value = b.y; mSel.value = b.m; dSel.value = b.d;
+  hSel.value = (state.view === 'other' && state.hour !== null) ? String(state.hour) : 'none';
+}
+function syncDayOptions(){
+  var cal = state.panelCal, m = parseInt($('selM').value, 10), y = parseInt($('selY').value, 10);
+  var max = 31;
+  if(cal === 'lunar'){
+    var leap = $('leapChk').checked;
+    if(y >= LUNAR_BASE_YEAR && y <= LUNAR_BASE_YEAR + LUNAR_DATA.length - 1){
+      max = (leap && lunarLeapMonth(y) === m) ? lunarLeapDays(y) : lunarMonthDays(y, m);
+    }
+  }else{
+    max = new Date(y, m, 0).getDate();
+  }
+  var dSel = $('selD'), cur = parseInt(dSel.value, 10) || 1, html = '';
+  for(var d = 1; d <= max; d++) html += '<option value="' + d + '">' + d + '일</option>';
+  dSel.innerHTML = html;
+  dSel.value = Math.min(cur, max);
+}
+
+$('btnOther').addEventListener('click', function(){
+  var p = $('otherPanel');
+  var open = p.hidden;
+  p.hidden = !open;
+  this.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(open){ fillSelects(); syncDayOptions(); $('otherErr').hidden = true; }
+});
+$('calSeg').addEventListener('click', function(ev){
+  var b = ev.target.closest('button[data-cal]');
+  if(!b) return;
+  state.panelCal = b.getAttribute('data-cal');
+  Array.prototype.forEach.call($('calSeg').children, function(c){ c.classList.toggle('on', c === b); });
+  $('leapWrap').hidden = state.panelCal !== 'lunar';
+  syncDayOptions();
+});
+['selY','selM'].forEach(function(id){ $(id).addEventListener('change', syncDayOptions); });
+$('leapChk').addEventListener('change', syncDayOptions);
+
+$('applyOther').addEventListener('click', function(){
+  var y = parseInt($('selY').value,10), m = parseInt($('selM').value,10), d = parseInt($('selD').value,10);
+  var hv = $('selH').value, hb = hv === 'none' ? null : parseInt(hv,10);
+  var err = $('otherErr');
+  if(state.panelCal === 'lunar'){
+    var leap = $('leapChk').checked;
+    if(y < LUNAR_BASE_YEAR || y > LUNAR_BASE_YEAR + LUNAR_DATA.length - 1){
+      err.textContent = '음력 1950~2050년 사이만 계산할 수 있습니다.'; err.hidden = false; return;
+    }
+    if(leap && lunarLeapMonth(y) !== m){
+      err.textContent = y + '년 음력 ' + m + '월에는 윤달이 없습니다.'; err.hidden = false; return;
+    }
+    var sol = lunarToSolar(y, m, d, leap);
+    if(!sol){ err.textContent = '그 달에 없는 날짜입니다.'; err.hidden = false; return; }
+    state.birth = {y:sol[0], m:sol[1], d:sol[2]};
+  }else{
+    if(d > new Date(y, m, 0).getDate()){ err.textContent = '그 달에 없는 날짜입니다.'; err.hidden = false; return; }
+    state.birth = {y:y, m:m, d:d};
+  }
+  err.hidden = true;
+  state.hour = hb;
+  state.view = 'other';
+  lsSet(LS.birth, JSON.stringify({y:state.birth.y, m:state.birth.m, d:state.birth.d}));
+  cache = {};
+  state.games = [];
+  renderAll(); renderGames();
+  $('otherPanel').hidden = true;
+  $('btnOther').setAttribute('aria-expanded','false');
+  toast('사주를 바꿔 풀었습니다');
+});
+
+$('btnBack').addEventListener('click', function(){ resetToPreset(); });
+
+function resetToPreset(){
+  state.view = 'preset';
+  state.birth = null;
+  state.hour = PRESET.hour;
+  cache = {};
+  state.games = [];
+  lsSet(LS.hour, 'unknown');
+  renderAll(); renderGames();
+  $('otherPanel').hidden = true;
+  $('btnOther').setAttribute('aria-expanded','false');
+  toast('내 사주로 돌아왔습니다');
+}
+
+$('backPreset').addEventListener('click', function(){ resetToPreset(); });
+
+/* =========================================================
+   9. 시작
+   ========================================================= */
+renderAll();
+renderSaved();
+renderGames();
+
+/* 테스트용 노출 */
+window.__sajuLotto = {
+  computeSaju: computeSaju, elementScores: elementScores, solarToLunar: solarToLunar,
+  lunarToSolar: lunarToSolar, state: state, todayInfo: todayInfo, needWeights: needWeights
+};
+})();
+</script>
+</body>
+</html>
