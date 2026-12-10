@@ -130,6 +130,7 @@ h1 small{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(-
 .hours-label .none{margin-left:auto;border:1px dashed var(--line-strong);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink-soft)}
 .hours-label .none.on{border-style:solid;border-color:var(--gold);color:var(--gold-ink);background:rgba(217,182,103,.18)}
 .hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(max-width:339px){.hours{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:560px){.hours{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .hchip{
   border:1px solid var(--line);border-radius:11px;padding:6px 2px 5px;text-align:center;
@@ -137,7 +138,7 @@ h1 small{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(-
 }
 .hchip:active{transform:scale(.96)}
 .hchip b{display:block;font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.1}
-.hchip span{display:block;font-size:9.5px;color:var(--muted);font-family:var(--mono);margin-top:1px}
+.hchip span{display:block;font-size:9.5px;color:var(--muted);font-family:var(--mono);margin-top:1px;white-space:nowrap;letter-spacing:-.01em}
 .hchip.on{border-color:var(--gold);background:linear-gradient(180deg,rgba(217,182,103,.25),rgba(217,182,103,.08))}
 .hchip.on span{color:var(--gold-ink)}
 .hchip.none{border-style:dashed}
@@ -401,7 +402,9 @@ var S_EL    = [0,0,1,1,2,2,3,3,4,4];                  // 천간 오행
 var BR_EL   = [4,2,0,0,2,1,1,2,3,3,2,4];              // 지지 오행
 var HIDDEN  = [[4],[2,4,3],[0,1,2],[0],[2,0,4],[1,3,2],[1,2],[2,1,0],[3,4,2],[3],[2,3,1],[4,0]];
 
-var HOUR_RANGE = ['23–01','01–03','03–05','05–07','07–09','09–11','11–13','13–15','15–17','17–19','19–21','21–23'];
+/* 시진 경계: 한국 표준시(KST, 동경 135도)에 진태양시 보정 +30분을 더한 만세력 기준
+   (한반도 표준 경선 동경 127.5도 → 태양시가 시계보다 30분 늦음. 사시 09:30–11:30, 오시 11:30–13:30) */
+var HOUR_RANGE = ['23:30–01:30','01:30–03:30','03:30–05:30','05:30–07:30','07:30–09:30','09:30–11:30','11:30–13:30','13:30–15:30','15:30–17:30','17:30–19:30','19:30–21:30','21:30–23:30'];
 var SEASON_TERM = ['입춘','경칩','청명','입하','망종','소서','입추','백로','한로','입동','대설','소한'];
 
 /* 하도낙서 오행수: 끝수 1·6水 2·7火 3·8木 4·9金 5·0土 */
@@ -840,9 +843,9 @@ function renderPillars(){
 function renderHours(){
   var html = '';
   for(var i = 0; i < 12; i++){
-    html += '<button class="hchip' + (state.hour === i ? ' on' : '') + '" data-h="' + i + '" type="button" aria-pressed="' + (state.hour===i) + '">'
+    html += '<button class="hchip' + (state.hour === i ? ' on' : '') + '" data-h="' + i + '" type="button" aria-label="' + BR_KO[i] + '시 ' + HOUR_RANGE[i] + '" aria-pressed="' + (state.hour===i) + '">'
       + '<b class="el-' + elKeyOf(BR_EL[i]) + '">' + BRANCHS[i] + '</b>'
-      + '<span>' + BR_KO[i] + ' ' + HOUR_RANGE[i] + '</span></button>';
+      + '<span>' + HOUR_RANGE[i] + '</span></button>';
   }
   $('hours').innerHTML = html;
   var nb = $('hourNone');
