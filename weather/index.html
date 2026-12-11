@@ -1274,7 +1274,10 @@ function remoteSearch(q){
     q: q, format: "jsonv2", limit: "6", "accept-language": "ko", addressdetails: "1"
   }).toString(), { signal: ac.signal, headers: { "Accept": "application/json" } })
     .then(r => r.ok ? r.json() : [])
-    .then(list => list.map(x => {
+    .then(list => list.filter(x => {
+      const t = (x.addresstype || x.type || "").toLowerCase();
+      return /^(boundary|administrative|city|town|village|hamlet|suburb|neighbourhood|quarter|county|state|province|district|borough|municipality|place|locality|region)$/.test(t);
+    }).map(x => {
       const a = x.address || {};
       const name = x.name || (x.display_name || "").split(",")[0];
       const admin = a.city || a.province || a.state || a.borough || a.county || "";
