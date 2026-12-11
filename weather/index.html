@@ -55,7 +55,7 @@
   .sun-disc{ position:absolute; inset:0; border-radius:50%;
     background: radial-gradient(circle at 40% 36%, rgba(255,255,252,1) 0%, rgba(255,250,235,.98) 22%, rgba(var(--sun-rgb,255,214,140),.95) 48%, rgba(var(--sun-rgb,255,214,140),.42) 72%, rgba(var(--sun-rgb,255,214,140),0) 100%);
     filter: blur(.5px); }
-  .moon-wrap{ position:absolute; left: 72%; top: 5%; width: 58px; height: 58px; transform: translate(-50%,-50%);
+  .moon-wrap{ position:absolute; left: 72%; top: 4.2%; width: 54px; height: 54px; transform: translate(-50%,-50%);
     opacity: var(--moon-o, 0); transition: opacity 1.4s ease; }
   .moon-wrap::before{ content:""; position:absolute; inset:-160%; border-radius:50%;
     background: radial-gradient(circle, rgba(180,205,255,.30) 0%, rgba(150,185,255,.10) 38%, rgba(140,175,255,0) 66%); }
@@ -513,7 +513,7 @@ const THEMES = {
   "clear-day": {
     label:"맑은 낮", themeColor:"#4f95dd", accent:"255,214,140", scrim:"0.30",
     sky:"linear-gradient(180deg,#12479f 0%,#2f7fd4 22%,#5aa7e8 46%,#9fd0f0 70%,#cfe8f6 86%,#f6e6c6 100%)",
-    sun:{x:"77%",y:"7.5%",size:104,rgb:"255,214,150",o:1,scale:1}, moon:0, stars:0,
+    sun:{x:"77%",y:"6%",size:94,rgb:"255,214,150",o:1,scale:1}, moon:0, stars:0,
     clouds:.30, rain:0, snow:0, fog:0, wind:1.2
   },
   "sunset": {
@@ -531,7 +531,7 @@ const THEMES = {
   "cloudy": {
     label:"흐림", themeColor:"#6f8596", accent:"200,220,235", scrim:"0.38",
     sky:"linear-gradient(180deg,#3a4a5c 0%,#5c7085 26%,#8195a6 52%,#a8b9c6 76%,#cbd7de 100%)",
-    sun:{x:"76%",y:"8%",size:96,rgb:"235,240,235",o:.26,scale:1}, moon:.2, stars:0,
+    sun:{x:"76%",y:"6%",size:86,rgb:"235,240,235",o:.26,scale:1}, moon:.2, stars:0,
     clouds:.85, rain:0, snow:0, fog:.15, wind:1.6
   },
   "cloudy-night": {
@@ -561,7 +561,7 @@ const THEMES = {
   "fog": {
     label:"안개", themeColor:"#8d9aa2", accent:"225,235,240", scrim:"0.42",
     sky:"linear-gradient(180deg,#5d6b74 0%,#7c8a92 24%,#9aa7ad 48%,#bcc6ca 72%,#dbe2e4 100%)",
-    sun:{x:"76%",y:"8%",size:92,rgb:"255,248,235",o:.42,scale:1}, moon:0, stars:0,
+    sun:{x:"76%",y:"6%",size:84,rgb:"255,248,235",o:.42,scale:1}, moon:0, stars:0,
     clouds:.4, rain:0, snow:0, fog:1, wind:.5
   }
 };
