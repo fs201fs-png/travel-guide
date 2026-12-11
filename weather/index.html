@@ -1377,7 +1377,7 @@ function doSearch(force){
     for (const r of remote){
       const near = merged.some(m => Math.abs(m.lat - r.lat) < 0.05 && Math.abs(m.lon - r.lon) < 0.05);
       const sameName = merged.some(m => (m.name.includes(r.name) || r.name.includes(m.name))
-        && Math.abs(m.lat - r.lat) < 0.35 && Math.abs(m.lon - r.lon) < 0.35);
+        && Math.abs(m.lat - r.lat) < 0.6 && Math.abs(m.lon - r.lon) < 0.6);
       if (near || sameName) continue;
       if (merged.length >= 7) break;
       merged.push(r);
