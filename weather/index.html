@@ -541,6 +541,12 @@ const THEMES = {
     sun:{x:"76%",y:"6%",size:86,rgb:"235,240,235",o:.26,scale:1}, moon:.2, stars:0,
     clouds:.85, rain:0, snow:0, fog:.15, wind:1.6
   },
+  "partly-night": {
+    label:"구름 조금", themeColor:"#0d1a33", accent:"170,195,255", scrim:"0.36",
+    sky:"linear-gradient(180deg,#040814 0%,#0a1128 26%,#111c3e 52%,#182a52 76%,#223764 100%)",
+    sun:{o:0}, moon:1, stars:.8,
+    clouds:.45, rain:0, snow:0, fog:0, wind:.9
+  },
   "cloudy-night": {
     label:"흐린 밤", themeColor:"#121c2e", accent:"150,175,210", scrim:"0.40",
     sky:"linear-gradient(180deg,#070c18 0%,#111a2c 30%,#1b273c 58%,#26344b 80%,#33425a 100%)",
@@ -688,7 +694,9 @@ function resolveTheme(w){
   const golden = (set !== null && Math.abs(now - set) <= 60) || (rise !== null && Math.abs(now - rise) <= 40);
   if (golden && (g === "clear" || g === "mostly-clear" || g === "partly")) return "sunset";
   if (w.isDay === 0 || w.isDay === false) {
-    return (g === "overcast" || g === "partly") ? "cloudy-night" : "night";
+    if (g === "overcast") return "cloudy-night";
+    if (g === "partly") return "partly-night";
+    return "night";
   }
   if (g === "overcast") return "cloudy";
   return "clear-day";
