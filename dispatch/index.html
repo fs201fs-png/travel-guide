@@ -1758,7 +1758,7 @@ function compute(iso){
     iso:iso,track:auto?"auto":"gang",shift:sh,wk:wk,hol:hol,holName:hn,
     nightGang:g,pool:dd.pool,teams:teams,extra:extra,blanks:blanks,working:working,
     autoTeams:autoTeams,autoExtra:autoExtra,
-    annual:dd.annual,off:dd.off,offX:offX,swaps:swaps,dd:dd,edited:edited,board:boardOf(iso),host:hostOf(iso),
+    annual:dd.annual,off:dd.off,offX:offX,swaps:swaps,extraV:extraView({extra:extra,off:dd.off,annual:dd.annual}),dd:dd,edited:edited,board:boardOf(iso),host:hostOf(iso),
     picks:(CYCLE.days[iso]&&CYCLE.days[iso].picks)?CYCLE.days[iso].picks.slice():[]
   };
 }
@@ -1814,6 +1814,13 @@ function offView(c){
   (c.off||[]).forEach(function(n){ if(!inSlot[n]) out.push({no:n,swap:false}); });
   (c.offX||[]).forEach(function(n){ if(inSlot[n]) return; if(c.off.indexOf(n)>=0) return; out.push({no:n,swap:true}); });
   return out;
+}
+/* 여유/대기: 연차·휴무인 사람은 여기에 넣지 않는다(휴무·연차 표시로 보여줌) */
+function extraView(c){
+  var offSet={};
+  (c.off||[]).forEach(function(n){ offSet[n]=1; });
+  (c.annual||[]).forEach(function(n){ offSet[n]=1; });
+  return (c.extra||[]).filter(function(n){ return !offSet[n]; });
 }
 function memoHead(c){
   var label=isRest(c.iso)?"신청휴무":"연차";
@@ -1883,9 +1890,10 @@ function renderTeams(c){
   el.teams.innerHTML=h;
 
   var ex="";
-  if(c.extra.length){
-    ex+='<div class="extraline"><span class="lbl">여유 / 대기 ('+c.extra.length+'명)</span>'+
-        c.extra.map(function(n){ return esc(n+" "+shortName(n)); }).join(" · ")+'</div>';
+  var ev=c.extraV||c.extra||[];
+  if(ev.length){
+    ex+='<div class="extraline"><span class="lbl">여유 / 대기 ('+ev.length+'명)</span>'+
+        ev.map(function(n){ return esc(n+" "+shortName(n)); }).join(" · ")+'</div>';
   }
   el.extra.innerHTML=ex;
 
@@ -1943,7 +1951,7 @@ function boardChanges(c){
   });
   Object.keys(mapA).map(Number).sort(function(x,y){ return x-y; }).forEach(function(no){
     if(mapD[no]) return;
-    var to=(c.extra.indexOf(no)>=0)?"여유/대기":((c.annual.indexOf(no)>=0)?"연차":((c.off.indexOf(no)>=0)?"휴무":"뺌"));
+    var to=((c.extraV||c.extra).indexOf(no)>=0)?"여유/대기":((c.annual.indexOf(no)>=0)?"연차":((c.off.indexOf(no)>=0)?"휴무":"뺌"));
     rows2.push({no:no,txt:nm(no)+": "+lab(mapA[no])+" → "+to});
   });
   rows2.sort(function(x,y){ return x.no-y.no; });
@@ -2006,7 +2014,7 @@ function renderBoardChg(c){
     el.boardChg.innerHTML=h;
     return;
   }
-  var CAP=6, more=cv.moves.length>CAP;
+  var CAP=3, more=cv.moves.length>CAP;
   var li=cv.moves.map(function(t,i){
     return '<li'+(more&&i>=CAP?' class="more"':'')+'>'+esc(t)+'</li>';
   }).join("");
@@ -2263,8 +2271,8 @@ function dispatchText(c){
     var p3=(t.gt!=null?t.gt+" "+shortName(t.gt):"—");
     lines.push(p1+" · "+p2+" > "+p3);
   });
-  if(c.extra.length){
-    lines.push("여유/대기: "+c.extra.map(function(n){ return n+" "+shortName(n); }).join(", "));
+  if(c.extraV&&c.extraV.length){
+    lines.push("여유/대기: "+c.extraV.map(function(n){ return n+" "+shortName(n); }).join(", "));
   }
   var cv=changeView(c);
   if(cv.pairs.length){
