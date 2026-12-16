@@ -231,6 +231,10 @@
   .chgbox .chgh span{font-size:10.5px;font-weight:800;color:#7c6ba8}
   .chgbox ul{margin:5px 0 0;padding-left:15px}
   .chgbox li{font-size:12.5px;font-weight:700;color:#3f2f6b;line-height:1.5}
+  .chgbox li.more{display:none}
+  .chgbox.open li.more{display:list-item}
+  .chgmore{margin-top:5px;font-size:11.5px;font-weight:900;color:#5b21b6;background:#fff;border:1px solid #cbb6f7;border-radius:8px;padding:4px 9px}
+  .chgmore:active{background:#f1e9fe}
   .chgbox.yard{margin-top:8px;background:#effaf6;border-color:#bfe3d9}
   .chgbox.yard .chgh{color:#0b4f47}
   .chgbox.yard .chgh span{color:#4b8379}
@@ -455,6 +459,7 @@
     .chgbox .chgh{color:#d6c2ff}
     .chgbox .chgh span{color:#a892d8}
     .chgbox li{color:#d9c9ff}
+    .chgmore{background:#1a2a44;border-color:#5b48a8;color:#d6c2ff}
     .chgbox.yard{background:#0f2a2a;border-color:#1f4a48}
     .chgbox.yard .chgh{color:#99f6e4}
     .chgbox.yard .chgh span{color:#6fb3ab}
@@ -494,6 +499,8 @@
     .chgbox .chgh{font-size:9pt;color:#000}
     .chgbox .chgh span{color:#444}
     .chgbox li{font-size:9pt;color:#000;line-height:1.45}
+    .chgbox li.more{display:list-item!important}
+    .chgmore{display:none!important}
     .chgbox ul{padding-left:4mm}
   }
 </style>
@@ -1749,6 +1756,7 @@ function yardCandidates(c){
   return {gt:col("gt"), b:col("b"), a:col("a")};
 }
 /* ================= 반장 변경 기록 (자동 편성 원안 ↔ 표시 배차) ================= */
+var CHGOPEN=false;
 function posNo(p){ return p==="gt"?"1번":(p==="a"?"2번":"3번"); }
 function boardChanges(c){
   var A=(c.autoTeams||[]), D=(c.teams||[]);
@@ -1781,8 +1789,21 @@ function renderBoardChg(c){
   if(!el.boardChg) return;
   var ch=boardChanges(c);
   if(!ch.length){ el.boardChg.innerHTML=""; return; }
-  el.boardChg.innerHTML='<div class="chgbox"><div class="chgh">📝 반장 변경 기록<span>당일끼리 바꾼 것 · 다음 날 순환·순번·카운터 영향 없음</span></div>'+
-    '<ul>'+ch.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ul></div>';
+  var CAP=6, more=ch.length>CAP;
+  var li=ch.map(function(t,i){
+    return '<li'+(more&&i>=CAP?' class="more"':'')+'>'+esc(t)+'</li>';
+  }).join("");
+  el.boardChg.innerHTML='<div class="chgbox'+(more&&CHGOPEN?' open':'')+'"><div class="chgh">📝 반장 변경 기록<span>당일끼리 바꾼 것 · 다음 날 순환·순번·카운터 영향 없음</span></div>'+
+    '<ul>'+li+'</ul>'+
+    (more?'<button type="button" class="chgmore" data-chgmore="1">'+(CHGOPEN?"접기":("＋ "+(ch.length-CAP)+"명 더 보기"))+'</button>':"")+
+    '</div>';
+}
+if(el.boardChg){
+  el.boardChg.addEventListener("click",function(ev){
+    if(!ev.target.closest("[data-chgmore]")) return;
+    CHGOPEN=!CHGOPEN;
+    renderBoardChg(compute(view()));
+  });
 }
 
 /* ================= 야드카 (배정된 사람만 표시 · 수정 시 선택 시트) ================= */
