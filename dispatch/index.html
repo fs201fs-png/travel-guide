@@ -154,6 +154,31 @@
   .card.editedcard{border:1px solid #cbb6f7;box-shadow:0 0 0 2px #f3ecff inset}
   .leadbtn{font-size:11.5px;font-weight:900;padding:5px 8px;border-radius:9px;background:#eef2f9;color:#334155;border:1px solid #dde3ee;white-space:nowrap}
   .leadbtn.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
+  /* ---------- 🔄 배차 바꿈 ---------- */
+  .swapbtn{font-size:11.5px;font-weight:900;padding:5px 8px;border-radius:9px;background:#e6f7ff;color:#075985;border:1px solid #b6e2f7;white-space:nowrap}
+  .swapbtn:active{background:#d3effc}
+  .swpgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:9px}
+  .swprow{display:flex;align-items:center;gap:8px;margin:2px 0 9px;flex-wrap:wrap}
+  .swprow .swpl{font-size:12.5px;font-weight:900;color:#39445a}
+  .swpcur{display:flex;align-items:baseline;gap:6px;padding:7px 11px;border-radius:10px;border:1.5px solid #b6e2f7;background:#eef9ff;color:#075985;font-size:14.5px;font-weight:900}
+  .swpcur i{font-style:normal;font-size:11px;font-weight:800;color:#4b8bab}
+  .swpcur:active{background:#dff2ff}
+  .swpopt{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:48px;padding:5px 7px;border-radius:10px;border:1.5px solid #dfe5ef;background:#fbfcfe;color:#233046;text-align:left;overflow:hidden}
+  .swpopt b{font-size:14.5px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .swpopt i{font-style:normal;font-size:10.5px;font-weight:800;color:#7c879b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .swpopt.me{box-shadow:inset 0 0 0 2px #f0b429}
+  .swpopt.on{background:#0891b2;border-color:#0891b2;color:#fff}
+  .swpopt.on i{color:#c8f1ff}
+  .swpopt.on b{color:#fff}
+  .swpopt:active{transform:scale(.98)}
+  .swpsum{margin-top:2px;background:#effaf6;border:1.5px solid #9fdfcd;border-radius:11px;padding:9px 10px;font-size:13.5px;font-weight:900;color:#0b4f47;line-height:1.45}
+  .swpsum small{display:block;font-size:11.5px;font-weight:800;color:#3f7d72;margin-top:2px}
+  .swnote{font-size:11.5px;color:var(--sub);line-height:1.45;margin-top:4px}
+  .slotsec .swpa{font-size:11px;font-weight:800;color:#8b95a7;margin-left:6px}
+  .swphist{margin-bottom:9px}
+  .swphist .shi{display:flex;align-items:center;gap:6px;background:#f4f9ff;border:1px solid #d6e7f7;border-radius:9px;padding:6px 8px;margin-bottom:4px}
+  .swphist .sht{flex:1 1 0;min-width:0;font-size:12.5px;font-weight:800;color:#0b4f47;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .swphist .shb{flex:0 0 auto;font-size:11px;font-weight:900;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid #bcd8ee;color:#0b5d7a;white-space:nowrap}
   .leadbar{margin-bottom:8px;padding:8px 9px;border-radius:11px;background:#f5f0ff;border:1px solid #ddd0fb;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .leadbar .lb-t{flex:1 1 140px;font-size:12px;font-weight:800;color:#5b21b6;line-height:1.35}
   .leadbar .lb-b{font-size:11.5px;font-weight:900;padding:6px 9px;border-radius:9px;background:#fff;border:1px solid #c9b6f7;color:#5b21b6;white-space:nowrap}
@@ -239,6 +264,13 @@
   .chgbox.yard .chgh{color:#0b4f47}
   .chgbox.yard .chgh span{color:#4b8379}
   .chgbox.yard li{color:#14504a}
+  .chgbox.swap{margin-top:9px;background:#e9f6ff;border-color:#b6e2f7}
+  .chgbox.swap .chgh{color:#075985}
+  .chgbox.swap .chgh span{color:#4b8bab}
+  .chgbox.swap li{color:#0b3b52}
+  .chgbox.swap li b{color:#075985}
+  .chgmore.blue{color:#075985;border-color:#b6e2f7}
+  .pn.swapoff{background:var(--off-bg);color:#075783;box-shadow:inset 0 0 0 1.5px #f5a623}
 
   /* ---------- 연간 횟수 카운터 ---------- */
   .cntwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
@@ -383,6 +415,26 @@
     .hostbtn{border-color:#4a5d79;background:#1e2939;color:#9db0c9}
     .hostbtn.on{background:#0d9488;border-color:#2dd4bf;color:#fff}
     .leadbtn.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
+    .swapbtn{background:#0d3b4a;color:#8fe0ff;border-color:#1f5c74}
+    .swpopt{background:#1c2737;border-color:#33445b;color:#e6edf8}
+    .swprow .swpl{color:#c9d6e8}
+    .swpcur{background:#132f3d;border-color:#2a6a86;color:#8fe0ff}
+    .swpcur i{color:#5f93a8}
+    .swpopt i{color:#9fb0c7}
+    .swpopt.on{background:#0891b2;border-color:#38c8e8;color:#fff}
+    .swpopt.on i{color:#c8f1ff}
+    .swpsum{background:#0f2a2a;border-color:#1f5c58;color:#99f6e4}
+    .swpsum small{color:#6fb3ab}
+    .swphist .shi{background:#182330;border-color:#2c3a4e}
+    .swphist .sht{color:#99f6e4}
+    .swphist .shb{background:#1a2a44;border-color:#33507a;color:#a5c8ff}
+    .chgbox.swap{background:#0d2b38;border-color:#1f5c74}
+    .chgbox.swap .chgh{color:#8fe0ff}
+    .chgbox.swap .chgh span{color:#5f93a8}
+    .chgbox.swap li{color:#c9ecfa}
+    .chgbox.swap li b{color:#8fe0ff}
+    .chgmore.blue{background:#1a2a44;border-color:#33507a;color:#a5c8ff}
+    .pn.swapoff{background:var(--off-bg);color:#a5dcff}
     .leadbar{background:#261c45;border-color:#4c3a86}
     .leadbar .lb-t{color:#d6c2ff}
     .leadbar .lb-b{background:#1a2a44;border-color:#5b48a8;color:#d6c2ff}
@@ -488,7 +540,7 @@
     .nmslot .nm,.tgt .nmslot .nm{font-size:14pt}
     .nmslot .no{font-size:8pt;color:#000!important}
     .nmslot.me .nm{background:#ffe869!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .leadbtn,.leadbar,.slotreset,.slothint{display:none!important}
+    .leadbtn,.swapbtn,.leadbar,.slotreset,.slothint{display:none!important}
     .sumcard{padding:2mm;border:1px solid #999}
     .sumcard .pn{font-size:10pt}
     .yardgrid{display:none!important}
@@ -499,6 +551,8 @@
     .chgbox .chgh{font-size:9pt;color:#000}
     .chgbox .chgh span{color:#444}
     .chgbox li{font-size:9pt;color:#000;line-height:1.45}
+    .chgbox.swap{background:#fff;border:1px solid #888}
+    .chgbox.swap .chgh,.chgbox.swap li,.chgbox.swap li b{color:#000}
     .chgbox li.more{display:list-item!important}
     .chgmore{display:none!important}
     .chgbox ul{padding-left:4mm}
@@ -541,6 +595,7 @@
       <span>배차표</span>
       <span class="tag edit" id="editTag" hidden>반장 수정</span>
       <span class="sp"></span>
+      <button type="button" class="swapbtn" id="swapBtn">🔄 배차 바꿈</button>
       <button type="button" class="leadbtn" id="leadBtn">반장 편집</button>
     </div>
     <div class="secsub" id="teamSub"></div>
@@ -616,7 +671,7 @@
     <summary>편성 기준</summary>
     <div class="body rules">
       <b class="hd">자동 편성 원칙 (공정 순환 · 카운터)</b>
-      <p class="rulekey">📝 반장이 <b>배차·야드카</b>를 고친 것은 <b>그날 자기들끼리 바꾼 것</b>으로 보고, <b>다음 날 자리 순환·상시 순번·휴무 순번·연간 카운터에는 영향을 주지 않습니다</b>. 다음 날은 언제나 <b>자동 편성 원안</b> 기준으로 이어집니다.</p>
+      <p class="rulekey">🔄 배차표 위 <b>배차 바꿈</b>을 누르면 <b>당사자끼리 두 사람만</b> 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 3 김철종 ↔ 1 김진호</b>처럼 <b>당사자 쌍만</b> 남습니다. 배차 바꿈·반장 편집 모두 <b>그날만</b> 바뀌고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>.</p>
       <ul>
         <li><b>① 상시(2·3조) 6명은 22명 번호 순번</b> 그대로 뽑습니다. 하루 6명씩 <b>1 → 2 → 3 … 22 → 1</b> 순서로 돌고, 다음 근무일은 <b>그 다음 번호부터</b> 이어집니다. 연차·휴무로 빠지는 번호만 건너뛰며, 같은 번호가 먼저 나오거나 두 번 들어가지 않습니다. (현재는 <b>2026-12-17(목)</b>부터 <b>20번</b>으로 시작하도록 맞춰져 있습니다.)</li>
         <li><b>② 자리 순환은 1번 자리 → 2번 자리 → 3번 자리 → 1번 자리</b> 순서로 고정입니다. 전날 <b>1번 자리</b>(&gt; 담당)에 섰던 사람은 다음 날 <b>2번 자리</b>(앞1)로, <b>2번 자리</b>였던 사람은 <b>3번 자리</b>(앞2)로, <b>3번 자리</b>였던 사람은 <b>1번 자리</b>로 가는 것을 <b>가장 먼저</b> 지킵니다.</li>
@@ -624,6 +679,14 @@
         <li>위 기준을 지키는 범위 안에서 <b>어제와 같은 줄(조)</b>·<b>같은 자리</b>에 연속으로 서지 않게 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다).</li>
         <li><b>반장 수정</b>은 <b>그날 교대·변경용</b>입니다. 같은 날 1·2·3번 자리를 서로 바꾸거나 휴무↔출근을 바꿔도 <b>다음 날 자리 순환·상시 순번·휴무 순번·연간 카운터</b>는 <b>자동 편성 원안</b> 그대로입니다.</li>
         <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
+      </ul>
+      <b class="hd">🔄 배차 바꿈 (당사자끼리)</b>
+      <ul>
+        <li>배차표 위 <b>🔄 배차 바꿈</b>을 누르고 <b>① 바꿀 사람</b>과 <b>② 바꿀 상대</b>를 고르면 <b>그 두 사람만</b> 자리(또는 휴무·여유)가 맞바뀝니다. 반장 코드 없이 누구나 쓸 수 있어요.</li>
+        <li><b>출근자끼리</b>는 <b>자리 맞바꿈</b>, <b>출근자 ↔ 휴무·여유자</b>는 <b>근무 ↔ 휴무</b>로 바뀝니다(배차표에 선 사람이 나가고, 쉬던 사람이 그 자리에 들어옵니다).</li>
+        <li>바꾼 내역은 배차표 밑에 <b>🔄 배차 바꿈: 3 김철종(3줄 2번) ↔ 1 김진호(휴무)</b>처럼 <b>당사자 쌍만</b> 깔끔하게 남고, <b>카톡 복사·인쇄</b>에도 그대로 들어갑니다.</li>
+        <li>여러 건 바꿀 수 있고, <b>배차 바꿈</b> 시트 안 <b>지금까지 배차 바꿈</b>에서 원하는 건만 <b>되돌리기</b> 할 수 있습니다.</li>
+        <li>바꾼 것은 <b>그날만</b>입니다. <b>다음 날 자리 순환(1→2→3→1)·상시 번호 순번·휴무 순번·연간 횟수 카운터</b>는 <b>자동 편성 원안</b> 그대로 이어집니다.</li>
       </ul>
       <b class="hd">반장 편집</b>
       <ul>
@@ -715,6 +778,17 @@
     <button class="hostclear" id="hostClear" hidden>✕ 이 자리 호기 해제</button>
     <div class="hostnote" id="hostNote"></div>
     <button class="bigbtn" id="hostClose">닫기</button>
+  </div>
+</div>
+
+<!-- 🔄 배차 바꿈 (당사자끼리 두 사람만) -->
+<div class="sheet" id="swapSheet" hidden>
+  <div class="sheetinner">
+    <h3>🔄 배차 바꿈</h3>
+    <div class="slotsub">두 사람만 골라 그날 자리(또는 휴무·여유)를 맞바꿔요. 반장 코드는 필요 없어요.</div>
+    <div class="slotlist" id="swapBody"></div>
+    <button class="bigbtn primary" id="swapGo">이대로 바꾸기</button>
+    <button class="bigbtn" id="swapClose">닫기</button>
   </div>
 </div>
 
@@ -1505,10 +1579,86 @@ function applyBoardIn(r){
     r.teams[i].gt=numOrNull(row[2]);
   }
   if(Array.isArray(b.x)) r.extra=b.x.map(numOrNull).filter(function(v){ return v!==null; });
+  if(Array.isArray(b.o)) r.offX=b.o.map(numOrNull).filter(function(v){ return v!==null; });
+  if(Array.isArray(b.s)) r.swaps=swapRawOf(b);
   r.edited=true;
 }
 
-/* 자동 편성 원안 스냅샷 (반장 수정분과 섞이지 않게 따로 보관) */
+/* ---------- 🔄 배차 바꿈: 저장된 스왑 목록 · 휴무(교대) 목록 ---------- */
+function swapRawOf(b){
+  if(!b||!Array.isArray(b.s)) return [];
+  var out=[];
+  b.s.forEach(function(x){
+    var a=numOrNull(x&&x.a), c=numOrNull(x&&x.b);
+    if(!a||!c||a===c) return;
+    var la=(typeof (x&&x.la)==="string")?x.la.slice(0,20):"";
+    var lb=(typeof (x&&x.lb)==="string")?x.lb.slice(0,20):"";
+    out.push({a:a,b:c,at:String((x&&x.at)||""),la:la,lb:lb});
+  });
+  return out;
+}
+function swapRaw(iso){ return swapRawOf(boardOf(iso)); }
+function offXOf(iso){
+  var b=boardOf(iso);
+  if(!b||!Array.isArray(b.o)) return [];
+  return b.o.map(numOrNull).filter(function(v){ return v!==null; });
+}
+
+/* 자리 상태 모델: 슬롯(t), 여유(t.x), 휴무(교대)(t.o), 그리고 배차 밖(연차·휴무 원안) */
+function mkState(teams,extra,offX){
+  var t=(teams||[]).map(function(x){
+    return [(x.a===undefined?null:x.a),(x.b===undefined?null:x.b),(x.gt===undefined?null:x.gt)];
+  });
+  return {t:t,x:(extra||[]).slice(),o:(offX||[]).slice(),year:{},off:null};
+}
+function stateOffSets(st,c){
+  var ann={},off={};
+  ((c&&c.dd&&c.dd.annual)||[]).forEach(function(n){ ann[n]=1; });
+  ((c&&c.dd&&c.dd.off)||[]).forEach(function(n){ off[n]=1; });
+  st.ann=ann; st.off=off;
+  return st;
+}
+function stateLoc(st,no){
+  var i,k;
+  for(i=0;i<st.t.length;i++) for(k=0;k<3;k++) if(st.t[i][k]===no) return {k:"t",i:i,p:POSN[k]};
+  if(st.x.indexOf(no)>=0) return {k:"x"};
+  if(st.o.indexOf(no)>=0) return {k:"o"};
+  return {k:"off"};
+}
+function stateRemove(st,no){
+  var i,k,ix;
+  for(i=0;i<st.t.length;i++) for(k=0;k<3;k++) if(st.t[i][k]===no) st.t[i][k]=null;
+  ix=st.x.indexOf(no); if(ix>=0) st.x.splice(ix,1);
+  ix=st.o.indexOf(no); if(ix>=0) st.o.splice(ix,1);
+}
+function statePlace(st,no,loc){
+  stateRemove(st,no);
+  if(!loc) return;
+  if(loc.k==="t"){ st.t[loc.i][POSIDX[loc.p]]=no; return; }
+  if(loc.k==="x"){ st.x.push(no); return; }
+  if(loc.k==="o"){ st.o.push(no); return; }
+  /* 배차 밖으로 나감 — 연차달력에 없는 사람이면 휴무(교대)로 표시 */
+  if(!(st.ann&&st.ann[no]) && !(st.off&&st.off[no])) st.o.push(no);
+}
+/* 두 사람만 자리(또는 휴무·여유)를 맞바꾸기. 바꿀 게 없으면 false */
+function stateSwap(st,a,b){
+  if(!a||!b||a===b) return false;
+  var la=stateLoc(st,a), lb=stateLoc(st,b);
+  if(la.k==="off" && lb.k==="off") return false;
+  statePlace(st,a,lb);
+  statePlace(st,b,la);
+  return true;
+}
+function stateLocTxt(st,no){
+  var l=stateLoc(st,no);
+  if(l.k==="t") return (l.i+1)+"줄 "+posNo(l.p);
+  if(l.k==="x") return "여유/대기";
+  if(l.k==="o") return "휴무";
+  if(st.ann&&st.ann[no]) return "연차";
+  return (st.off&&st.off[no])?"휴무":"배차 밖";
+}
+
+
 function cloneDay(r){
   return {
     teams:(r.teams||[]).map(function(x){ return {no:x.no,a:x.a,b:x.b,gt:x.gt}; }),
@@ -1568,7 +1718,7 @@ function compute(iso){
   var auto=isAutoDay(iso);
   var sh=shiftOf(iso),wk=isWeekend(iso),hol=isHoliday(iso),hn=holName(iso);
   var g=nightGangOf(iso);
-  var teams=[],extra=[],blanks=0,i,edited=false,autoTeams=null,autoExtra=null;
+  var teams=[],extra=[],blanks=0,i,edited=false,autoTeams=null,autoExtra=null,offX=[],swaps=[];
 
   if(iso<ANCHOR){
     /* 기준일 이전: 참고용 — 번호순 6조 */
@@ -1593,6 +1743,8 @@ function compute(iso){
     teams=t.teams.map(function(x){ return {no:x.no,a:x.a,b:x.b,gt:x.gt}; });
     extra=t.extra.slice();
     edited=!!t.edited;
+    if(t.offX) offX=t.offX.slice();
+    if(t.swaps) swaps=t.swaps.slice();
     if(t.auto){
       autoTeams=t.auto.teams.map(function(x){ return {no:x.no,a:x.a,b:x.b,gt:x.gt}; });
       autoExtra=t.auto.extra.slice();
@@ -1606,7 +1758,7 @@ function compute(iso){
     iso:iso,track:auto?"auto":"gang",shift:sh,wk:wk,hol:hol,holName:hn,
     nightGang:g,pool:dd.pool,teams:teams,extra:extra,blanks:blanks,working:working,
     autoTeams:autoTeams,autoExtra:autoExtra,
-    annual:dd.annual,off:dd.off,dd:dd,edited:edited,board:boardOf(iso),host:hostOf(iso),
+    annual:dd.annual,off:dd.off,offX:offX,swaps:swaps,dd:dd,edited:edited,board:boardOf(iso),host:hostOf(iso),
     picks:(CYCLE.days[iso]&&CYCLE.days[iso].picks)?CYCLE.days[iso].picks.slice():[]
   };
 }
@@ -1626,6 +1778,7 @@ var el={};
  "yardCnt","yardAutoTag","yardEditTag","yardList","yardPrint","yardChg","yardCard","boardChg",
  "yardSheet","yardTitle","yardSub","yardBody","yardClose","countYear","countBody","countFoot","fixWrap","fixCnt","chips","fixReset","seqStart","seqAuto","seqNote",
  "rulesWrap","printBtn","copyBtn","toast","sheet","sheetText","sheetClose",
+ "swapBtn","swapSheet","swapBody","swapGo","swapClose",
  "slotSheet","slotTitle","slotSub","slotBody","slotClose","pinSheet","pinInput","pinCancel","pinOk",
  "hostSheet","hostTitle","hostSub","hostBody","hostClear","hostNote","hostClose"
 ].forEach(function(id){ el[id]=document.getElementById(id); });
@@ -1653,16 +1806,26 @@ function mmddhhmm(isoStr){
 function pnHtml(no,cls){
   return '<span class="pn '+cls+(no===ME?" me":"")+'"><i>'+no+'</i>'+esc(shortName(no))+'</span>';
 }
+/* 화면·복사에 보이는 휴무: 연차달력 휴무(배차에 안 선 사람) + 배차 바꿈으로 들어온 휴무(교대) */
+function offView(c){
+  var inSlot={};
+  (c.teams||[]).forEach(function(t){ [t.a,t.b,t.gt].forEach(function(n){ if(n!==null&&n!==undefined) inSlot[n]=1; }); });
+  var out=[];
+  (c.off||[]).forEach(function(n){ if(!inSlot[n]) out.push({no:n,swap:false}); });
+  (c.offX||[]).forEach(function(n){ if(inSlot[n]) return; if(c.off.indexOf(n)>=0) return; out.push({no:n,swap:true}); });
+  return out;
+}
 function memoHead(c){
   var label=isRest(c.iso)?"신청휴무":"연차";
   el.annK.textContent=label;
   el.memoAnnual.innerHTML=c.annual.length
      ? c.annual.map(function(n){ return pnHtml(n,"ann"); }).join("")
      : '<span class="pn none">없음</span>';
-  el.memoOff.innerHTML=c.off.length
-     ? c.off.map(function(n){
-         var isAsg=(c.dd.assignServer.indexOf(n)>=0);
-         return pnHtml(n,isAsg?"fix":"off");
+  var ovw=offView(c);
+  el.memoOff.innerHTML=ovw.length
+     ? ovw.map(function(x){
+         var isAsg=(c.dd.assignServer.indexOf(x.no)>=0);
+         return pnHtml(x.no,(x.swap?"off swapoff":(isAsg?"fix":"off")));
        }).join("")
      : '<span class="pn none">없음</span>';
 
@@ -1674,13 +1837,14 @@ function memoHead(c){
     else if(t.gt===ME) { mePos="gt"; meTeam=t.no; }
   });
   var kindTxt="",badgeCls="";
-  if(c.annual.indexOf(ME)>=0){ kindTxt="연차 · 쉬는 날"; badgeCls="ann"; }
-  else if(c.off.indexOf(ME)>=0){ kindTxt="휴무 · 쉬는 날"; badgeCls="off"; }
-  else if(c.extra.indexOf(ME)>=0){ kindTxt="여유 / 대기"; badgeCls=""; }
-  else if(mePos){
+  if(mePos){
     kindTxt=POSNUM[mePos]+" · "+POSSHORT[mePos];
     badgeCls="work";
-  }else{ kindTxt="이 날 배차 없음"; badgeCls=""; }
+  }
+  else if(c.annual.indexOf(ME)>=0){ kindTxt="연차 · 쉬는 날"; badgeCls="ann"; }
+  else if((c.offX||[]).indexOf(ME)>=0 || c.off.indexOf(ME)>=0){ kindTxt="휴무 · 쉬는 날"; badgeCls="off"; }
+  else if(c.extra.indexOf(ME)>=0){ kindTxt="여유 / 대기"; badgeCls=""; }
+  else{ kindTxt="이 날 배차 없음"; badgeCls=""; }
   el.meName.textContent=ME+" "+shortName(ME)+" · 내 자리";
   el.meBadge.className="badge "+badgeCls;
   el.meBadge.textContent=kindTxt;
@@ -1756,7 +1920,7 @@ function yardCandidates(c){
   return {gt:col("gt"), b:col("b"), a:col("a")};
 }
 /* ================= 반장 변경 기록 (자동 편성 원안 ↔ 표시 배차) ================= */
-var CHGOPEN=false;
+var CHGOPEN=false, MVOPEN=false;
 function posNo(p){ return p==="gt"?"1번":(p==="a"?"2번":"3번"); }
 function boardChanges(c){
   var A=(c.autoTeams||[]), D=(c.teams||[]);
@@ -1785,24 +1949,80 @@ function boardChanges(c){
   rows2.sort(function(x,y){ return x.no-y.no; });
   return rows2.map(function(x){ return x.txt; });
 }
+/* ---------- 🔄 배차 바꿈 기록 (당사자 쌍만) ---------- */
+/* 기록된 스왑이 있으면 그것만, 없는 예전 반장 수정본은 들어온·나간 짝을 찾아 보여준다 */
+function swapPairs(c){
+  var out=[];
+  var st=stateOffSets(mkState(c.autoTeams||c.teams, c.autoExtra||[], []), c);
+  var recs=(c.swaps||[]);
+  if(recs.length){
+    recs.forEach(function(s){
+      var la=s.la||stateLocTxt(st,s.a), lb=s.lb||stateLocTxt(st,s.b);
+      if(!stateSwap(st,s.a,s.b)) return;
+      out.push({a:s.a,b:s.b,la:la,lb:lb,explicit:true,
+        txt:s.a+" "+shortName(s.a)+"("+la+") ↔ "+s.b+" "+shortName(s.b)+"("+lb+")"});
+    });
+    return out;
+  }
+  var disp=mkState(c.teams,c.extra,c.offX||[]);
+  var autoSlot={}, dispSlot={};
+  st.t.forEach(function(r){ r.forEach(function(n){ if(n) autoSlot[n]=1; }); });
+  disp.t.forEach(function(r){ r.forEach(function(n){ if(n) dispSlot[n]=1; }); });
+  var left=[], came=[];
+  Object.keys(autoSlot).map(Number).sort(function(x,y){ return x-y; }).forEach(function(n){ if(!dispSlot[n]) left.push(n); });
+  Object.keys(dispSlot).map(Number).sort(function(x,y){ return x-y; }).forEach(function(n){ if(!autoSlot[n]) came.push(n); });
+  for(var i=0;i<Math.min(left.length,came.length);i++){
+    var o=left[i], n2=came[i];
+    var la=stateLocTxt(st,o), lb=stateLocTxt(st,n2);
+    out.push({a:o,b:n2,la:la,lb:lb,explicit:false,
+      txt:o+" "+shortName(o)+"("+la+") ↔ "+n2+" "+shortName(n2)+"("+lb+")"});
+  }
+  return out;
+}
+function changeView(c){
+  var pairs=swapPairs(c), used={};
+  pairs.forEach(function(p){ used[p.a]=1; used[p.b]=1; });
+  var moves=boardChanges(c).filter(function(t){
+    var m=/^(\d+)\s/.exec(t), no=m?+m[1]:0;
+    return !(no && used[no]);
+  });
+  return {pairs:pairs,moves:moves};
+}
 function renderBoardChg(c){
   if(!el.boardChg) return;
-  var ch=boardChanges(c);
-  if(!ch.length){ el.boardChg.innerHTML=""; return; }
-  var CAP=6, more=ch.length>CAP;
-  var li=ch.map(function(t,i){
+  var cv=changeView(c);
+  if(!cv.pairs.length && !cv.moves.length){ el.boardChg.innerHTML=""; return; }
+  var h="";
+  if(cv.pairs.length){
+    h+='<div class="chgbox swap'+(MVOPEN?" open":"")+'"><div class="chgh">🔄 배차 바꿈<span>당일끼리 바꾼 것 · 다음 날 순환·순번·카운터 영향 없음</span></div>'+
+       '<ul>'+cv.pairs.map(function(p){
+         return '<li>'+(p.explicit?'':'')+esc(p.txt)+'</li>';
+       }).join("")+'</ul>';
+    if(cv.moves.length){
+      h+='<button type="button" class="chgmore blue" data-mvmore="1">'+(MVOPEN?"접기":("＋ 자리 이동 "+cv.moves.length+"건 보기"))+'</button>'+
+         '<ul>'+cv.moves.map(function(t){ return '<li class="more">'+esc(t)+'</li>'; }).join("")+'</ul>';
+    }
+    h+='</div>';
+    el.boardChg.innerHTML=h;
+    return;
+  }
+  var CAP=6, more=cv.moves.length>CAP;
+  var li=cv.moves.map(function(t,i){
     return '<li'+(more&&i>=CAP?' class="more"':'')+'>'+esc(t)+'</li>';
   }).join("");
   el.boardChg.innerHTML='<div class="chgbox'+(more&&CHGOPEN?' open':'')+'"><div class="chgh">📝 반장 변경 기록<span>당일끼리 바꾼 것 · 다음 날 순환·순번·카운터 영향 없음</span></div>'+
     '<ul>'+li+'</ul>'+
-    (more?'<button type="button" class="chgmore" data-chgmore="1">'+(CHGOPEN?"접기":("＋ "+(ch.length-CAP)+"명 더 보기"))+'</button>':"")+
+    (more?'<button type="button" class="chgmore" data-chgmore="1">'+(CHGOPEN?"접기":("＋ "+(cv.moves.length-CAP)+"명 더 보기"))+'</button>':"")+
     '</div>';
 }
 if(el.boardChg){
   el.boardChg.addEventListener("click",function(ev){
-    if(!ev.target.closest("[data-chgmore]")) return;
-    CHGOPEN=!CHGOPEN;
-    renderBoardChg(compute(view()));
+    if(ev.target.closest("[data-mvmore]")){
+      MVOPEN=!MVOPEN; renderBoardChg(compute(view())); return;
+    }
+    if(ev.target.closest("[data-chgmore]")){
+      CHGOPEN=!CHGOPEN; renderBoardChg(compute(view())); return;
+    }
   });
 }
 
@@ -1946,7 +2166,8 @@ function render(){
   if(iso<ANCHOR){
     notice='<div class="warnbox">연차달력 순번 기준일('+fmtDate(ANCHOR)+') 이전 날짜예요. 연차·휴무는 불러오지만 <b>순번 휴무</b>는 계산하지 않아요.</div>';
   }else if(c.edited){
-    notice='<div class="warnbox edit">이 날은 <b>반장이 직접 고친 배차</b>예요. 자기들끼리 바꾼 것이라 <b>다음 날 순환·순번·카운터에는 영향이 없어요</b>. 자동으로 돌리려면 <b>이 날 배차 초기화(자동)</b>을 누르세요.</div>';
+    var swN=(c.swaps||[]).length;
+    notice='<div class="warnbox edit">이 날은 <b>'+(swN?"🔄 배차 바꿈으로 바뀐 배차":"반장이 직접 고친 배차")+'</b>예요. 자기들끼리 바꾼 것이라 <b>다음 날 순환·순번·카운터에는 영향이 없어요</b>. 자동으로 돌리려면 <b>이 날 배차 초기화(자동)</b>을 누르세요.</div>';
   }else if(hasOv(iso)){
     notice='<div class="warnbox edit">이 날은 <b>임시 보정</b>이 들어가 있어요. 연차달력 서버 값과 다를 수 있습니다.</div>';
   }else if(c.pool===17 && c.shift==="night"){
@@ -2033,7 +2254,7 @@ function dispatchText(c){
   lines.push(fmtDate(iso));
   var aTxt=c.annual.length?c.annual.map(function(n){ return shortName(n); }).join(", "):"없음";
   lines.push((isRest(iso)?"신청휴무":"연차")+": "+aTxt);
-  var oTxt=c.off.length?c.off.map(function(n){ return shortName(n); }).join(", "):"없음";
+  var oTxt=offView(c).length?offView(c).map(function(x){ return shortName(x.no)+(x.swap?"(교대)":""); }).join(", "):"없음";
   lines.push("휴무: "+oTxt);
   lines.push("");
   c.teams.forEach(function(t){
@@ -2045,10 +2266,14 @@ function dispatchText(c){
   if(c.extra.length){
     lines.push("여유/대기: "+c.extra.map(function(n){ return n+" "+shortName(n); }).join(", "));
   }
-  var chg=boardChanges(c);
-  if(chg.length){
+  var cv=changeView(c);
+  if(cv.pairs.length){
     lines.push("");
-    lines.push("📝 반장 변경: "+chg.join(" · "));
+    lines.push("🔄 배차 바꿈: "+cv.pairs.map(function(p){ return p.txt; }).join(" · "));
+    if(cv.moves.length && cv.moves.length<=3) lines.push("📝 자리 이동: "+cv.moves.join(" · "));
+  }else if(cv.moves.length){
+    lines.push("");
+    lines.push("📝 반장 변경: "+cv.moves.join(" · "));
   }
   var ylines=yardLines(iso);
   if(ylines.length){
@@ -2148,7 +2373,9 @@ var SLOT={team:0,pos:""};
 function snapOf(c){
   return {
     t:c.teams.map(function(tm){ return [tm.a===undefined?null:tm.a,tm.b===undefined?null:tm.b,tm.gt===undefined?null:tm.gt]; }),
-    x:c.extra.slice()
+    x:c.extra.slice(),
+    o:(c.offX||[]).slice(),
+    s:swapRaw(c.iso)
   };
 }
 function getAt(s,team,pos){ var row=s.t[team-1]; return row?(row[POSIDX[pos]]===undefined?null:row[POSIDX[pos]]):null; }
@@ -2160,7 +2387,18 @@ function findSlotOf(c,no){
   }
   return null;
 }
+/* 저장 전 정리: 배차표에 다시 선 사람은 휴무(교대)·여유 목록에서 빼고, 스왑 목록은 40건까지 */
+function normBoardSnap(snap){
+  if(!snap) return snap;
+  var onBoard={};
+  (snap.t||[]).forEach(function(row){ (row||[]).forEach(function(n){ if(n!==null&&n!==undefined) onBoard[n]=1; }); });
+  if(Array.isArray(snap.x)) snap.x=snap.x.map(numOrNull).filter(function(n){ return n!==null && !onBoard[n]; });
+  if(Array.isArray(snap.o)) snap.o=snap.o.map(numOrNull).filter(function(n){ return n!==null && !onBoard[n]; });
+  if(Array.isArray(snap.s)) snap.s=swapRawOf(snap).slice(-40);
+  return snap;
+}
 function saveBoard(iso,snap,msg){
+  snap=normBoardSnap(snap);
   snap.at=new Date().toISOString();
   if(!snap.by) snap.by="반장";
   L.board[iso]=snap;
@@ -2172,7 +2410,7 @@ function saveBoard(iso,snap,msg){
 }
 function pushBoard(iso,snap){
   if(STATIC) return;
-  var body=JSON.stringify({date:iso,t:snap.t,x:snap.x,at:snap.at});
+  var body=JSON.stringify({date:iso,t:snap.t,x:snap.x,o:snap.o||[],s:snap.s||[],at:snap.at});
   fetch("/api/board",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:body})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
@@ -2337,6 +2575,138 @@ function doClear(iso,slot){
   if(s.x.indexOf(prev)<0) s.x.push(prev);
   saveBoard(iso,s,"자리를 비웠어요");
 }
+
+/* ================= 🔄 배차 바꿈 (당사자끼리 두 사람만) ================= */
+var SWAP={a:null,b:null,openA:false};
+function personState(c,no){
+  var at=findSlotOf(c,no);
+  if(at) return {k:"slot",txt:at.team+"줄 "+posNo(at.pos)};
+  if(c.annual.indexOf(no)>=0) return {k:"ann",txt:"연차"};
+  if((c.offX||[]).indexOf(no)>=0) return {k:"offx",txt:"휴무(교대)"};
+  if(c.off.indexOf(no)>=0) return {k:"off",txt:"휴무"};
+  if(c.extra.indexOf(no)>=0) return {k:"ex",txt:"여유/대기"};
+  return {k:"none",txt:"배차 밖"};
+}
+function swapNums(c){
+  var out=[],seen={};
+  function add(n){ if(n&&!seen[n]){ seen[n]=1; out.push(n); } }
+  for(var n=1;n<=poolOf(c.iso);n++) add(n);
+  (c.teams||[]).forEach(function(t){ [t.a,t.b,t.gt].forEach(add); });
+  (c.extra||[]).concat(c.offX||[]).forEach(add);
+  out.sort(function(x,y){ return x-y; });
+  return out;
+}
+function swapAfterTxt(c,a,b){
+  var sa=personState(c,a), sb=personState(c,b);
+  if(sa.k!=="slot" && sb.k!=="slot") return "둘 다 배차에 없어 바꿀 게 없어요.";
+  if(sa.k==="slot" && sb.k==="slot") return "두 사람이 서로 자리를 맞바꿔요.";
+  var inNo=(sa.k==="slot")?a:b, outNo=(sa.k==="slot")?b:a;
+  var inSt=(sa.k==="slot")?sa:sb, outSt=(sa.k==="slot")?sb:sa;
+  return shortName(inNo)+" 님이 "+inSt.txt+"로 들어가고, "+shortName(outNo)+" 님은 "+outSt.txt+"로 바뀌어요.";
+}
+function swapBtnHtml(c,no,key,sel,dis){
+  var st=personState(c,no);
+  return '<button type="button" class="swpopt'+(no===ME?" me":"")+(sel?" on":"")+'" data-'+key+'="'+no+'"'+(dis?' disabled aria-disabled="true"':'')+'>'+
+    '<b>'+no+' '+esc(shortName(no))+'</b><i>'+esc(st.txt)+'</i></button>';
+}
+function renderSwapSheet(){
+  var iso=view(), c=compute(iso), nums=swapNums(c);
+  var a=SWAP.a, b=SWAP.b, h="", sc=el.swapBody?el.swapBody.scrollTop:0;
+  if(SWAP.openA){
+    h+='<div class="slotsec" data-swt="1">① 바꿀 사람 <span class="swpa">고르면 바로 ②로 넘어가요</span></div><div class="swpgrid">'+
+       nums.map(function(n){ return swapBtnHtml(c,n,"swa",n===a,false); }).join("")+'</div>';
+  }else{
+    var sa0=a?personState(c,a):null;
+    h+='<div class="swprow"><span class="swpl">① 바꿀 사람</span>'+
+       '<button type="button" class="swpcur" data-swaopen="1">'+(a?esc(a+" "+shortName(a)):"고르기")+'</button>'+
+       (sa0?'<span class="swpa">'+esc(sa0.txt)+'</span>':'')+'</div>';
+  }
+  h+='<div class="slotsec" data-swptop="1">② 바꿀 상대'+(a?'<span class="swpa">① '+esc(a+" "+shortName(a))+'</span>':'')+'</div>';
+  h+=a
+    ? '<div class="swpgrid">'+nums.map(function(n){
+        if(n===a) return "";
+        return swapBtnHtml(c,n,"swb",n===b,personState(c,n).k==="ann");
+      }).join("")+'</div>'
+    : '<div class="swnote">먼저 ①에서 바꿀 사람을 골라 주세요.</div>';
+  if(a&&b){
+    var sa=personState(c,a), sb=personState(c,b);
+    h+='<div class="swpsum">🔄 '+esc(a+" "+shortName(a)+"("+sa.txt+") ↔ "+b+" "+shortName(b)+"("+sb.txt+")")+
+       '<small>'+esc(swapAfterTxt(c,a,b))+'</small></div>';
+  }else{
+    h+='<div class="swnote">두 사람을 고르면 여기에 바뀌는 내용이 보여요.</div>';
+  }
+  var hist=swapRaw(iso);
+  if(hist.length){
+    h+='<div class="slotsec" style="margin-top:10px">지금까지 배차 바꿈 ('+hist.length+'건)</div><div class="swphist">'+
+       hist.map(function(x,i){
+         return '<div class="shi"><span class="sht">'+esc(x.a+" "+shortName(x.a)+" ↔ "+x.b+" "+shortName(x.b))+'</span>'+
+                '<button type="button" class="shb" data-swundo="'+i+'">↩︎ 되돌리기</button></div>';
+       }).join("")+'</div>';
+  }
+  h+='<div class="swnote">한 사람이 휴무·여유면 <b>근무 ↔ 휴무</b>로 바뀌어요. 오늘만 바뀌고 다음 날 자리 순환·상시 순번·휴무 순번·연간 카운터는 자동 편성 원안 그대로예요.</div>';
+  el.swapBody.innerHTML=h;
+  el.swapBody.scrollTop=sc;
+  if(el.swapGo){
+    var ok=!!(a&&b) && !(personState(c,a).k!=="slot" && personState(c,b).k!=="slot");
+    el.swapGo.textContent= ok? "이대로 바꾸기" : ((a&&b)? "바꿀 게 없어요" : "두 사람을 골라 주세요");
+    el.swapGo.disabled=!ok;
+    el.swapGo.style.opacity=ok?"":".55";
+  }
+}
+function swapStateOf(c){
+  return stateOffSets(mkState(c.teams,c.extra,(c.offX||[]).slice()),c);
+}
+function scrollSwapToB(){
+  try{
+    var fb=el.swapBody.querySelector("[data-swptop]");
+    if(!fb){ el.swapBody.scrollTop=0; return; }
+    var r1=fb.getBoundingClientRect(), r2=el.swapBody.getBoundingClientRect();
+    var need=r1.top-r2.top;
+    var max=el.swapBody.scrollHeight-el.swapBody.clientHeight;
+    el.swapBody.scrollTop=(need>0 && need<=max)?need:0;   /* 끝까지 밀리면 차라리 처음부터 */
+  }catch(e){ el.swapBody.scrollTop=0; }
+}
+function doBoardSwap(iso,a,b){
+  if(!a||!b||a===b) return;
+  var c=compute(iso), st=swapStateOf(c);
+  if(!stateSwap(st,a,b)){ toast("둘 다 배차에 없어 바꿀 게 없어요"); return; }
+  var snap={t:st.t,x:st.x,o:st.o,s:swapRaw(iso).concat([{a:a,b:b,la:personState(c,a).txt,lb:personState(c,b).txt,at:new Date().toISOString()}])};
+  SWAP={a:a,b:null,openA:false};
+  el.swapSheet.hidden=true;
+  saveBoard(iso,snap,a+" "+shortName(a)+" ↔ "+b+" "+shortName(b)+" 배차 바꿈으로 등록했어요");
+}
+function undoBoardSwap(idx){
+  var iso=view(), c=compute(iso), list=swapRaw(iso), e=list[idx];
+  if(!e) return;
+  var st=swapStateOf(c);
+  stateSwap(st,e.a,e.b);
+  list.splice(idx,1);
+  saveBoard(iso,{t:st.t,x:st.x,o:st.o,s:list},"배차 바꿈을 되돌렸어요");
+  renderSwapSheet();
+}
+el.swapBtn.addEventListener("click",function(){
+  var c=compute(view()), nums=swapNums(c), first=null;
+  if(c.annual.indexOf(ME)<0 && personState(c,ME).k!=="ann") first=ME;
+  for(var i=0;i<nums.length && first===null;i++){ if(personState(c,nums[i]).k!=="ann") first=nums[i]; }
+  SWAP={a:first,b:null,openA:false};
+  renderSwapSheet();
+  el.swapSheet.hidden=false;
+  scrollSwapToB();
+});
+el.swapBody.addEventListener("click",function(ev){
+  var un=ev.target.closest("[data-swundo]");
+  if(un){ undoBoardSwap(+un.getAttribute("data-swundo")); return; }
+  var op=ev.target.closest("[data-swaopen]");
+  if(op){ SWAP.openA=!SWAP.openA; renderSwapSheet(); if(!SWAP.openA) scrollSwapToB(); return; }
+  var ta=ev.target.closest("[data-swa]");
+  if(ta){ var n=+ta.getAttribute("data-swa"); SWAP.a=n; SWAP.openA=false; if(SWAP.b===n) SWAP.b=null; renderSwapSheet(); scrollSwapToB(); return; }
+  var tb=ev.target.closest("[data-swb]");
+  if(tb){ SWAP.b=+tb.getAttribute("data-swb"); renderSwapSheet(); return; }
+});
+el.swapGo.addEventListener("click",function(){ if(el.swapGo.disabled) return; doBoardSwap(view(),SWAP.a,SWAP.b); });
+el.swapSheet.addEventListener("click",function(ev){
+  if(ev.target===el.swapSheet||ev.target.id==="swapClose") el.swapSheet.hidden=true;
+});
 
 function openSlot(team,pos){
   var c=compute(view());
@@ -2689,6 +3059,7 @@ window.DP={
   board:function(iso){ return boardOf(iso||view()); },
   auto:function(iso){ var c=compute(iso||view()); return c.autoTeams; },
   changes:function(iso){ return boardChanges(compute(iso||view())); },
+  swaps:function(iso){ var c=compute(iso||view()); return {pairs:swapPairs(c),moves:changeView(c).moves,recs:c.swaps||[],offX:c.offX||[],offView:offView(c)}; },
   yardDiff:function(iso){ return yardDiff(iso||view()); },
   /* 검수용: CYCLE 이 배정 점수에 쓰는 누적 카운터(연간 표와 같은 집계) */
   counters:function(iso){ ensureCycle(iso||view()); return {year:CYCLE.cyear,cnt:CYCLE.cnt,lastAt:CYCLE.lastAt}; },
