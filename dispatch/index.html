@@ -1839,8 +1839,8 @@ function renderYard(){
   var lines=yardLines(iso);
   var diff=yardDiff(iso);
   el.yardCnt.textContent=lines.length?lines.length+"건":"";
-  if(el.yardAutoTag) el.yardAutoTag.hidden=!(!!autoYardOf(iso) && !diff.length);
-  if(el.yardEditTag) el.yardEditTag.hidden=!diff.length;
+  if(el.yardAutoTag) el.yardAutoTag.hidden=hasSavedYard(iso) || !autoYardOf(iso);
+  if(el.yardEditTag) el.yardEditTag.hidden=!hasSavedYard(iso);
   var h="";
   YARD_SLOTS.forEach(function(sl){
     var y=yardSlotOf(iso,sl.s);
