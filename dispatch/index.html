@@ -456,7 +456,7 @@
 <main>
   <div id="notice"></div>
 
-  <!-- 배차표 1~6조 — 주 화면(최상단) -->
+  <!-- 배차표 6줄(자리 1·2·3번) — 주 화면(최상단) -->
   <section class="card" id="boardCard">
     <div class="sechead">
       <span>배차표</span>
@@ -513,8 +513,8 @@
       <b class="hd">자동 편성 원칙 (공정 순환)</b>
       <ul>
         <li>매일 <b>어제와 같은 조</b>(같은 근무 형태)와 <b>같은 자리</b>(앞1·앞2·&gt; 담당)에 연속으로 서지 않게 편성합니다.</li>
-        <li>최근 <b>10근무일</b> 배정 이력을 점수로 반영해, 전 반원이 <b>앞1 / 앞2 / &gt; 담당</b>과 <b>1·4·5·6조</b>를 골고루 돌도록 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다).</li>
-        <li>상시(2·3조) 6명은 22명 순번 그대로 뽑고, 그 6명이 2조·3조의 어느 자리에 설지는 위 이력으로 정합니다.</li>
+        <li>최근 <b>10근무일</b> 배정 이력을 점수로 반영해, 전 반원이 <b>2번 / 3번 / 1번 자리</b>와 <b>상시가 아닌 4개 줄</b>을 골고루 돌도록 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다).</li>
+        <li>상시(2·3조) 6명은 22명 순번 그대로 뽑고, 그 6명이 2·3번째 줄의 어느 자리에 설지는 위 이력으로 정합니다.</li>
         <li>야간·주말·공휴일 갱 편성도 같은 방식으로 매일 자리를 돌립니다.</li>
       </ul>
       <b class="hd">반장 편집</b>
@@ -1320,7 +1320,7 @@ function slotHtml(no,team,pos){
   var empty=(no===null||no===undefined);
   var cls="nmslot"+(empty?" empty":"")+((!empty&&no===ME)?" me":"");
   var txt=empty?(LEAD.on?"＋":"—"):esc(shortName(no));
-  var al=team+(CUR_TRACK==="gang"?"갱 ":"조 ")+POSLAB[pos]+(empty?" 빈자리":" "+no+" "+shortName(no));
+  var al=(CUR_TRACK==="gang"?team+"갱":team+"번째 줄")+" "+POSLAB[pos]+(empty?" 빈자리":" "+no+" "+shortName(no));
   return '<button type="button" class="'+cls+'" data-team="'+team+'" data-pos="'+pos+'" aria-label="'+esc(al)+'">'+
          '<span class="no">'+(empty?"":no)+'</span><span class="nm">'+txt+'</span></button>';
 }
@@ -1471,9 +1471,9 @@ function render(){
   el.tagShift.textContent=c.shift==="day"?"주간 근무 주":"야간 근무 주";
   el.tagShift.className="tag"+(c.shift==="night"?" gang":"");
   var modeTxt;
-  if(c.track==="auto") modeTxt="주간 평일 · 자동 6조";
-  else if(c.shift==="day") modeTxt="주말 · 조 편성";
-  else modeTxt="야간 평일 · "+c.teams.length+"조";
+  if(c.track==="auto") modeTxt="주간 평일 · 자동 편성";
+  else if(c.shift==="day") modeTxt="주말 · 줄 편성";
+  else modeTxt="야간 평일 · "+c.teams.length+"줄";
   el.tagMode.textContent=modeTxt;
   if(c.nightGang){
     el.tagGang.hidden=false;
@@ -1878,9 +1878,11 @@ function openSlot(team,pos){
   c.teams.forEach(function(x){ if(x.no===team) tm=x; });
   if(!tm) return;
   SLOT={team:team,pos:pos};
-  var lab=(c.track==="gang"?"갱":"조");
+  var lab=(c.track==="gang"?"갱":"줄");
+  var lineLab=(c.track==="gang"?team+"갱":team+"번째 줄");
+  var labShort=(c.track==="gang"?"갱":"줄");
   var cur=tm[pos];
-  el.slotTitle.textContent=team+lab+" · "+POSLAB[pos];
+  el.slotTitle.textContent=lineLab+" · "+POSLAB[pos];
   el.slotSub.textContent=(cur===null||cur===undefined)
      ? "지금 빈자리예요. 아래에서 맞바꾸거나 사람을 넣을 수 있어요."
      : (cur+" "+shortName(cur)+" 자리 — 아래에서 맞바꾸거나 다른 사람을 넣을 수 있어요.");
@@ -1891,7 +1893,7 @@ function openSlot(team,pos){
       if(o.no===team && pp===pos) return;
       var v=o[pp];
       if(v===null||v===undefined) return;
-      h+='<button type="button" class="slotopt" data-swap="'+o.no+':'+pp+'"><b>'+o.no+lab+' '+POSLAB[pp]+'</b> '+v+' '+esc(shortName(v))+'</button>';
+      h+='<button type="button" class="slotopt" data-swap="'+o.no+':'+pp+'"><b>'+o.no+labShort+' '+POSLAB[pp]+'</b> '+v+' '+esc(shortName(v))+'</button>';
     });
   });
   h+='</div>';
@@ -1903,7 +1905,7 @@ function openSlot(team,pos){
     else if(c.off.indexOf(n)>=0) bd='<i class="bd off">휴무</i>';
     else{
       var at=findSlotOf(c,n);
-      if(at) bd='<i class="bd on">'+at.team+lab+'</i>';
+      if(at) bd='<i class="bd on">'+at.team+labShort+'</i>';
       else if(c.extra.indexOf(n)>=0) bd='<i class="bd ex">여유</i>';
     }
     h+='<button type="button" class="slotopt" data-put="'+n+'"><b>'+n+'</b> '+esc(shortName(n))+bd+'</button>';

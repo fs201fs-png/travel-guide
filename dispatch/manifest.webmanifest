@@ -1,7 +1,7 @@
 {
   "name": "배차표 — 연차달력 연동",
   "short_name": "배차표",
-  "description": "B조 연차달력 연동 배차표 미리보기 (1·2·3번 자리 · 장비 호기 · 야드카 탭 UI)",
+  "description": "B조 연차달력 연동 배차표 미리보기 (자리 1·2·3번 · 장비 호기 · 야드카 탭 UI)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
