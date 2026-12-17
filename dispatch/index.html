@@ -2707,6 +2707,7 @@ function render(){
   if(c.extra.length) sub.push("여유 "+c.extra.length+"명");
   if(c.blanks) sub.push("빈자리 "+c.blanks);
   if(weM && weM.plan && weM.plan.supp && weM.plan.supp.length) sub.push("B조 "+weM.plan.bAvail.length+" + 주간 상주 "+weM.plan.supp.length);
+  else if(weM && weM.plan && weM.plan.day) sub.push("B조 "+weM.plan.bAvail.length+"명 기준");
   else sub.push(c.pool+"명 기준");
   el.teamSub.textContent=sub.join(" · ");
 
