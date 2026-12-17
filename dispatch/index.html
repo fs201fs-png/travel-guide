@@ -821,7 +821,7 @@
         <li><b>주간 평일</b>: 1~22번(2교대 17명 + 주간상주 5명) 중 연차·휴무를 뺀 <b>출근 18명</b>을 <b>6줄</b>로 편성합니다.</li>
         <li><b>상시(2·3조)</b>는 22명 순번대로 하루 <b>6명</b>씩 돌고, 다음 근무일은 <b>그 다음 번호부터</b> 이어집니다. 현장에서 2·3조 연장 순번을 <b>상시</b>라고 부르며, <b>2026-12-17(목)</b>부터는 <b>20번</b>으로 시작하도록 맞춰져 있습니다. 임시 보정의 <b>상시 (2·3조)</b> 시작 번호를 직접 넣으면 그 날은 그 값이 우선합니다.</li>
         <li>상시 6명은 <b>2번째 줄·3번째 줄</b>에 서고, 나머지 12명이 매일 자리를 옮기되 같은 줄·같은 자리가 연속되지 않게 배정합니다.</li>
-        <li><b>야간 평일(월~금)</b>: 2교대 B조 <b>17명</b> 기준(주간 상주 제외)이고 6갱이 없어 <b>무조건 최소 2명 휴무</b>입니다. 1개 조 = 2대에 3명(<b>2번·3번 자리 &gt; 1번 자리</b>). 본선 갱수에 따라 <b>본선 없음(0갱): 휴무 6명 → 출근 11명 = 3줄(9명) + 🕘 21시 퇴근(단독) 2명</b> · <b>2갱: 휴무 4명 → 출근 13명 = 3줄(9명) + 21시 퇴근 4명</b> · <b>3갱: 휴무 3명 → 출근 14명 = 4줄(12명) + 21시 퇴근 2명</b> · <b>4~5갱: 휴무 2명 → 출근 15명 = 5줄(15명) + 21시 퇴근 0명</b>으로 편성합니다. 21시 퇴근(단독)은 그날 출근자(연차·휴무 제외) 중 <b>21시 퇴근 순번 커서(1~17 순환)</b>부터 차례로 먼저 뽑고, 그 <b>바로 다음 순번 출근자들</b>이 조 편성 줄 수만큼 각 줄의 <b>&gt; 담당(3번 자리, 코드 gt)</b>에 순서대로 들어갑니다(예: 1, 2번이 21시 퇴근이면 다음 3, 4, 5번이 1~3줄 &gt; 담당). 나머지 출근자는 각 줄의 <b>앞1(a)·앞2(b) 자리</b>에 공정 순환·카운터로 배치됩니다. 다음 야간 근무일은 이날 순번으로 마지막에 뽑힌 사람의 <b>다음 번호부터</b> 이어지고(2026-12-21은 사용자 지정 <b>8번</b>부터 시작), 초록 박스의 <b>21시 퇴근 시작 순번</b>에서 그 날 시작 번호를 직접 맞출 수도 있습니다. 야간은 <b>전반(19:00~24:00)</b>과 <b>후반(24:00~익일 07:00)</b>으로 나눠 ICT 본선현황을 따로 판정합니다(전반: 0척=0갱 · 1~2척=2갱 · 3척=3갱 · 4척이상=4~5갱 / 후반: 0척=24시 전원 퇴근 · 1~2척=2갱(6명) · 3척=3갱(9명) · 4척=4갱(12명) · 5척이상=5갱(15명)). 후반 갱수가 전반보다 크면 <b>전반부터 큰 쪽 인원</b>으로 출근하고, 24:00 이후에는 전반 줄 인원 중 <b>빠른 퇴근 순번부터 24시 퇴근자</b>가 빠진 뒤 남은 인원이 후반 줄로 다시 편성됩니다.</li>
+        <li><b>야간 평일(월~금)</b>: 2교대 B조 <b>17명</b> 기준(주간 상주 제외)이고 6갱이 없어 <b>무조건 최소 2명 휴무</b>입니다. 1개 조 = 2대에 3명(<b>2번·3번 자리 &gt; 1번 자리</b>). 본선 갱수에 따라 <b>본선 없음(0갱): 휴무 6명 → 출근 11명 = 3줄(9명) + 🕘 21시 퇴근(단독) 2명</b> · <b>2갱: 휴무 4명 → 출근 13명 = 3줄(9명) + 21시 퇴근 4명</b> · <b>3갱: 휴무 3명 → 출근 14명 = 4줄(12명) + 21시 퇴근 2명</b> · <b>4~5갱: 휴무 2명 → 출근 15명 = 5줄(15명) + 21시 퇴근 0명</b>으로 편성합니다. 21시 퇴근(단독)은 그날 출근자(연차·휴무 제외) 중 <b>21시 퇴근 순번 커서(1~17 순환)</b>부터 차례로 먼저 뽑고, 그 <b>바로 다음 순번 출근자들</b>이 조 편성 줄 수만큼 각 줄의 <b>3번 자리(왼쪽 아래, 코드 b)</b>에 줄 순서대로 들어갑니다(예: 1, 2번이 21시 퇴근이면 다음 3, 4, 5번이 1~3줄 3번 자리). 나머지 출근자는 각 줄의 <b>1번 자리(&gt; 담당, gt)·2번 자리(앞1, a)</b>에 공정 순환·카운터로 배치됩니다. 다음 야간 근무일은 이날 순번으로 마지막에 뽑힌 사람의 <b>다음 번호부터</b> 이어지고(2026-12-21은 사용자 지정 <b>8번</b>부터 시작), 초록 박스의 <b>21시 퇴근 시작 순번</b>에서 그 날 시작 번호를 직접 맞출 수도 있습니다. 야간은 <b>전반(19:00~24:00)</b>과 <b>후반(24:00~익일 07:00)</b>으로 나눠 ICT 본선현황을 따로 판정합니다(전반: 0척=0갱 · 1~2척=2갱 · 3척=3갱 · 4척이상=4~5갱 / 후반: 0척=24시 전원 퇴근 · 1~2척=2갱(6명) · 3척=3갱(9명) · 4척=4갱(12명) · 5척이상=5갱(15명)). 후반 갱수가 전반보다 크면 <b>전반부터 큰 쪽 인원</b>으로 출근하고, 24:00 이후에는 전반 줄 인원 중 <b>3번 자리(왼쪽 아래)에 들어간 순번부터 24시 퇴근자</b>가 빠진 뒤, 남은 인원 중 <b>그 다음 순번</b>이 후반 각 줄의 <b>3번 자리(왼쪽 아래)</b>에 들어가고 나머지는 1번 자리(&gt; 담당)·2번 자리(앞1)에 공정 순환·카운터로 다시 편성됩니다.</li>
         <li><b>야간 본선현황 자동 판정</b>: <b>ICT 야간 작업 창(당일 19:00 ~ 익일 07:00)</b>에 겹치는 본선 척수로 갱수를 정합니다 — <b>0척 → 본선 없음(0갱)</b> · <b>1~2척 → 2갱</b> · <b>3척 → 3갱</b> · <b>4척 이상 → 4~5갱</b>. ICT 범위 밖이거나 불러오지 못하면 연차달력의 <b>야간 본선 갱수</b>를, 그것도 없으면 <b>기본 3갱</b>으로 안내와 함께 대체합니다. <b>🔧 반장 갱수 지정</b>의 <b>자동(ICT) · 본선없음(0) · 2갱 · 3갱 · 4~5갱</b> 버튼으로 반장이 직접 지정하면 서버(KV)에 저장되어 다른 조원 폰에도 같이 보이고, <b>순번 휴무(6·4·3·2명)와 다음 날 순번까지 연쇄 반영</b>됩니다.</li>
         <li><b>야간 야드카(야간 평일)</b>: 주간의 08·12·13시와 별도로 <b>19시(1번 자리) · 21시(2번 자리) · 24시(3번 자리) · 02시(1번 자리)</b> 각 1명을 야간 출근자 중 해당 자리 인원의 <b>연간 야드카 누적이 적은 순</b>으로 자동 배정하고(24·02시는 24:00 이후 근무하는 <b>후반 편성 인원</b> 중에서), 카드의 <b>수정</b> 버튼으로 반장/당사자가 바꿀 수 있습니다(호기 버튼 없음 · KV `yard[iso]` 저장).</li>
         <li><b>공휴일</b>: 주말과 같은 갱수 편성(위 주말 규칙)을 따릅니다.</li>
@@ -1006,7 +1006,7 @@ var ANCHOR="2026-11-18";          /* 연차달력 순환휴무 기준일 */
 var SEQ_ANCHOR="2026-12-17";      /* 상시(2·3조) 순번 기준일: 이 날부터 20번 시작 */
 var SEQ_ANCHOR_NO=20;
 /* 야간 평일 21시 퇴근(단독) 순번 기준일 — 사용자 지정: 빨리 퇴근하는 번호는 8번부터.
- * 이 날부터 8번 출근자부터 차례로 21시 퇴근, 그 다음 순번이 각 줄 > 담당 */
+ * 이 날부터 8번 출근자부터 차례로 21시 퇴근, 그 다음 순번이 각 줄 3번 자리(왼쪽 아래) */
 var EARLY_ANCHOR="2026-12-21";
 var EARLY_ANCHOR_NO=8;
 /* 시작 기준(Start Anchor): 2026-12-17 배차표는 반장이 사진으로 준 실제 배차표다.
@@ -2231,8 +2231,8 @@ function assignDay(iso,dd,picks,kind){
  * 갱수 → 출근 인원: 0(본선 없음) 11명 = 3줄(9)+21시 퇴근 2 / 2갱 13명 = 3줄(9)+21시 4
  *                 3갱 14명 = 4줄(12)+21시 2 / 4~5갱 15명 = 5줄(15)+21시 0
  * 21시 퇴근(단독)은 그날 출근자 중 21시 퇴근 순번 커서(1~17 순환)부터 차례대로 먼저 뽑고,
- * 그 다음 순번 출근자들이 각 줄 > 담당(gt)에 순서대로 들어간다. 나머지를 앞1(a)·앞2(b)로 묶어
- * 자리 순환·연간 카운터로 배정한다. */
+ * 그 다음 순번 출근자들이 각 줄 3번 자리(왼쪽 아래, b)에 줄 순서대로 들어간다.
+ * 나머지를 1번 자리(> 담당, gt)·2번 자리(앞1, a)로 묶어 자리 순환·연간 카운터로 배정한다. */
 function earlyManualOf(iso){
   var m=(L&&L.early&&typeof L.early==="object")?L.early:null;
   if(!m) return null;
@@ -2250,7 +2250,7 @@ function pickSeqCyclic(present,start,count){
   }
   return out;
 }
-/* 야간 평일 편성 — 21시 퇴근 순번 커서 → 각 줄 > 담당(gt) 순번 → 나머지 앞1(a)·앞2(b)는 공정 순환·카운터 */
+/* 야간 평일 편성 — 21시 퇴근 순번 커서 → 각 줄 3번 자리(왼쪽 아래, b) 순번 → 나머지 1번 자리(> 담당, gt)·2번 자리(앞1, a)는 공정 순환·카운터 */
 function assignNightDay(iso,dd){
   var present=(dd.present||[]).slice().sort(function(a,b){ return a-b; });
   var ni=nightGangInfo(iso)||{g:3};
@@ -2261,30 +2261,31 @@ function assignNightDay(iso,dd){
   var afterEarly=early.length?wrapN(early[early.length-1]+1,OFF_POOL):start;
   var pool=present.filter(function(n){ return early.indexOf(n)<0; });
   var nTeams=pool.length?Math.min(6,Math.max(1,Math.ceil(pool.length/3))):0;
-  var gtPick=pickSeqCyclic(pool,afterEarly,nTeams);
-  var gset={};
-  gtPick.forEach(function(n){ gset[n]=1; });
-  var remaining=pool.filter(function(n){ return !gset[n]; });
-  var teams=[],abSlots=[];
+  var bPick=pickSeqCyclic(pool,afterEarly,nTeams);      /* 21시 퇴근 다음 순번 → 각 줄 3번 자리(왼쪽 아래, b) */
+  var bset={};
+  bPick.forEach(function(n){ bset[n]=1; });
+  var remaining=pool.filter(function(n){ return !bset[n]; });
+  var teams=[],restSlots=[];
   for(var t=1;t<=nTeams;t++){
     teams.push({no:t,a:null,b:null,gt:null});
-    abSlots.push({t:t,pos:"a"}); abSlots.push({t:t,pos:"b"});
+    restSlots.push({t:t,pos:"a"}); restSlots.push({t:t,pos:"gt"});
   }
-  gtPick.forEach(function(n,i){ if(teams[i]) teams[i].gt=n; });
-  solveSlots(iso,remaining,abSlots,"gang").forEach(function(e){ teams[e.s.t-1][e.s.pos]=e.p; });
+  bPick.forEach(function(n,i){ if(teams[i]) teams[i].b=n; });
+  solveSlots(iso,remaining,restSlots,"gang").forEach(function(e){ teams[e.s.t-1][e.s.pos]=e.p; });
   /* 다음 야간 근무일은 이날 순번으로 마지막에 뽑힌 사람 다음 번호부터 이어간다 */
-  var last=gtPick.length?gtPick[gtPick.length-1]:(early.length?early[early.length-1]:null);
+  var last=bPick.length?bPick[bPick.length-1]:(early.length?early[early.length-1]:null);
   if(last!==null) CYCLE.earlyP=wrapN(last+1,OFF_POOL);
   return {teams:teams,extra:early.slice().sort(function(a,b){ return a-b; }),picks:[],
-          earlyStart:start,earlyPicked:early.slice(),gtPicked:gtPick.slice(),earlyNext:CYCLE.earlyP,
+          earlyStart:start,earlyPicked:early.slice(),bPicked:bPick.slice(),gtPicked:bPick.slice(),earlyNext:CYCLE.earlyP,
           seg2From:afterEarly};
 }
 
 /* ================= 야간 후반(24:00 이후) 배차 =================
  *  전반 줄에 선 인원(N1 = 9/12/15명)만 대상으로 한다. 21시 퇴근 인원은 이미 빠져 있다.
- *  후반 필요 인원 N2(0/6/9/12/15명)보다 많으면, 빠른 퇴근 순번(전반 > 담당 순번부터 순번대로)
+ *  후반 필요 인원 N2(0/6/9/12/15명)보다 많으면, 전반 3번 자리(왼쪽 아래, b)에 들어간 순번부터 순서대로
  *  diff = N1 - N2 명이 24시 퇴근으로 빠지고, 남은 N2명이 2~5줄로 다시 편성된다.
- *  후반 각 줄의 > 담당도 그 다음 순번대로, 나머지 앞1·앞2는 같은 공정 순환·카운터로 배치한다
+ *  후반 각 줄의 3번 자리(왼쪽 아래, b)에도 그 다음 순번이 순서대로 들어가고, 나머지 1번 자리(> 담당, gt)·
+ *  2번 자리(앞1, a)는 같은 공정 순환·카운터로 배치한다
  *  (후반 배치는 그날 보기용이라 다음 날 순환·연간 카운터에는 누적하지 않는다 — 전반 배치만 누적). */
 function nightSeg2Plan(iso,teams,afterEarly,g2){
   var work=[];
@@ -2299,19 +2300,19 @@ function nightSeg2Plan(iso,teams,afterEarly,g2){
   var order=work.length?pickSeqCyclic(work,start,work.length):[];
   var retire=order.slice(0,diff).sort(function(a,b){ return a-b; });
   var keep=order.filter(function(n){ return retire.indexOf(n)<0; });
-  var teams2=[],gt2=[];
+  var teams2=[],b2=[];
   if(n2>0 && keep.length){
     var nT=Math.min(5,Math.max(1,Math.ceil(keep.length/3)));
     var from=(diff&&order.length)?wrapN(order[diff-1]+1,OFF_POOL):start;
-    gt2=pickSeqCyclic(keep,from,nT);
-    var gs={}; gt2.forEach(function(n){ gs[n]=1; });
-    var rem=keep.filter(function(n){ return !gs[n]; });
-    var ab=[];
-    for(var t=1;t<=nT;t++){ teams2.push({no:t,a:null,b:null,gt:null}); ab.push({t:t,pos:"a"}); ab.push({t:t,pos:"b"}); }
-    gt2.forEach(function(n,i){ if(teams2[i]) teams2[i].gt=n; });
-    solveSlots(iso,rem,ab,"gang").forEach(function(e){ teams2[e.s.t-1][e.s.pos]=e.p; });
+    b2=pickSeqCyclic(keep,from,nT);          /* 후반 각 줄 3번 자리(왼쪽 아래, b) = 24시 퇴근 다음 순번 */
+    var bs={}; b2.forEach(function(n){ bs[n]=1; });
+    var rem=keep.filter(function(n){ return !bs[n]; });
+    var rest=[];
+    for(var t=1;t<=nT;t++){ teams2.push({no:t,a:null,b:null,gt:null}); rest.push({t:t,pos:"a"}); rest.push({t:t,pos:"gt"}); }
+    b2.forEach(function(n,i){ if(teams2[i]) teams2[i].b=n; });
+    solveSlots(iso,rem,rest,"gang").forEach(function(e){ teams2[e.s.t-1][e.s.pos]=e.p; });
   }
-  return {g:String(g2),need:n2,n1:n1,diff:diff,retire:retire,keep:keep.slice(),teams:teams2,gt:gt2,from:start};
+  return {g:String(g2),need:n2,n1:n1,diff:diff,retire:retire,keep:keep.slice(),teams:teams2,b:b2.slice(),gt:b2.slice(),from:start};
 }
 
 /* 배정 결과를 이력에 쌓는다 (최근 HISTORY_DAYS 근무일만 유지) */
@@ -2465,9 +2466,10 @@ function cloneDay(r){
     picks:((r.picks||[]).slice()),
     seg2:(r.seg2?{g:r.seg2.g,need:r.seg2.need,n1:r.seg2.n1,diff:r.seg2.diff,
                   retire:(r.seg2.retire||[]).slice(),keep:(r.seg2.keep||[]).slice(),
-                  gt:(r.seg2.gt||[]).slice(),from:r.seg2.from,
+                  b:(r.seg2.b||r.seg2.gt||[]).slice(), gt:(r.seg2.gt||r.seg2.b||[]).slice(), from:r.seg2.from,
                   teams:(r.seg2.teams||[]).map(function(x){ return {no:x.no,a:x.a,b:x.b,gt:x.gt}; })}:null),
-    earlyStart:r.earlyStart, earlyPicked:(r.earlyPicked||[]).slice(), gtPicked:(r.gtPicked||[]).slice(),
+    earlyStart:r.earlyStart, earlyPicked:(r.earlyPicked||[]).slice(),
+    bPicked:(r.bPicked||r.gtPicked||[]).slice(), gtPicked:(r.gtPicked||r.bPicked||[]).slice(),
     seg2From:r.seg2From
   };
 }
@@ -2581,7 +2583,7 @@ function compute(iso){
   var ninfo=na?nightGangInfo(iso):null;
   var g=ninfo?ninfo.g:nightGangOf(iso);
   var teams=[],extra=[],blanks=0,i,edited=false,autoTeams=null,autoExtra=null,offX=[],swaps=[];
-  var earlyStart=null,earlyPicked=null,gtPicked=null,seg2=null;
+  var earlyStart=null,earlyPicked=null,gtPicked=null,bPicked=null,seg2=null;
 
   if(iso<ANCHOR){
     /* 기준일 이전: 참고용 — 번호순 6조 */
@@ -2613,7 +2615,7 @@ function compute(iso){
       autoTeams=t.auto.teams.map(function(x){ return {no:x.no,a:x.a,b:x.b,gt:x.gt}; });
       autoExtra=t.auto.extra.slice();
     }
-    if(t.earlyStart!==undefined){ earlyStart=t.earlyStart; earlyPicked=t.earlyPicked?t.earlyPicked.slice():null; gtPicked=t.gtPicked?t.gtPicked.slice():null; }
+    if(t.earlyStart!==undefined){ earlyStart=t.earlyStart; earlyPicked=t.earlyPicked?t.earlyPicked.slice():null; bPicked=((t.bPicked||t.gtPicked)||null)?(t.bPicked||t.gtPicked).slice():null; gtPicked=t.gtPicked?t.gtPicked.slice():null; }
     if(t.seg2) seg2=t.seg2;
   }
   teams.forEach(function(tm){ [tm.a,tm.b,tm.gt].forEach(function(v){ if(v===null||v===undefined) blanks++; }); });
@@ -2630,7 +2632,7 @@ function compute(iso){
 
   return {
     iso:iso,track:auto?"auto":(na?"night":"gang"),shift:sh,wk:wk,hol:hol,holName:hn,
-    nightGang:g,nightInfo:ninfo,nightEarlyStart:earlyStart,nightEarlyPicked:earlyPicked,nightGtPicked:gtPicked,seg2:seg2,pool:dd.pool,teams:teams,extra:extra,blanks:blanks,working:working,
+    nightGang:g,nightInfo:ninfo,nightEarlyStart:earlyStart,nightEarlyPicked:earlyPicked,nightBPicked:bPicked,nightGtPicked:gtPicked,seg2:seg2,pool:dd.pool,teams:teams,extra:extra,blanks:blanks,working:working,
     autoTeams:autoTeams,autoExtra:autoExtra,baseTeams:baseTeams,baseExtra:baseExtra,
     annual:dd.annual,off:dd.off,offX:offX,swaps:swaps,extraV:extraView({extra:extra,off:dd.off,annual:dd.annual}),dd:dd,edited:edited,board:boardOf(iso),host:hostOf(iso),
     picks:(CYCLE.days[iso]&&CYCLE.days[iso].picks)?CYCLE.days[iso].picks.slice():[]
@@ -3132,6 +3134,8 @@ function renderNightInfo(iso){
   var nx=(cd&&cd.earlyNext!=null)?cd.earlyNext:null;
   var gtNames=[]; c.teams.forEach(function(t){ if(t.gt!=null) gtNames.push(t.gt+" "+shortName(t.gt)); });
   var gt2Names=(sg&&sg.teams?sg.teams:[]).filter(function(t){ return t.gt!=null; }).map(function(t){ return t.gt+" "+shortName(t.gt); });
+  var bNames=[]; c.teams.forEach(function(t){ if(t.b!=null) bNames.push(t.b+" "+shortName(t.b)); });
+  var b2Names=(sg&&sg.teams?sg.teams:[]).filter(function(t){ return t.b!=null; }).map(function(t){ return t.b+" "+shortName(t.b); });
   var exNames=c.extra.length?c.extra.map(function(n){ return n+" "+shortName(n); }).join(" · "):"없음";
   var r24=(sg&&sg.retire&&sg.retire.length)?sg.retire.map(function(n){ return n+" "+shortName(n); }).join(" · "):"없음";
   var h="";
@@ -3149,6 +3153,7 @@ function renderNightInfo(iso){
   h+='<div class="wevs">🕘 21시 퇴근 순번: <b>'+(st!=null?st+"번부터":"—")+'</b>'+(nx!=null?' → 다음 근무일 '+nx+'번부터':'')+' · 21시 퇴근: '+esc(exNames)+'</div>';
   h+='<div class="wevs">🕛 24시 퇴근(후반 제외): '+esc(r24)+'</div>';
   h+='<div class="wevs">&gt; 담당: 전반 '+esc(gtNames.length?gtNames.join(" · "):"없음")+(gt2Names.length?(' / 후반 '+esc(gt2Names.join(" · "))):'')+'</div>';
+  h+='<div class="wevs">3번 자리(왼쪽 아래): 전반 '+esc(bNames.length?bNames.join(" · "):"없음")+(b2Names.length?(' / 후반 '+esc(b2Names.join(" · "))):'')+'</div>';
   h+='<div class="gangbox"><div class="gbt">🔧 반장 갱수 지정<em>PIN 필요 · 다른 조원 폰에도 같이 보임</em></div>'+
      '<div class="gbseg"><span class="gblab">전반 (19:00~24:00)</span></div>'+
      '<div class="gbrow gb5">'+ngBtnHtml(info,1)+'</div>'+
@@ -3157,7 +3162,7 @@ function renderNightInfo(iso){
      '<div class="earlyrow">🕘 21시 퇴근 시작 순번 <input id="earlyStart" class="earlyin" type="number" inputmode="numeric" min="1" max="17" step="1" value="'+(em!==null?em:(st!=null?st:""))+'\" aria-label="21시 퇴근 시작 순번">'+
        '<button type="button" class="smallbtn" data-earlyset="1">적용</button><button type="button" class="smallbtn" data-earlyauto="1">자동</button>'+
        '<span class="earlynote">'+(em!==null?("이 날 "+em+"번부터 (직접 지정)"):("자동 · 이 날 "+(st!=null?st:"—")+"번부터"))+'</span></div>'+
-     '<div class="gbsub">'+((s1.src==="foreman"||s2.src==="foreman")?"반장이 지정한 야간 갱수로 모든 조원이 같이 보고 있어요. 자동(ICT)을 누르면 그 구간 지정이 풀립니다. ":"")+"전반·후반 갱수를 따로 지정할 수 있어요. 전반 출근 인원은 두 구간 중 큰 갱수로 정해지고(본선없음 11명 · 2갱 13명 · 3갱 14명 · 4~5갱 15명), 21시 퇴근(단독)은 21시 퇴근 순번 커서대로 먼저 뽑고 그 다음 순번이 각 줄 &gt; 담당(3번 자리)에 들어가요. 24:00 이후에는 전반 줄 인원 중 빠른 퇴근 순번부터 24시 퇴근자가 빠지고 남은 인원(2갱 6명 · 3갱 9명 · 4갱 12명 · 5갱 15명)이 후반 줄로 다시 편성돼요."+'</div></div>';
+     '<div class="gbsub">'+((s1.src==="foreman"||s2.src==="foreman")?"반장이 지정한 야간 갱수로 모든 조원이 같이 보고 있어요. 자동(ICT)을 누르면 그 구간 지정이 풀립니다. ":"")+"전반·후반 갱수를 따로 지정할 수 있어요. 전반 출근 인원은 두 구간 중 큰 갱수로 정해지고(본선없음 11명 · 2갱 13명 · 3갱 14명 · 4~5갱 15명), 21시 퇴근(단독)은 21시 퇴근 순번 커서대로 먼저 뽑고 그 다음 순번이 각 줄 3번 자리(왼쪽 아래)에 들어가요(나머지는 1번 자리 &gt; 담당·2번 자리 앞1에 공정 순환·카운터로). 24:00 이후에는 전반 3번 자리 순번부터 24시 퇴근자가 빠지고 남은 인원(2갱 6명 · 3갱 9명 · 4갱 12명 · 5갱 15명)이 후반 줄로 다시 편성되며, 그 다음 순번이 후반 각 줄 3번 자리(왼쪽 아래)에 들어가요."+'</div></div>';
   el.weInfo.innerHTML=h;
   el.weInfo.hidden=false;
 }
@@ -4477,7 +4482,7 @@ window.DP={
   startShift:startShiftInfo, nightSeg2:function(iso){ var c=compute(iso||view()); return c.seg2; },
   nightGangSet:function(iso,seg,g){ applyNightGang(iso,seg,g); return boardRawGOf(iso); },
   nightSlots:function(iso){ return yardSlotsOf(iso).map(function(x){ return x.s; }); },
-  earlyInfo:function(iso){ ensureCycle(iso); var t=CYCLE.days[iso]; return t?{start:t.earlyStart,early:t.earlyPicked?t.earlyPicked.slice():null,gt:t.gtPicked?t.gtPicked.slice():null,next:t.earlyNext,earlyP:CYCLE.earlyP,manual:earlyManualOf(iso)}:null; },
+  earlyInfo:function(iso){ ensureCycle(iso); var t=CYCLE.days[iso]; var bp=t?((t.bPicked||t.gtPicked)||[]).slice():null; return t?{start:t.earlyStart,early:t.earlyPicked?t.earlyPicked.slice():null,b:bp,gt:bp.slice(),next:t.earlyNext,earlyP:CYCLE.earlyP,manual:earlyManualOf(iso)}:null; },
   earlySet:function(iso,v){ if(!L.early) L.early={}; if(v===null||v==="") delete L.early[iso]; else L.early[iso]=wrapN(Math.round(+v),OFF_POOL); CYCLE.sig=null; saveLocal(); return earlyManualOf(iso); },
   rot:rotOff, leaves:leaves, assign:assignOf,
   cycle:function(iso){ ensureCycle(iso); var t=CYCLE.days[iso]; return t?{teams:t.teams,extra:t.extra,picks:t.picks,kind:t.kind}:null; },
