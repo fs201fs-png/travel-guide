@@ -3233,7 +3233,7 @@ function render(){
   if(c.track==="auto") modeTxt="주간 평일 · 자동 편성";
   else if(c.nightInfo){
     var np=(c.nightInfo.src==="foreman")?"반장 지정":((c.nightInfo.src==="ict")?"ICT":((c.nightInfo.src==="cal")?"연차달력":"기본"));
-    modeTxt="야간 평일 · "+np+" "+nightGangTitle(c.nightInfo.g);
+    modeTxt="야간 평일 · "+np+" 전반 "+nightGangTitle(c.nightInfo.g1)+" / 후반 "+nightGangTitle(c.nightInfo.g2);
   }
   else if(weM){
     var pre=(weM.plan.src==="foreman")?"반장 지정":((weM.plan.src==="temp")?"임시 보정":(isWeekend(iso)?"주말":"공휴일"));
@@ -3243,7 +3243,7 @@ function render(){
   el.tagMode.textContent=modeTxt;
   if(c.nightInfo || c.nightGang){
     el.tagGang.hidden=false;
-    el.tagGang.textContent="🚢 "+(c.nightInfo?nightGangTitle(c.nightGang):nightGangLabel(c.nightGang))+" · 정원 "+baseOf(iso)+"명";
+    el.tagGang.textContent="🚢 "+(c.nightInfo?("전반 "+nightGangTitle(c.nightInfo.g1)+" / 후반 "+nightGangTitle(c.nightInfo.g2)):nightGangLabel(c.nightGang))+" · 정원 "+baseOf(iso)+"명";
   }else el.tagGang.hidden=true;
   if(c.hol){ el.tagHol.hidden=false; el.tagHol.textContent=(c.holName||"공휴일")+" · 휴무일"; }
   else el.tagHol.hidden=true;
