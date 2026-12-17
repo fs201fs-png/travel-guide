@@ -3233,7 +3233,7 @@ function render(){
   if(c.track==="auto") modeTxt="주간 평일 · 자동 편성";
   else if(c.nightInfo){
     var np=(c.nightInfo.src==="foreman")?"반장 지정":((c.nightInfo.src==="ict")?"ICT":((c.nightInfo.src==="cal")?"연차달력":"기본"));
-    modeTxt="야간 평일 · "+np+" 전반 "+nightGangTitle(c.nightInfo.g1)+" / 후반 "+nightGangTitle(c.nightInfo.g2);
+    modeTxt="야간 평일 · "+np+(c.nightInfo.g1!==c.nightInfo.g2?" (전반·후반 따로)":"");
   }
   else if(weM){
     var pre=(weM.plan.src==="foreman")?"반장 지정":((weM.plan.src==="temp")?"임시 보정":(isWeekend(iso)?"주말":"공휴일"));
