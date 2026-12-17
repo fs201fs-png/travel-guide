@@ -3012,12 +3012,17 @@ function clearBoard(iso){
     if(g!==null){
       fetch("/api/board",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:JSON.stringify({date:iso,g:g,at:L.board[iso].at})})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.ok) SB.rev=j.rev||SB.rev; })
+        .then(function(j){
+          if(!j||!j.ok) return;
+          SB.rev=j.rev||SB.rev;
+          if(!SB.board) SB.board={};
+          SB.board[iso]=L.board[iso];      /* 서버에도 g만 남았다는 사실을 이 기기에 반영 */
+        })
         .catch(function(){});
     }else{
       fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:{"x-board-pin":LEAD_PIN}})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.ok) SB.rev=j.rev||SB.rev; })
+        .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; } })
         .catch(function(){});
     }
   }
@@ -3038,11 +3043,11 @@ function applyGang(iso,g){
     if(SB.board&&SB.board[iso]) delete SB.board[iso];
     CYCLE.sig=null; WECH.sig="";
     saveLocal(); render();
-    if(hadSrv && !STATIC){
+    if(!STATIC){
       fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:{"x-board-pin":LEAD_PIN}})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.ok) SB.rev=j.rev||SB.rev; })
-        .catch(function(){ toast("지정 해제를 서버에 못 보냈어요 — 새로고침을 눌러 주세요"); });
+        .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; } })
+        .catch(function(){ if(hadSrv) toast("지정 해제를 서버에 못 보냈어요 — 새로고침을 눌러 주세요"); });
     }
     toast("반장 갱수 지정을 해제했어요 — 자동(ICT)으로 돌아갑니다");
     return;
