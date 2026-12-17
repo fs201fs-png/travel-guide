@@ -214,6 +214,10 @@
   .summe .badge.work{background:var(--me-bg);color:var(--me-ink)}
   .summe .badge.ann{background:var(--annual-bg);color:#9f1239}
   .summe .badge.off{background:var(--off-bg);color:#075783}
+  .summe .mynobtn{margin-left:auto;flex:0 0 auto;height:27px;padding:0 9px;border-radius:8px;border:1px solid #d7e0ee;background:#fff;color:#334155;font-size:11px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center;gap:3px}
+  .summe .mynobtn:active{background:#eef2f9}
+  .mynowrap{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;color:#334155;background:#f4f7fc;border:1px solid #e2e8f3;border-radius:9px;padding:7px 9px;line-height:1.3}
+  .mynowrap b{color:#0f1623}
 
   .extraline{margin-top:9px;background:#f7f9fc;border:1px solid #e6ecf5;border-radius:12px;padding:9px 10px;font-size:13px;color:#3f4b60;font-weight:700}
   .extraline .lbl{font-size:11.5px;font-weight:900;color:#7c879b;display:block;margin-bottom:4px}
@@ -423,6 +427,9 @@
     .swpopt i{color:#9fb0c7}
     .swpopt.on{background:#0891b2;border-color:#38c8e8;color:#fff}
     .swpopt.on i{color:#c8f1ff}
+    .summe .mynobtn{background:#1c2737;border-color:#33445b;color:#dbe6f5}
+    .mynowrap{background:#182330;border-color:#2c3a4e;color:#dbe6f5}
+    .mynowrap b{color:#fff}
     .swpsum{background:#0f2a2a;border-color:#1f5c58;color:#99f6e4}
     .swpsum small{color:#6fb3ab}
     .swphist .shi{background:#182330;border-color:#2c3a4e}
@@ -612,7 +619,7 @@
   <section class="card sumcard">
     <div class="sumrow ann"><span class="k" id="annK">연차</span><span class="v" id="memoAnnual"></span></div>
     <div class="sumrow off"><span class="k">휴무</span><span class="v" id="memoOff"></span></div>
-    <div class="summe"><span id="meName">내 자리</span><span class="badge" id="meBadge">—</span></div>
+    <div class="summe"><span id="meName">내 자리</span><span class="badge" id="meBadge">—</span><button type="button" class="mynobtn" id="myNoBtn" aria-label="내 번호 변경">✏️ 내 번호</button></div>
   </section>
 
   <!-- 야드카 -->
@@ -671,7 +678,7 @@
     <summary>편성 기준</summary>
     <div class="body rules">
       <b class="hd">자동 편성 원칙 (공정 순환 · 카운터)</b>
-      <p class="rulekey">🔄 배차표 위 <b>배차 바꿈</b>은 <b>8 최동경</b> 님이 <b>상대 한 사람</b>과만 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 8 최동경(5줄 2번) ↔ 3 김철종(3줄 2번)</b>처럼 <b>당사자 쌍만</b> 남습니다. <b>배차 바꿈은 그날만</b>이고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>. 반면 <b>반장 편집</b>으로 고친 배차는 <b>그날 실제 배차</b>로 <b>다음 날 순환·연간 카운터에 이어집니다</b>.</p>
+      <p class="rulekey">🔄 배차표 위 <b>배차 바꿈</b>은 <b>이 폰의 내 번호(기본 8 최동경)</b> 님이 <b>상대 한 사람</b>과만 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 8 최동경(5줄 2번) ↔ 3 김철종(3줄 2번)</b>처럼 <b>당사자 쌍만</b> 남습니다. <b>배차 바꿈은 그날만</b>이고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>. 반면 <b>반장 편집</b>으로 고친 배차는 <b>그날 실제 배차</b>로 <b>다음 날 순환·연간 카운터에 이어집니다</b>.</p>
       <ul>
         <li><b>① 상시(2·3조) 6명은 22명 번호 순번</b> 그대로 뽑습니다. 하루 6명씩 <b>1 → 2 → 3 … 22 → 1</b> 순서로 돌고, 다음 근무일은 <b>그 다음 번호부터</b> 이어집니다. 연차·휴무로 빠지는 번호만 건너뛰며, 같은 번호가 먼저 나오거나 두 번 들어가지 않습니다. (현재는 <b>2026-12-17(목)</b>부터 <b>20번</b>으로 시작하도록 맞춰져 있습니다.)</li>
         <li><b>② 자리 순환은 1번 자리 → 2번 자리 → 3번 자리 → 1번 자리</b> 순서로 고정입니다. 전날 <b>1번 자리</b>(&gt; 담당)에 섰던 사람은 다음 날 <b>2번 자리</b>(앞1)로, <b>2번 자리</b>였던 사람은 <b>3번 자리</b>(앞2)로, <b>3번 자리</b>였던 사람은 <b>1번 자리</b>로 가는 것을 <b>가장 먼저</b> 지킵니다.</li>
@@ -680,9 +687,9 @@
         <li><b>반장 배차·편집</b>은 <b>그날 실제 배차</b>입니다. 반장이 고친 배차표(<b>2026-12-17</b>은 사진으로 받은 배차표)를 시작 기준으로 삼아, <b>다음 날 자리 순환(1→2→3→1)</b>과 <b>연간 카운터</b>가 그 배차표에서부터 이어집니다. 상시 순번·휴무 순번은 연차달력 기준 그대로입니다.</li>
         <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
       </ul>
-      <b class="hd">🔄 배차 바꿈 (8 최동경 ↔ 상대 한 사람)</b>
+      <b class="hd">🔄 배차 바꿈 (내 번호 ↔ 상대 한 사람)</b>
       <ul>
-        <li>배차표 위 <b>🔄 배차 바꿈</b>을 누르면 <b>① 바꿀 사람</b>은 <b>8 최동경</b>(본인)으로 고정이고, <b>② 바꿀 상대</b> 한 사람만 고르면 <b>그 두 사람만</b> 자리(또는 휴무·여유)가 맞바뀝니다. 남끼리는 바꿀 수 없어요. 반장 코드는 필요 없어요.</li>
+        <li>배차표 위 <b>🔄 배차 바꿈</b>을 누르면 <b>① 바꿀 사람</b>은 <b>이 폰의 내 번호</b>(기본 8 최동경 · 내 자리 옆 <b>✏️ 내 번호</b>에서 변경)로 고정이고, <b>② 바꿀 상대</b> 한 사람만 고르면 <b>그 두 사람만</b> 자리(또는 휴무·여유)가 맞바뀝니다. 남끼리는 바꿀 수 없어요. 반장 코드는 필요 없어요.</li>
         <li><b>출근자끼리</b>는 <b>자리 맞바꿈</b>, <b>출근자 ↔ 휴무·여유자</b>는 <b>근무 ↔ 휴무</b>로 바뀝니다(배차표에 선 사람이 나가고, 쉬던 사람이 그 자리에 들어옵니다).</li>
         <li>바꾼 내역은 배차표 밑에 <b>🔄 배차 바꿈: 3 김철종(3줄 2번) ↔ 1 김진호(휴무)</b>처럼 <b>당사자 쌍만</b> 깔끔하게 남고, <b>카톡 복사·인쇄</b>에도 그대로 들어갑니다.</li>
         <li>여러 건 바꿀 수 있고, <b>배차 바꿈</b> 시트 안 <b>지금까지 배차 바꿈</b>에서 원하는 건만 <b>되돌리기</b> 할 수 있습니다.</li>
@@ -728,7 +735,7 @@
       <ul>
         <li>보고 있는 날짜의 <b>연도</b>(배차 기준일 <b>2026-11-18</b> 이후 ~ 그 날짜)까지 <b>1~22번</b> 반원별 <b>야드카 횟수</b>, <b>일반(1·4·5·6번째 줄)의 1번·2번·3번 자리</b> 근무 횟수, <b>상시(2·3번째 줄)의 1번·2번·3번 자리</b> 근무 횟수를 누적해 보여줍니다.</li>
         <li>이 표가 <b>예외 배정의 공평 기준</b>입니다. 순환을 다 맞출 수 없는 날은 이 표의 <b>그 구분 그 자리 횟수가 적은 순 → 마지막으로 선 날이 오래된 순</b>으로 배정되므로, 표 숫자가 낮은 사람이 먼저 배정받습니다.</li>
-        <li><b>8 최동경</b> 행은 노란색으로 강조됩니다.</li>
+        <li><b>내 번호</b>(기본 8 최동경 · <b>✏️ 내 번호</b>에서 변경) 행은 노란색으로 강조됩니다.</li>
       </ul>
     </div>
   </details>
@@ -781,14 +788,25 @@
   </div>
 </div>
 
-<!-- 🔄 배차 바꿈 (8 최동경 ↔ 상대 한 사람) -->
+<!-- 🔄 배차 바꿈 (내 번호 ↔ 상대 한 사람) -->
 <div class="sheet" id="swapSheet" hidden>
   <div class="sheetinner">
     <h3>🔄 배차 바꿈</h3>
-    <div class="slotsub">① <b>8 최동경</b> 님은 고정이에요. 바꿀 상대 한 사람만 골라 그날 자리(또는 휴무·여유)를 맞바꿔요. 반장 코드는 필요 없어요.</div>
+    <div class="slotsub" id="swapSub">① <b>내 번호</b> 님은 고정이에요. 바꿀 상대 한 사람만 골라 그날 자리(또는 휴무·여유)를 맞바꿔요. 반장 코드는 필요 없어요.</div>
     <div class="slotlist" id="swapBody"></div>
     <button class="bigbtn primary" id="swapGo">이대로 바꾸기</button>
     <button class="bigbtn" id="swapClose">닫기</button>
+  </div>
+</div>
+
+<!-- ✏️ 내 번호 (이 기기) -->
+<div class="sheet" id="myNoSheet" hidden>
+  <div class="sheetinner">
+    <h3>내 번호</h3>
+    <div class="mynowrap"><span>지금</span><b id="myNoNow">8 최동경</b><span>— 이 기기 기준</span></div>
+    <div class="slotsub">내 번호를 고르면 이 폰에 저장되고, <b>노란 강조·내 자리·🔄 배차 바꿈 ①</b>이 그 번호로 바뀝니다. 다음에 열어도 그대로예요.</div>
+    <div class="slotlist" id="myNoBody"></div>
+    <button class="bigbtn" id="myNoClose">닫기</button>
   </div>
 </div>
 
@@ -818,8 +836,49 @@ var MEMBERS=[
   {no:17,name:"윤명한"},{no:18,name:"이성기"},{no:19,name:"이종준"},{no:20,name:"전종원"},
   {no:21,name:"정완"},{no:22,name:"두형"}
 ];
-var ME=8;
 var ALL_N=22, OFF_POOL=17;
+/* ================= 내 번호 (기기별) =================
+ * 이 앱은 배우 22명이 각자 폰에서 쓰는 거라, 노란 강조·내 자리·배차 바꿈 ①번은
+ * 그 폰에 저장된 자기 번호(myNo)를 따른다.
+ *   1) 주소에 ?me=N(1~22)이 있으면 그 번호를 이 폰에 저장하고 주소에서는 지운다
+ *      (연차달력의 📋 배차표 버튼으로 들어오면 이 길로 들어온다)
+ *   2) 없으면 이 폰에 저장한 값을 쓴다  3) 그것도 없으면 기본 8번(최동경)
+ */
+var MYNO_KEY="baecha.myNo.v1";
+function myNoParam(){
+  var q=String((location.search||"").replace(/^\?/,""));
+  if(!q) return 0;
+  var ps=q.split("&");
+  for(var i=0;i<ps.length;i++){
+    var kv=ps[i].split("=");
+    if(decodeURIComponent(kv[0]||"")!=="me") continue;
+    var n=Math.round(+decodeURIComponent(kv[1]||""));
+    return (isFinite(n)&&n>=1&&n<=ALL_N)?n:0;
+  }
+  return 0;
+}
+function stripMeParam(){
+  try{
+    var q=String((location.search||"").replace(/^\?/,""));
+    if(!q) return;
+    var keep=q.split("&").filter(function(p){ return p && decodeURIComponent(p.split("=")[0]||"")!=="me"; });
+    var url=location.pathname+(keep.length?("?"+keep.join("&")):"")+(location.hash||"");
+    if(history && history.replaceState) history.replaceState(null,"",url);
+  }catch(e){}
+}
+function saveMyNo(n){
+  if(!(n>=1&&n<=ALL_N)) return false;
+  try{ localStorage.setItem(MYNO_KEY,String(n)); }catch(e){ return false; }
+  return true;
+}
+function loadMyNo(){
+  var n=myNoParam();
+  if(n){ saveMyNo(n); stripMeParam(); return n; }
+  var v=0;
+  try{ v=Math.round(+localStorage.getItem(MYNO_KEY)); }catch(e){ v=0; }
+  return (isFinite(v)&&v>=1&&v<=ALL_N)?v:8;
+}
+var ME=loadMyNo();
 var WEEK_ANCHOR="2026-11-16";     /* 이 주가 주간 근무 주 */
 var ANCHOR="2026-11-18";          /* 연차달력 순환휴무 기준일 */
 var SEQ_ANCHOR="2026-12-17";      /* 상시(2·3조) 순번 기준일: 이 날부터 20번 시작 */
@@ -1850,7 +1909,8 @@ var el={};
  "rulesWrap","printBtn","copyBtn","toast","sheet","sheetText","sheetClose",
  "swapBtn","swapSheet","swapBody","swapGo","swapClose",
  "slotSheet","slotTitle","slotSub","slotBody","slotClose","pinSheet","pinInput","pinCancel","pinOk",
- "hostSheet","hostTitle","hostSub","hostBody","hostClear","hostNote","hostClose"
+ "hostSheet","hostTitle","hostSub","hostBody","hostClear","hostNote","hostClose",
+ "myNoBtn","myNoSheet","myNoNow","myNoBody","myNoClose","swapSub"
 ].forEach(function(id){ el[id]=document.getElementById(id); });
 
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -2639,7 +2699,7 @@ function doClear(iso,slot){
   saveBoard(iso,s,"자리를 비웠어요");
 }
 
-/* ================= 🔄 배차 바꿈 (8 최동경 ↔ 상대 한 사람만) ================= */
+/* ================= 🔄 배차 바꿈 (이 폰의 내 번호 ↔ 상대 한 사람만) ================= */
 var SWAP={a:null,b:null};
 function personState(c,no){
   var at=findSlotOf(c,no);
@@ -2675,7 +2735,8 @@ function swapBtnHtml(c,no,key,sel,dis){
 function renderSwapSheet(){
   var iso=view(), c=compute(iso), nums=swapNums(c);
   var a=ME, b=SWAP.b, h="", sc=el.swapBody?el.swapBody.scrollTop:0;
-  SWAP.a=ME;   /* ① 바꿀 사람은 항상 8 최동경(본인) 고정 — 남끼리(A↔B)는 바꿀 수 없다 */
+  SWAP.a=ME;   /* ① 바꿀 사람은 항상 이 폰의 내 번호(myNo) 고정 — 남끼리(A↔B)는 바꿀 수 없다 */
+  if(el.swapSub) el.swapSub.innerHTML='① <b>'+esc(a+" "+shortName(a))+'</b> 님이 고정이에요. 바꿀 상대 한 사람만 골라 그날 자리(또는 휴무·여유)를 맞바꿔요. 반장 코드는 필요 없어요.';
   var sa0=personState(c,a);
   h+='<div class="swprow"><span class="swpl">① 바꿀 사람</span>'+
      '<span class="swpcur" id="swapMe" aria-label="바꿀 사람 고정">'+esc(a+" "+shortName(a))+'</span>'+
@@ -2724,7 +2785,7 @@ function scrollSwapToB(){
   }catch(e){ el.swapBody.scrollTop=0; }
 }
 function doBoardSwap(iso,a,b){
-  if(!b || a!==ME || a===b) return;   /* ①은 항상 8 최동경(본인) 고정 — 남끼리 바꿀 수 없다 */
+  if(!b || a!==ME || a===b) return;   /* ①은 항상 이 폰의 내 번호(본인) 고정 — 남끼리 바꿀 수 없다 */
   var c=compute(iso), st=swapStateOf(c);
   if(!stateSwap(st,a,b)){ toast("둘 다 배차에 없어 바꿀 게 없어요"); return; }
   var snap={t:st.t,x:st.x,o:st.o,s:swapRaw(iso).concat([{a:a,b:b,la:personState(c,a).txt,lb:personState(c,b).txt,at:new Date().toISOString()}])};
@@ -2742,7 +2803,7 @@ function undoBoardSwap(idx){
   renderSwapSheet();
 }
 el.swapBtn.addEventListener("click",function(){
-  SWAP={a:ME,b:null};   /* ① 바꿀 사람은 항상 8 최동경 고정 */
+  SWAP={a:ME,b:null};   /* ① 바꿀 사람은 항상 이 폰의 내 번호 고정 */
   renderSwapSheet();
   el.swapSheet.hidden=false;
   scrollSwapToB();
@@ -2757,6 +2818,45 @@ el.swapGo.addEventListener("click",function(){ if(el.swapGo.disabled) return; do
 el.swapSheet.addEventListener("click",function(ev){
   if(ev.target===el.swapSheet||ev.target.id==="swapClose") el.swapSheet.hidden=true;
 });
+
+/* ================= ✏️ 내 번호 (기기별) ================= */
+function setMyNo(n){
+  n=Math.round(+n);
+  if(!(isFinite(n)&&n>=1&&n<=ALL_N)) return;
+  var prev=ME;
+  ME=n;
+  saveMyNo(n);
+  SWAP={a:ME,b:null};              /* 배차 바꿈 ①은 새 내 번호로 다시 고정 */
+  render();
+  if(el.myNoSheet) el.myNoSheet.hidden=true;
+  toast(n===prev ? ("내 번호는 "+n+"번 "+shortName(n)+" 님이에요") : ("내 번호를 "+n+"번 "+shortName(n)+" 님으로 바꿨어요 — 이 폰에 저장했습니다"));
+}
+function renderMyNoSheet(){
+  var c=compute(view()), h="";
+  if(el.myNoNow) el.myNoNow.textContent=ME+" "+shortName(ME);
+  h+='<div class="swpgrid">';
+  for(var n=1;n<=ALL_N;n++){
+    var st=personState(c,n).txt;
+    h+='<button type="button" class="swpopt'+(n===ME?" on":"")+'" data-myno="'+n+'">'+
+       '<b>'+n+' '+esc(shortName(n))+'</b><i>'+esc(st)+'</i></button>';
+  }
+  h+='</div>';
+  h+='<div class="swnote">본인 번호를 골라 주세요. 고른 번호는 <b>이 폰에 저장</b>되고, 노란 강조·내 자리·🔄 배차 바꿈 ①번이 그 번호로 바뀝니다.</div>';
+  el.myNoBody.innerHTML=h;
+}
+if(el.myNoBtn) el.myNoBtn.addEventListener("click",function(){
+  renderMyNoSheet();
+  el.myNoSheet.hidden=false;
+  try{ el.myNoBody.scrollTop=0; }catch(e){}
+});
+if(el.myNoBody) el.myNoBody.addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-myno]");
+  if(b) setMyNo(+b.getAttribute("data-myno"));
+});
+if(el.myNoSheet) el.myNoSheet.addEventListener("click",function(ev){
+  if(ev.target===el.myNoSheet||ev.target.id==="myNoClose") el.myNoSheet.hidden=true;
+});
+if(el.myNoClose) el.myNoClose.addEventListener("click",function(){ el.myNoSheet.hidden=true; });
 
 function openSlot(team,pos){
   var c=compute(view());
