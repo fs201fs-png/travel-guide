@@ -282,8 +282,16 @@
   .swpcancel{flex:0 0 auto;font-size:11.5px;font-weight:900;padding:4px 10px;border-radius:8px;background:#fff;border:1.5px solid #f3a9b8;color:#b42342;white-space:nowrap}
   .swpcancel:active{background:#ffe6ec}
   .swpcancel:disabled{opacity:.45;border-color:#bcd8ee;color:#5f7f9a}
-  .weinfo{margin:8px 0 2px;padding:9px 11px;border-radius:12px;background:#eaf7ee;border:1px solid #b7e2c4;color:#14532d;font-size:12.5px;line-height:1.5}
+  .weinfo{margin:8px 0 2px;font-size:12.5px;line-height:1.5}
   .weinfo[hidden]{display:none}
+  /* 접이식 탭 — 편성 설명·반장 설정은 기본으로 접어 두고 누를 때만 펼친다 */
+  .infotab{display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px;border:1px solid #dbe6f2;border-radius:11px;background:#f6f8fc;color:#3f4b60;font-size:12px;font-weight:900;text-align:left;letter-spacing:-.02em}
+  .infotab .itl{flex:0 0 auto}
+  .infotab .its{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:800;color:#7c879b;text-align:right}
+  .infotab .itic{flex:0 0 auto;color:#8492a8;font-size:9.5px}
+  .infotab:active{background:#eef2f9}
+  .infobody{margin-top:6px;padding:9px 11px;border-radius:12px;background:#eaf7ee;border:1px solid #b7e2c4;color:#14532d}
+  .infobody[hidden]{display:none}
   .weinfo .wehead{font-size:13.5px;font-weight:900}
   .weinfo .wehead span{font-size:11.5px;font-weight:800;color:#2f6b46}
   .weinfo .wehead .weman{margin-left:5px;font-style:normal;font-size:11px;font-weight:900;padding:2px 6px;border-radius:999px;background:#ffe08a;color:#5b4300}
@@ -316,6 +324,15 @@
   .r21p.me{box-shadow:inset 0 0 0 2px #f0b429}
   .r21p:active{background:#e8f2ff}
   .r21none{font-size:12.5px;font-weight:800;color:#6b86ab}
+  /* 21시 퇴근 순번 — 별도 박스 없이 배차표 마지막 전반 줄 밑에 2명 1줄로 이어 붙인다 */
+  .r21grp{margin-top:4px;display:flex;flex-direction:column;gap:5px}
+  .r21cap{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:900;color:#5a79a5;padding:1px 2px;letter-spacing:-.01em}
+  .r21cap .r21b{flex:0 0 auto;font-size:11px;font-weight:900;color:#1d4e89;background:#eaf2fd;border-radius:999px;padding:1px 7px}
+  .r21cap em{font-style:normal;font-size:10.5px;font-weight:800;color:#8492a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .r21team{border-color:#cfe0fb;background:#fbfdff}
+  .r21team.mine{border-color:#f0b429;background:#fffdf2;box-shadow:0 0 0 1px #fbe08a inset}
+  .hostbtn.ghost{opacity:.5;border-style:dashed;pointer-events:none}
+  .nmslot.plus{justify-content:center}
   /* 후반(24:00 이후) 배차 */
   .seg2wrap{margin-top:10px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:9px 10px}
   .seg2head{font-size:12.5px;font-weight:900;color:#4c1d95;margin-bottom:7px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -506,7 +523,6 @@
     .chgmore.blue{background:#1a2a44;border-color:#33507a;color:#a5c8ff}
     .swpcancel{background:#2a1620;border-color:#7f2d43;color:#fda4af}
     .swpcancel:disabled{background:#1c2737;border-color:#33445b;color:#7d8da4}
-    .weinfo{background:#0f2a1c;border-color:#1f5c3a;color:#b8f0cd}
     .weinfo .wehead span{color:#7fd3a1}
     .weinfo .wevs{color:#8fe0b4}
     .weinfo .wehead .weman{background:#5b4300;color:#ffe08a}
@@ -514,6 +530,15 @@
     .weinfo .weres{background:#0f3d2a;border-color:#1f5c3a;color:#a7f3cf}
     .weinfo .weres b{color:#a7f3cf}
     .nmslot .resb{background:#12354f;color:#a5dcff}
+    .infotab{background:#161f2a;border-color:#2c3a4e;color:#c3d0e2}
+    .infotab .its{color:#8497b0}
+    .infotab .itic{color:#7387a1}
+    .infobody{background:#0f2a1c;border-color:#1f5c3a;color:#b8f0cd}
+    .r21team{background:#141d29;border-color:#27405f}
+    .r21team.mine{border-color:#f0b429;background:#2a2617;box-shadow:0 0 0 1px #8a6a12 inset}
+    .r21cap{color:#7f9dc4}
+    .r21cap .r21b{background:#16324f;color:#a5c8ff}
+    .r21cap em{color:#7d8da4}
     .gangbox{border-top-color:#1f5c3a}
     .gangbox .gbt{color:#b8f0cd}
     .gangbox .gbt em{color:#7fd3a1}
@@ -1309,6 +1334,13 @@ function yardPickN(pool,n,st,iso,slot){
   });
   return arr.slice(0,n).map(function(x){ return x.no; });
 }
+/* 13시 자동 배정 — 08시 배정자를 먼저 빼고 고른다. 후보가 그걸로 떨어지면(4갱처럼 1번 자리 후보가 적은 날)
+ * 08시 배정자 중 연간 야드카 누적이 적은 순으로 한 명을 채워 ‘아직 없음’이 뜨지 않게 한다. */
+function yardPick13(poolGt,used,st,iso){
+  var p=(poolGt||[]).filter(function(n){ return !used[n]; });
+  if(!p.length) p=(poolGt||[]).slice();
+  return yardPickN(p,1,st,iso,"13");
+}
 function yearStepDay(st,iso){
   var c=compute(iso);
   /* 야드카 후보는 그날 실제 표시 배차(c.teams: 반장 배차·편집 + 당사자 배차 바꿈)의 1번·3번 자리 */
@@ -1336,9 +1368,8 @@ function yearStepDay(st,iso){
     var p08=yardPickN(cands.gt,2,st,iso,"08");
     var used={}; p08.forEach(function(n){ used[n]=1; });
     var p12=yardPickN(cands.b,1,st,iso,"12");
-    /* 13시는 08시 배정자를 가급적 제외 — 남는 1번 자리 후보가 없으면 이 날은 비워 둔다 */
-    var pool13=(cands.gt||[]).filter(function(n){ return !used[n]; });
-    var p13=yardPickN(pool13,1,st,iso,"13");
+    /* 13시는 08시 배정자를 가급적 제외 — 남는 1번 자리 후보가 없으면 08시 배정자 중 누적 최소로 채운다 */
+    var p13=yardPick13(cands.gt,used,st,iso);
     st.auto[iso]={"08":p08,"12":p12,"13":p13};
     /* 연간 카운터 누적은 당사자 배차 바꿈을 되돌린 실제 배차(base) 기준:
        배차 바꿈은 그날만이고 다음 날 야드카 배정·연간 카운터에 영향을 주지 않는다 */
@@ -1349,7 +1380,7 @@ function yearStepDay(st,iso){
       a08=yardPickN(ac.gt,2,st,iso,"08");
       var aUsed={}; a08.forEach(function(n){ aUsed[n]=1; });
       a12=yardPickN(ac.b,1,st,iso,"12");
-      a13=yardPickN((ac.gt||[]).filter(function(n){ return !aUsed[n]; }),1,st,iso,"13");
+      a13=yardPick13(ac.gt,aUsed,st,iso);
     }
     slots=[{s:"08",w:a08},{s:"12",w:a12},{s:"13",w:a13}];
   }
@@ -2796,6 +2827,41 @@ function seg2Html(c){
   return h;
 }
 
+/* 야간 평일 21시 퇴근(단독) 순번 — 별도 박스 없이 배차표 안(마지막 전반 줄 밑)에
+ * 일반 줄과 같은 2명 1줄 형태로 잇는다. 왼쪽 호기 자리는 자리만 맞추고(비활성), 오른쪽 1번 자리는 빈 + */
+function r21RowsHtml(c){
+  if(!isNightAutoDay(c.iso)) return "";
+  var ev=c.extraV||c.extra||[];
+  var ed=LEAD.on;
+  var h='<div class="r21grp">';
+  if(!ev.length){
+    h+='<div class="r21cap"><span class="r21b">🕘 21시</span> 퇴근 순번 <b>없음</b><em>'+c.teams.length+'줄 전원 조 편성</em></div>';
+  }else{
+    h+='<div class="r21cap"><span class="r21b">🕘 21시</span> 퇴근 순번 <b>'+ev.length+'명</b><em>21:00 퇴근 · 조 편성 밖</em></div>';
+    for(var i=0;i<ev.length;i+=2){
+      var mine=(ev[i]===ME||ev[i+1]===ME);
+      h+='<div class="team r21team'+(mine?" mine":"")+(ed?" editing":"")+'">';
+      h+='<div class="tnames">';
+      for(var k=0;k<2;k++){
+        var n=ev[i+k];
+        h+='<div class="nmline"><span class="hostbtn ghost" aria-hidden="true">호기</span>';
+        if(n===undefined||n===null){
+          h+='<span class="nmslot empty"><span class="nm">—</span></span>';
+        }else{
+          h+='<button type="button" class="nmslot'+(n===ME?" me":"")+'" data-xswap="'+n+'" aria-label="21시 퇴근 순번 '+n+' '+esc(shortName(n))+' — 자리와 맞바꾸기(반장 편집)">'+
+             '<span class="no">'+n+'</span><span class="nm">'+esc(shortName(n))+'</span></button>';
+        }
+        h+='</div>';
+      }
+      h+='</div>';
+      h+='<div class="arrow">&gt;</div>';
+      h+='<div class="tgt"><span class="nmslot empty plus"><span class="nm">＋</span></span></div>';
+      h+='</div>';
+    }
+  }
+  h+='</div>';
+  return h;
+}
 function renderTeams(c){
   var h="",ed=LEAD.on;  CUR_TRACK=c.track;
   var host=c.host||{};
@@ -2811,21 +2877,11 @@ function renderTeams(c){
          '<div class="tgt">'+slotHtml(t.gt,t.no,"gt")+'</div>'+
        '</div>';
   });
-  el.teams.innerHTML=h+(isNightAutoDay(c.iso)?seg2Html(c):"");
+  el.teams.innerHTML=h+r21RowsHtml(c)+(isNightAutoDay(c.iso)?seg2Html(c):"");
 
   var ex="";
   var ev=c.extraV||c.extra||[];
-  if(isNightAutoDay(c.iso)){
-    ex+='<div class="r21box"><div class="r21h">🕘 21시 퇴근 (단독) ('+ev.length+'명)<span>21:00 퇴근 · 조 편성 밖 단독 배정</span></div>';
-    if(ev.length){
-      ex+='<div class="r21list">'+ev.map(function(n){
-        return '<button type="button" class="r21p'+(n===ME?" me":"")+'" data-xswap="'+n+'" aria-label="21시 퇴근 단독 "'+n+' '+esc(shortName(n))+' — 자리와 맞바꾸기"><i>'+n+'</i>'+esc(shortName(n))+'</button>';
-      }).join("")+'</div>';
-    }else{
-      ex+='<div class="r21none">없음 — '+c.teams.length+'줄 전원 조 편성</div>';
-    }
-    ex+='</div>';
-  }else if(ev.length){
+  if(!isNightAutoDay(c.iso) && ev.length){
     ex+='<div class="extraline"><span class="lbl">여유 / 대기 ('+ev.length+'명)</span>'+
         ev.map(function(n){ return esc(n+" "+shortName(n)); }).join(" · ")+'</div>';
   }
@@ -3114,6 +3170,18 @@ function segMark(s){
 function segNames(vs){
   return (vs||[]).map(function(v){ return v.name||v.vslvvd||""; }).filter(Boolean);
 }
+/* 접이식 안내 탭 — 편성 설명·반장 설정은 기본으로 접어 두고, 누를 때만 펼친다(첫 화면에서 바로 배차표가 보이게) */
+var INFOOPEN=false;
+function infoWrapHtml(sub,body){
+  return '<div class="infowrap">'+
+    '<button type="button" class="infotab" id="infoTab" aria-expanded="'+(INFOOPEN?"true":"false")+'" aria-controls="infoBody">'+
+      '<span class="itl">ℹ️ 편성 설명 · 반장 설정</span>'+
+      '<span class="its">'+esc(sub||"")+'</span>'+
+      '<span class="itic">'+(INFOOPEN?"▲":"▼")+'</span>'+
+    '</button>'+
+    '<div class="infobody" id="infoBody"'+(INFOOPEN?"":" hidden")+'>'+body+'</div>'+
+  '</div>';
+}
 /* 야간 평일 초록 안내 박스 — 전반(19:00~24:00) · 후반(24:00 이후) 두 구간을 나눠서 보여준다 */
 function renderNightInfo(iso){
   var info=nightGangInfo(iso);
@@ -3163,7 +3231,7 @@ function renderNightInfo(iso){
        '<button type="button" class="smallbtn" data-earlyset="1">적용</button><button type="button" class="smallbtn" data-earlyauto="1">자동</button>'+
        '<span class="earlynote">'+(em!==null?("이 날 "+em+"번부터 (직접 지정)"):("자동 · 이 날 "+(st!=null?st:"—")+"번부터"))+'</span></div>'+
      '<div class="gbsub">'+((s1.src==="foreman"||s2.src==="foreman")?"반장이 지정한 야간 갱수로 모든 조원이 같이 보고 있어요. 자동(ICT)을 누르면 그 구간 지정이 풀립니다. ":"")+"전반·후반 갱수를 따로 지정할 수 있어요. 전반 출근 인원은 두 구간 중 큰 갱수로 정해지고(본선없음 11명 · 2갱 13명 · 3갱 14명 · 4~5갱 15명), 21시 퇴근(단독)은 21시 퇴근 순번 커서대로 먼저 뽑고 그 다음 순번이 각 줄 3번 자리(왼쪽 아래)에 들어가요(나머지는 1번 자리 &gt; 담당·2번 자리 앞1에 공정 순환·카운터로). 24:00 이후에는 전반 3번 자리 순번부터 24시 퇴근자가 빠지고 남은 인원(2갱 6명 · 3갱 9명 · 4갱 12명 · 5갱 15명)이 후반 줄로 다시 편성되며, 그 다음 순번이 후반 각 줄 3번 자리(왼쪽 아래)에 들어가요."+'</div></div>';
-  el.weInfo.innerHTML=h;
+  el.weInfo.innerHTML=infoWrapHtml((c.teams.length?c.teams.length+"줄 "+wk+"명":"전반 줄 없음")+(ex?(" + 21시 "+ex+"명"):""),h);
   el.weInfo.hidden=false;
 }
 function renderWeInfo(iso){
@@ -3215,7 +3283,7 @@ function renderWeInfo(iso){
   h+='<div class="gangbox"><div class="gbt">🔧 반장 갱수 지정<em>PIN 필요 · 다른 조원 폰에도 같이 보임</em></div>'+
      '<div class="gbrow">'+gangBtnHtml(pl)+'</div>'+
      '<div class="gbsub">'+(pl.src==="foreman"?"반장이 지정한 갱수로 모든 조원이 같이 보고 있어요. 자동(ICT)을 누르면 지정이 풀립니다.":"지정하면 그 날 출근 인원이 갱수×3명이 되고, 교대조 B조가 모자라면 주간 상주가 순번대로 보충해요.")+'</div></div>';
-  el.weInfo.innerHTML=h;
+  el.weInfo.innerHTML=infoWrapHtml((pl.gangs===null?"—":pl.gangs+"갱")+" · "+(pl.gangs===null?"—":(pl.gangs?(pl.gangs*3)+"명 출근":"전원 휴무")),h);
   el.weInfo.hidden=false;
   if(el.weGangSel){
     var man=weManualOf(iso);
@@ -3535,6 +3603,15 @@ if(el.weGangSel) el.weGangSel.addEventListener("change",function(){
 });
 /* 반장 갱수 지정 — 주말·휴일 상단 박스의 버튼. PIN이 없으면 PIN 입력을 거쳐 바로 지정 */
 if(el.weInfo) el.weInfo.addEventListener("click",function(ev){
+  var tb=ev.target.closest("#infoTab");
+  if(tb){
+    INFOOPEN=!INFOOPEN;
+    var ib=el.weInfo.querySelector(".infobody");
+    if(ib) ib.hidden=!INFOOPEN;
+    tb.setAttribute("aria-expanded",INFOOPEN?"true":"false");
+    var ic=tb.querySelector(".itic"); if(ic) ic.textContent=INFOOPEN?"▲":"▼";
+    return;
+  }
   var esb=ev.target.closest("[data-earlyset]");
   if(esb){
     var isoE=view();
@@ -4142,6 +4219,12 @@ el.teams.addEventListener("click",function(ev){
   if(hb){
     var hp=hb.getAttribute("data-host").split(":");
     openHostPicker({kind:"slot",team:+hp[0],pos:hp[1]});
+    return;
+  }
+  var x21=ev.target.closest("[data-xswap]");
+  if(x21){
+    if(!LEAD.on){ toast("반장 편집 모드에서 자리와 맞바꿀 수 있어요"); return; }
+    openExtraSwap(+x21.getAttribute("data-xswap"));
     return;
   }
   var b=ev.target.closest(".nmslot");
