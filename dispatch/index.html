@@ -2153,11 +2153,8 @@ function boardEndVal(r){
 }
 function boardEndOf(iso){
   var a=L.board?L.board[iso]:null, b=(SB.board?SB.board[iso]:null);
-  var ea=boardEndVal(a), eb=boardEndVal(b);
-  if(ea!==null&&eb!==null) return (String((b&&b.at)||"")>String((a&&a.at)||""))?eb:ea;
-  if(ea!==null) return ea;
-  if(eb!==null) return eb;
-  return null;
+  var r=(a&&b)?((String(b.at||"")>String(a.at||""))?b:a):(a||b);
+  return r?boardEndVal(r):null;
 }
 /* 일요일·공휴일 퇴근(끝나는) 시각 — 반장 지정(KV board[iso].te, [전반, 후반, 야간전반, 야간후반] · 공휴일은 [0]만) */
 function boardTEVal(r){
@@ -2175,9 +2172,8 @@ function boardTEVal(r){
 }
 function boardTEArrOf(iso){
   var a=L.board?L.board[iso]:null, b=(SB.board?SB.board[iso]:null);
-  var ta=boardTEVal(a), tb=boardTEVal(b);
-  if(ta&&tb) return (String((b&&b.at)||"")>String((a&&a.at)||""))?tb:ta;
-  return ta||tb||null;
+  var r=(a&&b)?((String(b.at||"")>String(a.at||""))?b:a):(a||b);
+  return r?boardTEVal(r):null;
 }
 function teOvOf(iso,i){ var a=boardTEArrOf(iso); return (a&&a[i]!==null&&a[i]!==undefined)?a[i]:null; }
 var SUN_SEG_END=[12,19,24,7];           /* 주간 전반 · 주간 후반 · 야간 전반 · 야간 후반 기본 끝 시각 */
