@@ -359,6 +359,8 @@
   .s2ret{margin-top:7px;font-size:12px;font-weight:900;color:#5b21b6;display:flex;flex-wrap:wrap;gap:5px;align-items:baseline}
   .s2ret b{font-size:11px;color:#7c5fb3}
   .s2none{font-size:12px;font-weight:800;color:#7c5fb3}
+  .restday{margin:6px 0 2px;padding:16px 12px;border-radius:12px;background:#eef2f8;color:#2b3a55;font-size:13.5px;font-weight:800;text-align:center;line-height:1.55}
+  .restday b{color:#1d4ed8}
   .gbseg{margin:7px 0 4px;display:flex;align-items:center;gap:5px}
   .gbseg .gblab{font-size:11px;font-weight:900;color:#14532d;background:#dcfce7;border-radius:999px;padding:2px 7px}
   .gbrow.gb6{grid-template-columns:repeat(6,1fr);gap:3px}
@@ -519,6 +521,8 @@
     .syncrow.check{background:#1a2b4a;color:#93c5fd}
     .refreshbtn{background:#1d2735;border-color:#3a4a63;color:#dbe6f5}
     .card{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+    .restday{background:#1b2533;color:#c9d4e6}
+    .restday b{color:#93c5fd}
     .sechead{color:#dbe6f5}
     .memohead{background:linear-gradient(180deg,#18202c,#151c27)}
     .mh-row{border-top-color:#2a3646}
@@ -837,6 +841,15 @@
     <div id="boardChg"></div>
   </section>
 
+  <!-- 야드카 — 배차표 맨 마지막 줄 바로 밑 -->
+  <section class="card" id="yardCard">
+    <div class="sechead"><span>🚚 야드카</span><span class="yautotag" id="yardAutoTag" hidden>자동 배정</span><span class="yedittag" id="yardEditTag" hidden>반장 수정</span><span class="cnt" id="yardCnt"></span></div>
+    <div class="yardgrid" id="yardList"></div>
+    <div class="yardnote" id="yardNote">평일 주간은 상시(2·3줄) 제외 · 08·13시는 1번 자리 / 12시는 3번 자리</div>
+    <div id="yardChg"></div>
+    <div class="yardprint" id="yardPrint"></div>
+  </section>
+
   <!-- 연차 · 휴무 (얇게) -->
   <section class="card sumcard">
     <div class="sumrow ann"><span class="k" id="annK">연차</span><span class="v" id="memoAnnual"></span></div>
@@ -852,7 +865,7 @@
       <button type="button" class="pushbtn" id="pushToggle">켜기</button>
     </div>
     <div class="pushnote" id="pushNote">
-      <b>매일 14:30</b> — 주간 근무 주에는 <b>내일</b> 배차표, 야간 근무 주에는 <b>오늘</b> 배차표 알림 · <b>24:00 이후 후반 배차가 있으면 22:00</b> 한 번 더 · 야간 근무일에는 <b>주간 상주(18~22번)</b>에게 가지 않아요.
+      <b>매일 14:30</b> — 주간 근무 주: 평일은 <b>내일</b> 배차표 · <b>토요일</b>은 일요일 <b>주간</b> 배차(내일) · <b>일요일</b>은 오늘 <b>야간</b> 배차. 야간 근무 주: <b>오늘</b> 배차표 · <b>24:00 이후 후반 배차가 있으면 22:00</b> 한 번 더 · 야간 근무일에는 <b>주간 상주(18~22번)</b>에게 가지 않아요 · <b>야간 근무 주 일요일(야간조 쉬는 날)</b>에는 알림이 안 가요.
     </div>
     <div class="pusherr" id="pushErr" hidden></div>
     <div class="pushnote" id="pushNoWarn" hidden style="margin-top:6px">내 번호가 아직 정해지지 않았어요 — 지금은 <b>8 최동경</b>으로 등록돼요. <a href="#" id="pushNoPick" style="color:#1d4ed8;font-weight:900">내 번호 정하기</a></div>
@@ -860,15 +873,6 @@
       <div class="pushnote" style="margin:0 0 6px"><b>반장</b> — 배차가 바뀌면 조원에게 바로 알림을 보낼 수 있어요.</div>
       <button type="button" class="psend" id="pushSendBtn">🔔 조원에게 알림 보내기</button>
     </div>
-  </section>
-
-  <!-- 야드카 -->
-  <section class="card" id="yardCard">
-    <div class="sechead"><span>🚚 야드카</span><span class="yautotag" id="yardAutoTag" hidden>자동 배정</span><span class="yedittag" id="yardEditTag" hidden>반장 수정</span><span class="cnt" id="yardCnt"></span></div>
-    <div class="yardgrid" id="yardList"></div>
-    <div class="yardnote" id="yardNote">평일 주간은 상시(2·3줄) 제외 · 08·13시는 1번 자리 / 12시는 3번 자리</div>
-    <div id="yardChg"></div>
-    <div class="yardprint" id="yardPrint"></div>
   </section>
 
   <!-- 연간 횟수 카운터 -->
@@ -1012,7 +1016,7 @@
       <b class="hd">🔔 앱 알림 (홈 화면 추가)</b>
       <ul>
         <li>조원 폰에서 <b>🔔 앱 알림 → 켜기</b>를 한 번 누르면 그 폰이 알림 대상으로 등록됩니다(홈 화면에 추가해 두면 더 편해요).</li>
-        <li><b>매일 14:30</b> — <b>주간 근무 주</b>에는 <b>내일(다음 날)</b> 배차 화면으로, <b>야간 근무 주</b>에는 <b>오늘 19시 본선 현황 기준 오늘</b> 배차 화면으로 알림이 갑니다. <b>야간 근무일</b>(야간 근무 주 평일, 또는 다음 날이 야간 근무일인 경우)에는 <b>주간 상주(18~22번)</b>에게는 가지 않습니다.</li>
+        <li><b>매일 14:30</b> — <b>주간 근무 주</b>에는 평일·토요일은 <b>내일(다음 날)</b> 배차 화면으로, <b>일요일</b>은 <b>오늘(일요일) 야간</b> 배차 화면으로 알림이 갑니다 — <b>토요일 14:30</b>에는 일요일의 <b>주간 배차</b>만, <b>일요일 14:30</b>에는 일요일의 <b>야간 배차</b>만 알려요. <b>야간 근무 주</b>에는 <b>오늘 19시 본선 현황 기준 오늘</b> 배차 화면으로 알림이 가고, <b>야간 근무 주 일요일(야간조 쉬는 날)</b>에는 알림을 보내지 않습니다. <b>야간 근무일</b>(야간 근무 주 평일, 또는 다음 날이 야간 근무일인 경우)에는 <b>주간 상주(18~22번)</b>에게는 가지 않습니다.</li>
         <li><b>22:00</b> — <b>오늘 24:00 이후 후반 배차가 실제로 있을 때만</b> 한 번 더 갑니다(야간 근무 주 평일 · 주간 근무 주 일요일의 야간 후반 · 주간 상주 제외). 없으면 보내지 않습니다.</li>
         <li><b>반장</b>은 배차가 바뀌면 <b>🔔 조원에게 알림 보내기</b>로 제목·내용을 넣어 바로 보낼 수 있습니다(대상: 전체(야간 시 주간 상주 제외) / 주간 상주 포함 전체).</li>
         <li>알림을 누르면 그 날짜 <b>배차표 화면</b>이 바로 열립니다.</li>
@@ -1034,7 +1038,8 @@
         <li><b>야간 야드카(야간 평일)</b>: 야드카는 시간대와 관계없이 <b>배정 1번 = 1회</b>로 셉니다. 주간의 08·12·13시와 별도로 <b>19시(1번 자리) · 21시(2번 자리) · 24시(3번 자리) · 02시(1번 자리)</b> 각 1명을 야간 출근자 중 해당 자리 인원의 <b>연간 야드카 누적이 적은 순</b>으로 자동 배정하고(24·02시는 24:00 이후 근무하는 <b>후반 편성 인원</b> 중에서), 카드의 <b>수정</b> 버튼으로 반장/당사자가 바꿀 수 있습니다(호기 버튼 없음 · KV `yard[iso]` 저장). <b>야간은 상시 구분 없이 모든 줄이 야드카 후보</b>입니다.</li>
         <li><b>공휴일</b>: 주말과 같은 갱수 편성(위 주말 규칙)을 따릅니다.</li>
         <li><b>주간 토요일·일요일(갱수 출근)</b>: <b>토요일</b>은 기본 <b>4갱(4줄·12명)</b> 출근, <b>주간(07~19시) 본선이 있으면 5갱(5줄·15명)</b> 출근입니다. <b>일요일</b>은 아래 <b>주간조 일요일 4구간 분리</b> 규칙(네 구간 중 가장 큰 갱수×3명 출근), <b>공휴일</b>은 그날 주간 작업 본선들의 <b>주간 QC 대수(qcQty의 / 앞 숫자) 합계</b>만큼 <b>G갱(G줄·G×3명)</b>만 출근합니다(최대 5갱, 본선이 없으면 0갱 = 전원 휴무). 연차자·지정 휴무자를 뺀 <b>남는 인원</b>은 <b>휴일 순번</b>(연차달력 <b>휴일 순번 시작 번호</b>, 지금은 4번)부터 차례대로 <b>휴무</b>를 주며, 다음 휴일은 그 다음 번호부터 이어집니다.</li>
-        <li><b>주간조 일요일 4구간 분리</b>: 주간 근무 주 일요일은 <b>주간 전반(07~12시) · 주간 후반(12~19시) · 야간 전반(19~24시) · 야간 후반(24~익일 07시)</b> 네 구간의 본선 접안·출항 시각을 보고 구간별 <b>QC 대수 합계</b>로 갱수를 정합니다(주간 구간 = QC 앞 숫자, 야간 구간 = QC 뒤 숫자 · 본선 0척이면 0갱). <b>같은 갱수인 구간은 합쳐서</b> 하나로 보여주고(<b>전반=후반이면 합침 · 네 구간이 모두 같으면 종일 하나</b>), <b>12시·18시·21시 등 본선이 떨어지거나 붙어 갱수가 달라질 때만</b> 전반·후반을 나눠 따로 보여줍니다. <b>출근 인원은 네 구간 중 가장 큰 갱수×3명</b>이고, 가장 큰 구간의 편성이 기본(자동 편성·카운터 누적)이며, 갱수가 작은 구간은 그날 출근자 중 <b>휴일 순번 순서대로 먼저 빠진 사람</b>이 빠지는 팀으로 다시 짭니다(그날 보기용 — 카운터 누적 없음).</li>
+        <li><b>주간조 일요일 4구간 분리</b>: 주간 근무 주 일요일은 <b>주간 전반(07~12시) · 주간 후반(12~19시) · 야간 전반(19~24시) · 야간 후반(24~익일 07시)</b> 네 구간의 본선 접안·출항 시각을 보고 구간별 <b>QC 대수 합계</b>로 갱수를 정합니다(주간 구간 = QC 앞 숫자, 야간 구간 = QC 뒤 숫자 · 본선 0척이면 0갱). <b>같은 갱수인 구간은 합쳐서</b> 하나로 보여주고(<b>전반=후반이면 합침 · 네 구간이 모두 같으면 종일 하나</b>), <b>12시·18시·21시 등 본선이 떨어지거나 붙어 갱수가 달라질 때만</b> 전반·후반을 나눠 따로 보여줍니다. <b>출근 인원은 네 구간 중 가장 큰 갱수×3명</b>이고, 가장 큰 구간의 편성이 기본(자동 편성·카운터 누적)이며, 갱수가 작은 구간은 그날 출근자 중 <b>휴일 순번 순서대로 먼저 빠진 사람</b>이 빠지는 팀으로 다시 짭니다(그날 보기용 — 카운터 누적 없음). 이 일요일에 야간 배차가 있으면 야드카에 <b>18시 · 19시 · 24시 · 01시</b>가 추가됩니다(아래 야드카 규칙).</li>
+        <li><b>야간 근무 주 일요일 = 야간조 쉬는 날</b>: 출근 0명(전원 휴무)이고 배차·야드카·알림이 없습니다. 연차·지정 휴무자만 빼고 <b>나머지 인원은 휴무</b>로 표시되며, 다음 날 순환·순번·연간 카운터에도 누적되지 않습니다.</li>
         <li><b>본선현황 연동</b>: 주말·공휴일 갱수는 <b>ICT 본선현황</b>(<code>my-ict.201fs.workers.dev</code> 선석 스케줄)에서 자동으로 읽습니다(본선의 <b>QC 대수</b> 합계). 배차표 위 초록 상자에 적용된 갱수·근거(선박명)·휴일 순번 휴무가 표시됩니다.</li>
         <li><b>토·일·공휴일 교대조 B조 우선 → 주간 상주 순번 보충</b>: 그 날 출근 인원(<b>갱수×3명</b>)은 먼저 <b>교대조 B조 1~17번</b>에서 연차·지정 휴무자를 뺀 인원으로 챕니다. <b>B조가 남으면</b> 남는 인원은 <b>휴일 순번</b>부터 휴무가 되고 <b>주간 상주(18~22번)는 출근하지 않습니다</b>. <b>B조가 모자라면</b> B조 전원을 출근시키고 부족한 만큼만 <b>주간 상주가 자기 순번(주간 상주 1=18 이성기 · 2=19 이종준 · 3=20 전종원 · 4=21 김정완 · 5=22 이두형)</b>대로 보충합니다. 보충한 사람은 배차표 이름 아래에 <b>주간 상주 1</b>처럼 표시되고 카톡 복사에도 "주간 상주 보충"으로 들어가요. 다음 휴일 보충은 <b>바로 앞 순번 다음 번호</b>에서 이어집니다.</li>
         <li><b>🔧 반장 갱수 지정(주말·휴일)</b>: 초록 박스의 <b>자동(ICT) · 0갱 · 1~5갱</b> 버튼으로 그 날 갱수를 반장이 직접 정할 수 있습니다(반장 코드 필요). 지정한 갱수는 서버에 저장되어 <b>다른 조원 폰에서도 그 날짜를 열면 같이 보입니다</b>. <b>0갱</b>은 전원 휴무, <b>자동(ICT)</b>을 누르면 지정이 풀려 다시 본선현황을 따릅니다. 배차를 고쳐도 갱수 지정은 유지돼요.</li>
@@ -1050,6 +1055,7 @@
         <li><b>08시·13시</b>는 그날 실제 배차표의 <b>1번 자리</b> 인원, <b>12시</b>는 <b>3번 자리</b> 인원이 후보입니다(반장 배차·편집, 당사자 배차 바꿈이 반영된 실제 배차표 기준). <b>상시로 인한 야드카 제외는 평일 주간에만 적용되며, 주말·공휴일·야간은 제외 없이 전원 후보입니다.</b> 즉 <b>평일 주간</b>에는 1번·3번 자리에서 상시(2·3조) 6명을 뺀 나머지가 후보이고, <b>주말(토·일)·공휴일 주간</b>과 <b>야간(전체)</b>에는 상시 제외 없이 <b>1번~모든 줄 출근자 전원</b>이 후보입니다(08시·13시는 그날 1번 자리 전원, 12시는 3번 자리 전원).</li>
         <li><b>근무·휴식 구조</b>: 주간은 전반 4시간·후반 5시간, 야간은 전반 5시간·후반 6시간을 조별 3명이 나눠 타며 쉬는 시간에 야드카를 맡습니다.</li>
         <li>저장된 야드카가 없는 날은 후보 중 <b>연간 누적 횟수가 적은 순</b>으로 <b>08시 2명 · 12시 1명 · 13시 1명</b>을 자동 배정합니다(13시는 08시에 이미 배정된 사람을 가급적 제외 — 2갱 이하처럼 1번 자리 후보가 모자란 날만 <b>08시 배정자 중 누적이 적은 사람</b>이 들어가고, 그 날은 한 사람이 08시·13시를 같이 설 수 있습니다). 같은 날·같은 조건이면 결과가 항상 같습니다.</li>
+        <li><b>주간조 일요일 야간 야드카</b>: 주간 근무 주 일요일에 <b>야간 배차가 있으면</b> 주간 야드카(08·12·13시)에 더해 <b>18시(1번 자리) · 19시(1번 자리) · 24시(3번 자리) · 01시(1번 자리)</b> 각 1명을 자동 배정합니다. <b>야간 전반만 있으면 18·19시만</b>, <b>24시 이후 후반까지 있으면 24·01시까지</b> 배정해요(야간 배차가 없는 일요일이면 08·12·13시만). 18시는 주간 후반 팀, 19시는 야간 전반 팀, 24·01시는 야간 후반 팀의 해당 자리 인원 중 <b>연간 야드카 누적이 적은 순</b>으로 뽑고, 그날 이미 뽑힌 사람은 가급적 피합니다(그 자리 인원이 모자라면 그 구간 출근자 전체에서 채움). <b>수정</b>에서 후보도 그 구간 팀 기준으로 보여줍니다.</li>
         <li>평소에는 각 시간대에 <b>실제 배정된 사람만</b> 보입니다. 오른쪽 <b>수정</b>을 누르면 그 시간대 <b>후보</b>(필요하면 <b>다른 출근자</b>까지) 중에서 고를 수 있어요. <b>08시 2명</b>, <b>12시·13시 1명</b>까지입니다.</li>
         <li>야드카를 바꿔도 <b>다음 날 야드카 자동 배정</b>과 <b>연간 야드카 횟수</b>는 자동 배정 기준으로 계산합니다(당사자 배차 바꿈은 연간 카운터에 반영하지 않음). 바꾼 날은 <b>📝 야드카 변경 기록</b>으로만 남습니다.</li>
         <li>한 번이라도 손대면 그날은 <b>저장본</b>이 되어 자동 배정으로 되돌아가지 않고, 하고 싶으면 <b>수정</b>에서 다시 비우면 됩니다.</li>
@@ -1316,10 +1322,45 @@ var YARD_SLOTS_NIGHT=[
   {s:"24",label:"24시",src:"b",srcTxt:"3번 자리"},
   {s:"02",label:"02시",src:"gt",srcTxt:"1번 자리"}
 ];
-var YARD_ORDER={"08":1,"12":2,"13":3,"19":1,"21":2,"24":3,"02":4};
-function yardSlotsOf(iso){ return isNightAutoDay(iso)?YARD_SLOTS_NIGHT:YARD_SLOTS; }
-function yardSlotDef(s){ var a=YARD_SLOTS.concat(YARD_SLOTS_NIGHT); for(var i=0;i<a.length;i++) if(a[i].s===s) return a[i]; return null; }
-function yardIsNightSlot(s){ return s==="19"||s==="21"||s==="24"||s==="02"; }
+/* 주간조 일요일 야간 야드카 — 주간 배차에 이어 야간 배차(19:00~익일 07:00)가 있을 때만 추가한다.
+ *  18시=1번 자리(주간 후반) · 19시=1번 자리(야간 전반) · 24시=3번 자리(야간 후반) · 01시=1번 자리(야간 후반)
+ *  야간 전반만 있으면 18·19시만, 24시 이후 후반까지 있으면 18·19·24·01시 모두 배정. */
+var YARD_SLOTS_SUN_NIGHT=[
+  {s:"18",label:"18시",src:"gt",srcTxt:"1번 자리"},
+  {s:"19",label:"19시",src:"gt",srcTxt:"1번 자리"},
+  {s:"24",label:"24시",src:"b",srcTxt:"3번 자리"},
+  {s:"01",label:"01시",src:"gt",srcTxt:"1번 자리"}
+];
+var YARD_ORDER={"08":1,"12":2,"13":3,"18":4,"19":5,"21":6,"24":7,"02":8,"01":9};
+/* 야간 근무 주 일요일 = 야간조 쉬는 날(비근무) */
+function isSunNightWeek(iso){ return shiftOf(iso)==="night" && dowOf(iso)===0; }
+/* 주간조 일요일 — 야간 배차가 있는 구간의 야간 야드카 슬롯 (18·19시 / 24·01시) */
+function sunYardNightSlots(iso){
+  if(!isSunDayWeek(iso)) return [];
+  var si=sunInfo(iso);
+  if(!si || !si.e) return [];
+  var out=[];
+  if(si.e[2]>0){ out.push(YARD_SLOTS_SUN_NIGHT[0]); out.push(YARD_SLOTS_SUN_NIGHT[1]); }
+  if(si.e[3]>0){ out.push(YARD_SLOTS_SUN_NIGHT[2]); out.push(YARD_SLOTS_SUN_NIGHT[3]); }
+  return out;
+}
+function yardSlotsOf(iso){
+  if(isSunNightWeek(iso)) return [];
+  if(isNightAutoDay(iso)) return YARD_SLOTS_NIGHT;
+  if(isSunDayWeek(iso)) return YARD_SLOTS.concat(sunYardNightSlots(iso));
+  return YARD_SLOTS;
+}
+function yardSlotDef(s){ var a=YARD_SLOTS.concat(YARD_SLOTS_SUN_NIGHT,YARD_SLOTS_NIGHT); for(var i=0;i<a.length;i++) if(a[i].s===s) return a[i]; return null; }
+function yardIsNightSlot(s){ return s==="19"||s==="21"||s==="24"||s==="02"||s==="18"||s==="01"; }
+/* 주간조 일요일 야간 슬롯이 쓰는 구간 팀 — 18시=주간 후반(1) · 19시=야간 전반(2) · 24·01시=야간 후반(3) */
+function sunYardSegOf(s){ return s==="18"?1:(s==="19"?2:3); }
+function sunBandTeamsFor(sb,seg){
+  if(!sb || !sb.bands) return null;
+  for(var i=0;i<sb.bands.length;i++){
+    if((sb.bands[i].keys||[]).indexOf(seg)>=0) return sb.bands[i].teams||[];
+  }
+  return null;
+}
 
 var DOW=["일","월","화","수","목","금","토"];
 var HOLIDAYS={
@@ -1461,7 +1502,7 @@ function matchWhoText(txt){
 }
 function normYardItem(it){
   if(!it||typeof it!=="object") return null;
-  if(it.s==="08"||it.s==="12"||it.s==="13"||it.s==="19"||it.s==="21"||it.s==="24"||it.s==="02"){
+  if(it.s==="08"||it.s==="12"||it.s==="13"||it.s==="18"||it.s==="19"||it.s==="21"||it.s==="24"||it.s==="01"||it.s==="02"){
     var no=String(it.no==null?"":it.no).replace(/[^0-9]/g,"");
     var nn=no?Math.round(+no):0; no=(nn>=1&&nn<=HOST_MAX)?String(nn):"";
     var w=Array.isArray(it.w)?it.w.map(Number).filter(function(x){return x>=1&&x<=ALL_N;})
@@ -1625,8 +1666,37 @@ function yardPick13(poolGt,used,st,iso){
   if(!p.length) p=(poolGt||[]).slice();
   return yardPickN(p,1,st,iso,"13");
 }
+/* 주간조 일요일 야간 야드카 자동 배정 — 18 → 19 → 24 → 01시 차례.
+ *  각 시간대가 속한 구간 팀(18시 주간 후반 · 19시 야간 전반 · 24·01시 야간 후반)의 해당 자리 인원 중
+ *  야드카 누적이 적은 순으로 뽑고, 그 날 이미 뽑힌 사람(08·12·13시 포함)은 가급적 피한다.
+ *  그 자리 인원을 다 쓴 날은 같은 자리에서 다시 뽑고, 자리 인원 자체가 없으면 그 구간 출근자 전체에서 채운다. */
+function sunNightYardPick(sb, used0, st, iso){
+  var used={};
+  Object.keys(used0||{}).forEach(function(k){ used[k]=1; });
+  var out={};
+  sunYardNightSlots(iso).forEach(function(sl){
+    var teams=sunBandTeamsFor(sb,sunYardSegOf(sl.s))||[];
+    if(!teams.length){ out[sl.s]=[]; return; }
+    var cc=yardCandidates({teams:teams,iso:iso});
+    var col=(cc[sl.src]||[]).slice();
+    var pool=col.filter(function(n){ return !used[n]; });
+    if(!pool.length){
+      /* 그 자리 인원을 다 쓴 날 — 그 구간 출근자 중 아직 안 뽑힌 사람으로 채운다 */
+      var allw=[];
+      teams.forEach(function(t){ ["gt","a","b"].forEach(function(p){ var v=t[p]; if(v!==null&&v!==undefined&&allw.indexOf(v)<0) allw.push(v); }); });
+      pool=allw.filter(function(n){ return !used[n]; });
+      if(!pool.length) pool=col.slice();   /* 출근자 전원이 이미 뽑힌 경우에만 같은 자리에서 다시 */
+    }
+    var pick=yardPickN(pool,1,st,iso,sl.s);
+    pick.forEach(function(n){ used[n]=1; });
+    out[sl.s]=pick;
+  });
+  return out;
+}
 function yearStepDay(st,iso){
   var c=compute(iso);
+  /* 야간 근무 주 일요일 = 야간조 쉬는 날 — 배차·야드카 없음(카운터 변화 없음) */
+  if(isSunNightWeek(iso)){ st.auto[iso]={}; st.snap[iso]=yearSnap(st); return; }
   /* 야드카 후보는 그날 실제 표시 배차(c.teams: 반장 배차·편집 + 당사자 배차 바꿈)의 1번·3번 자리 */
   var disp=(c.teams&&c.teams.length)?c.teams:[];
   var night=isNightAutoDay(iso);
@@ -1654,19 +1724,37 @@ function yearStepDay(st,iso){
     var p12=yardPickN(cands.b,1,st,iso,"12");
     /* 13시는 08시 배정자를 가급적 제외 — 남는 1번 자리 후보가 없으면 08시 배정자 중 누적 최소로 채운다 */
     var p13=yardPick13(cands.gt,used,st,iso);
-    st.auto[iso]={"08":p08,"12":p12,"13":p13};
+    /* 주간조 일요일 — 야간 배차가 있으면 18·19·24·01시 야간 야드카도 함께 배정 */
+    var sunNight=null;
+    if(isSunDayWeek(iso) && c.sun && sunYardNightSlots(iso).length){
+      p12.forEach(function(n){ used[n]=1; });
+      p13.forEach(function(n){ used[n]=1; });
+      sunNight=sunNightYardPick(c.sun,used,st,iso);
+    }
+    var autoMap={"08":p08,"12":p12,"13":p13};
+    if(sunNight) Object.keys(sunNight).forEach(function(k){ autoMap[k]=sunNight[k]||[]; });
+    st.auto[iso]=autoMap;
     /* 연간 카운터 누적은 당사자 배차 바꿈을 되돌린 실제 배차(base) 기준:
        배차 바꿈은 그날만이고 다음 날 야드카 배정·연간 카운터에 영향을 주지 않는다 */
     var base=(c.baseTeams&&c.baseTeams.length)?c.baseTeams:disp;
-    var a08=p08, a12=p12, a13=p13;
+    var a08=p08, a12=p12, a13=p13, aSunNight=sunNight;
     if(c.swaps&&c.swaps.length){
       var ac=yardCandidates({teams:base,iso:iso});
       a08=yardPickN(ac.gt,2,st,iso,"08");
       var aUsed={}; a08.forEach(function(n){ aUsed[n]=1; });
       a12=yardPickN(ac.b,1,st,iso,"12");
       a13=yardPick13(ac.gt,aUsed,st,iso);
+      if(sunNight && isSunDayWeek(iso)){
+        var siB=sunInfo(iso);
+        if(siB){
+          a12.forEach(function(n){ aUsed[n]=1; });
+          a13.forEach(function(n){ aUsed[n]=1; });
+          aSunNight=sunNightYardPick(sunBandsPlan(iso,base,siB),aUsed,st,iso);
+        }
+      }
     }
     slots=[{s:"08",w:a08},{s:"12",w:a12},{s:"13",w:a13}];
+    if(aSunNight) Object.keys(aSunNight).forEach(function(k){ slots.push({s:k,w:aSunNight[k]||[]}); });
   }
   slots.forEach(function(sl){
     sl.w.forEach(function(n){
@@ -1856,6 +1944,7 @@ function kstHhmm(t){
   return p2(d.getUTCHours())+":"+p2(d.getUTCMinutes());
 }
 function startShiftInfo(iso){
+  if(isSunNightWeek(iso)) return null;        /* 야간 근무 주 일요일 = 쉬는 날 — 출근 시각 없음 */
   var night=(shiftOf(iso)==="night");
   var applies=false;
   if(isNightAutoDay(iso)) applies=false;          /* 평일 야간 — 전반 19:00 고정 */
@@ -1980,6 +2069,13 @@ function wePlanDay(iso,p,r){
   for(n=1;n<=OFF_POOL;n++) if(!abs[n]) bAvail.push(n);
   var rPool=resPoolOf(iso);
   var rAvail=rPool.filter(function(x){ return !abs[x]; });
+  /* 야간 근무 주 일요일 = 야간조 쉬는 날 — 출근 0명(전원 휴무), 휴일 순번·상주 순번 커서는 넘기지 않는다 */
+  if(isSunNightWeek(iso)){
+    return {iso:iso,day:false,ann:ann,assign:asg,pool:OFF_POOL,
+      bAvail:bAvail,rPool:rPool,rAvail:rAvail,
+      want:0,gangs:0,need:0,offB:[],offR:[],supp:[],
+      off:[],start:p,rStart:r,nextR:r,src:"rest",manual:null,auto:null,sun:null,rest:true};
+  }
   var gs=gangSrcOf(iso);
   var auto=(isDayWeekend(iso)||(day&&isHoliday(iso)))?weAutoGangs(iso):null;
   var si=isSunDayWeek(iso)?sunInfo(iso):null;
@@ -2551,6 +2647,7 @@ function dayData(iso){
   var off={};
   sRot.concat(sAsg).concat(sWe).forEach(function(x){ off[x]=1; });
   if(we && we.plan && we.plan.gangs===0){ for(n=1;n<=pool;n++) off[n]=1; }   /* 0갱 = 전원 휴무 */
+  if(isSunNightWeek(iso)){ for(n=1;n<=pool;n++) off[n]=1; }                    /* 야간 근무 주 일요일 = 야간조 쉬는 날 */
   ov.offAdd.forEach(function(x){ if(x<=pool) off[x]=1; });
   ov.offDel.forEach(function(x){ delete off[x]; });
 
@@ -3320,7 +3417,7 @@ var el={};
 ["hdrDate","hdrSub","tagShift","tagMode","tagGang","tagHol","tagStart","todayBtn","dateInput","prevDay","nextDay",
  "syncRow","syncTxt","refreshBtn","notice","annK","memoAnnual","memoOff","meName","meBadge",
  "boardCard","teamSub","editTag","teams","extra","leadBtn","leadBar","leadReset",
- "yardCnt","yardAutoTag","yardEditTag","yardList","yardPrint","yardChg","yardCard","boardChg",
+ "yardCnt","yardAutoTag","yardEditTag","yardList","yardPrint","yardChg","yardCard","yardNote","boardChg",
  "yardSheet","yardTitle","yardSub","yardBody","yardClose","countYear","countFrom","countTo","countBody","countFoot","fixWrap","fixCnt","chips","fixReset",
  "seqWrap","seqCnt","seqBaseTxt","seqBtn","anchAuto","anchSat","anchNight","anchAutoNow","anchSatNow","anchNightNow","anchAutoNote","anchSatNote","anchNightNote","seqResetAll",
  "rulesWrap","printBtn","copyBtn","toast","sheet","sheetText","sheetClose",
@@ -3586,6 +3683,7 @@ function renderTeams(c){
        '</div>';
   });
   el.teams.innerHTML=(function(){
+    if(isSunNightWeek(c.iso)) return '<div class="restday">🌙 <b>야간조 쉬는 날</b> — 오늘은 근무가 없어요 (전원 휴무)</div>';
     if(c.sun){ var sh=sunTeamsHtml(c); if(sh!==null) return sh; }
     return p1HeadHtml(c)+h+r21RowsHtml(c)+(isNightAutoDay(c.iso)?seg2Html(c):"");
   })();
@@ -3742,7 +3840,7 @@ if(el.boardChg){
 }
 
 /* ================= 야드카 (배정된 사람만 표시 · 수정 시 선택 시트) ================= */
-var YARD_CAP={"08":2,"12":1,"13":1,"19":1,"21":1,"24":1,"02":1};
+var YARD_CAP={"08":2,"12":1,"13":1,"18":1,"19":1,"21":1,"24":1,"01":1,"02":1};
 function yardLines(iso){
   var out=[];
   yardSlotsOf(iso).forEach(function(sl){
@@ -3771,6 +3869,26 @@ function yardDiff(iso){
 }
 function renderYard(){
   var iso=view(), c=compute(iso);
+  /* 야간 근무 주 일요일 = 야간조 쉬는 날 — 야드카 카드 숨김 */
+  if(isSunNightWeek(iso)){
+    if(el.yardCard) el.yardCard.hidden=true;
+    el.yardCnt.textContent="";
+    el.yardList.innerHTML="";
+    if(el.yardChg) el.yardChg.innerHTML="";
+    el.yardPrint.innerHTML="";
+    return;
+  }
+  if(el.yardCard) el.yardCard.hidden=false;
+  if(el.yardNote){
+    if(isSunDayWeek(iso)){
+      var nsl=sunYardNightSlots(iso);
+      el.yardNote.textContent=nsl.length
+        ? ("일요일 야간 배차 있음 · "+nsl.map(function(x){ return x.label; }).join("·")+" 추가 — 18·19·01시는 1번 자리 / 24시는 3번 자리")
+        : "일요일 야간 배차 없음 · 08·13시는 1번 자리 / 12시는 3번 자리";
+    }else{
+      el.yardNote.textContent="평일 주간은 상시(2·3줄) 제외 · 08·13시는 1번 자리 / 12시는 3번 자리";
+    }
+  }
   var lines=yardLines(iso);
   var diff=yardDiff(iso);
   el.yardCnt.textContent=lines.length?lines.length+"건":"";
@@ -4244,9 +4362,19 @@ function sunTeamsHtml(c){
   });
   return h;
 }
+/* 야간 근무 주 일요일 — 야간조 쉬는 날 안내 */
+function renderSunNightOffInfo(iso){
+  if(el.weRow) el.weRow.hidden=true;
+  var h='<div class="wehead">🌙 야간조 쉬는 날 · <b>전원 휴무</b> <span>교대조 B조 17명</span></div>';
+  h+='<div class="webasis">야간 근무 주 일요일은 야간조가 쉬는 날이에요 — 이 날은 배차·야드카·알림이 없어요.</div>';
+  h+='<div class="wevs">🚚 야드카: 쉬는 날이라 없음</div>';
+  el.weInfo.innerHTML=infoWrapHtml("휴무 · 야간조 쉬는 날",h);
+  el.weInfo.hidden=false;
+}
 function renderWeInfo(iso){
   if(!el.weInfo) return;
   if(isNightAutoDay(iso)){ renderNightInfo(iso); return; }
+  if(isSunNightWeek(iso)){ renderSunNightOffInfo(iso); return; }
   if(isSunDayWeek(iso)){
     var si0=sunInfo(iso);
     if(si0){ renderSunInfo(iso,si0); return; }
@@ -4327,12 +4455,17 @@ function render(){
     modeTxt="일요일 · "+sunPlanSummaryTxt(c.sun);
   }
   else if(weM){
-    var pre=(weM.plan.src==="foreman")?"반장 지정":((weM.plan.src==="temp")?"임시 보정":(isWeekend(iso)?"주말":"공휴일"));
-    modeTxt=pre+" · "+(weM.plan.gangs===null?"—":weM.plan.gangs+"갱");
+    if(weM.plan.src==="rest") modeTxt="야간조 쉬는 날 · 전원 휴무";
+    else{
+      var pre=(weM.plan.src==="foreman")?"반장 지정":((weM.plan.src==="temp")?"임시 보정":(isWeekend(iso)?"주말":"공휴일"));
+      modeTxt=pre+" · "+(weM.plan.gangs===null?"—":weM.plan.gangs+"갱");
+    }
   }
   else modeTxt=(c.shift==="day"?"주말":"야간")+" · "+c.teams.length+"줄";
   el.tagMode.textContent=modeTxt;
-  if(c.nightInfo || c.nightGang){
+  if(isSunNightWeek(iso)){
+    el.tagGang.hidden=true;
+  }else if(c.nightInfo || c.nightGang){
     el.tagGang.hidden=false;
     if(c.nightInfo){
       var tgi=c.nightInfo;
@@ -4385,6 +4518,9 @@ function render(){
     sub.push(c.teams.length+"줄 "+wkN+"명"+(exN?(" + 21시 퇴근 "+exN+"명"):""));
     if(c.blanks) sub.push("빈자리 "+c.blanks);
     sub.push(c.pool+"명 기준");
+  }else if(isSunNightWeek(iso)){
+    sub.push("야간조 쉬는 날");
+    sub.push("전원 휴무 · 출근 0명");
   }else{
     if(c.sun) sub.push(sunPlanSummaryTxt(c.sun));
     sub.push("출근 "+c.working.length+"명");
@@ -4521,7 +4657,9 @@ function dispatchText(c){
       lines.push("휴일 순번 "+weT.start+"번부터 "+wp.offB.length+"명 휴무: "+wp.offB.map(function(n){ return n+" "+shortName(n); }).join(" · "));
     }
   }
-  if(wp && !sunT){
+  if(wp && !sunT && wp.rest){
+    lines.push("🌙 야간조 쉬는 날 — 전원 휴무");
+  }else if(wp && !sunT){
     var tagTxt;
     if(wp.src==="foreman") tagTxt="반장 지정 · "+wp.manual+"갱";
     else if(wp.src==="temp") tagTxt="임시 보정 · "+wp.manual+"갱";
@@ -6061,6 +6199,11 @@ function yardPickHtml(s){
   if(!sl) return null;
   var y=yardSlotOf(iso,s), w=(y.w||[]).slice();
   var cands=(yardCandidates(c)[sl.src]||[]);
+  /* 주간조 일요일 야간 슬롯 — 그 시간대에 실제 근무하는 구간 팀의 해당 자리 인원을 후보로 */
+  if(isSunDayWeek(iso) && (s==="18"||s==="19"||s==="24"||s==="01")){
+    var bt=sunBandTeamsFor(c.sun,sunYardSegOf(s));
+    if(bt && bt.length) cands=(yardCandidates({teams:bt,iso:iso})[sl.src]||[]);
+  }
   var others=[];
   (c.working||[]).forEach(function(no){ if(cands.indexOf(no)<0 && others.indexOf(no)<0) others.push(no); });
   function btn(no,badge){
