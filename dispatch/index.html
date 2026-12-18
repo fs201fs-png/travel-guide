@@ -1096,7 +1096,7 @@
             <li><b>③ 순환을 다 맞출 수 없는 날</b>(연차·휴무 복귀, 상시 인원 사정으로 같은 자리에 여러 명이 몰릴 때)은 <b>📊 연간 횟수 카운터</b>와 똑같은 집계로 정합니다. <b>상시 6명은 상시 1·2·3번 횟수</b>, <b>일반 12명은 일반 1·2·3번 횟수</b>에서 <b>그 자리에 덜 선 사람이 먼저</b> 서고, <b>이미 많이 선 사람이 양보</b>합니다. 누적 횟수까지 같으면 <b>그 자리에 마지막으로 선 날이 더 오래된 사람</b>이 먼저입니다. 난수는 쓰지 않으므로 <b>누구에게나 똑같이 적용되고 결과를 그대로 설명할 수 있습니다</b>.</li>
             <li><b>14 황병철 · 6 윤교태는 같은 줄(조)에 함께 들어가지 않게</b> 자동 편성합니다 — 자동 편성에서 두 사람이 같은 줄이 되면, 그 줄의 한 사람을 인접 줄의 같은 자리 인원과 맞바꿔 분리합니다(3번 자리 b 는 가급적 그대로, 주간 평일 상시 줄은 상시 줄끼리만). <b>반장이 직접 고친 배차·12/17 시작 기준 배차는 건드리지 않습니다.</b></li>
             <li>위 기준을 지키는 범위 안에서 <b>어제와 같은 줄(조)</b>·<b>같은 자리</b>에 연속으로 서지 않게 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다).</li>
-            <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 22명 번호 순번으로 채웁니다 — <b>12/19(토)은 13번부터</b>(13 → 14 → … → 17 → 1 …), 다음 주간 토요일은 <b>그 다음 번호부터</b> 이어집니다(연차·휴무자는 건너됨). 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
+            <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 번호 순번으로 채웁니다 — 다음 주간 토요일은 <b>그날 실제 배차의 3번 자리에 마지막으로 들어간 번호 다음</b>부터 이어집니다(연차·휴무·지정 휴무·휴일 순번으로 빠지는 번호는 건너뜀). 예: 12/19(토) 3번 자리가 14·15·16·17·1이면 다음 주간 토요일 1/2(토)는 <b>2번부터</b>. 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
             <li><b>반장 배차·편집</b>은 <b>그날 실제 배차</b>입니다. 반장이 고친 배차표(<b>2026-12-17</b>은 사진으로 받은 배차표)를 시작 기준으로 삼아, <b>다음 날 자리 순환(1→2→3→1)</b>과 <b>연간 카운터</b>가 그 배차표에서부터 이어집니다. 상시 순번·휴무 순번은 연차달력 기준 그대로입니다.</li>
             <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
           </ul>
@@ -1503,7 +1503,7 @@ var HOLIDAYS={
   "2027-01-01":"신정",
   "2027-02-06":"설날 연휴","2027-02-07":"설날","2027-02-08":"설날 연휴","2027-02-09":"설날 대체",
   "2027-03-01":"삼일절","2027-05-01":"노동절","2027-05-03":"노동절 대체","2027-05-05":"어린이날",
-  "2027-05-13":"부처님오신날","2027-06-06":"헌충일","2027-07-17":"제헌절","2027-07-19":"제헌절 대체",
+  "2027-05-13":"부처님오신날","2027-06-06":"현충일","2027-07-17":"제헌절","2027-07-19":"제헌절 대체",
   "2027-08-15":"광복절","2027-08-16":"광복절 대체",
   "2027-09-14":"추석 연휴","2027-09-15":"추석","2027-09-16":"추석 연휴",
   "2027-10-03":"개천절","2027-10-04":"개천절 대체","2027-10-09":"한글날","2027-10-11":"한글날 대체",
@@ -2797,7 +2797,11 @@ function stateSig(){
   for(var j=0;j<asg.length;j++) b.push(asg[j]+":"+(LS.assign[asg[j]]||[]).join("."));
   var c=[],ng=Object.keys(LS.nightGangs||{}).sort();
   for(var k=0;k<ng.length;k++) c.push(ng[k]+":"+LS.nightGangs[ng[k]]);
-  return [LS.startWd,LS.startWe,LS.startWdFrom,LS.startWeFrom,a.join(","),b.join(","),c.join(",")].join("/");
+  /* 공휴일 지정(holidays)·내장 공휴일 해제(holOff)도 평일 휴무 사슬·휴일 편성을 바꾸므로 서명에 포함한다 */
+  var h=[],hd=Object.keys(LS.holidays||{}).sort();
+  for(var x=0;x<hd.length;x++) h.push(hd[x]+":"+(LS.holidays[hd[x]]||""));
+  var ho=Object.keys(LS.holOff||{}).filter(function(d){ return !!LS.holOff[d]; }).sort();
+  return [LS.startWd,LS.startWe,LS.startWdFrom,LS.startWeFrom,a.join(","),b.join(","),c.join(","),h.join(","),ho.join(",")].join("/");
 }
 /* 순환휴무 사슬은 야간 평일 휴무 정원(반장 지정 갱수 → ICT 자동 → 연차달력)에도 달려 있다 */
 function chainSig(){
@@ -3152,8 +3156,8 @@ function fixNoPairTeams(teams,kind){
 
 /* ================= 주간 토요일 편성 =================
  * 그날 편성되는 줄 수(갱수: 4갱→4줄·5갱→5줄)만큼 각 줄 3번 자리(왼쪽 아래, b)를
- * 22명 번호 순번처럼 차례로 배정한다 — 첫 토요일(12/19)은 13번부터, 다음 주간 토요일은 그 다음 번호부터
- * (연차·휴무자는 건너됨). 나머지 출근자는 1번 자리(> 담당, gt)·2번 자리(앞1, a)에
+ * 그날 실제 배차(반장 배차·수기 편집 기준)의 3번 자리 마지막 번호 다음부터 다음 주간 토요일로 이어간다(연차·휴무자는 건너뜀).
+ * 수기 배차가 없고 앵커가 없으면 첫 기준일(12/19)은 13번부터. 나머지 출근자는 1번 자리(> 담당, gt)·2번 자리(앞1, a)에
  * 공정 순환·연간 카운터(solveSlots)로 배정한다. 일요일 주간·공휴일은 기존 방식 그대로. */
 function isSatDayShift(iso){
   return iso>=SAT_B_ANCHOR && shiftOf(iso)==="day" && dowOf(iso)===6 && !isHoliday(iso);
@@ -3635,6 +3639,21 @@ function planDay(iso){
     baseR={teams:us.teams,extra:us.extra,absent:us.absent,kind:r.kind,iso:iso};
   }else{
     baseR={teams:r.teams,extra:r.extra,absent:r.absent,kind:r.kind,iso:iso};
+  }
+  /* ③-1 주간 토요일 3번 자리(왼쪽 아래, b) 순번은 그날 '실제 배차'(반장 배차·수기 편집 기준, 당사자 배차 바꿈만 제외)의
+        마지막 b 번호 다음부터 다음 주간 토요일로 이어 간다. 예: 12/19 수기 배차 14·15·16·17·1 → 다음 토요일 1/2(토)는 2번부터.
+        연차·휴무·지정 휴무·휴일 순번으로 그날 빠지는 번호는 다음 assignSatDay 의 pickSeqCyclic(present,…) 가 건너뛴다. */
+  if(isSatDayShift(iso)){
+    var bList=[];
+    (baseR.teams||[]).forEach(function(t){
+      if(t && t.b!==null && t.b!==undefined){ var bn=Math.round(+t.b); if(bn>=1 && bn<=OFF_POOL) bList.push(bn); }
+    });
+    if(bList.length){
+      CYCLE.satBP=wrapN(bList[bList.length-1]+1,OFF_POOL);
+      r.satBStart=wrapN(bList[0],OFF_POOL);
+      r.satBPicked=bList.slice();
+      r.satBNext=CYCLE.satBP;
+    }
   }
   pushHist(baseR,baseR.kind);
   pushCounters(baseR);
@@ -4953,7 +4972,7 @@ var syncing=false;
 function applyServer(j,src){
   LS=normalize(j.data);
   META={rev:j.rev||0,savedAt:j.savedAt||null,fetchedAt:j.fetchedAt||new Date().toISOString()};
-  CHAIN.sig=null; CYCLE.sig=null;
+  CHAIN.sig=null; CYCLE.sig=null; WECH.sig="";
   saveCache();
   setSync("ok","연차달력 연동됨 · "+hhmm(META.fetchedAt)+" 동기화 · rev "+META.rev+(src==="direct"?" (직접)":""));
 }
