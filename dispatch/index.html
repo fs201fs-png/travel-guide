@@ -435,6 +435,22 @@
   .seqrow .stp{width:32px;height:38px;border-radius:9px;background:#eef2f9;border:1px solid #dde3ee;font-size:18px;font-weight:900;color:#39445a}
   .seqrow .daynote{flex:1 1 100%;font-size:11.5px;font-weight:700;color:var(--sub)}
   .offreset{margin-top:10px;width:100%;min-height:42px;border-radius:11px;background:#eef4fb;border:1px solid #cfe0f2;color:#1e4c78;font-size:13px;font-weight:900}
+  /* 🔢 순번 수정 (반장 전용) */
+  .seq3{margin-top:12px;padding-top:10px;border-top:1px dashed #e4e9f2}
+  .seq3:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+  .seq3h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .seq3h .dl{font-size:13px;font-weight:900;color:#39445a}
+  .seq3h .dl em{font-style:normal;font-size:11px;font-weight:700;color:var(--sub)}
+  .nowpill{font-size:11px;font-weight:900;color:#1d4ed8;background:#eaf1ff;border:1px solid #cfe0ff;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .nowpill b{font-size:13px}
+  .seq3b{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px}
+  .seq3b .stp{width:34px;height:38px;border-radius:9px;background:#eef2f9;border:1px solid #dde3ee;font-size:18px;font-weight:900;color:#39445a}
+  .anchin{width:58px;height:38px;border:1px solid #cfd8e6;border-radius:9px;padding:0 2px;font-size:17px;font-weight:900;text-align:center;background:#fff;color:#0f172a}
+  .anchin::-webkit-outer-spin-button,.anchin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .seq3b .smallbtn{height:38px;padding:0 12px;border-radius:9px;font-size:12.5px}
+  .seq3b .smallbtn.ghost{background:#fff;border:1px solid #d8e0ec;color:#475569}
+  .seq3 .daynote{margin-top:5px;font-size:11.5px;font-weight:700;color:var(--sub);line-height:1.35}
+  .seq3 .daynote b{color:#1d4ed8}
 
   .rules{font-size:12.5px;color:#475569;line-height:1.6}
   .rules b{color:#1f2a3d;font-weight:900}
@@ -612,6 +628,13 @@
     .seqrow .sfe input{background:#1c2737;border-color:#3a4a63;color:#f2f6fc}
     .seqrow .stp{background:#222e3f;border-color:#33445a;color:#dbe6f5}
     .offreset{background:#1a2b44;border-color:#33507a;color:#a5c8ff}
+    .seq3{border-top-color:#2a3646}
+    .seq3h .dl{color:#c9d6e8}
+    .nowpill{background:#16233a;border-color:#2f4870;color:#a7c6ff}
+    .seq3b .stp{background:#222e3f;border-color:#33445a;color:#dbe6f5}
+    .anchin{background:#1c2737;border-color:#3a4a63;color:#f2f6fc}
+    .seq3b .smallbtn.ghost{background:#1c2737;border-color:#3a4a63;color:#c9d6e8}
+    .seq3 .daynote b{color:#a7c6ff}
     .rules{color:#b9c8dc}
     .rules b{color:#f2f6fc}
     .rules .rulekey{background:#261c45;border-color:#5b48a8;color:#d9c9ff}
@@ -793,6 +816,7 @@
       <span class="tag edit" id="editTag" hidden>반장 수정</span>
       <span class="sp"></span>
       <button type="button" class="swapbtn" id="swapBtn">🔄 배차 바꿈</button>
+      <button type="button" class="leadbtn leadonly" id="seqBtn">🔢 순번</button>
       <button type="button" class="leadbtn leadonly" id="leadBtn">반장 편집</button>
     </div>
     <div class="secsub" id="teamSub"></div>
@@ -893,17 +917,50 @@
         </div>
         <span class="daynote" id="weGangNote"></span>
       </div>
-      <div class="seqrow">
-        <span class="dl">상시 (2·3조)</span>
-        <div class="sfe">
-          <button type="button" class="stp" data-stp="-1" aria-label="순번 줄이기">−</button>
-          <input id="seqStart" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="상시 시작 번호">
-          <button type="button" class="stp" data-stp="1" aria-label="순번 늘리기">+</button>
-        </div>
-        <button type="button" class="smallbtn" id="seqAuto">자동</button>
-        <span class="daynote" id="seqNote"></span>
-      </div>
+      <div class="seqrow"><span class="dl">순번</span><span class="daynote">상시·토요일 3번 자리·21시 순번은 아래 <b>🔢 순번 수정</b>에서 바꿔요 (그 날부터 이어짐).</span></div>
       <button class="offreset" id="fixReset">이 날 임시 보정 지우기</button>
+    </div>
+  </details>
+
+  <!-- 🔢 순번 수정 (반장 전용 · 고른 날부터 이어짐 · 다른 조원 폰에도 같이 반영) -->
+  <details class="card leadonly" id="seqWrap">
+    <summary>🔢 순번 수정 <span class="cnt" id="seqCnt"></span></summary>
+    <div class="body">
+      <div class="hint"><b id="seqBaseTxt">이 날</b>부터 새 번호로 시작해요. 그 뒤 근무일도 <b>그 번호에서 이어서</b> 돌아가고, 저장하면 <b>다른 조원 폰에도 같이</b> 반영돼요. 휴무 순번은 연차달력에 있어 여기서는 빼 두었어요.</div>
+      <div class="seq3" data-kind="auto">
+        <div class="seq3h"><span class="dl">상시 <em>2·3조 · 평일 주간</em></span><span class="nowpill">지금 <b id="anchAutoNow">—</b>번</span></div>
+        <div class="seq3b">
+          <button type="button" class="stp" data-astp="-1" data-kind="auto" aria-label="상시 시작 번호 줄이기">−</button>
+          <input id="anchAuto" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="상시 시작 번호">
+          <button type="button" class="stp" data-astp="1" data-kind="auto" aria-label="상시 시작 번호 늘리기">+</button>
+          <button type="button" class="smallbtn seqsave" data-asave="auto">저장</button>
+          <button type="button" class="smallbtn ghost" data-aauto="auto">자동</button>
+        </div>
+        <div class="daynote" id="anchAutoNote"></div>
+      </div>
+      <div class="seq3" data-kind="sat">
+        <div class="seq3h"><span class="dl">토요일 3번 자리 <em>주간 · 왼쪽 아래</em></span><span class="nowpill">지금 <b id="anchSatNow">—</b>번</span></div>
+        <div class="seq3b">
+          <button type="button" class="stp" data-astp="-1" data-kind="sat" aria-label="토요일 3번 자리 순번 줄이기">−</button>
+          <input id="anchSat" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="토요일 3번 자리 시작 번호">
+          <button type="button" class="stp" data-astp="1" data-kind="sat" aria-label="토요일 3번 자리 순번 늘리기">+</button>
+          <button type="button" class="smallbtn seqsave" data-asave="sat">저장</button>
+          <button type="button" class="smallbtn ghost" data-aauto="sat">자동</button>
+        </div>
+        <div class="daynote" id="anchSatNote"></div>
+      </div>
+      <div class="seq3" data-kind="night">
+        <div class="seq3h"><span class="dl">21시 순번 <em>야간 평일 · 21시 퇴근</em></span><span class="nowpill">지금 <b id="anchNightNow">—</b>번</span></div>
+        <div class="seq3b">
+          <button type="button" class="stp" data-astp="-1" data-kind="night" aria-label="21시 순번 줄이기">−</button>
+          <input id="anchNight" class="anchin" type="number" inputmode="numeric" min="1" max="17" step="1" aria-label="21시 퇴근 시작 순번">
+          <button type="button" class="stp" data-astp="1" data-kind="night" aria-label="21시 순번 늘리기">+</button>
+          <button type="button" class="smallbtn seqsave" data-asave="night">저장</button>
+          <button type="button" class="smallbtn ghost" data-aauto="night">자동</button>
+        </div>
+        <div class="daynote" id="anchNightNote"></div>
+      </div>
+      <button class="offreset" id="seqResetAll">순번 초기화 — 세 가지 모두 자동으로</button>
     </div>
   </details>
 
@@ -920,6 +977,13 @@
         <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 22명 번호 순번으로 채웁니다 — <b>12/19(토)은 13번부터</b>(13 → 14 → … → 17 → 1 …), 다음 주간 토요일은 <b>그 다음 번호부터</b> 이어집니다(연차·휴무자는 건너됨). 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
         <li><b>반장 배차·편집</b>은 <b>그날 실제 배차</b>입니다. 반장이 고친 배차표(<b>2026-12-17</b>은 사진으로 받은 배차표)를 시작 기준으로 삼아, <b>다음 날 자리 순환(1→2→3→1)</b>과 <b>연간 카운터</b>가 그 배차표에서부터 이어집니다. 상시 순번·휴무 순번은 연차달력 기준 그대로입니다.</li>
         <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
+      </ul>
+      <b class="hd">🔢 순번 수정 (반장 전용)</b>
+      <ul>
+        <li><b>🔢 순번 수정</b> 카드는 <b>반장 인증(🔒 1234)</b>한 기기에만 보입니다. <b>상시(2·3조) · 주간 토요일 3번 자리(왼쪽 아래) · 야간 21시 퇴근</b> 세 가지 순번의 <b>시작 번호</b>를 고른 날부터 바꿀 수 있어요.</li>
+        <li>바꾸면 <b>그 날부터 새 번호로 시작</b>하고 <b>그 뒤 근무일도 그 번호에서 자연스럽게 이어집니다</b>(상시는 다음 평일 주간, 토요일 순번은 다음 토요일, 21시는 다음 야간 근무일).</li>
+        <li>저장한 내용은 <b>서버(BOARD_KV)</b>에 들어가 <b>모든 조원 폰에 같이</b> 반영되고, <b>자동</b>을 누르면 그 순번을 <b>기본 기준일 계산으로</b> 되돌리며, <b>순번 초기화</b>는 <b>세 가지를 한 번에</b> 되돌립니다.</li>
+        <li><b>휴무 순번은 연차달력에 있어 여기서 다루지 않습니다</b>(연차달력의 휴무 순번 시작 번호 그대로). 반장 편집과 달리 순번 수정은 <b>그 다음 날부터 계속</b> 적용되는 기준입니다.</li>
       </ul>
       <b class="hd">🔄 배차 바꿈 (내 번호 ↔ 상대 한 사람)</b>
       <ul>
@@ -1197,6 +1261,15 @@ var EARLY_ANCHOR_NO=8;
  * 그날 편성 줄 수(갱수)만큼 3번 자리에 넣고, 다음 주간 토요일은 그 다음 번호부터. */
 var SAT_B_ANCHOR="2026-12-19";
 var SAT_B_START=13;
+/* ================= 🔢 순번 수정 (반장 전용 · 고른 날부터 이어짐 · KV 공유) =================
+ * 반장이 고른 날(D)부터 그 순번의 시작 번호를 바꾼다. 휴무 순번은 연차달력에 있어 여기서 빼 둔다.
+ *   kind="auto"  : 상시(2·3조) 22번 순번       1~22
+ *   kind="sat"   : 주간 토요일 3번 자리(왼쪽 아래) 22번 순번  1~22
+ *   kind="night" : 야간 평일 21시 퇴근(단독) 순번  1~17
+ * 저장은 이 기기(L.anch)·서버(KV seq_anchors) 두 곳이고, 서버 저장본이 기준이다.
+ *   L.anch = { auto:{"2026-12-18":5}, sat:{…}, night:{…} }   ← 그 날짜부터 그 번호로 시작 */
+var ANCH_MAX={auto:ALL_N,sat:ALL_N,night:OFF_POOL};
+var ANCH_LABEL={auto:"상시",sat:"토요일 3번 자리",night:"21시"};
 /* 시작 기준(Start Anchor): 2026-12-17 배차표는 반장이 사진으로 준 실제 배차표다.
  * 이 표를 그 날의 원안(자동 편성)으로 고정해, 12/18부터의 1→2→3→1 자리 순환이
  * 이 배차표에서부터 직접 이어지게 한다. (a,b,gt 순) */
@@ -1313,6 +1386,8 @@ function loadLocal(){
   out.host=obj(out.host);
   out.hostAt=obj(out.hostAt);
   out.seq=obj(out.seq);
+  out.anch=obj(out.anch);
+  ["auto","sat","night"].forEach(function(k){ out.anch[k]=obj(out.anch[k]); });
   out.board=obj(out.board);
   out.weG=obj(out.weG);
   out.early=obj(out.early);
@@ -1320,6 +1395,39 @@ function loadLocal(){
   return out;
 }
 function saveLocal(){ try{ localStorage.setItem(LKEY,JSON.stringify(L)); }catch(e){} }
+/* ---------- 🔢 순번 수정 기억(앵커) ---------- */
+function anchOf(kind){
+  if(!L.anch || typeof L.anch!=="object") L.anch={};
+  var m=L.anch[kind];
+  if(!m || typeof m!=="object"){ m={}; L.anch[kind]=m; }
+  return m;
+}
+function anchAt(iso,kind){
+  var m=anchOf(kind), v=m[iso];
+  if(v===undefined||v===null) return null;
+  var n=Math.round(+v);
+  return (isFinite(n)&&n>=1)?n:null;
+}
+/* 그 날까지(≤ iso) 반장이 마지막으로 지정한 날 — 이 날짜부터 이 번호로 이어진다 */
+function anchLast(kind,iso){
+  var m=anchOf(kind), best=null;
+  Object.keys(m).forEach(function(d){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    if(d<=iso && (best===null||d>best)) best=d;
+  });
+  return best;
+}
+function anchLastVal(kind,iso){
+  var d=anchLast(kind,iso);
+  if(!d) return null;
+  var n=anchAt(d,kind);
+  return (n===null)?null:{d:d,n:n};
+}
+function anchCount(){
+  var c=0;
+  ["auto","sat","night"].forEach(function(k){ c+=Object.keys(anchOf(k)).length; });
+  return c;
+}
 function cacheKey(){ return LKEY+".cache"; }
 function saveCache(){
   try{ localStorage.setItem(cacheKey(),JSON.stringify({data:LS,meta:META,at:new Date().toISOString()})); }catch(e){}
@@ -2823,7 +2931,7 @@ function planDay(iso){
   }else if(isNightAutoDay(iso)){
     var em=earlyManualOf(iso);
     if(em!==null) CYCLE.earlyP=wrapN(em,OFF_POOL);
-    else if(iso===EARLY_ANCHOR) CYCLE.earlyP=wrapN(EARLY_ANCHOR_NO,OFF_POOL);
+    else if(iso===EARLY_ANCHOR && anchLast("night",iso)===null) CYCLE.earlyP=wrapN(EARLY_ANCHOR_NO,OFF_POOL);
     r=assignNightDay(iso,dd);
     r.kind="gang";
   }else if(isSatDayShift(iso)){
@@ -2879,13 +2987,19 @@ function planDay(iso){
 
 function ensureCycle(iso){
   if(!LS || !iso || iso<ANCHOR) return;
-  var sig=stateSig()+"|"+JSON.stringify(L.ov)+"|"+JSON.stringify(L.seq||{})+"|"+JSON.stringify(L.early||{})+"|"+JSON.stringify(L.board||{})+"|"+JSON.stringify(L.weG||{})+"|"+(ICT.at||"")+"|"+SB.rev;
+  var sig=stateSig()+"|"+JSON.stringify(L.ov)+"|"+JSON.stringify(L.seq||{})+"|"+JSON.stringify(L.early||{})+"|"+JSON.stringify(L.board||{})+"|"+JSON.stringify(L.weG||{})+"|"+JSON.stringify(L.anch||{})+"|"+(ICT.at||"")+"|"+SB.rev;
   if(CYCLE.sig!==sig){ var fresh=cycleReset(); fresh.sig=sig; CYCLE=fresh; }
   var cur=CYCLE.end?addDays(CYCLE.end,1):ANCHOR,guard=0;
   if(!CYCLE.end && iso>=ANCHOR) cur=ANCHOR;
   while(cur<=iso && guard++<4000){
-    if(cur===SEQ_ANCHOR && isAutoDay(cur) && !(L.seq&&L.seq[cur])) CYCLE.seqP=wrapN(SEQ_ANCHOR_NO,ALL_N);
-    if(cur===SAT_B_ANCHOR) CYCLE.satBP=wrapN(SAT_B_START,OFF_POOL);
+    /* 기본 기준일 — 반장이 🔢 순번 수정으로 그 전에(또는 그 날) 직접 지정했으면 그 지정이 우선한다 */
+    if(cur===SEQ_ANCHOR && isAutoDay(cur) && !(L.seq&&L.seq[cur]) && anchLast("auto",cur)===null) CYCLE.seqP=wrapN(SEQ_ANCHOR_NO,ALL_N);
+    if(cur===SAT_B_ANCHOR && anchLast("sat",cur)===null) CYCLE.satBP=wrapN(SAT_B_START,OFF_POOL);
+    /* 🔢 순번 수정 — 이 날부터 새 번호로 시작(그 뒤 날짜는 이 번호에서 자연스럽게 이어진다) */
+    var aA=anchAt(cur,"auto"), aS=anchAt(cur,"sat"), aN=anchAt(cur,"night");
+    if(aA!==null) CYCLE.seqP=wrapN(aA,ALL_N);
+    if(aS!==null) CYCLE.satBP=wrapN(aS,OFF_POOL);
+    if(aN!==null) CYCLE.earlyP=wrapN(aN,OFF_POOL);
     planDay(cur);
     CYCLE.end=cur;
     cur=addDays(cur,1);
@@ -2971,7 +3085,8 @@ var el={};
  "syncRow","syncTxt","refreshBtn","notice","annK","memoAnnual","memoOff","meName","meBadge",
  "boardCard","teamSub","editTag","teams","extra","leadBtn","leadBar","leadReset",
  "yardCnt","yardAutoTag","yardEditTag","yardList","yardPrint","yardChg","yardCard","boardChg",
- "yardSheet","yardTitle","yardSub","yardBody","yardClose","countYear","countFrom","countTo","countBody","countFoot","fixWrap","fixCnt","chips","fixReset","seqStart","seqAuto","seqNote",
+ "yardSheet","yardTitle","yardSub","yardBody","yardClose","countYear","countFrom","countTo","countBody","countFoot","fixWrap","fixCnt","chips","fixReset",
+ "seqWrap","seqCnt","seqBaseTxt","seqBtn","anchAuto","anchSat","anchNight","anchAutoNow","anchSatNow","anchNightNow","anchAutoNote","anchSatNote","anchNightNote","seqResetAll",
  "rulesWrap","printBtn","copyBtn","toast","sheet","sheetText","sheetClose",
  "swapBtn","swapSheet","swapBody","swapGo","swapClose",
  "slotSheet","slotTitle","slotSub","slotBody","slotClose","pinSheet","pinInput","pinCancel","pinOk",
@@ -3497,6 +3612,83 @@ function nextAutoPick(iso){
   }
   return null;
 }
+
+/* ================= 🔢 순번 수정 (반장 전용 패널) =================
+ * 세 가지 순번(상시 · 주간 토요일 3번 자리 · 야간 21시 퇴근)의 "지금 시작 번호"를 보여 주고,
+ * 고른 날부터 새 번호로 바꿔 저장한다. 휴무 순번은 연차달력에 있어 제외. */
+/* 그 종류의 순번이 실제로 쓰이는 가장 가까운 근무일(조회일 포함)과 시작 번호 */
+function seqNowOf(kind,iso){
+  if(kind==="auto"){
+    if(isAutoDay(iso)){
+      ensureCycle(iso);
+      var t=CYCLE.days[iso];
+      if(t&&t.picks&&t.picks.length) return {iso:iso,no:t.picks[0]};
+    }
+    return nextAutoPick(iso);
+  }
+  if(kind==="sat"){
+    var cur=iso, g=0;
+    while(g++<70){
+      if(isSatDayShift(cur)){
+        ensureCycle(cur);
+        var t2=CYCLE.days[cur];
+        if(t2&&t2.satBStart!=null) return {iso:cur,no:t2.satBStart};
+      }
+      cur=addDays(cur,1);
+    }
+    return null;
+  }
+  var cn=iso, gn=0;
+  while(gn++<70){
+    if(isNightAutoDay(cn)){
+      ensureCycle(cn);
+      var t3=CYCLE.days[cn];
+      if(t3&&t3.earlyStart!=null) return {iso:cn,no:t3.earlyStart};
+    }
+    cn=addDays(cn,1);
+  }
+  return null;
+}
+var ANCH_EL={auto:"anchAuto",sat:"anchSat",night:"anchNight"};
+var ANCH_NOTE={auto:"anchAutoNote",sat:"anchSatNote",night:"anchNightNote"};
+var ANCH_NOW={auto:"anchAutoNow",sat:"anchSatNow",night:"anchNightNow"};
+function seqDayTxt(kind,iso,now){
+  if(!now) return "";
+  return shortDate(now.iso)+(isAutoDay(now.iso)?"(평일)":(dowOf(now.iso)===6&&shiftOf(now.iso)==="day"?"(토)":(isNightAutoDay(now.iso)?"(야간)":"")));
+}
+function renderSeqFix(c){
+  if(!el.seqWrap) return;
+  var iso=view();
+  el.seqWrap.hidden=!LEAD.on;
+  if(!LEAD.on) return;
+  el.seqBaseTxt.textContent=shortDate(iso);
+  var cnt=anchCount();
+  el.seqCnt.textContent=cnt?("반장 지정 "+cnt+"건"):"";
+  ["auto","sat","night"].forEach(function(k){
+    var max=ANCH_MAX[k]||ALL_N;
+    var now=seqNowOf(k,iso);
+    var nowEl=el[ANCH_NOW[k]], inEl=el[ANCH_EL[k]], noteEl=el[ANCH_NOTE[k]];
+    if(nowEl) nowEl.textContent=(now&&now.no!=null)?String(now.no):"—";
+    var here=anchAt(iso,k), last=anchLastVal(k,iso);
+    if(inEl){
+      inEl.max=String(max);
+      if(document.activeElement!==inEl){
+        inEl.value=(here!==null)?String(here):"";
+        inEl.placeholder=(here!==null)||(now&&now.no!=null)?"새 번호":"번호";
+      }
+    }
+    if(noteEl){
+      var t=(last?("🔧 반장 지정 · "+shortDate(last.d)+"부터 "+last.n+"번"):"자동 계산");
+      if(now&&now.no!=null){
+        var dayTxt=seqDayTxt(k,iso,now);
+        t+=(now.iso===iso)?(" · 이 날 "+now.no+"번부터"):(" · "+(dayTxt?dayTxt+" "+now.no+"번부터":now.no+"번부터"));
+      }else{
+        t+=" · 이번 기간에 해당 순번 근무일이 없어요";
+      }
+      noteEl.textContent=t;
+    }
+  });
+}
 function renderChips(c){
   var h="";
   for(var n=1;n<=c.pool;n++){
@@ -3506,22 +3698,7 @@ function renderChips(c){
   }
   el.chips.innerHTML=h;
 
-  /* 상시 (2·3조) 순번 시작 */
-  var manual=(L.seq&&L.seq[view()])?+L.seq[view()]:0;
-  var firstPick=null;
-  if(c.track==="auto"){
-    ensureCycle(c.iso);
-    var plan=CYCLE.days[c.iso];
-    if(plan && plan.picks && plan.picks.length) firstPick=plan.picks[0];
-  }
-  if(document.activeElement!==el.seqStart) el.seqStart.value=manual||"";
-  el.seqStart.placeholder=firstPick?String(firstPick):"자동";
-  var nxt=(c.track==="auto")?null:nextAutoPick(c.iso);
-  el.seqNote.textContent = c.track!=="auto"
-    ? (nxt ? ("자동 · 다음 주간 평일 "+shortDate(nxt.iso)+" "+nxt.no+"번부터 이어짐") : "주간 평일 자동 편성에서만 씁니다.")
-    : (manual ? "이 날 "+manual+"번부터 (직접 지정) · 다음 날 이어짐"
-              : (firstPick ? "자동 · 이 날 "+firstPick+"번부터 (기준 계산)" : "자동"));
-
+  /* 상시 순번은 아래 🔢 순번 수정(반장 전용)에서 바꿔요 */
   var cnt=0;
   var ov=c.dd.ov;
   ["annAdd","annDel","offAdd","offDel"].forEach(function(k){ cnt+=ov[k].length; });
@@ -3798,6 +3975,7 @@ function render(){
   renderTeams(c);
   renderBoardChg(c);
   renderChips(c);
+  renderSeqFix(c);
   if(el.fixWrap) el.fixWrap.hidden=!LEAD.on;   /* 임시 보정은 반장 PIN 인증 때만 */
   renderYard();
   renderCounters();
@@ -3876,9 +4054,11 @@ function sync(manual){
     if(done) return;
     done=true; syncing=false;
     syncBoard().then(function(){
-      render();
-      if(manual) toast(ok?"연차달력에서 새로 불러왔어요":"불러오지 못했어요 — 잠시 뒤 다시 눌러 주세요");
-      if(typeof ictRefresh==="function") ictRefresh(!!manual);
+      syncAnchors().then(function(){
+        render();
+        if(manual) toast(ok?"연차달력에서 새로 불러왔어요":"불러오지 못했어요 — 잠시 뒤 다시 눌러 주세요");
+        if(typeof ictRefresh==="function") ictRefresh(!!manual);
+      });
     });
   }
   (STATIC ? Promise.reject(new Error("static")) : fetch("/api/leave-state",{cache:"no-store"}).then(function(r){
@@ -4067,8 +4247,58 @@ function setSeq(iso,v){
   saveLocal();
   render();
 }
-el.seqStart.addEventListener("change",function(){ if(!LEAD.on){ render(); return; } setSeq(view(),this.value); });
-el.seqAuto.addEventListener("click",function(){ if(!LEAD.on){ toast("반장 PIN 후에 쓸 수 있어요"); return; } setSeq(view(),null); toast("순번을 자동 계산으로 돌렸어요"); });
+/* 🔢 순번 수정 — 반장 전용 패널 (상시 · 토요일 3번 자리 · 21시) */
+(function(){
+  if(!el.seqWrap) return;
+  el.seqWrap.addEventListener("click",function(ev){
+    if(!LEAD.on){ toast("반장 PIN 후에 쓸 수 있어요"); return; }
+    var iso=view();
+    var b=ev.target.closest("[data-asave]");
+    if(b){
+      var k1=b.getAttribute("data-asave");
+      var inp=el[ANCH_EL[k1]];
+      var vv=(inp&&inp.value!=="")?inp.value:"";
+      if(vv===""){ toast("바꿀 시작 번호를 먼저 넣어 주세요"); if(inp) inp.focus(); return; }
+      applyAnchor(k1,iso,vv);
+      return;
+    }
+    var b2=ev.target.closest("[data-aauto]");
+    if(b2){
+      var k2=b2.getAttribute("data-aauto");
+      var last=anchLastVal(k2,iso);
+      if(!last && anchAt(iso,k2)===null){ toast("이미 자동 계산이에요"); return; }
+      var d=(last?last.d:iso);
+      applyAnchor(k2,d,null);
+      return;
+    }
+    var b3=ev.target.closest("[data-astp]");
+    if(b3){
+      var k3=b3.getAttribute("data-kind");
+      var max=ANCH_MAX[k3]||ALL_N;
+      var inp3=el[ANCH_EL[k3]];
+      var cur=(inp3&&inp3.value!=="")?Math.round(+inp3.value):null;
+      if(cur===null||!isFinite(cur)){
+        var now=seqNowOf(k3,iso);
+        cur=(now&&now.no!=null)?now.no:(anchLastVal(k3,iso)?anchLastVal(k3,iso).n:1);
+      }else{
+        cur=cur+(+b3.getAttribute("data-astp"));
+      }
+      if(inp3) inp3.value=String(wrapN(cur,max));
+      return;
+    }
+  });
+  if(el.seqResetAll) el.seqResetAll.addEventListener("click",function(){
+    if(!LEAD.on){ toast("반장 PIN 후에 쓸 수 있어요"); return; }
+    if(!anchCount()){ toast("지정한 순번이 없어요 — 지금 모두 자동 계산이에요"); return; }
+    clearAnchors();
+  });
+  /* 배차표 위 🔢 순번 — 패널을 펼쳐 바로 보여 준다 */
+  if(el.seqBtn) el.seqBtn.addEventListener("click",function(){
+    if(!LEAD.on){ toast("반장 PIN 후에 쓸 수 있어요"); return; }
+    el.seqWrap.open=true;
+    try{ el.seqWrap.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){ el.seqWrap.scrollIntoView(); }
+  });
+})();
 if(el.countFrom) el.countFrom.addEventListener("change",function(){ if(isIso(this.value)){ L.cFrom=this.value; saveLocal(); renderCounters(); } });
 if(el.countTo) el.countTo.addEventListener("change",function(){ if(isIso(this.value)){ L.cTo=this.value; saveLocal(); renderCounters(); } });
 var countCard=document.getElementById("countCard");
@@ -4449,6 +4679,99 @@ function adoptHost(){
     }
   });
   if(changed){ saveLocal(); if(typeof renderTeams==="function" && document.getElementById("teams")) render(); }
+}
+/* ---------- 🔢 순번 수정 — 서버(KV seq_anchors)와 맞추기 ----------
+ * 서버 저장본이 기준이다. 반장이 지정한 3가지 순번의 시작 번호를 모든 조원 폰이 같이 본다. */
+function adoptAnchors(j){
+  var a=(j&&j.anchors&&typeof j.anchors==="object")?j.anchors:null;
+  if(!a) return false;
+  var changed=false;
+  ["auto","sat","night"].forEach(function(k){
+    var srv=(a[k]&&typeof a[k]==="object")?a[k]:{};
+    var loc=anchOf(k);
+    Object.keys(loc).forEach(function(d){ if(!(d in srv)){ delete loc[d]; changed=true; } });
+    Object.keys(srv).forEach(function(d){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      var n=Math.round(+srv[d]);
+      if(!(n>=1)) return;
+      if(+loc[d]!==n){ loc[d]=n; changed=true; }
+    });
+  });
+  if(changed){ saveLocal(); CYCLE.sig=null; }
+  return changed;
+}
+function syncAnchors(){
+  if(STATIC) return Promise.resolve(false);
+  return fetch("/api/seq",{cache:"no-store"}).then(function(r){
+    if(!r.ok) throw new Error("http "+r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j||!j.ok) throw new Error("bad");
+    adoptAnchors(j);
+    return true;
+  }).catch(function(){ return false; });
+}
+/* 이 기기에 순번 지정을 쓴다(서버 응답이 없을 때·미리보기) */
+function setAnchLocal(kind,iso,n){
+  var m=anchOf(kind);
+  if(n===null||n===undefined) delete m[iso]; else m[iso]=Math.round(+n);
+  /* 그 날만 지정(임시 보정)이 남아 있으면 새 순번을 가려서 같이 지운다 */
+  if(kind==="auto" && L.seq && L.seq[iso]!==undefined) delete L.seq[iso];
+  if(kind==="night" && L.early && L.early[iso]!==undefined) delete L.early[iso];
+  CYCLE.sig=null;
+  saveLocal();
+}
+function anchorToast(kind,iso,n){
+  var lab=ANCH_LABEL[kind]||"순번";
+  if(n===null) return lab+" 순번을 "+shortDate(iso)+"부터 자동 계산으로 되돌렸어요";
+  return lab+" 순번 · "+shortDate(iso)+"부터 "+n+"번으로 맞췄어요 — 조원 폰에도 같이 보여요";
+}
+/* kind 순번을 iso부터 n으로 (n=null이면 그 날 지정 해제) */
+function applyAnchor(kind,iso,n){
+  var max=ANCH_MAX[kind]||ALL_N;
+  if(n!==null && n!==undefined && n!==""){
+    var v=Math.round(+n);
+    if(!isFinite(v)||v<1){ toast("1~"+max+" 사이 번호를 넣어 주세요"); return; }
+    n=wrapN(v,max);
+  }else n=null;
+  if(STATIC){
+    setAnchLocal(kind,iso,n);
+    render();
+    toast(anchorToast(kind,iso,n)+" (미리보기 — 이 기기에만)");
+    return;
+  }
+  fetch("/api/seq",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:JSON.stringify({kind:kind,date:iso,no:n})})
+    .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
+    .then(function(j){
+      if(!j||!j.ok) throw new Error("bad");
+      if(j.anchors) adoptAnchors(j); else setAnchLocal(kind,iso,n);
+      CYCLE.sig=null; saveLocal(); render();
+      toast(anchorToast(kind,iso,n));
+    })
+    .catch(function(){
+      toast("서버에 저장하지 못했어요 — 그대로 두었으니 잠시 뒤 다시 해 주세요");
+    });
+}
+/* 순번 초기화 — 세 가지 모두 자동(기본 기준일)으로 */
+function clearAnchors(){
+  if(STATIC){
+    L.anch={auto:{},sat:{},night:{}};
+    CYCLE.sig=null; saveLocal(); render();
+    toast("순번을 세 가지 모두 자동 계산으로 되돌렸어요 (미리보기)");
+    return;
+  }
+  fetch("/api/seq?all=1",{method:"DELETE",headers:{"x-board-pin":LEAD_PIN}})
+    .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
+    .then(function(j){
+      if(!j||!j.ok) throw new Error("bad");
+      L.anch={auto:{},sat:{},night:{}};
+      if(j.anchors) adoptAnchors(j);
+      CYCLE.sig=null; saveLocal(); render();
+      toast("순번을 세 가지 모두 자동 계산으로 되돌렸어요");
+    })
+    .catch(function(){
+      toast("서버에 저장하지 못했어요 — 잠시 뒤 다시 해 주세요");
+    });
 }
 function pushYard(iso,at){
   if(!L.yardAt) L.yardAt={};
@@ -5406,6 +5729,12 @@ window.DP={
   nightSlots:function(iso){ return yardSlotsOf(iso).map(function(x){ return x.s; }); },
   earlyInfo:function(iso){ ensureCycle(iso); var t=CYCLE.days[iso]; var bp=t?((t.bPicked||t.gtPicked)||[]).slice():null; return t?{start:t.earlyStart,early:t.earlyPicked?t.earlyPicked.slice():null,b:bp,gt:bp.slice(),next:t.earlyNext,earlyP:CYCLE.earlyP,manual:earlyManualOf(iso)}:null; },
   earlySet:function(iso,v){ if(!L.early) L.early={}; if(v===null||v==="") delete L.early[iso]; else L.early[iso]=wrapN(Math.round(+v),OFF_POOL); CYCLE.sig=null; saveLocal(); return earlyManualOf(iso); },
+  /* 검수용: 🔢 순번 수정 */
+  anchors:function(){ return {anch:L.anch,count:anchCount()}; },
+  anchorSet:function(kind,iso,n){ setAnchLocal(kind,iso,n); CYCLE.sig=null; render(); return anchOf(kind); },
+  anchorApply:function(kind,iso,n){ applyAnchor(kind,iso,n); },
+  anchorClear:function(){ L.anch={auto:{},sat:{},night:{}}; CYCLE.sig=null; saveLocal(); render(); },
+  seqNow:function(kind,iso){ return seqNowOf(kind,iso||view()); },
   rot:rotOff, leaves:leaves, assign:assignOf,
   cycle:function(iso){ ensureCycle(iso); var t=CYCLE.days[iso]; return t?{teams:t.teams,extra:t.extra,picks:t.picks,kind:t.kind}:null; },
   board:function(iso){ return boardOf(iso||view()); },
