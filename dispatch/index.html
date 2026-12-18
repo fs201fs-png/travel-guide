@@ -665,6 +665,44 @@
     .chgbox.yard li{color:#c5f5ee}
   }
 
+  /* ---------- 반장 전용 — 반장 PIN 인증 기기에서만 보인다 ---------- */
+  body:not(.islead) .leadonly{display:none!important}
+  .lockbtn{flex:0 0 auto;width:29px;height:27px;padding:0;border-radius:8px;background:transparent;border:1px solid #dfe3ea;color:#a8b0bd;font-size:12.5px;line-height:1}
+  .lockbtn.on{border-color:#f0b429;color:#a06a00;background:#fff8e1}
+  /* ---------- 앱 알림(웹 푸시) ---------- */
+  .pushbanner{margin:8px 0 0;padding:9px 10px;border-radius:12px;background:#fff8e1;border:1px solid #f0d99b;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;color:#6b4b00;line-height:1.35}
+  .pushbanner .pb-t{flex:1 1 auto;min-width:0}
+  .pushbanner .pb-b{flex:0 0 auto;height:31px;padding:0 11px;border-radius:9px;background:#f59e0b;border:0;color:#fff;font-size:12.5px;font-weight:900}
+  .pushbanner .pb-x{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:transparent;border:0;color:#a98530;font-size:15px;font-weight:900}
+  .pushrow{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .pushrow .ps{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:900;color:#111}
+  .pushrow .ps b.on{color:#0b7a3b}
+  .pushrow .ps b.off{color:#b42318}
+  .pushbtn{flex:0 0 auto;height:34px;padding:0 12px;border-radius:10px;background:#eef3ff;border:1.5px solid #c7d4f5;color:#1d3f8f;font-size:12.5px;font-weight:900}
+  .pushbtn.on{background:#e8fbf0;border-color:#a9e3c0;color:#0b6b35}
+  .pushbtn.warn{background:#fff1f0;border-color:#f5c2bd;color:#b42318}
+  .pushnote{margin-top:7px;font-size:10.5px;font-weight:700;color:#5b6472;line-height:1.55}
+  .pushnote b{color:#111}
+  .psend{width:100%;margin-top:9px;height:40px;border-radius:11px;background:#1f2f46;border:0;color:#fff;font-size:13.5px;font-weight:900}
+  .psend:active{opacity:.85}
+  .pushfill{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+  .pushfill .fl{font-size:11px;font-weight:900;color:#334155}
+  .pushfill input,.pushfill textarea{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1.5px solid #cfd6e4;font-size:13px;font-family:inherit}
+  .pushfill textarea{min-height:62px;resize:vertical}
+  .pushtarget{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .pushtarget label{display:flex;gap:7px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1.5px solid #cfd6e4;font-size:12px;font-weight:800;color:#111;background:#fff}
+  .pushtarget label.sel{border-color:#1d4ed8;background:#eef3ff}
+  .pushtarget input{margin-top:2px}
+  .pushtarget small{display:block;font-size:10.5px;font-weight:700;color:#5b6472;margin-top:2px}
+  @media (prefers-color-scheme: dark){
+    .pushbanner{background:#3a2f0d;border-color:#7a6417;color:#fde68a}
+    .pushrow .ps{color:#e5e9f0}
+    .pushbtn{background:#152238;border-color:#2f4670;color:#a9c4ff}
+    .pushnote{color:#9aa6b8}
+    .pushnote b{color:#e5e9f0}
+    .lockbtn{border-color:#26303f;color:#5b6879}
+  }
+
   @media print{
     @page{size:A4 portrait;margin:10mm}
     body{background:#fff;padding:0;font-size:10pt}
@@ -732,11 +770,19 @@
     <span class="sdot"></span>
     <span id="syncTxt">연차달력 확인 중…</span>
     <button class="refreshbtn" id="refreshBtn">🔄 새로고침</button>
+    <button class="lockbtn" id="lockBtn" aria-label="반장 인증">🔒</button>
   </div>
 </header>
 
 <main>
   <div id="notice"></div>
+
+  <!-- 앱 알림 허용 배너 — 알림이 껴져 있을 때만 -->
+  <div class="pushbanner" id="pushBanner" hidden>
+    <span class="pb-t">🔔 배차표 앱 알림 받기<br><span style="font-weight:700">매일 14:30 · 야간 후반 있으면 22:00</span></span>
+    <button type="button" class="pb-b" id="pushBannerGo">알림 허용</button>
+    <button type="button" class="pb-x" id="pushBannerX" aria-label="배너 닫기">✕</button>
+  </div>
 
   <!-- 배차표 6줄(자리 1·2·3번) — 주 화면(최상단) -->
   <section class="card" id="boardCard">
@@ -745,7 +791,7 @@
       <span class="tag edit" id="editTag" hidden>반장 수정</span>
       <span class="sp"></span>
       <button type="button" class="swapbtn" id="swapBtn">🔄 배차 바꿈</button>
-      <button type="button" class="leadbtn" id="leadBtn">반장 편집</button>
+      <button type="button" class="leadbtn leadonly" id="leadBtn">반장 편집</button>
     </div>
     <div class="secsub" id="teamSub"></div>
     <div class="weinfo" id="weInfo" hidden></div>
@@ -763,6 +809,23 @@
     <div class="sumrow ann"><span class="k" id="annK">연차</span><span class="v" id="memoAnnual"></span></div>
     <div class="sumrow off"><span class="k">휴무</span><span class="v" id="memoOff"></span></div>
     <div class="summe"><span id="meName">내 자리</span><span class="badge" id="meBadge">—</span><button type="button" class="mynobtn" id="myNoBtn" aria-label="내 번호 변경">✏️ 내 번호</button></div>
+  </section>
+
+  <!-- 🔔 앱 알림 -->
+  <section class="card" id="pushCard">
+    <div class="sechead"><span>🔔 앱 알림</span><span class="cnt" id="pushCnt"></span></div>
+    <div class="pushrow">
+      <span class="ps" id="pushState">이 기기 알림 — 확인 중…</span>
+      <button type="button" class="pushbtn" id="pushToggle">켜기</button>
+    </div>
+    <div class="pushnote" id="pushNote">
+      <b>매일 14:30</b> 배차표 알림 · <b>야간 후반 배차가 있으면 22:00</b> 한 번 더 · 야간 근무 주에는 <b>주간 상주(18~22번)</b>에게 가지 않아요.
+    </div>
+    <div class="pushnote" id="pushNoWarn" hidden style="margin-top:6px">내 번호가 아직 정해지지 않았어요 — 지금은 <b>8 최동경</b>으로 등록돼요. <a href="#" id="pushNoPick" style="color:#1d4ed8;font-weight:900">내 번호 정하기</a></div>
+    <div class="leadonly" id="pushLeadBox" style="margin-top:9px;border-top:1px dashed #cfd6e4;padding-top:9px">
+      <div class="pushnote" style="margin:0 0 6px"><b>반장</b> — 배차가 바뀌면 조원에게 바로 알림을 보낼 수 있어요.</div>
+      <button type="button" class="psend" id="pushSendBtn">🔔 조원에게 알림 보내기</button>
+    </div>
   </section>
 
   <!-- 야드카 -->
@@ -865,11 +928,19 @@
       </ul>
       <b class="hd">반장 편집</b>
       <ul>
-        <li><b>반장 편집</b>을 누르고 코드(<b>1234</b>)를 넣으면 편집 모드가 켜지고, 한 번 인증한 기기는 기억합니다. (편집을 끝내려면 <b>편집 끝내기</b>) 반장 갱수·후반 종료 시각·호기·야드카 수정·임시 보정은 모두 <b>반장 PIN</b>을 먼저 넣어야 바뀌고, 조원은 <b>본인 배차 바꿈(🔄)</b>만 할 수 있습니다.</li>
-        <li>편집 모드에서 <b>이름을 누르면</b> 그 자리를 <b>맞바꾸기 / 다른 사람 넣기 / 비우기</b> 할 수 있어요. 주간·야간·주말·공휴일 모든 자리가 됩니다.</li>
+        <li><b>반장 인증</b>은 위쪽 <b>🔒 자물쇠</b>를 누르고 코드(<b>1234</b>)를 넣으면 됩니다. 한 번 인증한 기기는 기억해서, 그 기기에서는 <b>반장 편집</b>·<b>🔔 알림 보내기</b>·호기·야드카 수정·임시 보정이 보입니다. <b>조원 화면에는 이 버튼들이 보이지 않습니다</b>(인증을 풀려면 🔓를 누릅니다).</li>
+        <li><b>반장 편집</b>을 누르면 편집 모드가 켜지고, 이름을 누르면 그 자리를 <b>맞바꾸기 / 다른 사람 넣기 / 비우기</b> 할 수 있어요. 주간·야간·주말·공휴일 모든 자리가 됩니다. (끝내려면 <b>편집 끝내기</b>)</li>
         <li>고친 배차는 <b>그날 실제 배차</b>로 날짜별로 저장되고 <b>카톡 복사·인쇄</b>에도 그대로 나갑니다. 바꾼 내용은 배차표 밑에 <b>📝 반장 변경 기록</b>(예: <b>8 최동경: 2번 → 3번</b>)으로 남고, <b>다음 날 순환·연간 카운터</b>도 이 고친 배차에서 이어집니다.</li>
         <li><b>이 날 배차 초기화(자동)</b>을 누르면 자동 편성으로 돌아가고 변경 기록도 사라집니다.</li>
         <li>서버에 저장되므로 다른 반원이 같은 주소로 열면 고친 배차를 같이 봅니다(고친 날에는 <b>반장 수정</b> 표시가 붙습니다).</li>
+      </ul>
+      <b class="hd">🔔 앱 알림 (홈 화면 추가)</b>
+      <ul>
+        <li>조원 폰에서 <b>🔔 앱 알림 → 켜기</b>를 한 번 누르면 그 폰이 알림 대상으로 등록됩니다(홈 화면에 추가해 두면 더 편해요).</li>
+        <li><b>매일 14:30</b> — 그날 배차표 알림이 갑니다. <b>야간 근무 주 평일</b>에는 <b>주간 상주(18~22번)</b>에게는 가지 않습니다.</li>
+        <li><b>야간 근무 주 평일 22:00</b> — <b>24:00 이후 후반 배차가 있을 때만</b> 한 번 더 갑니다(주간 상주 제외).</li>
+        <li><b>반장</b>은 배차가 바뀌면 <b>🔔 조원에게 알림 보내기</b>로 제목·내용을 넣어 바로 보낼 수 있습니다(대상: 전체(야간 시 주간 상주 제외) / 주간 상주 포함 전체).</li>
+        <li>알림을 누르면 그 날짜 <b>배차표 화면</b>이 바로 열립니다.</li>
       </ul>
       <b class="hd">연차달력 연동</b>
       <ul>
@@ -987,6 +1058,28 @@
   </div>
 </div>
 
+<!-- 반장 알림 보내기 -->
+<div class="sheet" id="pushSheet" hidden>
+  <div class="sheetinner">
+    <h3>🔔 조원에게 알림 보내기</h3>
+    <div class="slotsub" id="pushSheetSub">배차가 바뀌었을 때 바로 앱 알림이 가요. 제목·내용은 고쳐도 돼요.</div>
+    <div class="pushfill">
+      <span class="fl">제목</span>
+      <input id="pushTitleIn" type="text" maxlength="60" placeholder="📋 배차표">
+      <span class="fl">내용</span>
+      <textarea id="pushBodyIn" maxlength="200" placeholder="배차표가 바뀌었어요. 눌러서 확인하세요."></textarea>
+      <span class="fl">보낼 대상</span>
+      <div class="pushtarget" id="pushTargetBox">
+        <label class="sel" data-pt="auto"><input type="radio" name="pushTarget" value="auto" checked><span>전체<small>야간 근무 주에는 주간 상주(18~22번)를 빼고 보냅니다</small></span></label>
+        <label data-pt="all"><input type="radio" name="pushTarget" value="all"><span>주간 상주 포함 전체<small>등록된 모든 기기로 보냅니다</small></span></label>
+      </div>
+    </div>
+    <div class="pushnote" id="pushSheetNote"></div>
+    <button class="bigbtn primary" id="pushSendGo">보내기</button>
+    <button class="bigbtn" id="pushSheetClose">닫기</button>
+  </div>
+</div>
+
 <!-- 반장 코드 -->
 <div class="sheet" id="xSheet" hidden>
   <div class="sheetinner">
@@ -1048,6 +1141,30 @@ function stripMeParam(){
     var q=String((location.search||"").replace(/^\?/,""));
     if(!q) return;
     var keep=q.split("&").filter(function(p){ return p && decodeURIComponent(p.split("=")[0]||"")!=="me"; });
+    var url=location.pathname+(keep.length?("?"+keep.join("&")):"")+(location.hash||"");
+    if(history && history.replaceState) history.replaceState(null,"",url);
+  }catch(e){}
+}
+/* ?d=YYYY-MM-DD — 알림을 눌러 들어오면 그 날짜 배차표로 바로 연다 */
+function dateParam(){
+  try{
+    var q=String((location.search||"").replace(/^\?/,""));
+    if(!q) return "";
+    var ps=q.split("&");
+    for(var i=0;i<ps.length;i++){
+      var kv=ps[i].split("=");
+      if(decodeURIComponent(kv[0]||"")!=="d") continue;
+      var v=decodeURIComponent(kv[1]||"");
+      return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";
+    }
+  }catch(e){}
+  return "";
+}
+function stripDateParam(){
+  try{
+    var q=String((location.search||"").replace(/^\?/,""));
+    if(!q) return;
+    var keep=q.split("&").filter(function(p){ return p && decodeURIComponent(p.split("=")[0]||"")!=="d"; });
     var url=location.pathname+(keep.length?("?"+keep.join("&")):"")+(location.hash||"");
     if(history && history.replaceState) history.replaceState(null,"",url);
   }catch(e){}
@@ -2857,6 +2974,9 @@ var el={};
  "slotSheet","slotTitle","slotSub","slotBody","slotClose","pinSheet","pinInput","pinCancel","pinOk",
  "hostSheet","hostTitle","hostSub","hostBody","hostClear","hostNote","hostClose",
  "myNoBtn","myNoSheet","myNoNow","myNoBody","myNoClose","swapSub",
+ "pushBanner","pushBannerGo","pushBannerX","pushCard","pushCnt","pushState","pushToggle","pushNote",
+ "pushLeadBox","pushSendBtn","pushSheet","pushSheetSub","pushTitleIn","pushBodyIn","pushTargetBox","pushSheetNote","pushSendGo","pushSheetClose","lockBtn",
+ "pushNoWarn","pushNoPick",
  "weInfo","weRow","weGangSel","weGangNote","xSheet","xTitle","xSub","xBody","xClose"
 ].forEach(function(id){ el[id]=document.getElementById(id); });
 
@@ -2959,6 +3079,8 @@ var CUR_TRACK="auto";
 function hostBtnHtml(key,pos,h,label){
   var txt=h?(h+"호"):"호기";
   var al=(label+" "+POSNUM[pos]+" 장비 호기 "+(h?h+"호":"미배정"));
+  /* 조원 화면에서는 호기 숫자만 보여주고, 고르는 버튼은 반장 인증 기기에서만 나온다 */
+  if(!LEAD.on) return '<span class="hostbtn ro'+(h?" on":"")+'">'+esc(txt)+'</span>';
   return '<button type="button" class="hostbtn'+(h?" on":"")+'" data-host="'+key+'" aria-label="'+esc(al)+'">'+txt+'</button>';
 }
 /* 호기 자리 목록 — 화면에 나오는 순서(전반 줄 → 21시 퇴근 줄 → 후반 줄) */
@@ -3108,10 +3230,13 @@ function renderTeams(c){
   el.extra.innerHTML=ex;
 
   /* 반장 편집 상태 */
-  el.leadBtn.textContent=LEAD.on?"편집 끝내기":"반장 편집";  el.leadBtn.className="leadbtn"+(LEAD.on?" on":"");
+  el.leadBtn.textContent=LEAD.on?"편집 끝내기":"반장 편집";  el.leadBtn.className="leadbtn leadonly"+(LEAD.on?" on":"");
   el.leadBar.hidden=!LEAD.on;
   el.editTag.hidden=!c.edited;
   el.boardCard.className="card"+(c.edited?" editedcard":"");
+  /* 반장 전용 UI 노출 — 인증된 기기에서만 보인다 */
+  if(document.body) document.body.classList.toggle("islead",!!LEAD.on);
+  if(el.lockBtn){ el.lockBtn.textContent=LEAD.on?"🔓":"🔒"; el.lockBtn.className="lockbtn"+(LEAD.on?" on":""); el.lockBtn.setAttribute("aria-label",LEAD.on?"반장 인증됨 — 눌러서 해제":"반장 인증"); }
 }
 
 /* 상시(2·3조)로 인한 야드카 제외는 평일 주간(월~금, 공휴일 제외)에만 적용한다.
@@ -3293,7 +3418,7 @@ function renderYard(){
     }
     h+='<div class="yslot" data-s="'+sl.s+'">'+
          '<div class="yshead"><b class="ytime">'+sl.label+'</b><span class="ysrc">'+sl.srcTxt+'</span>'+
-           '<button type="button" class="yeditbtn" data-yedit="'+sl.s+'" aria-label="'+esc(sl.label+" 야드카 담당자 수정")+'">수정</button>'+
+           '<button type="button" class="yeditbtn leadonly" data-yedit="'+sl.s+'" aria-label="'+esc(sl.label+" 야드카 담당자 수정")+'">수정</button>'+
          '</div>'+
          '<div class="ywho">'+who+'</div>'+
        '</div>';
@@ -3533,8 +3658,9 @@ function renderNightInfo(iso){
   det+='<div class="wevs">&gt; 담당: 전반 '+esc(gtNames.length?gtNames.join(" · "):"없음")+(gt2Names.length?(' / 후반 '+esc(gt2Names.join(" · "))):'')+'</div>';
   det+='<div class="wevs">3번 자리(왼쪽 아래): 전반 '+esc(bNames.length?bNames.join(" · "):"없음")+(b2Names.length?(' / 후반 '+esc(b2Names.join(" · "))):'')+'</div>';
   var stateTxt="✅ 전반 "+nightGangShort(s1.g,false)+"("+segSrcShort(s1)+") · 후반 "+nightGangShort(s2.g,true)+"("+segSrcShort(s2)+")"+(s2.g===0?"":" · "+endTxt+" 종료")+" · 출근 "+c.working.length+"명";
-  h+='<div class="gangbox"><div class="gbt">🔧 반장 갱수 지정<em>반장 PIN</em></div>'+
+  h+='<div class="gangbox"><div class="gbt">'+(LEAD.on?"🔧 반장 갱수 지정<em>반장 PIN</em>":"🌙 야간 편성")+'</div>'+
      '<div class="gbstate">'+esc(stateTxt)+'</div>'+
+     '<div class="leadonly">'+
      '<div class="gbseg"><span class="gblab">전반 (19:00~24:00)</span></div>'+
      '<div class="gbrow gb5">'+ngBtnHtml(info,1)+'</div>'+
      '<div class="gbseg"><span class="gblab">후반 (24:00 이후)</span></div>'+
@@ -3544,6 +3670,7 @@ function renderNightInfo(iso){
      '<div class="earlyrow">🕘 21시 퇴근 시작 순번 <input id="earlyStart" class="earlyin" type="number" inputmode="numeric" min="1" max="17" step="1" value="'+(em!==null?em:(st!=null?st:""))+'\" aria-label="21시 퇴근 시작 순번">'+
        '<button type="button" class="smallbtn" data-earlyset="1">적용</button><button type="button" class="smallbtn" data-earlyauto="1">자동</button>'+
        '<span class="earlynote">'+(em!==null?("이 날 "+em+"번부터 (직접 지정)"):("자동 · 이 날 "+(st!=null?st:"—")+"번부터"))+'</span></div>'+
+     '</div>'+
      '<details class="gbhelp"'+(GBHELP?" open":"")+'><summary>📖 편성 규칙 자세히 보기</summary><div class="gbhelpbody">'+nightRuleHelpHtml(info)+det+'</div></details>'+
      '</div>';
   el.weInfo.innerHTML=infoWrapHtml((c.teams.length?c.teams.length+"줄 "+wk+"명":"전반 줄 없음")+(ex?(" + 21시 "+ex+"명"):""),h);
@@ -3596,8 +3723,8 @@ function renderWeInfo(iso){
     h+='<div class="weoff">휴일 순번 <b>'+e.start+'번</b>부터 '+pl.offB.length+'명 휴무: '+esc(pl.offB.map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
   }
   h+='<div class="wevs">🚚 야드카: 상시로 인한 야드카 제외는 평일 주간에만 적용되며, 주말·공휴일·야간은 제외 없이 전원 후보입니다. 주간은 전반 4시간·후반 5시간, 야간은 전반 5시간·후반 6시간을 조별 3명이 나눠 타며 쉬는 시간에 야드카를 맡습니다.</div>';
-  h+='<div class="gangbox"><div class="gbt">🔧 반장 갱수 지정<em>반장 PIN</em></div>'+
-     '<div class="gbrow">'+gangBtnHtml(pl)+'</div>'+
+  h+='<div class="gangbox"><div class="gbt">'+(LEAD.on?"🔧 반장 갱수 지정<em>반장 PIN</em>":"📅 휴일 편성")+'</div>'+
+     (LEAD.on?('<div class="gbrow">'+gangBtnHtml(pl)+'</div>'):'')+
      '<div class="gbsub">'+(pl.src==="foreman"?"반장이 지정한 갱수로 모든 조원이 같이 보고 있어요. 자동(ICT)을 누르면 지정이 풀립니다.":"지정하면 그 날 출근 인원이 갱수×3명이 되고, 교대조 B조가 모자라면 주간 상주가 순번대로 보충해요.")+'</div></div>';
   el.weInfo.innerHTML=infoWrapHtml((pl.gangs===null?"—":pl.gangs+"갱")+" · "+(pl.gangs===null?"—":(pl.gangs?(pl.gangs*3)+"명 출근":"전원 휴무")),h);
   el.weInfo.hidden=false;
@@ -4546,6 +4673,8 @@ function setMyNo(n){
   render();
   if(el.myNoSheet) el.myNoSheet.hidden=true;
   toast(n===prev ? ("내 번호는 "+n+"번 "+shortName(n)+" 님이에요") : ("내 번호를 "+n+"번 "+shortName(n)+" 님으로 바꿨어요 — 이 폰에 저장했습니다"));
+  /* 앱 알림을 켜 둔 기기는 서버에 저장된 내 번호도 같이 맞춘다 */
+  if(PUSH.on && typeof pushRegisterDevice==="function"){ pushRegisterDevice().then(function(){ pushRender(); }).catch(function(){}); }
 }
 function renderMyNoSheet(){
   var c=compute(view()), h="";
@@ -4728,6 +4857,196 @@ el.pinOk.addEventListener("click",function(){
   }
 });
 el.pinInput.addEventListener("keydown",function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); el.pinOk.click(); } });
+
+/* ================= 🔔 앱 알림 (Web Push) =================
+ *  이 기기에서 알림을 한 번 켜면 그 기기의 PushSubscription 이 서버(BOARD_KV.pus_subs)에
+ *  { sub, me, role } 로 저장되고, 서버가 14:30 · 야간 22:00 에 발송한다.
+ *  ※ 정적 미리보기(GitHub Pages)에서는 알림을 쓸 수 없다(서버가 없음).
+ */
+var PUSH={on:false, count:0, busy:false, perm:"default"};
+var PUSH_HIDE_KEY="baecha.push.hide";
+function pushCapable(){
+  return !STATIC && ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+}
+function pushPerm(){ return ("Notification" in window)?Notification.permission:"denied"; }
+function b64uToU8(s){
+  s=String(s||"").replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4) s+="=";
+  var bin=atob(s), out=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+function u8ToB64u(buf){
+  var b=new Uint8Array(buf), s="";
+  for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function pushHidden(){ try{ return localStorage.getItem(PUSH_HIDE_KEY)==="1"; }catch(e){ return false; } }
+function pushHide(v){ try{ if(v) localStorage.setItem(PUSH_HIDE_KEY,"1"); else localStorage.removeItem(PUSH_HIDE_KEY); }catch(e){} }
+function pushRender(){
+  var ok=PUSH.on && pushPerm()==="granted";
+  if(el.pushToggle){
+    if(!pushCapable()){
+      el.pushToggle.hidden=true;
+      if(el.pushState) el.pushState.textContent="이 화면(미리보기)에서는 앱 알림을 쓸 수 없어요";
+    }else{
+      el.pushToggle.hidden=false;
+      if(el.pushState) el.pushState.innerHTML="이 기기 알림 — "+(ok?"<b class=\"on\">켜짐</b>":(pushPerm()==="denied"?"<b class=\"off\">차단됨</b>":"<b class=\"off\">꺼짐</b>"));
+      el.pushToggle.textContent=ok?"끄기":"켜기";
+      el.pushToggle.className="pushbtn"+(ok?" on":"");
+    }
+  }
+  if(el.pushCnt) el.pushCnt.textContent=PUSH.count?("구독 "+PUSH.count+"기"):"";
+  if(el.pushNoWarn){ var hasNo=false; try{ hasNo=!!localStorage.getItem(MYNO_KEY); }catch(e){ hasNo=false; } el.pushNoWarn.hidden=hasNo; }
+  if(el.pushBanner) el.pushBanner.hidden=!(pushCapable() && !ok && !pushHidden());
+}
+function pushKeyFetch(){
+  return fetch("/api/push/key",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+    return (j && j.ok && j.key)?String(j.key):"";
+  }).catch(function(){ return ""; });
+}
+function pushCurKey(sub){
+  try{
+    var k=sub && sub.options && sub.options.applicationServerKey;
+    return k?u8ToB64u(k):"";
+  }catch(e){ return ""; }
+}
+/* 이 기기 구독 확보 + 서버 등록(내 번호·반장 여부 갱신) */
+function pushRegisterDevice(){
+  return navigator.serviceWorker.ready.then(function(reg){
+    return pushKeyFetch().then(function(key){
+      if(!key) throw new Error("no_key");
+      return reg.pushManager.getSubscription().then(function(cur){
+        if(cur){
+          var ck=pushCurKey(cur);
+          if(ck && ck!==key){ return cur.unsubscribe().then(function(){ return null; }); }
+          return cur;
+        }
+        return null;
+      }).then(function(cur){
+        if(cur) return cur;
+        return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(key)});
+      });
+    });
+  }).then(function(sub){
+    var body={sub:(sub && sub.toJSON)?sub.toJSON():sub, me:ME, role:LEAD.on?"lead":"member"};
+    return fetch("/api/push/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(!j || !j.ok) throw new Error((j&&j.error)||"sub_fail");
+        PUSH.on=true; PUSH.count=+j.count||0;
+        return j;
+      });
+  });
+}
+function pushOn(){
+  if(PUSH.busy) return;
+  if(!pushCapable()){ toast("이 화면에서는 앱 알림을 쓸 수 없어요 — 실서버 주소로 열어 주세요"); return; }
+  PUSH.busy=true;
+  var p=pushPerm();
+  var ask=(p==="granted")?Promise.resolve(p):Notification.requestPermission();
+  ask.then(function(res){
+    if(res!=="granted"){ toast(res==="denied"?"브라우저에서 알림이 차단돼 있어요 — 주소창 옆 자물쇠에서 알림을 허용해 주세요":"알림을 허용하지 않아 켜지 못했어요"); return null; }
+    return pushRegisterDevice().then(function(){
+      pushHide(false);
+      toast("알림을 켰어요 — 매일 14:30 · 야간 후반 있으면 22:00에 와요");
+    }).catch(function(e){
+      toast(String(e&&e.message)==="no_key"?"서버에서 알림 키를 받지 못했어요":"알림 등록에 실패했어요 — 잠시 뒤 다시 해 주세요");
+    });
+  }).then(function(){ PUSH.busy=false; pushRender(); }, function(){ PUSH.busy=false; pushRender(); });
+}
+function pushOff(){
+  if(PUSH.busy) return;
+  PUSH.busy=true;
+  navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(cur){
+    if(!cur) return null;
+    var ep=cur.endpoint;
+    return fetch("/api/push/unsub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:ep})})
+      .catch(function(){})
+      .then(function(){ return cur.unsubscribe(); });
+  }).then(function(){ PUSH.on=false; toast("이 기기 알림을 껐어요"); }, function(){})
+    .then(function(){ PUSH.busy=false; pushRender(); });
+}
+/* 이미 허용된 기기는 조용히 다시 등록(내 번호·반장 여부 바뀌었을 때 갱신) */
+function pushSilentSync(){
+  if(!pushCapable() || pushPerm()!=="granted"){ pushRender(); return; }
+  navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(cur){
+    if(!cur) return null;
+    return pushRegisterDevice();
+  }).then(function(){ pushRender(); }).catch(function(){ pushRender(); });
+}
+function pushStat(){
+  if(STATIC) return;
+  fetch("/api/push/stat",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+    if(j && j.ok){ PUSH.count=+j.devices||0; pushRender(); }
+  }).catch(function(){});
+}
+/* 반장 수동 알림 */
+function pushSendDefaults(){
+  var iso=view();
+  var p=parseIso(iso), d=DOW[dowOf(iso)];
+  return {title:"📋 배차 바뀌었어요", body:p.m+"월 "+p.d+"일("+d+") 배차표가 바뀌었어요. 눌러서 확인하세요."};
+}
+function setPushTarget(v){
+  if(!el.pushTargetBox) return;
+  var ls=el.pushTargetBox.querySelectorAll("[data-pt]");
+  for(var i=0;i<ls.length;i++){
+    var on=ls[i].getAttribute("data-pt")===v;
+    ls[i].className=on?"sel":"";
+    var inp=ls[i].querySelector("input"); if(inp) inp.checked=on;
+  }
+}
+function openPushSend(){
+  requireLead(function(){
+    var d=pushSendDefaults();
+    if(el.pushTitleIn) el.pushTitleIn.value=d.title;
+    if(el.pushBodyIn) el.pushBodyIn.value=d.body;
+    setPushTarget("auto");
+    if(el.pushSheetNote) el.pushSheetNote.textContent="";
+    if(el.pushSheet) el.pushSheet.hidden=false;
+    pushStat();
+  });
+}
+function pushSendNow(){
+  if(!LEAD.on){ toast("반장 인증 후에 보낼 수 있어요"); return; }
+  var title=(el.pushTitleIn&&el.pushTitleIn.value||"").trim()||"📋 배차표";
+  var body=(el.pushBodyIn&&el.pushBodyIn.value||"").trim()||"배차표가 바뀌었어요. 눌러서 확인하세요.";
+  var sel=el.pushTargetBox?el.pushTargetBox.querySelector("input:checked"):null;
+  var target=(sel&&sel.value)||"auto";
+  if(el.pushSendGo){ el.pushSendGo.disabled=true; el.pushSendGo.textContent="보내는 중…"; }
+  fetch("/api/push/send",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},
+    body:JSON.stringify({title:title, body:body, target:target, date:view()})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j || !j.ok) throw new Error((j&&j.error)||"fail");
+      PUSH.count=+j.subs||PUSH.count;
+      if(el.pushSheet) el.pushSheet.hidden=true;
+      if(!(j.sent>0) && j.note==="no_subscribers"){
+        toast("아직 알림을 켠 기기가 없어요 — 조원들이 🔔 앱 알림에서 '켜기'를 눌러야 와요");
+        return;
+      }
+      toast("알림을 보냈어요 — "+(j.sent||0)+"대 성공"+(j.failed?(" · "+j.failed+"대 실패"):"")+(j.excluded?(" · 주간 상주 "+j.excluded+"기 제외"):""));
+    })
+    .catch(function(e){ toast("알림을 보내지 못했어요 ("+String(e&&e.message||e)+")"); })
+    .then(function(){ if(el.pushSendGo){ el.pushSendGo.disabled=false; el.pushSendGo.textContent="보내기"; } pushRender(); });
+}
+if(el.pushToggle) el.pushToggle.addEventListener("click",function(){ if(PUSH.on && pushPerm()==="granted") pushOff(); else pushOn(); });
+if(el.pushBannerGo) el.pushBannerGo.addEventListener("click",function(){ pushOn(); });
+if(el.pushBannerX) el.pushBannerX.addEventListener("click",function(){ pushHide(true); pushRender(); toast("알림 안내를 숨겼어요 — 아래 🔔 앱 알림에서 켜면 돼요"); });
+if(el.pushNoPick) el.pushNoPick.addEventListener("click",function(ev){ ev.preventDefault(); renderMyNoSheet(); el.myNoSheet.hidden=false; });
+if(el.pushSendBtn) el.pushSendBtn.addEventListener("click",function(){ openPushSend(); });
+if(el.pushSendGo) el.pushSendGo.addEventListener("click",function(){ pushSendNow(); });
+if(el.pushSheetClose) el.pushSheetClose.addEventListener("click",function(){ if(el.pushSheet) el.pushSheet.hidden=true; });
+if(el.pushSheet) el.pushSheet.addEventListener("click",function(ev){ if(ev.target===el.pushSheet) el.pushSheet.hidden=true; });
+if(el.pushTargetBox) el.pushTargetBox.addEventListener("change",function(ev){
+  var l=ev.target && ev.target.closest ? ev.target.closest("[data-pt]") : null;
+  if(l) setPushTarget(l.getAttribute("data-pt"));
+});
+/* 🔒 작은 자물쇠 — 반장으로 들어가는 자리(조원 화면에는 눈에 띄지 않게) */
+if(el.lockBtn) el.lockBtn.addEventListener("click",function(){
+  if(LEAD.on){ L.lead=false; LEAD.on=false; saveLocal(); render(); toast("반장 인증을 풀었어요"); return; }
+  openPinSheet(null);
+});
 
 /* ================= 장비 호기 선택 (공용 시트) ================= */
 var HPICK=null;
@@ -4952,6 +5271,8 @@ if("serviceWorker" in navigator && !STATIC){
 /* ================= 시작 ================= */
 (function init(){
   LS=emptyLS();
+  var dp=dateParam();
+  if(dp){ L.view=dp; saveLocal(); stripDateParam(); }   /* 알림에서 들어온 날짜 */
   if(!isIso(L.view)) L.view=todayIso();
   if(L.lead) LEAD.on=true;          /* 한 번 인증한 기기는 편집 모드 기억 */
   var c=loadCache();
@@ -4963,6 +5284,9 @@ if("serviceWorker" in navigator && !STATIC){
   autoSlotTick(true);
   setInterval(function(){ autoSlotTick(false); },30000);
   if(el.fixWrap) el.fixWrap.open=false;
+  /* 앱 알림 상태 표시 + 이미 허용한 기기는 조용히 다시 등록 */
+  pushRender();
+  setTimeout(function(){ pushSilentSync(); pushStat(); },1200);
 })();
 
 /* 검수용 (앱 동작에는 영향 없음) */
