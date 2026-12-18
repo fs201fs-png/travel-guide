@@ -4544,7 +4544,7 @@ function holRetireHtml(iso){
   if(!hi) return "";
   var h="";
   if(hi.off.length) h+='<span class="gbret">휴무 '+seqRangeTxt(hi.off)+' (휴일 순번)</span>';
-  if(hi.work.length) h+='<span class="gbret jin">'+hi.work.length+'명 전원 퇴근</span>';
+  if(hi.work.length) h+='<span class="gbret jin">'+seqRangeTxt(hi.work)+' 퇴근</span>';
   return h;
 }
 var LEAD_GANG_HTML="";
