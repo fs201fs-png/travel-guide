@@ -142,7 +142,8 @@
   .nmslot .no{flex:0 0 auto;font-size:11px;font-weight:900;color:#7c879b;font-variant-numeric:tabular-nums;min-width:14px;text-align:right}
   .nmslot .nm{font-size:19px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nmslot.me .nm{background:var(--me-bg);color:var(--me-ink);border-radius:6px;padding:0 5px;margin-left:-2px;font-weight:900}
-  .nmslot.empty .nm{color:#c2c9d4;font-weight:600}
+  .nmslot.empty .nm{color:#8a96a8;font-weight:800;font-size:14.5px;letter-spacing:-.02em}
+  .nmslot.empty{background:#f6f8fc;border:1px dashed #cfd8e6}
   .nmslot .nmwrap{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;flex:1 1 0}
   .nmslot .resb{font-size:9.5px;font-weight:900;line-height:1.3;padding:0 4px;border-radius:5px;background:#dcefff;color:#075783;white-space:nowrap;letter-spacing:-.02em}
   .nmslot:active{background:#eef2f9}
@@ -155,11 +156,14 @@
 
   /* ---------- 반장 편집 ---------- */
   .card.editedcard{border:1px solid #cbb6f7;box-shadow:0 0 0 2px #f3ecff inset}
-  .leadbtn{font-size:11.5px;font-weight:900;padding:5px 8px;border-radius:9px;background:#eef2f9;color:#334155;border:1px solid #dde3ee;white-space:nowrap}
+  /* 배차표 상단 큰 버튼 — 🔄 배차 바꿈 · ⚙️ 반장 설정(✏️ 편집 끝내기) : 한 줄에 반반, 높이 54px */
+  .topbtns{display:flex;gap:8px;margin:0 0 10px}
+  .leadbtn{flex:1 1 0;min-width:0;min-height:54px;padding:0 10px;border-radius:14px;font-size:17.5px;font-weight:900;letter-spacing:-.03em;background:#eef2f9;color:#334155;border:1.5px solid #cfd9e8;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px}
+  .leadbtn:active{background:#e2e8f3;transform:scale(.98)}
   .leadbtn.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
   /* ---------- 🔄 배차 바꿈 ---------- */
-  .swapbtn{font-size:11.5px;font-weight:900;padding:5px 8px;border-radius:9px;background:#e6f7ff;color:#075985;border:1px solid #b6e2f7;white-space:nowrap}
-  .swapbtn:active{background:#d3effc}
+  .swapbtn{flex:1 1 0;min-width:0;min-height:54px;padding:0 10px;border-radius:14px;font-size:17.5px;font-weight:900;letter-spacing:-.03em;background:#e6f7ff;color:#075985;border:1.5px solid #9fd8f5;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px}
+  .swapbtn:active{background:#d3effc;transform:scale(.98)}
   .swpgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:9px}
   .swprow{display:flex;align-items:center;gap:8px;margin:2px 0 9px;flex-wrap:wrap}
   .swprow .swpl{font-size:12.5px;font-weight:900;color:#39445a}
@@ -550,7 +554,8 @@
     .team.mine{border-color:#f0b429;background:#2a2617;box-shadow:0 0 0 1px #8a6a12 inset}
     .team.edited{border-color:#9b7cf5;box-shadow:0 0 0 1px #4c3a86 inset}
     .nmslot .no{color:#94a5bd}
-    .nmslot.empty .nm{color:#63738a}
+    .nmslot.empty .nm{color:#9aabc2}
+    .nmslot.empty{background:#141e2b;border-color:#33445b}
     .nmslot:active{background:#243247}
     .team.editing .nmslot{border-color:#3c5170;background:#1c293c}
     .arrow{color:#7387a1}
@@ -774,6 +779,7 @@
     .hostbtn{min-width:0;height:auto;padding:0 1mm;border:0!important;background:none!important;color:#000!important;font-size:10pt!important}
     .nmslot{padding:0;border:0!important;background:none!important;min-height:0}
     .nmslot .nm,.tgt .nmslot .nm{font-size:14pt}
+    .nmslot.empty .nm{font-size:11pt;color:#555!important}
     .nmslot .no{font-size:8pt;color:#000!important}
     .nmslot.me .nm{background:#ffe869!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .leadbtn,.swapbtn,.leadbar,.slotreset,.slothint,.swpcancel,.weinfo{display:none!important}
@@ -839,7 +845,8 @@
     <div class="sechead">
       <span>배차표</span>
       <span class="tag edit" id="editTag" hidden>반장 수정</span>
-      <span class="sp"></span>
+    </div>
+    <div class="topbtns">
       <button type="button" class="swapbtn" id="swapBtn">🔄 배차 바꿈</button>
       <button type="button" class="leadbtn leadonly" id="leadBtn">⚙️ 반장 설정</button>
     </div>
@@ -999,7 +1006,7 @@
         <li><b>주간 평일</b>: 1~22번(2교대 17명 + 주간상주 5명) 중 연차·휴무를 뺀 <b>출근 18명</b>을 <b>6줄</b>로 편성합니다.</li>
         <li><b>상시(2·3조)</b>는 22명 순번대로 하루 <b>6명</b>씩 돌고, 다음 근무일은 <b>그 다음 번호부터</b> 이어집니다. 현장에서 2·3조 연장 순번을 <b>상시</b>라고 부르며, <b>2026-12-17(목)</b>부터는 <b>20번</b>으로 시작하도록 맞춰져 있습니다. 임시 보정의 <b>상시 (2·3조)</b> 시작 번호를 직접 넣으면 그 날은 그 값이 우선합니다.</li>
         <li>상시 6명은 <b>2번째 줄·3번째 줄</b>에 서고, 나머지 12명이 매일 자리를 옮기되 같은 줄·같은 자리가 연속되지 않게 배정합니다.</li>
-        <li><b>야간 평일(월~금)</b>: 2교대 B조 <b>17명</b> 기준(주간 상주 제외)이고 6갱이 없어 <b>무조건 최소 2명 휴무</b>입니다. 1개 조 = 2대에 3명(<b>2번·3번 자리 &gt; 1번 자리</b>). 본선 갱수에 따라 <b>본선 없음(0갱): 휴무 6명 → 출근 11명 = 3줄(9명) + 🕘 21시 퇴근(단독) 2명</b> · <b>2갱: 휴무 4명 → 출근 13명 = 3줄(9명) + 21시 퇴근 4명</b> · <b>3갱: 휴무 3명 → 출근 14명 = 4줄(12명) + 21시 퇴근 2명</b> · <b>4~5갱: 휴무 2명 → 출근 15명 = 5줄(15명) + 21시 퇴근 0명</b>으로 편성합니다. 21시 퇴근(단독)은 그날 출근자(연차·휴무 제외) 중 <b>21시 퇴근 순번 커서(1~17 순환)</b>부터 차례로 먼저 뽑고, 그 <b>바로 다음 순번 출근자들</b>이 조 편성 줄 수만큼 각 줄의 <b>3번 자리(왼쪽 아래, 코드 b)</b>에 줄 순서대로 들어갑니다(예: 1, 2번이 21시 퇴근이면 다음 3, 4, 5번이 1~3줄 3번 자리). 나머지 출근자는 각 줄의 <b>1번 자리(&gt; 담당, gt)·2번 자리(앞1, a)</b>에 공정 순환·카운터로 배치됩니다. 다음 야간 근무일의 21시 순번은 <b>후반 배차가 있으면 그 후반 배차 첫 순번부터</b> 이어지고, <b>전반 배차만 있으면(후반 0갱 · 24시 전원 퇴근) 순번이 넘어가지 않고 그대로</b> 이어집니다(2026-12-21은 <b>8번</b>부터 시작), 초록 박스의 <b>21시 퇴근 시작 순번</b>에서 그 날 시작 번호를 직접 맞출 수도 있습니다. 야간은 <b>전반(19:00~24:00)</b>과 <b>후반(24:00~익일 07:00)</b>으로 나눠 ICT 본선현황을 따로 판정합니다. 갱수는 그 구간 본선들의 <b>QC 대수(qcQty)</b> 합계입니다(야간 = <code>qcQty</code>의 <b>/ 뒤 숫자</b>, 없으면 앞 숫자, 둘 다 없으면 2) — <b>0척=0갱(24시 전원 퇴근) · 있으면 합계 2~5갱</b>(본선 1척 3갱이면 3갱). 후반 배차가 있으면 기본 <b>07:00 종료</b>이고 초록 박스의 <b>후반 종료 시각</b>(01~07시)으로 반장이 바꿀 수 있으며(후반 0갱이면 <b>24시 전원 퇴근</b>), 후반 갱수가 전반보다 크면 <b>전반부터 큰 쪽 인원</b>으로 출근하고(예: 전반 0갱 → 후반 3갱 맞춤 = 4줄 12명 + 21시 2명 / 후반 3줄 9명 + 24시 퇴근 3명), 24:00 이후에는 전반 줄 인원 중 <b>3번 자리(왼쪽 아래)에 들어간 순번부터 24시 퇴근자</b>가 빠진 뒤, 남은 인원 중 <b>그 다음 순번</b>이 후반 각 줄의 <b>3번 자리(왼쪽 아래)</b>에 들어가고 나머지는 1번 자리(&gt; 담당)·2번 자리(앞1)에 공정 순환·카운터로 다시 편성됩니다. 전반 줄·<b>🕘 21시 퇴근 줄</b>·<b>🕛 후반 배차 줄</b> 왼쪽 2·3번 자리 앞의 <b>호기</b> 버튼은 모두 눌러 1~14호를 넣을 수 있고(21시·후반은 별도 키로 저장), 고른 호기는 다른 조원 폰·카톡 복사·인쇄에도 같이 나옵니다.</li>
+        <li><b>야간 평일(월~금)</b>: 2교대 B조 <b>17명</b> 기준(주간 상주 제외)이고 6갱이 없어 <b>무조건 최소 2명 휴무</b>입니다. 1개 조 = 2대에 3명(<b>2번·3번 자리 &gt; 1번 자리</b>). 본선 갱수에 따라 <b>본선 없음(0갱): 휴무 6명 → 출근 11명 = 3줄(9명) + 🕘 21시 퇴근(단독) 2명</b> · <b>2갱: 휴무 4명 → 출근 13명 = 3줄(9명) + 21시 퇴근 4명</b> · <b>3갱: 휴무 3명 → 출근 14명 = 4줄(12명) + 21시 퇴근 2명</b> · <b>4~5갱: 휴무 2명 → 출근 15명 = 5줄(15명) + 21시 퇴근 0명</b>으로 편성합니다. 21시 퇴근(단독)은 그날 출근자(연차·휴무 제외) 중 <b>21시 퇴근 순번 커서(1~17 순환)</b>부터 차례로 먼저 뽑고, 그 <b>바로 다음 순번 출근자들</b>이 조 편성 줄 수만큼 각 줄의 <b>3번 자리(왼쪽 아래, 코드 b)</b>에 줄 순서대로 들어갑니다(예: 1, 2번이 21시 퇴근이면 다음 3, 4, 5번이 1~3줄 3번 자리). 나머지 출근자는 각 줄의 <b>1번 자리(&gt; 담당, gt)·2번 자리(앞1, a)</b>에 공정 순환·카운터로 배치됩니다. <b>출근자가 정원(줄×3)보다 적으면</b>(예: 야간 5갱에 연차 3명 → 출근 14명) 줄 수를 줄이지 않고 그대로 두고 <b>모자란 자리는 마지막 줄 2번 자리(앞1, 장비 자리)부터 빈 자리</b>로 둡니다(장비 한 타임 감소). 다음 야간 근무일의 21시 순번은 <b>후반 배차가 있으면 그 후반 배차 첫 순번부터</b> 이어지고, <b>전반 배차만 있으면(후반 0갱 · 24시 전원 퇴근) 순번이 넘어가지 않고 그대로</b> 이어집니다(2026-12-21은 <b>8번</b>부터 시작), 초록 박스의 <b>21시 퇴근 시작 순번</b>에서 그 날 시작 번호를 직접 맞출 수도 있습니다. 야간은 <b>전반(19:00~24:00)</b>과 <b>후반(24:00~익일 07:00)</b>으로 나눠 ICT 본선현황을 따로 판정합니다. 갱수는 그 구간 본선들의 <b>QC 대수(qcQty)</b> 합계입니다(야간 = <code>qcQty</code>의 <b>/ 뒤 숫자</b>, 없으면 앞 숫자, 둘 다 없으면 2) — <b>0척=0갱(24시 전원 퇴근) · 있으면 합계 2~5갱</b>(본선 1척 3갱이면 3갱). 후반 배차가 있으면 기본 <b>07:00 종료</b>이고 초록 박스의 <b>후반 종료 시각</b>(01~07시)으로 반장이 바꿀 수 있으며(후반 0갱이면 <b>24시 전원 퇴근</b>), 후반 갱수가 전반보다 크면 <b>전반부터 큰 쪽 인원</b>으로 출근하고(예: 전반 0갱 → 후반 3갱 맞춤 = 4줄 12명 + 21시 2명 / 후반 3줄 9명 + 24시 퇴근 3명), 24:00 이후에는 전반 줄 인원 중 <b>3번 자리(왼쪽 아래)에 들어간 순번부터 24시 퇴근자</b>가 빠진 뒤, 남은 인원 중 <b>그 다음 순번</b>이 후반 각 줄의 <b>3번 자리(왼쪽 아래)</b>에 들어가고 나머지는 1번 자리(&gt; 담당)·2번 자리(앞1)에 공정 순환·카운터로 다시 편성됩니다. 전반 줄·<b>🕘 21시 퇴근 줄</b>·<b>🕛 후반 배차 줄</b> 왼쪽 2·3번 자리 앞의 <b>호기</b> 버튼은 모두 눌러 1~14호를 넣을 수 있고(21시·후반은 별도 키로 저장), 고른 호기는 다른 조원 폰·카톡 복사·인쇄에도 같이 나옵니다.</li>
         <li><b>야간 본선현황 자동 판정</b>: <b>ICT 야간 작업 창(당일 19:00 ~ 익일 07:00)</b>에 걸치는 본선들의 <b>QC 대수(<code>qcQty</code>) 합계</b>로 갱수를 정합니다 — <b>본선 0척 → 본선 없음(0갱)</b> · <b>있으면 합계 2~5갱</b>(최소 2갱 · 최대 5갱 · 본선 1척 3/3이면 3갱). ICT 범위 밖이거나 불러오지 못하면 연차달력의 <b>야간 본선 갱수</b>를, 그것도 없으면 <b>기본 3갱</b>으로 안내와 함께 대체합니다. <b>🔧 반장 갱수 지정</b>의 <b>자동(ICT) · 본선없음(0) · 2갱 · 3갱 · 4~5갱</b> 버튼으로 반장이 직접 지정하면 서버(KV)에 저장되어 다른 조원 폰에도 같이 보이고, <b>순번 휴무(6·4·3·2명)와 다음 날 순번까지 연쇄 반영</b>됩니다.</li>
         <li><b>야간 야드카(야간 평일)</b>: 야드카는 시간대와 관계없이 <b>배정 1번 = 1회</b>로 셉니다. 주간의 08·12·13시와 별도로 <b>19시(1번 자리) · 21시(2번 자리) · 24시(3번 자리) · 02시(1번 자리)</b> 각 1명을 야간 출근자 중 해당 자리 인원의 <b>연간 야드카 누적이 적은 순</b>으로 자동 배정하고(24·02시는 24:00 이후 근무하는 <b>후반 편성 인원</b> 중에서), 카드의 <b>수정</b> 버튼으로 반장/당사자가 바꿀 수 있습니다(호기 버튼 없음 · KV `yard[iso]` 저장). <b>야간은 상시 구분 없이 모든 줄이 야드카 후보</b>입니다.</li>
         <li><b>공휴일</b>: 주말과 같은 갱수 편성(위 주말 규칙)을 따릅니다.</li>
@@ -2319,6 +2326,27 @@ function nightSeg2Need(g){
   var s=String(g);
   return s==="0"?0:(s==="2"?6:(s==="3"?9:(s==="4"?12:(s==="5"?15:0))));
 }
+/* 야간 평일 갱수별 전반 조 줄 수 — 0갱·2갱 3줄 · 3갱 4줄 · 4~5갱 5줄.
+ * 출근자가 정원(줄×3)보다 적어도 줄 수는 그대로 두고, 모자란 자리는 빈 자리로 둔다(장비 한 타임 감소). */
+function nightGangLines(g){
+  var s=String(g);
+  return (s==="0"||s==="2")?3:(s==="3"?4:5);
+}
+/* 후반 줄 수 = 후반 갱수(2→2줄 · 3→3줄 · 4→4줄 · 5→5줄) */
+function nightSeg2Lines(g){ return Math.round(nightSeg2Need(g)/3); }
+/* 인원이 정원보다 적을 때 빈 자리로 두는 칸 — 마지막 줄부터 2번 자리(앞1, 장비 자리 a) → 1번 자리(gt) 순으로 빈다.
+ * 3번 자리(왼쪽 아래, b)는 21시 퇴근 순번 다음 번호가 줄 순서대로 들어가는 자리라 건드리지 않는다. */
+function trimBlankSlots(slots,peopleCount,nTeams){
+  if(slots.length<=peopleCount) return slots;
+  var out=slots.slice();
+  function drop(pos){
+    for(var t=nTeams;t>=1 && out.length>peopleCount;t--){
+      out=out.filter(function(s){ return !(s.t===t && s.pos===pos); });
+    }
+  }
+  drop("a"); drop("gt");
+  return out;
+}
 /* 야간 갱수 코드 — "n2"(전·후반 모두 2갱) · "na-2"(전반 자동·후반 2갱) · "n0-3" · "n4-a"(후반 자동) */
 function nightCodeRead(v){
   if(typeof v!=="string") return null;
@@ -2917,6 +2945,7 @@ function fixNoPairTeams(teams,kind){
           if(teams[j].no===th.no) continue;
           if(cls(j)!==cls(hit)) continue;
           var other=teams[j][pos];
+          if(other===null||other===undefined) continue;   /* 빈 자리로는 옮기지 않는다 — 빈 자리는 마지막 줄 2번 자리에 그대로 */
           teams[j][pos]=who;
           th[pos]=other;
           moved=true;
@@ -2993,7 +3022,9 @@ function assignNightDay(iso,dd){
   var early=pickSeqCyclic(present,start,earlyCnt);
   var afterEarly=early.length?wrapN(early[early.length-1]+1,OFF_POOL):start;
   var pool=present.filter(function(n){ return early.indexOf(n)<0; });
-  var nTeams=pool.length?Math.min(6,Math.max(1,Math.ceil(pool.length/3))):0;
+  /* 갱수에 맞는 줄 수를 유지한다(5갱이면 출근자가 모자라도 5줄) — 모자란 자리는 마지막 줄 2번 자리부터 빈 자리 */
+  var wantLines=nightGangLines(ni.g);
+  var nTeams=pool.length?(pool.length>=wantLines?Math.min(6,wantLines):Math.min(6,Math.max(1,Math.ceil(pool.length/3)))):0;
   var bPick=pickSeqCyclic(pool,afterEarly,nTeams);      /* 21시 퇴근 다음 순번 → 각 줄 3번 자리(왼쪽 아래, b) */
   var bset={};
   bPick.forEach(function(n){ bset[n]=1; });
@@ -3003,6 +3034,7 @@ function assignNightDay(iso,dd){
     teams.push({no:t,a:null,b:null,gt:null});
     restSlots.push({t:t,pos:"a"}); restSlots.push({t:t,pos:"gt"});
   }
+  restSlots=trimBlankSlots(restSlots,remaining.length,nTeams);
   bPick.forEach(function(n,i){ if(teams[i]) teams[i].b=n; });
   solveSlots(iso,remaining,restSlots,"gang").forEach(function(e){ teams[e.s.t-1][e.s.pos]=e.p; });
   fixNoPairTeams(teams,"night");
@@ -3037,13 +3069,16 @@ function nightSeg2Plan(iso,teams,afterEarly,g2){
   var keep=order.filter(function(n){ return retire.indexOf(n)<0; });
   var teams2=[],b2=[];
   if(n2>0 && keep.length){
-    var nT=Math.min(5,Math.max(1,Math.ceil(keep.length/3)));
+    /* 후반 갱수에 맞는 줄 수를 유지하고, 인원이 모자라면 마지막 줄부터 빈 자리로 둔다 */
+    var nT=Math.min(5,Math.max(1,nightSeg2Lines(g2)));
+    if(keep.length<nT) nT=Math.max(1,Math.ceil(keep.length/3));
     var from=(diff&&order.length)?wrapN(order[diff-1]+1,OFF_POOL):start;
     b2=pickSeqCyclic(keep,from,nT);          /* 후반 각 줄 3번 자리(왼쪽 아래, b) = 24시 퇴근 다음 순번 */
     var bs={}; b2.forEach(function(n){ bs[n]=1; });
     var rem=keep.filter(function(n){ return !bs[n]; });
     var rest=[];
     for(var t=1;t<=nT;t++){ teams2.push({no:t,a:null,b:null,gt:null}); rest.push({t:t,pos:"a"}); rest.push({t:t,pos:"gt"}); }
+    rest=trimBlankSlots(rest,rem.length,nT);
     b2.forEach(function(n,i){ if(teams2[i]) teams2[i].b=n; });
     solveSlots(iso,rem,rest,"gang").forEach(function(e){ teams2[e.s.t-1][e.s.pos]=e.p; });
     fixNoPairTeams(teams2,"night");
@@ -3549,9 +3584,9 @@ var RES_SHOW={};          /* 그 날 주간 상주 보충으로 출근한 사람
 function slotHtml(no,team,pos){
   var empty=(no===null||no===undefined);
   var cls="nmslot"+(empty?" empty":"")+((!empty&&no===ME)?" me":"");
-  var txt=empty?(EDIT.on?"＋":"—"):esc(shortName(no));
+  var txt=empty?(EDIT.on?"＋ 빈 자리":"빈 자리"):esc(shortName(no));
   var rl=(!empty && RES_SHOW[no])?resLabel(no):"";
-  var al=(CUR_TRACK==="gang"?team+"갱":team+"번째 줄")+" "+POSLAB[pos]+(empty?" 빈자리":" "+no+" "+shortName(no))+(rl?" · "+rl:"");
+  var al=(CUR_TRACK==="gang"?team+"갱":team+"번째 줄")+" "+POSLAB[pos]+(empty?" 빈 자리":" "+no+" "+shortName(no))+(rl?" · "+rl:"");
   var inner=rl
     ? '<span class="nmwrap"><span class="nm">'+txt+'</span><span class="resb">'+rl+'</span></span>'
     : '<span class="nm">'+txt+'</span>';
@@ -3559,8 +3594,9 @@ function slotHtml(no,team,pos){
          '<span class="no">'+(empty?"":no)+'</span>'+inner+'</button>';
 }
 var CUR_TRACK="auto";
-/* 장비 호기 버튼 — key: 전반 "1a" · 21시 퇴근 줄 "x21_1a" · 후반 줄 "s2_1a" */
-function hostBtnHtml(key,pos,h,label){
+/* 장비 호기 버튼 — key: 전반 "1a" · 21시 퇴근 줄 "x21_1a" · 후반 줄 "s2_1a" · ghost=빈 자리(장비 한 타임 빠짐) */
+function hostBtnHtml(key,pos,h,label,ghost){
+  if(ghost) return '<span class="hostbtn ghost" aria-hidden="true">호기</span>';
   var txt=h?(h+"호"):"호기";
   var al=(label+" "+POSNUM[pos]+" 장비 호기 "+(h?h+"호":"미배정"));
   /* 조원 화면에서는 호기 숫자만 보여주고, 고르는 버튼은 반장 인증 기기에서만 나온다 */
@@ -3590,8 +3626,14 @@ function hostRowList(c){
 }
 /* 후반(24:00 이후) 배차 카드 — 보기 전용(반장 편집은 전반 줄에서 함) */
 function seg2Cell(no){
-  if(no===null||no===undefined) return '<span class="nmslot empty"><span class="nm">—</span></span>';
+  if(no===null||no===undefined) return '<span class="nmslot empty"><span class="nm">빈 자리</span></span>';
   return '<span class="nmslot'+(no===ME?" me":"")+'"><span class="no">'+no+'</span><span class="nm">'+esc(shortName(no))+'</span></span>';
+}
+/* 줄 목록의 빈 자리 수 */
+function blankCountOf(teams){
+  var n=0;
+  (teams||[]).forEach(function(t){ POSN.forEach(function(p){ if(t[p]===null||t[p]===undefined) n++; }); });
+  return n;
 }
 /* 전반(19:00~24:00) 배차 헤더 — 갱수·줄·인원을 한눈에 */
 function p1HeadHtml(c){
@@ -3600,7 +3642,8 @@ function p1HeadHtml(c){
   var filled=0;
   (c.teams||[]).forEach(function(t){ [t.a,t.b,t.gt].forEach(function(v){ if(v!==null&&v!==undefined) filled++; }); });
   var ex=(c.extraV||c.extra||[]).length;
-  var body=c.teams.length?(c.teams.length+"줄 "+filled+"명"+(ex?(" + 🕘 21시 퇴근 "+ex+"명"):"")):"전반 근무 없음";
+  var blankN=blankCountOf(c.teams);
+  var body=c.teams.length?(c.teams.length+"줄 "+filled+"명"+(blankN?(" · 빈 자리 "+blankN):"")+(ex?(" + 🕘 21시 퇴근 "+ex+"명"):"")):"전반 근무 없음";
   return '<div class="seg1head">🌙 전반 배차 (19:00~24:00) · <b>'+(info?nightGangShort(info.g1,false):"—")+'</b> <span>'+body+'</span></div>';
 }
 function seg2Html(c){
@@ -3610,17 +3653,18 @@ function seg2Html(c){
   var teams=sg.teams||[], retire=sg.retire||[];
   var filled=0;
   teams.forEach(function(t){ [t.a,t.b,t.gt].forEach(function(v){ if(v!==null&&v!==undefined) filled++; }); });
+  var blankN=blankCountOf(teams);
   var h='<div class="seg2wrap">';
   h+='<div class="seg2head">🕛 후반 배차 (24:00~'+p2(nightEndHour(c.iso))+':00) · <b>'+(info?nightSegLabel(info.g2,true):sg.g)+"</b> <span>"+
-     (teams.length?(teams.length+"줄 "+filled+"명"+(retire.length?(" + 🕛 24시 퇴근 "+retire.length+"명"):"")):"후반 근무 없음 — 24시 전원 퇴근")+'</span>'+
+     (teams.length?(teams.length+"줄 "+filled+"명"+(blankN?(" · 빈 자리 "+blankN):"")+(retire.length?(" + 🕛 24시 퇴근 "+retire.length+"명"):"")):"후반 근무 없음 — 24시 전원 퇴근")+'</span>'+
      ((sg.need&&sg.n1&&sg.need>sg.n1)?('<em class="s2fit">전반 인원 '+sg.n1+'명 기준</em>'):"")+'</div>';
   if(teams.length){
     var host=c.host||{};
     teams.forEach(function(t){
       var mine=(t.a===ME||t.b===ME||t.gt===ME);
       h+='<div class="team seg2team'+(mine?" mine":"")+'">'+
-           '<div class="tnames"><div class="nmline">'+hostBtnHtml("s2_"+t.no+"a","a",host["s2_"+t.no+"a"],"후반 "+t.no+"줄")+seg2Cell(t.a)+'</div>'+
-           '<div class="nmline">'+hostBtnHtml("s2_"+t.no+"b","b",host["s2_"+t.no+"b"],"후반 "+t.no+"줄")+seg2Cell(t.b)+'</div></div>'+
+           '<div class="tnames"><div class="nmline">'+hostBtnHtml("s2_"+t.no+"a","a",host["s2_"+t.no+"a"],"후반 "+t.no+"줄",t.a===null||t.a===undefined)+seg2Cell(t.a)+'</div>'+
+           '<div class="nmline">'+hostBtnHtml("s2_"+t.no+"b","b",host["s2_"+t.no+"b"],"후반 "+t.no+"줄",t.b===null||t.b===undefined)+seg2Cell(t.b)+'</div></div>'+
            '<div class="arrow">&gt;</div>'+
            '<div class="tgt">'+seg2Cell(t.gt)+'</div>'+
          '</div>';
@@ -3657,9 +3701,9 @@ function r21RowsHtml(c){
       for(var k=0;k<2;k++){
         var n=ev[i+k];
         var hk="x21_"+row+(k===0?"a":"b");
-        h+='<div class="nmline">'+hostBtnHtml(hk,(k===0?"a":"b"),host[hk],"21시 퇴근 "+row+"번째 줄");
+        h+='<div class="nmline">'+hostBtnHtml(hk,(k===0?"a":"b"),host[hk],"21시 퇴근 "+row+"번째 줄",(n===undefined||n===null));
         if(n===undefined||n===null){
-          h+='<span class="nmslot empty"><span class="nm">—</span></span>';
+          h+='<span class="nmslot empty"><span class="nm">빈 자리</span></span>';
         }else{
           h+='<button type="button" class="nmslot'+(n===ME?" me":"")+'" data-xswap="'+n+'" aria-label="21시 퇴근 순번 '+n+' '+esc(shortName(n))+' — 자리와 맞바꾸기(반장 편집)">'+
              '<span class="no">'+n+'</span><span class="nm">'+esc(shortName(n))+'</span></button>';
@@ -3696,8 +3740,8 @@ function renderTeams(c){
     var ha=host[t.no+"a"], hb=host[t.no+"b"];
     h+='<div class="team'+(mine?" mine":"")+(ed?" editing":"")+(c.edited?" edited":"")+'" data-team="'+t.no+'">'+
          '<div class="tnames">'+
-           '<div class="nmline">'+hostBtnHtml(t.no+"a","a",ha,t.no+"번째 줄")+slotHtml(t.a,t.no,"a")+'</div>'+
-           '<div class="nmline">'+hostBtnHtml(t.no+"b","b",hb,t.no+"번째 줄")+slotHtml(t.b,t.no,"b")+'</div>'+
+           '<div class="nmline">'+hostBtnHtml(t.no+"a","a",ha,t.no+"번째 줄",t.a===null||t.a===undefined)+slotHtml(t.a,t.no,"a")+'</div>'+
+           '<div class="nmline">'+hostBtnHtml(t.no+"b","b",hb,t.no+"번째 줄",t.b===null||t.b===undefined)+slotHtml(t.b,t.no,"b")+'</div>'+
          '</div>'+
          '<div class="arrow">&gt;</div>'+
          '<div class="tgt">'+slotHtml(t.gt,t.no,"gt")+'</div>'+
@@ -4157,7 +4201,8 @@ function nightRuleHelpHtml(info){
   var fore=(info && ((info.seg1&&info.seg1.src==="foreman")||(info.seg2&&info.seg2.src==="foreman")));
   return '<div class="gbsub">'+(fore?"반장이 지정한 야간 갱수로 모든 조원이 같이 보고 있어요. 자동(ICT)을 누르면 그 구간 지정이 풀립니다. ":"")+
     "전반·후반 갱수를 따로 지정할 수 있어요. <b>전반 갱수를 직접 지정하면 그 갱수 그대로</b> 편성하고(본선없음 11명 · 2갱 13명 · 3갱 14명 · 4~5갱 15명), 전반이 <b>자동(ICT)</b>일 때만 후반 인원이 더 크면 전반 인원을 후반에 맞춰 늘려요. "+
-    "21시 퇴근(단독)은 21시 퇴근 순번 커서대로 먼저 뽑고 그 다음 순번이 각 줄 3번 자리(왼쪽 아래)에 들어가요(나머지는 1번 자리 &gt; 담당·2번 자리 앞1에 공정 순환·카운터로). 24:00 이후에는 전반 3번 자리 순번부터 24시 퇴근자가 빠지고 남은 인원(2갱 6명 · 3갱 9명 · 4갱 12명 · 5갱 15명)이 후반 줄로 다시 편성되며, 그 다음 순번이 후반 각 줄 3번 자리(왼쪽 아래)에 들어가요."+'</div>';
+    "21시 퇴근(단독)은 21시 퇴근 순번 커서대로 먼저 뽑고 그 다음 순번이 각 줄 3번 자리(왼쪽 아래)에 들어가요(나머지는 1번 자리 &gt; 담당·2번 자리 앞1에 공정 순환·카운터로). 24:00 이후에는 전반 3번 자리 순번부터 24시 퇴근자가 빠지고 남은 인원(2갱 6명 · 3갱 9명 · 4갱 12명 · 5갱 15명)이 후반 줄로 다시 편성되며, 그 다음 순번이 후반 각 줄 3번 자리(왼쪽 아래)에 들어가요. "+
+    "출근자가 정원(줄×3)보다 적을 때(예: 야간 5갱에 연차 3명 → 14명) 줄 수를 줄이지 않고 그대로 두며, 모자란 자리는 마지막 줄 2번 자리(앞1, 장비 자리)부터 빈 자리로 둡니다."+'</div>';
 }
 /* 이 날 편성 근거(자세한 설명)는 맨 아래 'ℹ️ 앱 · 편성 설명' 안에만 넣고,
  * 반장 제어(갱수 지정 · 후반 종료 시각 · 21시 순번)는 ⚙️ 반장 설정 시트의 #leadGang 으로 보낸다. */
@@ -4175,7 +4220,7 @@ function renderNightInfo(iso){
   var sg=c.seg2;
   var filled2=0;
   if(sg) (sg.teams||[]).forEach(function(t){ [t.a,t.b,t.gt].forEach(function(v){ if(v!==null&&v!==undefined) filled2++; }); });
-  var cntTxt="출근 "+c.working.length+"명 · 전반 "+tm+"줄 "+wk+"명"+(ex?(" + 🕘 21시 퇴근 "+ex+"명"):" · 21시 퇴근 없음");
+  var cntTxt="출근 "+c.working.length+"명 · 전반 "+tm+"줄 "+wk+"명"+(c.blanks?(" · 빈 자리 "+c.blanks):"")+(ex?(" + 🕘 21시 퇴근 "+ex+"명"):" · 21시 퇴근 없음");
   var cd=(CYCLE.days&&CYCLE.days[iso])?CYCLE.days[iso]:null;
   var em=earlyManualOf(iso);
   var st=(cd&&cd.earlyStart!=null)?cd.earlyStart:null;
@@ -4198,7 +4243,7 @@ function renderNightInfo(iso){
   if(nm2.length) h+='<div class="wevs">후반 본선: '+esc(nm2.join(" · "))+'</div>';
   h+=nightSegNoteHtml(info);
   var offAll=c.annual.length+c.off.length;
-  h+='<div class="webj">휴무 '+offAll+'명 (연차 '+c.annual.length+' · 순번 '+c.off.length+') · 출근 '+c.working.length+'명 = 전반 '+tm+'줄('+wk+'명)'+(ex?(' + 🕘 21시 퇴근(단독) '+ex+'명'):'')+'</div>';
+  h+='<div class="webj">휴무 '+offAll+'명 (연차 '+c.annual.length+' · 순번 '+c.off.length+') · 출근 '+c.working.length+'명 = 전반 '+tm+'줄('+wk+'명)'+(c.blanks?(' (빈 자리 '+c.blanks+')'):'')+(ex?(' + 🕘 21시 퇴근(단독) '+ex+'명'):'')+'</div>';
   if(c.annual.length) h+='<div class="weoff">연차: '+esc(c.annual.map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
   if(c.off.length) h+='<div class="weoff">순번 휴무: '+esc(c.off.map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
   h+='<div class="wevs">🕘 21시 퇴근 순번: <b>'+(st!=null?st+"번부터":"—")+'</b>'+(nx!=null?' → 다음 야간 근무일 '+nx+'번부터'+(s2.g===0?' (전반만 · 순번 유지)':''):'')+' · 21시 퇴근: '+esc(exNames)+'</div>';
@@ -4519,7 +4564,7 @@ function render(){
   }else{
     sub.push("출근 "+c.working.length+"명");
     if(c.nightInfo && c.extra.length) sub.push("🕘 21시 "+c.extra.length+"명");
-    if(c.blanks) sub.push("빈자리 "+c.blanks);
+    if(c.blanks) sub.push("빈 자리 "+c.blanks);
   }
   el.teamSub.textContent=sub.join(" · ");
 
@@ -4622,7 +4667,7 @@ function dispatchText(c){
     var tgN=(ni.g1===ni.g2)?("전반·후반 "+nightGangTitle(ni.g1))
       : (ni.effFrom==="seg1"?("전반 "+nightGangShort(ni.g1,false)+" · 후반 "+nightGangShort(ni.g2,true))
         : ("전반 "+nightGangTitle(ni.g1)+" → 후반 "+nightGangTitle(ni.g2)+" 맞춤"));
-    lines.push("🌙 야간 평일 · "+tgN+" · 출근 "+c.working.length+"명 (전반 "+c.teams.length+"줄 "+wkT+"명"+(exT?(" + 21시 퇴근 "+exT+"명"):"")+
+    lines.push("🌙 야간 평일 · "+tgN+" · 출근 "+c.working.length+"명 (전반 "+c.teams.length+"줄 "+wkT+"명"+(c.blanks?(" · 빈 자리 "+c.blanks):"")+(exT?(" + 21시 퇴근 "+exT+"명"):"")+
       (sgT?(" / 후반 "+(sgT.teams||[]).length+"줄 "+f2+"명"+((sgT.retire||[]).length?(" + 24시 퇴근 "+sgT.retire.length+"명"):"")):"")+")"+
       (ni.g2===0?" · 24시 전원 퇴근":" · "+nightEndTxt(iso)+" 종료"));
     lines.push("ICT 야간 본선현황 — 전반(19:00~24:00): "+ni.seg1.reason);
@@ -4675,7 +4720,7 @@ function dispatchText(c){
   var HOSTV=c.host||{};
   function hpre(k){ return HOSTV[k]?(HOSTV[k]+"호 "):""; }
   function nmTeam(no){
-    if(no===null||no===undefined) return "—";
+    if(no===null||no===undefined) return "빈 자리";
     var s=no+" "+shortName(no);
     if(wp&&wp.supp&&wp.supp.indexOf(no)>=0) s+="("+resLabel(no)+")";
     return s;
@@ -4718,9 +4763,9 @@ function dispatchText(c){
       var tl=(sgC.teams||[]);
       if(tl.length){
         lines.push("");
-        lines.push("🕛 후반 배차 (24:00~"+nightEndTxt(iso)+") · "+(sgC.teams||[]).length+"줄");
+        lines.push("🕛 후반 배차 (24:00~"+nightEndTxt(iso)+") · "+(sgC.teams||[]).length+"줄"+(blankCountOf(sgC.teams)?(" · 빈 자리 "+blankCountOf(sgC.teams)):""));
         tl.forEach(function(t){
-          function nm2(no){ return (no===null||no===undefined)?"—":(no+" "+shortName(no)); }
+          function nm2(no){ return (no===null||no===undefined)?"빈 자리":(no+" "+shortName(no)); }
           lines.push(hpre("s2_"+t.no+"a")+nm2(t.a)+" · "+hpre("s2_"+t.no+"b")+nm2(t.b)+" > "+nm2(t.gt));
         });
       }
