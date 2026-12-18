@@ -83,6 +83,7 @@
   main{padding:10px 10px 0;max-width:560px;margin:0 auto}
   .card{background:var(--card);border-radius:var(--r);padding:13px;margin-bottom:10px;box-shadow:0 1px 3px rgba(15,22,35,.07)}
   .sechead{display:flex;align-items:baseline;gap:8px;font-size:14.5px;font-weight:900;color:#2f3b52;margin-bottom:9px}
+  .sechead>span:first-child{white-space:nowrap}
   .sechead .cnt{margin-left:auto;font-weight:800;color:var(--brand);font-size:12px}
   .sechead .sp{flex:1}
   .secsub{font-size:12px;font-weight:800;color:var(--brand);margin:-5px 0 7px}
@@ -816,13 +817,13 @@
       <span class="tag edit" id="editTag" hidden>반장 수정</span>
       <span class="sp"></span>
       <button type="button" class="swapbtn" id="swapBtn">🔄 배차 바꿈</button>
-      <button type="button" class="leadbtn leadonly" id="seqBtn">🔢 순번</button>
       <button type="button" class="leadbtn leadonly" id="leadBtn">반장 편집</button>
     </div>
     <div class="secsub" id="teamSub"></div>
     <div class="weinfo" id="weInfo" hidden></div>
     <div class="leadbar" id="leadBar" hidden>
       <span class="lb-t">✏️ 반장 편집 — 이름을 누르면 맞바꾸기·교체·비우기가 돼요</span>
+      <button type="button" class="lb-b" id="seqBtn">🔢 순번 수정</button>
       <button type="button" class="lb-b" id="leadReset">이 날 배차 초기화(자동)</button>
     </div>
     <div class="teams" id="teams"></div>
