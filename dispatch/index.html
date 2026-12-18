@@ -4283,9 +4283,8 @@ function setSeq(iso,v){
       if(cur===null||!isFinite(cur)){
         var now=seqNowOf(k3,iso);
         cur=(now&&now.no!=null)?now.no:(anchLastVal(k3,iso)?anchLastVal(k3,iso).n:1);
-      }else{
-        cur=cur+(+b3.getAttribute("data-astp"));
       }
+      cur=cur+(+b3.getAttribute("data-astp"));
       if(inp3) inp3.value=String(wrapN(cur,max));
       return;
     }
