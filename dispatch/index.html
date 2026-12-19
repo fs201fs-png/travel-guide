@@ -5666,7 +5666,7 @@ function renderSunInfo(iso, si){
     /* 시각 고르기 — 지금 적용 중인 시각(반장 지정 → 없으면 ICT 자동 시각)을 기본 선택 */
     var curH=ltHourOf(ltCur)||((giL&&giL.time)?String(giL.time).slice(0,2):"");
     var opts=(curH?"":'<option value="" selected>시각 선택 ▼</option>')+LATE_HOURS.map(function(h){
-      var t=(+h>=12)?(p2(h)+":00"):("익일 "+p2(h)+":00");
+      var t=(+h>=12)?(p2(+h)+":00"):("익일 "+p2(+h)+":00");
       return '<option value="'+h+'"'+(h===curH?' selected':'')+'>'+esc(h+"시 ("+t+")")+'</option>';
     }).join("");
     var ltPrevG=giL?giL.prevG:si.latePrevG;
