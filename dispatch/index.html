@@ -5317,7 +5317,10 @@ function sunTeamsHtml(c){
     /* 줄거나 늘어난 구간(보기 전용) — 앞 구간 조는 그대로, 늘어난 구간은 늦게 합류한 사람들끼리 새 조 */
     h+=head+(teams.length?'':' <span>근무 없음</span>')+fit+bndBit+'</div>';
     if(teams.length){
-      teams.forEach(function(t){
+      teams.forEach(function(t,ti){
+        if(growHere && ti===growS.prevG){
+          h+='<div class="sunlate">🌙 <em>'+esc(growS.time)+' 출근</em> <span>'+esc(seqRangeTxt(growS.nums))+'</span></div>';
+        }
         var mine=(t.a===ME||t.b===ME||t.gt===ME);
         h+='<div class="team seg2team'+(mine?' mine':'')+'">'+
              '<div class="tnames"><div class="nmline">'+seg2Cell(t.a)+'</div><div class="nmline">'+seg2Cell(t.b)+'</div></div>'+
@@ -5325,6 +5328,7 @@ function sunTeamsHtml(c){
              '<div class="tgt">'+seg2Cell(t.gt)+'</div>'+
            '</div>';
       });
+      if(growHere && growS.time==="21:00") h+=late21YardHtml(c);
     }else{
       h+='<div class="s2none">이 구간 본선 없음 — 근무 없음</div>';
     }
