@@ -436,6 +436,10 @@
   .tcsplit em{font-style:normal;font-size:11px;font-weight:900;color:#92400e;background:#fef3c7;border-radius:999px;padding:1px 7px}
   .tcsplit span{font-size:11.5px;font-weight:800;color:#b45309}
   .tcsplit b{margin-left:auto;font-size:11px;font-weight:900;color:#a16207}
+  .tcseg{margin:11px 0 5px;padding:5px 9px;border-radius:10px;background:#e0f2fe;border:1px solid #7dd3fc;font-size:12px;font-weight:900;color:#075985;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .tcseg em{font-style:normal;font-size:11px;font-weight:900;color:#075985;background:#bae6fd;border-radius:999px;padding:1px 7px}
+  .tcseg i{font-style:normal;font-size:11px;font-weight:900;color:#0369a1}
+  .tcseg span{margin-left:auto;font-size:11.5px;font-weight:800;color:#0369a1}
   /* ⏳ 변동 가능 — 아직 접안 전인 입항 예정 본선이 낀 구간·늦은 출근에 붙는 작은 표시 */
   .gumwait{display:inline-flex;align-items:center;font-style:normal;font-family:inherit;flex:0 0 auto;font-size:10.5px;font-weight:900;line-height:1.25;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:999px;padding:1px 6px;white-space:nowrap;letter-spacing:-.02em}
   /* 🌊 후발조 출근 시각 — [시각 ▼] + [적용] + [본선 취소(휴식)] + [↺ 자동(ICT)] */
@@ -802,6 +806,10 @@
     .tcsplit em{background:#5b4300;color:#ffe08a}
     .tcsplit span{color:#fbbf24}
     .tcsplit b{color:#fcd34d}
+    .tcseg{background:#0c2f45;border-color:#1c5d86;color:#a5dcff}
+    .tcseg em{background:#12405e;color:#bae6fd}
+    .tcseg i{color:#7dd3fc}
+    .tcseg span{color:#7dd3fc}
     .gumwait{color:#fcd34d;background:#3a2c0b;border-color:#6b4e12}
     .gbseg .gblab.gblt{background:#0f2d44;color:#a5dcff}
     .ltpick{background:#16241f;border-color:#2f6b4a;color:#b8f0cd}
@@ -3225,12 +3233,14 @@ function sunRestJoinPlan(iso, sun, bi){
 function tcAbsOfHm(t){ var m=/^(\d{1,2}):/.exec(String(t||"")); if(!m) return null; var h=Math.round(+m[1]); return h<7?h+24:h; }
 function tcHourTxt(absH){ var h=absH%24; if(h===0) h=24; return p2(h)+":00"; }
 function tcActTxt(a){ return tcRangeTxt(a)+" "+(a.d==="in"?"출근":"퇴근"); }
-/* 재직 인원(actNums)으로 줄 다시 짜기 — 기준 줄의 자리·순서를 그대로 두고 빠진 사람만 빈다. */
+/* 재직 인원(actNums)으로 줄 다시 짜기 — 기준 줄의 자리·순서와 줄 번호(t.no)를 그대로 두고 빠진 사람만 빈다.
+ * 줄 번호(t.no)를 기준 줄 그대로 보존해야 빈 줄이 빠진 뒤에도 호기 키(t.no+a/b)·자리 편집(openSlot(t.no,pos))이
+ * 다른 phase의 다른 사람과 충돌하지 않는다. (예: 06시 8~10번 퇴근 뒤 4줄이 5번째 기준 줄 11·12·13으로 시작될 때) */
 function tcPhaseTeams(baseTeams, actNums){
   var act={}; actNums.forEach(function(n){ act[n]=1; });
-  var out=[], placed={};
+  var out=[], placed={}, nextNo=(baseTeams||[]).length;
   (baseTeams||[]).forEach(function(t){
-    var nt={no:out.length+1,a:null,b:null,gt:null}, any=false;
+    var nt={no:t.no,a:null,b:null,gt:null}, any=false;
     POSN.forEach(function(p){
       var n=t[p];
       if(n!==null&&n!==undefined&&act[n]&&!placed[n]){ nt[p]=n; placed[n]=1; any=true; }
@@ -3246,11 +3256,11 @@ function tcPhaseTeams(baseTeams, actNums){
         if(out[i][p]===null||out[i][p]===undefined){ out[i][p]=n; placed[n]=1; done=true; }
       }
     }
-    if(!done){ out.push({no:out.length+1,a:null,b:null,gt:null}); out[out.length-1].gt=n; placed[n]=1; }
+    if(!done){ out.push({no:++nextNo,a:null,b:null,gt:null}); out[out.length-1].gt=n; placed[n]=1; }
   });
   return out;
 }
-function tcPhasesFor(baseTeams, startAbs, endAbs, entries, growAbs, growNums){
+function tcPhasesFor(baseTeams, startAbs, endAbs, entries, growAbs, growNums, marks){
   var ents=[];
   (entries||[]).forEach(function(x){ if(x.absH>startAbs && x.absH<endAbs) ents.push(x); });
   ents.sort(function(a,c){ return a.absH-c.absH || a.f-c.f || (a.d<c.d?-1:(a.d>c.d?1:0)); });
@@ -3275,6 +3285,14 @@ function tcPhasesFor(baseTeams, startAbs, endAbs, entries, growAbs, growNums){
   var bounds=[startAbs, endAbs];
   function addB(v){ if(v>startAbs && v<endAbs && bounds.indexOf(v)<0) bounds.push(v); }
   baseNums.concat(extra).forEach(function(n){ addB(from[n]); addB(to[n]); });
+  /* 구간 경계 표시(marks) — 야간(19:00~익일 07:00)·주간(08:00~18:00)처럼 두 구간이 한 밴드로 묶였을 때
+   * tc로 줄이 나뉘면 01:00(야간 후반)·13:00(주간 후반)에도 phase를 나눠 그 구간 배차표를 따로 보여 준다 */
+  var markMap={};
+  (marks||[]).forEach(function(mk){
+    if(!mk) return;
+    var a=+mk.abs; if(!(a>startAbs && a<endAbs) || markMap[a]) return;
+    markMap[a]=mk; addB(a);
+  });
   bounds.sort(function(a,c){ return a-c; });
   var phases=[], prevKey=null;
   for(var i=0;i<bounds.length-1;i++){
@@ -3285,9 +3303,10 @@ function tcPhasesFor(baseTeams, startAbs, endAbs, entries, growAbs, growNums){
     extra.forEach(function(n){ if(from[n]<=t0 && to[n]>t0) nums.push(n); });
     var acts=ents.filter(function(x){ return x.absH===t0; });
     var isGrow=!!(gAbs && gAbs===t0);
+    var mk=markMap[t0]||null;
     var key=nums.join(",");
-    if(key===prevKey && !acts.length && !isGrow) continue;
-    phases.push({from:t0,to:t1,teams:tcPhaseTeams(baseTeams, nums),nums:nums,acts:acts,grow:isGrow});
+    if(key===prevKey && !acts.length && !isGrow && !mk) continue;
+    phases.push({from:t0,to:t1,teams:tcPhaseTeams(baseTeams, nums),nums:nums,acts:acts,grow:isGrow,mark:mk});
     prevKey=key;
   }
   if(!phases.length) return null;
@@ -3315,7 +3334,16 @@ function sunBandTcPhases(iso, b, growS){
   if(!ents.length) return null;
   var r=sunBandAbsRange(iso,b);
   var growAbs=(growS && growS.time)?tcAbsOfHm(growS.time):null;
-  var res=tcPhasesFor(b.teams, r.s, r.e, ents, growAbs, growS?(growS.nums||[]):[]);
+  /* 두 구간이 한 밴드로 묶인 날(주간 08~18 · 야간 19~익일 07) — tc가 있으면 구간 경계에도 배차표를 나눈다 */
+  var marks=[];
+  var siM=sunInfo(iso);
+  for(var ki=1;ki<ks.length;ki++){
+    var kk=+ks[ki];
+    if(!WORK_SEG_ABS[kk]) continue;
+    var sgM=(siM&&siM.segs&&siM.segs[kk])?siM.segs[kk]:null;
+    marks.push({abs:WORK_SEG_ABS[kk][0], k:String(kk), label:sgM?sgM.label:((kk===3)?"야간 후반":"주간 후반"), g:b.g});
+  }
+  var res=tcPhasesFor(b.teams, r.s, r.e, ents, growAbs, growS?(growS.nums||[]):[], marks);
   if(!res || !res.hasTc) return null;
   return res;
 }
@@ -3323,26 +3351,41 @@ function tcSplitHtml(ph){
   var txt=ph.acts.map(tcActTxt).join(" · ");
   return '<div class="tcsplit"><em>🕒 '+esc(tcHourTxt(ph.from))+'</em> <span>'+esc(txt)+'</span> <b>'+ph.teams.length+'줄 '+ph.nums.length+'명</b></div>';
 }
+/* 묶인 구간 안의 새 구간 경계(야간 후반 01:00 · 주간 후반 13:00) — 그 시각부터의 배차표를 새 블록으로 연다 */
+function tcSegHtml(ph){
+  var mk=ph.mark||{};
+  var ic=(String(mk.k)==="2"||String(mk.k)==="3")?"🌙":"☀️";
+  return '<div class="tcseg"><b>'+ic+' '+esc(mk.label||"")+'</b> <em>'+esc(tcHourTxt(ph.from)+"~"+tcHourTxt(ph.to))+'</em>'+
+         ((mk.g!==undefined&&mk.g!==null)?' <i>'+esc(sunGangTitle(mk.g))+'</i>':"")+
+         ' <span>'+ph.teams.length+'줄 '+ph.nums.length+'명</span></div>';
+}
+/* tc로 나뉜 배차 줄 — 기준 줄 번호(t.no) 그대로 1·2·3 자리 편집(slotHtml → openSlot)과 호기 버튼(hostBtnHtml)을 쓴다.
+ * 어느 phase에서도 같은 줄·자리는 같은 호기 키(t.no+a / t.no+b)라 다른 phase의 다른 사람과 섞이지 않는다.
+ * 작은 갱수 구간처럼 공식으로 사람이 바뀌어 끼워진 줄(비기준 구간)은 그 사람의 기준 자리로 이어 준다. */
+function tcSlotOf(c, t, pos){
+  var n=t[pos];
+  if(n!==null&&n!==undefined){ var at=findSlotOf(c,n); if(at) return at; }
+  return {team:t.no,pos:pos};
+}
+function tcHostKey(c, t, pos){
+  var n=t[pos];
+  if(n!==null&&n!==undefined){
+    var at=findSlotOf(c,n);
+    if(at && (at.pos==="a"||at.pos==="b")) return at.team+at.pos;
+  }
+  return t.no+pos;
+}
 function tcPhaseRowHtml(c, t, host, editable){
   var mine=(t.a===ME||t.b===ME||t.gt===ME);
-  if(editable){
-    var ha=host[t.no+"a"], hb=host[t.no+"b"];
-    return '<div class="team'+(mine?" mine":"")+(EDIT.on?" editing":"")+(c.edited?" edited":"")+'" data-team="'+t.no+'">'+
-             '<div class="tnames">'+
-               '<div class="nmline">'+hostBtnHtml(t.no+"a","a",ha,t.no+"번째 줄")+slotHtml(t.a,t.no,"a")+'</div>'+
-               '<div class="nmline">'+hostBtnHtml(t.no+"b","b",hb,t.no+"번째 줄")+slotHtml(t.b,t.no,"b")+'</div>'+
-             '</div>'+
-             '<div class="arrow">&gt;</div>'+
-             '<div class="tgt">'+slotHtml(t.gt,t.no,"gt")+'</div>'+
-           '</div>';
-  }
-  return '<div class="team seg2team'+(mine?' mine':'')+'">'+
+  var ka=tcHostKey(c,t,"a"), kb=tcHostKey(c,t,"b");
+  var sa=tcSlotOf(c,t,"a"), sb=tcSlotOf(c,t,"b"), sg=tcSlotOf(c,t,"gt");
+  return '<div class="team'+(mine?" mine":"")+(EDIT.on?" editing":"")+(c.edited?" edited":"")+'" data-team="'+t.no+'">'+
            '<div class="tnames">'+
-             '<div class="nmline">'+hostBtnHtml(t.no+"a","a",host[t.no+"a"],t.no+"번째 줄",t.a===null||t.a===undefined)+seg2Cell(t.a)+'</div>'+
-             '<div class="nmline">'+hostBtnHtml(t.no+"b","b",host[t.no+"b"],t.no+"번째 줄",t.b===null||t.b===undefined)+seg2Cell(t.b)+'</div>'+
+             '<div class="nmline">'+hostBtnHtml(ka,"a",host[ka],t.no+"번째 줄")+slotHtml(t.a,sa.team,sa.pos)+'</div>'+
+             '<div class="nmline">'+hostBtnHtml(kb,"b",host[kb],t.no+"번째 줄")+slotHtml(t.b,sb.team,sb.pos)+'</div>'+
            '</div>'+
            '<div class="arrow">&gt;</div>'+
-           '<div class="tgt">'+seg2Cell(t.gt)+'</div>'+
+           '<div class="tgt">'+slotHtml(t.gt,sg.team,sg.pos)+'</div>'+
          '</div>';
 }
 /* 그 날 후발조(늦은 합류) 상태 — 없으면 null. {si, gi, lt, cancel, time, nums, prevG, addG} */
@@ -4748,27 +4791,31 @@ function seg2Html(c){
   h+='<div class="seg2head">🕛 후반 배차 (01:00~'+p2(nightEndHour(c.iso))+':00) · <b>'+((sg.mode==="same")?("전반과 동일"+(teams.length?(" · "+teamNumsOf(teams).length+"명 그대로"):"")):(info?nightSegLabel(info.g2,true):sg.g))+"</b>"+
      (sg.t2manual?'<em class="s2fit">반장 수정</em>':"")+
      ((sg.mode!=="same" && sg.need&&sg.n1&&sg.need>sg.n1)?('<em class="s2fit">전반 인원 '+sg.n1+'명 기준</em>'):"")+endBits+'</div>';
+  var tcS=(sg.tcSplit && sg.tcSplit.hasTc)?sg.tcSplit:null;
   var s2ed=!!(EDIT.on && sg.mode!=="same" && sg.need>0);
+  /* tc로 phase가 나뉜 후반 줄은 [전반과 동일]이어도 이름을 눌러 후반 자리를 고칠 수 있다(누르면 후반만 변경 t2로 저장) */
+  var s2edTc=!!(EDIT.on && sg.need>0 && (sg.mode!=="same" || tcS));
   if(teams.length){
     var host=c.host||{};
-    function seg2RowH(t){
+    function seg2RowH(t,ed,isTc){
       var mine=(t.a===ME||t.b===ME||t.gt===ME);
-      return '<div class="team seg2team'+(mine?" mine":"")+(s2ed?" editing":"")+(c.edited?" edited":"")+'">'+
-           '<div class="tnames"><div class="nmline">'+hostBtnHtml("s2_"+t.no+"a","a",host["s2_"+t.no+"a"],"후반 "+t.no+"줄",t.a===null||t.a===undefined)+seg2Cell(t.a,t.no,"a",s2ed)+'</div>'+
-           '<div class="nmline">'+hostBtnHtml("s2_"+t.no+"b","b",host["s2_"+t.no+"b"],"후반 "+t.no+"줄",t.b===null||t.b===undefined)+seg2Cell(t.b,t.no,"b",s2ed)+'</div></div>'+
+      /* tc로 나뉜 phase 줄은 빈 자리도 호기 버튼을 그대로 눌러 고를 수 있다(보기 모드 ghost 없음) */
+      var hgA=(!isTc && !ed && (t.a===null||t.a===undefined)), hgB=(!isTc && !ed && (t.b===null||t.b===undefined));
+      return '<div class="team seg2team'+(mine?" mine":"")+(ed?" editing":"")+(c.edited?" edited":"")+'">'+
+           '<div class="tnames"><div class="nmline">'+hostBtnHtml("s2_"+t.no+"a","a",host["s2_"+t.no+"a"],"후반 "+t.no+"줄",hgA)+seg2Cell(t.a,t.no,"a",ed)+'</div>'+
+           '<div class="nmline">'+hostBtnHtml("s2_"+t.no+"b","b",host["s2_"+t.no+"b"],"후반 "+t.no+"줄",hgB)+seg2Cell(t.b,t.no,"b",ed)+'</div></div>'+
            '<div class="arrow">&gt;</div>'+
-           '<div class="tgt">'+seg2Cell(t.gt,t.no,"gt",s2ed)+'</div>'+
+           '<div class="tgt">'+seg2Cell(t.gt,t.no,"gt",ed)+'</div>'+
          '</div>';
     }
-    var tcS=(sg.tcSplit && sg.tcSplit.hasTc)?sg.tcSplit:null;
     if(tcS){
       /* 🕒 출퇴근 직접 지정(예: 03시 8~12번 퇴근)이 있으면 시각별로 나뉜 실제 배차 줄 */
       tcS.phases.forEach(function(ph,pi){
         if(pi>0 && ph.acts.length) h+=tcSplitHtml(ph);
-        ph.teams.forEach(function(t){ h+=seg2RowH(t); });
+        ph.teams.forEach(function(t){ h+=seg2RowH(t,s2edTc,true); });
       });
     }else{
-      teams.forEach(function(t){ h+=seg2RowH(t); });
+      teams.forEach(function(t){ h+=seg2RowH(t,s2ed); });
     }
   }else{
     h+='<div class="s2none">전반 줄 인원 전원 24시 퇴근 — 후반 배차 없음</div>';
@@ -4849,11 +4896,10 @@ function renderTeams(c){
        '</div>';
   }
   if(c.tcHol && c.tcHol.hasTc){
-    /* 🕒 공휴일 출퇴근 직접 지정 — 시각별로 나뉜 실제 배차 줄 */
+    /* 🕒 공휴일 출퇴근 직접 지정 — 시각별로 나뉜 실제 배차 줄(수정 전·후 phase 모두 1·2·3 편집·호기 버튼) */
     c.tcHol.phases.forEach(function(ph,pi){
       if(pi>0 && ph.acts.length) h+=tcSplitHtml(ph);
-      var edRow=teamsEq(ph.teams, c.teams);
-      ph.teams.forEach(function(t){ h+= edRow?rowHtmlT(t):tcPhaseRowHtml(c,t,host,false); });
+      ph.teams.forEach(function(t){ h+=tcPhaseRowHtml(c,t,host,true); });
     });
   }else{
     c.teams.forEach(function(t){ h+=rowHtmlT(t); });
@@ -6195,18 +6241,18 @@ function sunTeamsHtml(c){
       function growDivT(){ return '<div class="sunlate">🌙 <em>'+esc(lateTimeLabel(growS.time))+'</em> <span>'+esc(seqRangeTxt(growS.nums))+'</span>'+gumwaitHtml(latePlanned)+'</div>'; }
       tcP.phases.forEach(function(ph,pi){
         if(pi>0){
+          if(ph.mark) h+=tcSegHtml(ph);                     /* 묶인 구간 경계(01:00 야간 후반 · 13:00 주간 후반) — 새 블록으로 시작 */
           if(ph.grow && growInP) h+=growDivT();
           if(ph.acts.length) h+=tcSplitHtml(ph);
         }
         var rowsT=ph.teams;
-        if(growInP && growHere){
+        if(growInP && growHere && !ph.mark){                 /* 구간 경계 블록은 그 시각의 전원 줄을 모두 그린다 */
           if(ph.grow && pi>0 && !ph.acts.length) rowsT=rowsT.slice(growS.split);        /* 늦은 합류 구분선 앞 줄은 이미 위에 그렸다 */
           else if(!tcBeforeGrow && pi===0 && tcP.phases.length>1 && tcP.phases[1].grow) rowsT=teams.slice(0,growS.split);
         }
-        var edBase=!!(b.base && teamsEq(ph.teams, teams));
         rowsT.forEach(function(t,ti){
           if(growAtStart && pi===0 && ti===growS.split) h+=growDivT();        /* 성장 시각이 구간 시작(예: 13:00·01:00) */
-          h+=tcPhaseRowHtml(c,t,host,edBase);
+          h+=tcPhaseRowHtml(c,t,host,true);
         });
       });
       if(growHere && lateYI && growS.bi===lateYI.gi.bi) h+=lateYardHtml(c);
@@ -6694,10 +6740,18 @@ function dispatchText(c){
         lines.push(hpre(t.no+"a")+nmTeam(t.a)+" · "+hpre(t.no+"b")+nmTeam(t.b)+" > "+nmTeam(t.gt));
       });
       var tcPb=sunBandTcPhases(iso,b,giB);
-      if(tcPb){ tcPb.phases.forEach(function(ph,pi){ if(pi>0 && ph.acts.length){
-        lines.push("🕒 "+tcHourTxt(ph.from)+" "+ph.acts.map(tcActTxt).join(" · ")+" → "+ph.teams.length+"줄 "+ph.nums.length+"명");
-        ph.teams.forEach(function(t){ lines.push(hpre("tcp_"+t.no+"a")+nmTeam(t.a)+" · "+hpre("tcp_"+t.no+"b")+nmTeam(t.b)+" > "+nmTeam(t.gt)); });
-      } }); }
+      if(tcPb){ tcPb.phases.forEach(function(ph,pi){
+        var tcHd=false;
+        if(pi>0 && ph.mark){
+          lines.push(((String(ph.mark.k)==="2"||String(ph.mark.k)==="3")?"🌙 ":"☀️ ")+ph.mark.label+" "+tcHourTxt(ph.from)+"~"+tcHourTxt(ph.to)+" · "+sunGangTitle(ph.mark.g)+" · "+ph.teams.length+"줄 "+ph.nums.length+"명");
+          tcHd=true;
+        }
+        if(pi>0 && ph.acts.length){
+          lines.push("🕒 "+tcHourTxt(ph.from)+" "+ph.acts.map(tcActTxt).join(" · ")+" → "+ph.teams.length+"줄 "+ph.nums.length+"명");
+          tcHd=true;
+        }
+        if(tcHd) ph.teams.forEach(function(t){ lines.push(hpre(tcHostKey(c,t,"a"))+nmTeam(t.a)+" · "+hpre(tcHostKey(c,t,"b"))+nmTeam(t.b)+" > "+nmTeam(t.gt)); });
+      }); }
       var nxtG=gsBy[bi+1];
       var lateNext=!!(nxtG && (b.retire||[]).length===nxtG.nums.length && (b.retire||[]).every(function(n){ return nxtG.nums.indexOf(n)>=0; }));
       if(b.g>0 && (b.retire||[]).length && !lateNext){
@@ -6734,6 +6788,17 @@ function dispatchText(c){
           function nm2(no){ return (no===null||no===undefined)?"빈 자리":(no+" "+shortName(no)); }
           lines.push(hpre("s2_"+t.no+"a")+nm2(t.a)+" · "+hpre("s2_"+t.no+"b")+nm2(t.b)+" > "+nm2(t.gt));
         });
+        if(sgC.tcSplit && sgC.tcSplit.hasTc){
+          sgC.tcSplit.phases.forEach(function(ph,pi){
+            if(pi>0 && ph.acts.length){
+              lines.push("🕒 "+tcHourTxt(ph.from)+" "+ph.acts.map(tcActTxt).join(" · ")+" → "+ph.teams.length+"줄 "+ph.nums.length+"명");
+              ph.teams.forEach(function(t){
+                function nm3(no){ return (no===null||no===undefined)?"빈 자리":(no+" "+shortName(no)); }
+                lines.push(hpre("s2_"+t.no+"a")+nm3(t.a)+" · "+hpre("s2_"+t.no+"b")+nm3(t.b)+" > "+nm3(t.gt));
+              });
+            }
+          });
+        }
       }
       lines.push("🕛 24시 퇴근: "+((sgC.retire||[]).length?sgC.retire.map(function(n){ return n+" "+shortName(n); }).join(", "):"없음"));
     }
