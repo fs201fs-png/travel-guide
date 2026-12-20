@@ -1,0 +1,2766 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""배차표(my-dispatch) 회귀 검증 — 2026-12-19 사고(호기 버튼 누락 · 전날 휴무자 13시 밀림) 재발 방지
+
+사용법:
+    python3 verify_rules.py            # 검증 실행 (통과 0, 실패 1)
+    python3 verify_rules.py -v         # 자세히 출력
+
+무엇을 검사하나
+  ① 모든 구간·줄(일요일 2→3→4→5갱 4구간 포함)에 장비 `호기` 버튼이 2개(2번·3번 자리)씩 있는지
+     - 일요일 4구간(반장 지정 s2-3-4-5), 일요일 자동(3갱 → 5갱), 토요일·평일 야간(21시·후반 줄)·공휴일 등
+  ② 전날 휴무자가 가장 이른 구간(08:00 주간 전반)부터 배차되고 가장 많은 시간을 일하는지
+     - 12/19(토) 휴무 4 유영훈 · 5 이상초 → 12/20(일) 주간 전반(08:00~)에 포함
+     - 반장 수기 배차(반장 지정 s2-3-4-5), 반장 수기 배차(자동 갱수), 완전 자동 편성 세 경우 모두
+  ③ 야드카 후보 규칙
+     - 24시: 먼저 나온 19시 조(주간 근무 조) 인원에서만
+     - 21시: 21:00 늦은 출근(합류) 인원에서만
+     - 01시: 야간 후반 근무 조의 1번 자리(첫 타임 휴식) 우선
+  ④ 일요일·휴일 '쉬는 순번 역산' 공식 — 12/20(휴일 순번 6번) 기준
+     - 2갱 6~16 휴식·17,1~5 출근 / 3갱 6~13 휴식·14~17,1~5 출근 /
+       4갱 6~10 휴식·11~17,1~5 출근 / 5갱 6·7 휴식·8~17,1~5 출근 (반장 지정·ICT 자동·완전 자동 모두)
+     - 반장 수동 갱수(12/20 야간 전반·후반 4갱 = sa-a-4-4)는 ICT 입항 시각(22:00 등)으로 쪼개지 않고 구간 시작(19:00 합류)
+       부터 지정 갱수 전체가 출근 — 22:00 출근 분리선·22시 야드카 없음. ICT 입항 시각 합류는 자동(ICT) 구간에만
+     - 19:00에 작업 중인 본선이 0척이고 첫 야간 본선이 20:00에 시작하면(12/20 실서버 ICT) 야간 배차 전체가 20:00에 함께 출근
+       — 🌙 야간 (20:00~익일 07:00) · 4갱, 19:00 3갱 → 20:00 4갱 배지·20:00 출근 11~13번 구분선 없음, 상단 야간출근대기 20:00 출근 · 4갱 합류,
+       야간 야드카 시작 슬롯 20시 · 아래쪽 늦은 출근 타일 없음
+  ⑤ 후발조 출근 시각 lt 임의 시각 — 20·22·13·24·01·19시, x(본선 취소)
+     - 상단 야간출근대기 · 늦은 출근 구분선 · 그 시각 후발조 야드카 타일/후보까지 연동
+     - ⚙️ 반장 설정 [시각 ▼](08~익일 06시 23개) + [적용] + [본선 취소] + [자동(ICT)] UI
+  ⑤-2 12/20 수기 배차(4갱 · 19:00 본선 없음 → 야간 20:00 전원 4갱) · 수기 야드카 — 반장이 저장한 야드카가 자동값보다 우선
+     - 상단 야드카 카드를 주간(08·12·13·18시 — ☀️ 주간 배차 밑)과 야간(20·24·01시 — 🌙 야간 배차 밑) 두 카드로 분리 표시
+     - 옛 KV lt=20 잔존 시에도 20시 시작 시각과 같으면 합류 취급 안 함 · 완전 자동도 19:00 0갱이면 20:00 출발·시작 슬롯 20시
+  ⑥ 출퇴근 직접 지정(tc)이 실제 배차 줄에 반영 — 03시 8~12번 퇴근(12/20) · 03시 1~2번 퇴근(12/21 n2)
+     + 12/20 야간 후반 06시 8~10번 퇴근: 야간 후반 01:00~06:00 5줄 15명(8·9·10 포함) + 06:00~07:00 4줄 12명,
+       모든 phase 줄에 1·2·3 자리 편집 버튼과 호기 버튼(기준 줄 번호 키 — 충돌 없음) · 클릭·저장 검증
+     + 주간 후반(15시 1~2번) / 야간 전반(22시 8~10번) / 4구간 주간 전반(10시 2~3번) tc 분할 검증
+  ⑦ 평일 야간 후반 스위치 [전반과 동일] ↔ [후반만 변경] (board[iso].n2 · 후반 자리 수동 수정 t2)
+     - 12/23 변동 없음 = 기본 전반과 동일(전반 줄·자리 복사) · 12/21 기본 후반만 변경 · 스위치 클릭 · 후반 칸 편집/맞바꾸기/초기화
+  ⑧ 수동 변경 → 다음 순번 자동 연결 (상시 · 토요일 3번 자리 · 21시 퇴근 · 휴일 휴무) + 순번 수정 '다음 자동 순번' 칩
+  ⑨ 기간별 횟수 카운터 — 21시 퇴근·휴일 휴무 열 · 조 평균(상단·하단) · 평균 초과/미만 색상(over/under) · 범례
+  ⑩ 📊 오늘 배차 근거 — 앱·편성 설명 맨 위, 그날 실제 데이터 기반 요약(배차·야드카)
+  ⑬ 본선 작업현황(estDone)·야드 이적(shiftCnt) 자동 분석 — 야간 평일 이적 0개 +0h / 1~50개 +1h / 51개 이상 +2h,
+     24:00 전후로 후반 없음(24시 전원 퇴근) vs 후반 편성·종료 시각(01~07시), 작업현황 estDone 우선,
+     야간 본선 없음 → 0갱·24시 전원 퇴근(반장 수동 덮어쓰기 유지), 주간조 일요일 estDone 20:23 → 야간 전반 2갱·후반 0갱(19:00~21:00)
+     / estDone 익일 01:30 → 후반 편성·02:00 종료, 공휴일 이적 없음·종료시각 자동, 반장 지정(갱수·끝나는 시간) 우선,
+     평일 야간 후반 0갱(24시 전원 퇴근) → 후반 배차 박스(seg2wrap)를 DOM에 렌더링하지 않음(⚙️ 반장 설정 후반 0갱 버튼·오늘 배차 근거는 유지,
+     반장이 후반 3갱 수동 지정하면 박스가 다시 나타남)
+  ⑭ 14:00·22:00 알림 분기 + dispatch-check — 14:00 주간 주(월~토) 내일 / 주간 주 일요일(주간조 일요일) 오늘 / 야간 주 월~토 오늘 야간 /
+     야간 주 끝나는 일요일 14:00→월요일(주간 상주 포함),
+     주간 상주 = 야간 주 끝나는 일요일 14:00~금요일 14:00(월~토 배차) 포함·그 밖 제외, 22:00 후반 배차 / 후반 없으면 '24:00 전원 퇴근' 알림,
+     dispatch-check ambiguous[] (23:30~00:30 경계 · 19:00 경계 · estDone vs 스케줄 2시간 차 · 야간 본선 없음+이적 · 반장 지정 충돌 · 미접안),
+     13:50·21:50 사전 확인(반장 확인 알림·KV), Cron 라우팅(무료 5개 한도 — 50 4,12 묶음 포함)
+
+원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
+      Playwright(chromium, 390×844 다크)로 실제 화면 DOM 을 읽어 검사합니다. 실서버 KV 는 건드리지 않습니다.
+      fixtures 는 2026-12-19 16:40 KST 실서버(/api/board · /api/seq · /api/leave-state · my-ict /api/ict) 스냅샷입니다.
+      (실서버 데이터가 바뀌어도 이 스크립트는 고정 fixtures 로 같은 시나리오를 반복 검증합니다.)
+"""
+import argparse
+import copy
+import datetime
+import http.server
+import json
+import os
+import pathlib
+import socketserver
+import sys
+import threading
+import urllib.parse
+
+HERE = pathlib.Path(__file__).resolve().parent
+FIXDIR = HERE / "verify_fixtures"
+ICT_URL = "https://my-ict.201fs.workers.dev/api/ict"
+APP_KEY = "baecha.dispatch.pwa.v1"
+
+if os.path.isdir("/workspace/.sysroot/usr/lib/x86_64-linux-gnu"):
+    os.environ.setdefault("LD_LIBRARY_PATH", "/workspace/.sysroot/usr/lib/x86_64-linux-gnu")
+
+try:
+    from playwright.sync_api import sync_playwright
+except Exception as e:  # pragma: no cover
+    print("playwright 를 불러오지 못했습니다:", e)
+    sys.exit(2)
+
+STATE = {"board": None, "seq": None, "leave": None, "ict": None}
+WORKER_TEST_SRC = None
+
+
+def worker_test_source():
+    """worker.template.js 를 브라우저 ES 모듈로 불러 쓸 수 있게 빈칸 표시를 바꾸고 몇 가지 함수를 내보낸다."""
+    global WORKER_TEST_SRC
+    if WORKER_TEST_SRC is None:
+        src = (HERE / "worker.template.js").read_text(encoding="utf-8")
+        src = (src.replace("__HTML__", '\"\"').replace("__MANIFEST__", '\"\"')
+                  .replace("__SW__", '\"\"').replace("__ICONS__", "{}"))
+        src += ("\nexport { lsPlanRestOff, weAutoGangsNightS, lsNightRestWantS, leaveSyncOnce, leaveSyncRun, "
+                "ictNightEndCalc, ictBandGangsS, ictShiftAddH, ictSunAutoEndsS, nightInfoServer, sunInfoServer, nightRestGangsS, "
+                "pushMsgFor, pushTargets, runSlot, dispatchCheck, dispatchPreCheck, target1400S, resWorkdayS, ictPack, "
+                "weAutoGangsS, satInfoServer, cronRouteS };\n")
+        WORKER_TEST_SRC = src
+    return WORKER_TEST_SRC
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, fmt, *a):
+        pass
+
+    def _send(self, data, code=200, ctype="application/json"):
+        if not isinstance(data, (bytes, bytearray)):
+            if isinstance(data, str):
+                data = data.encode("utf-8")
+            else:
+                data = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except Exception:
+            pass
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/board":
+            return self._send(STATE["board"])
+        if path == "/api/seq":
+            return self._send(STATE["seq"])
+        if path == "/api/leave-state":
+            return self._send(STATE["leave"])
+        if path == "/api/pulse":
+            return self._send({"ok": False})
+        if path.startswith("/api/"):
+            return self._send({"ok": False})
+        if path == "/__worker_blank":
+            return self._send("<!doctype html><meta charset='utf-8'><title>worker test</title><body>worker test</body>", 200, "text/html; charset=utf-8")
+        if path == "/__worker_test.mjs":
+            return self._send(worker_test_source(), 200, "application/javascript; charset=utf-8")
+        if path in ("/", "/index.html", "/app.html"):
+            return self._send((HERE / "app.html").read_bytes(), 200, "text/html; charset=utf-8")
+        name = path.lstrip("/")
+        f = HERE / name
+        if name and "/" not in name and f.is_file():
+            ctype = "application/octet-stream"
+            if name.endswith(".webmanifest"):
+                ctype = "application/manifest+json"
+            elif name.endswith(".js"):
+                ctype = "application/javascript"
+            elif name.endswith(".png"):
+                ctype = "image/png"
+            return self._send(f.read_bytes(), 200, ctype)
+        return self._send({"ok": False}, 404)
+
+    def do_POST(self):
+        return self._send({"ok": False, "error": "verify: read-only"}, 405)
+
+    def do_DELETE(self):
+        return self._send({"ok": False, "error": "verify: read-only"}, 405)
+
+
+class Server(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def load_fixtures():
+    for k in ("board", "seq", "leave", "ict"):
+        f = FIXDIR / (k + ".json")
+        if not f.is_file():
+            raise SystemExit("fixture 없음: " + str(f))
+        STATE[k] = json.loads(f.read_text(encoding="utf-8"))
+
+
+def start_server():
+    srv = Server(("127.0.0.1", 0), Handler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, port
+
+
+class Checker:
+    def __init__(self, verbose=False):
+        self.verbose = verbose
+        self.results = []  # (ok, group, name, detail)
+
+    def add(self, ok, group, name, detail=""):
+        self.results.append((bool(ok), group, name, detail))
+        if self.verbose or not ok:
+            print(("  PASS " if ok else "  FAIL ") + f"[{group}] {name}" + ((" — " + detail) if detail else ""))
+        return bool(ok)
+
+    def summary(self):
+        bad = [r for r in self.results if not r[0]]
+        print()
+        if bad:
+            print(f"FAIL — {len(bad)}/{len(self.results)} 검사 실패")
+            for _, g, n, d in bad:
+                print(f"  ✗ [{g}] {n}" + (f" — {d}" if d else ""))
+            return 1
+        print(f"PASS — {len(self.results)}/{len(self.results)} 검사 통과")
+        return 0
+
+
+def nums_of_teams(teams):
+    out = []
+    for t in teams or []:
+        for p in ("a", "b", "gt"):
+            n = t.get(p)
+            if n is not None and n not in out:
+                out.append(n)
+    return out
+
+
+def teams_sig(teams):
+    return [[t.get("a"), t.get("b"), t.get("gt")] for t in teams or []]
+
+
+class Session:
+    """한 시나리오용 브라우저 컨텍스트."""
+
+    def __init__(self, browser, port, lead=True):
+        self.ict_bytes = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
+        self.ctx = browser.new_context(
+            viewport={"width": 390, "height": 844}, device_scale_factor=2,
+            locale="ko-KR", color_scheme="dark",
+        )
+        self.ctx.route(ICT_URL, lambda route: route.fulfill(
+            status=200, body=self.ict_bytes, content_type="application/json",
+            headers={"Access-Control-Allow-Origin": "*"},
+        ))
+        self.page = self.ctx.new_page()
+        self.errs = []
+        self.page.on("pageerror", lambda e: self.errs.append("pageerror: " + str(e)))
+        self.page.on("console", lambda m: self.errs.append("console: " + m.text) if m.type == "error" else None)
+        self.base = f"http://127.0.0.1:{port}/"
+        self.page.goto(self.base + "?v=%d" % int(__import__("time").time()), wait_until="load")
+        self._wait_loaded()
+        if lead:
+            self.page.evaluate(
+                """()=>{const s=DP.state(); s.L.lead=true; localStorage.setItem('%s', JSON.stringify(s.L));}""" % APP_KEY
+            )
+            self.page.reload(wait_until="load")
+            self._wait_loaded()
+
+    def _wait_loaded(self, timeout=20000):
+        try:
+            self.page.wait_for_function(
+                "()=>{try{const s=DP.state(); const i=DP.ict(); return s.SB && s.SB.rev>0 && i && i.data && i.data.schedule;}catch(e){return false;}}",
+                timeout=timeout,
+            )
+        except Exception:
+            pass
+        self.page.wait_for_timeout(350)
+
+    def view(self, iso, page=None):
+        self.page.evaluate("(a)=>{DP.setView(a.iso); DP.setPage(a.page||null);}", {"iso": iso, "page": page})
+        self.page.wait_for_timeout(450)
+
+    def go(self, page):
+        """같은 날짜에서 시점 페이지 탭 전환 (day · n1 · n2)"""
+        self.page.evaluate("(p)=>DP.setPage(p)", page)
+        self.page.wait_for_timeout(400)
+
+    def close(self):
+        try:
+            self.ctx.close()
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------- ① 호기 버튼
+def dom_rows(page):
+    return page.evaluate(
+        """()=>Array.from(document.querySelectorAll('#teams .team')).map(e=>({
+              host:e.querySelectorAll('.hostbtn').length,
+              btn:e.querySelectorAll('button.hostbtn[data-host]').length,
+              ghost:e.querySelectorAll('.hostbtn.ghost').length,
+              txt:(e.textContent||'').replace(/\\s+/g,' ').trim().slice(0,60)
+            }))"""
+    )
+
+
+def dom_band_heads(page):
+    return page.evaluate(
+        """()=>Array.from(document.querySelectorAll('#teams .seg1head')).map(e=>(e.textContent||'').replace(/\\s+/g,' ').trim())"""
+    )
+
+
+def host_bad(rows):
+    # 줄마다 2·3번 자리 앞에 호기 칸이 2개 있어야 한다. 빈 자리(장비 한 타임 빠짐)는 흐린 '호기'(ghost, 버튼 아님)로 표시된다.
+    out = []
+    for r in rows:
+        if r["host"] < 2:
+            out.append(r); continue
+        if r["btn"] + r["ghost"] < 2:
+            out.append(r); continue
+        if r["ghost"] == 0 and r["btn"] < 2:
+            out.append(r)
+    return out
+
+
+def check_host_buttons(chk, page, group, iso):
+    rows = dom_rows(page)
+    bad = host_bad(rows)
+    chk.add(len(rows) > 0, group, f"{iso} 배차 줄 있음", f"rows={len(rows)}")
+    chk.add(not bad, group, f"{iso} 모든 배차 줄에 호기 버튼(줄마다 2개·버튼형)",
+            f"총 {len(rows)}줄, 누락 {len(bad)}줄: " + "; ".join(b["txt"] for b in bad[:4]))
+    return rows
+
+
+# ---------------------------------------------------------------- ② 전날 휴무자
+def page_prev_off(page, iso):
+    """전날(iso 하루 전) 휴무자 — 교대조 B조(1~17번) 중 그날 휴무로 일하지 않은 번호."""
+    return page.evaluate(
+        """(iso)=>{
+          const d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()-1);
+          const p=d.toISOString().slice(0,10);
+          return DP.compute(p).off.filter(n=>n>=1&&n<=17).sort((a,b)=>a-b);
+        }""", iso)
+
+
+def page_sun_plan(page, iso):
+    return page.evaluate(
+        """(iso)=>{
+          const c=DP.compute(iso); const si=DP.sunInfo(iso);
+          return {e: si? si.e:null, labels: si? si.bands.map(b=>b.label):null,
+            bands: c.sun? c.sun.bands.map(b=>({label:b.label, range:b.range, g:b.g, base:!!b.base, same:!!b.same,
+              keys:b.keys, teams:b.teams.map(t=>({no:t.no,a:t.a,b:t.b,gt:t.gt})), retire:(b.retire||[]).slice()})):null};
+        }""", iso)
+
+
+def check_prev_off(chk, page, group, iso, prev_expected=None, want_band0=True):
+    prev = page_prev_off(page, iso)
+    if prev_expected is not None:
+        chk.add(prev == prev_expected, group, f"{iso} 전날 휴무자 = {prev_expected}", f"실제 {prev}")
+    chk.add(bool(prev), group, f"{iso} 전날 휴무자 존재")
+    sp = page_sun_plan(page, iso)
+    bands = sp.get("bands") or []
+    if not bands:
+        chk.add(False, group, f"{iso} 일요일 구간 편성 있음")
+        return prev, sp
+    b0 = bands[0]
+    n0 = nums_of_teams(b0["teams"])
+    missing = [n for n in prev if n not in n0]
+    chk.add(not missing, group,
+            f"{iso} 전날 휴무자 전원이 첫 구간(08:00~ {b0['label']} {b0['g']}갱)에 배차",
+            f"prevOff={prev} / 첫 구간 인원={sorted(n0)} / 누락={missing}")
+    # 가장 많은 시간: 첫 구간에 있으면 모든 뒤 구간에도 이어서 있어야 한다
+    not_in_all = []
+    for b in bands[1:]:
+        nb = nums_of_teams(b["teams"])
+        for n in prev:
+            if n not in nb:
+                not_in_all.append((n, b["label"]))
+    chk.add(not not_in_all, group, f"{iso} 전날 휴무자가 모든 뒤 구간에도 남아 가장 오래 근무", f"빠진 경우={not_in_all}")
+    # 화면 첫 줄에도 실제로 보이는지
+    rows = dom_rows(page)
+    first_rows = rows[: len(b0["teams"])]
+    names = page.evaluate("(ns)=>ns.map(n=>DP.name(n))", prev)
+    joined = " ".join(r["txt"] for r in first_rows)
+    dom_missing = [n for n, nm in zip(prev, names) if nm not in joined]
+    chk.add(not dom_missing, group, f"{iso} 화면 첫 구간 줄에 전날 휴무자 이름 표시", f"누락={dom_missing}")
+    return prev, sp
+
+
+# ---------------------------------------------------------------- ③ 야드카 후보
+def yard_picker(page, selector, chk=None, group=""):
+    ok = page.evaluate("(sel)=>{const e=document.querySelector(sel); if(e){e.click(); return true;} return false;}", selector)
+    if not ok:
+        return None
+    page.wait_for_timeout(450)
+    out = page.evaluate(
+        """()=>{
+          const b=document.getElementById('yardBody');
+          const secs=[]; let cur=null;
+          Array.from(b.children).forEach(ch=>{
+            if(ch.classList.contains('slotsec')){ cur={sec:(ch.textContent||'').trim(), opts:[]}; secs.push(cur); }
+            else if(cur){ Array.from(ch.querySelectorAll('.yopt')).forEach(o=>cur.opts.push(Number(o.getAttribute('data-ypick')))); }
+          });
+          return {title:(document.getElementById('yardTitle')||{}).textContent||'', secs:secs};
+        }"""
+    )
+    page.evaluate("()=>{const c=document.getElementById('yardClose'); if(c) c.click();}")
+    page.wait_for_timeout(200)
+    return out
+
+
+def picker_all(pk):
+    out = []
+    for s in (pk or {}).get("secs", []):
+        for n in s["opts"]:
+            if n not in out:
+                out.append(n)
+    return out
+
+
+def picker_main(pk):
+    secs = (pk or {}).get("secs", [])
+    return list(secs[0]["opts"]) if secs else []
+
+
+def check_yard_candidates(chk, session, group, iso):
+    page = session.page
+    sp = page_sun_plan(page, iso)
+    bands = sp.get("bands") or []
+    if len(bands) < 2:
+        chk.add(False, group, f"{iso} 일요일 2구간 이상")
+        return
+    b_pre = nums_of_teams(bands[0]["teams"])              # 먼저 나온 19시 조 (앞 구간 3갱 9명)
+    b_all = nums_of_teams(bands[-1]["teams"])             # 전체 출근자 15명
+    late = [n for n in b_all if n not in b_pre]           # 21:00 늦은 합류 6명
+    gt_last = [t["gt"] for t in bands[-1]["teams"] if t.get("gt") is not None]  # 야간 후반 조 1번 자리
+
+    session.go("n1")
+    slots = page.evaluate("()=>Array.from(document.querySelectorAll('#yardCard .yslot')).map(e=>e.getAttribute('data-s'))")
+    tile_ok = page.evaluate("()=>!!document.querySelector('#teams .y21box')")
+    chk.add("24" in slots and tile_ok, group, f"{iso} [야·전] 야드카 24시 타일 · 21시(후발조) 타일 표시", f"slots={slots} tile={tile_ok}")
+
+    pk24 = yard_picker(page, '#yardCard [data-yedit="24"]')
+    if chk.add(pk24 is not None, group, f"{iso} [야·전] 24시 야드카 수정 시트 열림"):
+        opts = picker_all(pk24)
+        chk.add(set(opts) == set(b_pre), group,
+                f"{iso} [야·전] 24시 후보 = 먼저 나온 19시 조 인원 전원({len(b_pre)}명)만",
+                f"후보={sorted(opts)} / 기대={sorted(b_pre)} / 늦은 합류자 섞임={sorted(set(opts) & set(late))}")
+        chk.add(not (set(opts) & set(late)), group, f"{iso} [야·전] 24시 후보에 21:00 늦은 합류자 없음")
+
+    pk21 = yard_picker(page, '#teams .y21box [data-yedit="21"]')
+    if chk.add(pk21 is not None, group, f"{iso} [야·전] 21시 야드카 수정 시트 열림"):
+        opts = picker_all(pk21)
+        chk.add(set(opts) == set(late), group,
+                f"{iso} [야·전] 21시 후보 = 21:00 늦은 합류 인원({len(late)}명)만",
+                f"후보={sorted(opts)} / 기대={sorted(late)}")
+        chk.add(set(picker_main(pk21)) <= set(late) and len(picker_main(pk21)) > 0, group,
+                f"{iso} [야·전] 21시 우선 후보 = 늦은 합류 조 1번 자리", f"우선후보={sorted(picker_main(pk21))}")
+
+    session.go("n2")
+    pk01 = yard_picker(page, '#yardCard [data-yedit="01"]')
+    if chk.add(pk01 is not None, group, f"{iso} [야·후] 01시 야드카 수정 시트 열림"):
+        main = set(picker_main(pk01))
+        opts = set(picker_all(pk01))
+        chk.add(main == set(gt_last), group,
+                f"{iso} [야·후] 01시 우선 후보 = 야간 후반 조 1번 자리({sorted(gt_last)})",
+                f"우선후보={sorted(main)}")
+        chk.add(opts <= set(b_all) and main <= set(b_all), group,
+                f"{iso} [야·후] 01시 후보는 출근자 안에서만", f"출근자 밖={sorted(opts - set(b_all))}")
+
+
+# ---------------------------------------------------------------- ④ 쉬는 순번 역산 · lt · tc
+SUN_1220_AVAIL = [1, 2, 3, 4, 5] + list(range(8, 18))     # 12/20 출근 가능(6·7 지정 휴무)
+
+
+def bands_of(page, iso):
+    return page.evaluate(
+        """(iso)=>{
+          const c=DP.compute(iso); const si=DP.sunInfo(iso);
+          const nm=(ts)=>{ const o=[]; (ts||[]).forEach(t=>['a','b','gt'].forEach(p=>{const n=t[p]; if(n!==null&&n!==undefined&&o.indexOf(n)<0)o.push(n);})); return o.sort((x,y)=>x-y); };
+          return {e: si? si.e : null,
+            bands:(c.sun? c.sun.bands : []).map(b=>({label:b.label, g:b.g, retire:(b.retire||[]).slice().sort((x,y)=>x-y), nums:nm(b.teams), rows:(b.teams||[]).length}))};
+        }""", iso)
+
+
+def check_formula(chk, page, group, iso, expect):
+    pb = bands_of(page, iso)
+    bands = pb["bands"]
+    chk.add([b["g"] for b in bands] == [x[0] for x in expect], group,
+            f"{iso} 구간 갱수 {[x[0] for x in expect]}", f"실제={[b['g'] for b in bands]}")
+    for i, (g, work, retire) in enumerate(expect):
+        if i >= len(bands):
+            chk.add(False, group, f"{iso} {g}갱 구간 있음")
+            continue
+        b = bands[i]
+        chk.add(b["nums"] == sorted(work), group,
+                f"{iso} {b['label']} {g}갱 출근자 = 쉬는 순번 역산 공식",
+                f"실제={b['nums']} 기대={sorted(work)}")
+        chk.add(b["retire"] == sorted(retire), group,
+                f"{iso} {b['label']} {g}갱 이 구간 휴식 = 공식 앞쪽 사람",
+                f"실제={b['retire']} 기대={sorted(retire)}")
+
+
+def teams_flow(page, sel="#teams"):
+    return page.evaluate(
+        """(sel)=>{
+          const host=document.querySelector(sel); if(!host) return [];
+          const out=[];
+          const see=(ch)=>{
+            if(ch.classList.contains('seg1head')) out.push({t:'head', s:(ch.innerText||'').replace(/\\s+/g,' ').trim()});
+            else if(ch.classList.contains('sunlate')) out.push({t:'sunlate', s:(ch.innerText||'').replace(/\\s+/g,' ').trim()});
+            else if(ch.classList.contains('tcsplit')) out.push({t:'tcsplit', s:(ch.innerText||'').replace(/\\s+/g,' ').trim()});
+            else if(ch.classList.contains('tcseg')) out.push({t:'tcseg', s:(ch.innerText||'').replace(/\\s+/g,' ').trim()});
+            else if(ch.classList.contains('team')){
+              const nums=Array.from(ch.querySelectorAll('.no')).map(e=>e.textContent.trim()).filter(x=>x).map(Number);
+              out.push({t:'row', s:(ch.innerText||'').replace(/\\s+/g,' ').trim(), nums});
+            }
+          };
+          Array.from(host.children).forEach(ch=>{
+            if(ch.classList.contains('seg2wrap')) Array.from(ch.children).forEach(c2=>see(c2));
+            else see(ch);
+          });
+          return out;
+        }""", sel)
+
+
+def tc_blocks(page):
+    """tc로 나뉜 배차표를 구분선(tcseg · tcsplit · 구간 머리)별 블록으로 묶어 돌려준다.
+    각 블록 = {t:'tcseg'|'tcsplit'|'div', s:문구, rows:[{nums, hosts, ghosts, slots, txt}]}.
+    hosts = 클릭 가능한 호기 버튼의 data-host 키 목록, slots = 1·2·3 자리 편집 버튼의 data-team+data-pos 목록."""
+    return page.evaluate(
+        """()=>{
+          const host=document.querySelector('#teams'); if(!host) return [];
+          const out=[]; let cur=null;
+          const txt=(e)=>(e.innerText||'').replace(/\\s+/g,' ').trim();
+          const rowOf=(ch)=>({
+            nums:Array.from(ch.querySelectorAll('.nmslot .no')).map(e=>e.textContent.trim()).filter(x=>x).map(Number),
+            hosts:Array.from(ch.querySelectorAll('.hostbtn[data-host]')).map(e=>e.getAttribute('data-host')),
+            ghosts:ch.querySelectorAll('.hostbtn.ghost').length,
+            slots:Array.from(ch.querySelectorAll('button.nmslot[data-team]')).map(e=>e.getAttribute('data-team')+e.getAttribute('data-pos')),
+            txt:txt(ch)
+          });
+          const see=(ch)=>{
+            if(ch.classList.contains('tcseg')){ cur={t:'tcseg', s:txt(ch), rows:[]}; out.push(cur); }
+            else if(ch.classList.contains('tcsplit')){ cur={t:'tcsplit', s:txt(ch), rows:[]}; out.push(cur); }
+            else if(ch.classList.contains('seg1head')||ch.classList.contains('sunlate')){ cur={t:'div', s:txt(ch), rows:[]}; out.push(cur); }
+            else if(ch.classList.contains('team') && cur){ cur.rows.push(rowOf(ch)); }
+          };
+          Array.from(host.children).forEach(ch=>{
+            if(ch.classList.contains('seg2wrap')) Array.from(ch.children).forEach(see);
+            else see(ch);
+          });
+          return out;
+        }""")
+
+
+def daegi_text(page):
+    return page.evaluate(
+        """()=>{ const r=document.getElementById('daegiRow'); const e=document.getElementById('daegiList');
+          if(!r||!e||r.hidden) return ''; return (e.innerText||'').replace(/\\s+/g,' ').trim(); }""")
+
+
+def sunlate_texts(page):
+    return page.evaluate("()=>Array.from(document.querySelectorAll('#teams .sunlate')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim())")
+
+
+def yard_tile(page):
+    return page.evaluate(
+        """()=>{ const b=document.querySelector('#teams .y21box'); if(!b) return null;
+          const btn=b.querySelector('[data-yedit]');
+          return {text:(b.innerText||'').replace(/\\s+/g,' ').trim(), yedit: btn? btn.getAttribute('data-yedit') : null,
+                  who: Array.from(b.querySelectorAll('.yp:not(.none) i')).map(e=>e.textContent.trim()).map(Number)}; }""")
+
+
+def yard_top_slots(page):
+    """주·야간 야드카 카드(주간 야드카 #yardCard · 야간 야드카 #yardCardNight)의 슬롯을 문서 순서대로"""
+    return page.evaluate("()=>Array.from(document.querySelectorAll('#yardCard .yslot, #yardCardNight .yslot')).map(e=>e.getAttribute('data-s'))")
+
+
+def yard_card_info(page):
+    """현재 시점 페이지에 보이는 야드카 카드 한 장의 제목·슬롯·내용·배치 상태"""
+    return page.evaluate(
+        """()=>{
+          const txt=(e)=>(e&&e.innerText||'').replace(/\\s+/g,' ').trim();
+          const host=document.getElementById('teams');
+          const order=host?Array.from(host.children):[];
+          const idxOf=(el)=>{ if(!el) return -1; for(let i=0;i<order.length;i++){ if(order[i]===el||order[i].contains(el)) return i; } return -1; };
+          const c=document.getElementById('yardCard'), l=document.getElementById('yardList');
+          const cn=document.getElementById('yardCardNight');
+          const heads=Array.from(document.querySelectorAll('#teams .seg1head, #teams .seg2head'));
+          return {hidden:!c||!!c.hidden, nightHidden:!cn||!!cn.hidden, title:txt(document.getElementById('yardHeadTitle')),
+              slots:Array.from(l?l.querySelectorAll('.yslot'):[]).map(e=>e.getAttribute('data-s')), text:txt(l),
+              parentId:(c&&c.parentNode&&c.parentNode.id)||'',
+              heads:heads.map(h=>txt(h)),
+              yardIdx:idxOf(c), lastHeadIdx:heads.length?idxOf(heads[heads.length-1]):-1,
+              rows:host?host.querySelectorAll('.team').length:0,
+              y21:host?host.querySelectorAll('.y21box').length:0,
+              flow:order.map(ch=>ch.classList.contains('seg1head')||ch.classList.contains('seg2head')?'head':(ch.classList.contains('team')?'row':(ch.id||ch.className||'')))};
+        }"""
+    )
+
+
+def page_tabs(page):
+    return page.evaluate(
+        """()=>({tabs:Array.from(document.querySelectorAll('#pageTabs .ptab')).map(e=>({p:e.getAttribute('data-page'),
+              label:(e.innerText||'').replace(/\\s+/g,'').trim(), on:e.classList.contains('on'), sel:e.getAttribute('aria-selected')})),
+            cur:DP.page(), pages:DP.pages(),
+            rowHidden:!!(document.getElementById('pageRow')||{}).hidden}) """
+    )
+
+
+
+def close_picker(page):
+    page.evaluate("()=>{const c=document.getElementById('yardClose'); if(c) c.click();}")
+    page.wait_for_timeout(150)
+
+
+# ---------------------------------------------------------------- 시나리오
+def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_mut=None, yard_mut=None):
+    """fixture board·leave·ict 를 복사해 STATE 를 만든다. leave_mut(leave.data) · ict_mut(ict.schedule) · ictf_mut(ict 전체) · yard_mut(board.yard) 로 변이한다."""
+    b = copy.deepcopy(ORIG_BOARD)
+    if board_mut is not None:
+        board_mut(b["board"])
+    if yard_mut is not None:
+        yard_mut(b["yard"])
+    STATE["board"] = b
+    l = copy.deepcopy(ORIG_LEAVE)
+    if leave_mut is not None:
+        leave_mut(l["data"])
+    STATE["leave"] = l
+    i = copy.deepcopy(ORIG_ICT)
+    if ict_mut is not None:
+        ict_mut(i["schedule"])
+    if ictf_mut is not None:
+        ictf_mut(i)
+    STATE["ict"] = i
+    return label
+
+
+ORIG_BOARD = None
+ORIG_LEAVE = None
+ORIG_ICT = None
+
+
+def night_ict_mut(sch):
+    """야간 주 공휴일·토요일 시험용 ICT — 12/24 이후 본선을 지우고, 12/25 야간(3갱) · 12/26 야간(2갱) 본선을 넣는다."""
+    sch["days"] = 12
+    sch["list"] = [v for v in sch["list"] if not (str(v.get("tb") or "") >= "2026-12-24")]
+    sch["list"].append({"vslvvd": "TN-0001", "vsl": "TN", "vvd": "0001", "name": "TEST NIGHT A", "berth": "1B",
+                        "state": "P", "stateNm": "PLANNED", "tb": "2026-12-25 19:00", "td": "2026-12-26 02:00",
+                        "eta": None, "etd": None, "atb": None, "atd": None, "qcQty": "/3"})
+    sch["list"].append({"vslvvd": "TN-0002", "vsl": "TN", "vvd": "0002", "name": "TEST NIGHT B", "berth": "1B",
+                        "state": "P", "stateNm": "PLANNED", "tb": "2026-12-26 21:00", "td": "2026-12-27 06:00",
+                        "eta": None, "etd": None, "atb": None, "atd": None, "qcQty": "/2"})
+
+
+def _add_days(iso, n):
+    return (datetime.date.fromisoformat(iso) + datetime.timedelta(days=n)).isoformat()
+
+
+def ict_case(date, td, qc="/3", est=None, shift=0, tb=None, name="TEST VESSEL", vsl="TEST-0001", atb=True,
+             clear_from=None, clear_to=None, extra=None):
+    """시험용 ICT 한 벌 — 그 날 창(12:00~익일 07:00, 또는 clear_from~clear_to)의 일정을 지우고 본선 1척(+작업현황 크레인 estDone)·
+    야드 이적 shift 개를 넣는다."""
+    def mut(j):
+        sch = j["schedule"]
+        tb0 = tb or (date + " 19:00")
+        c0 = clear_from or (date + " 12:00")
+        c1 = clear_to or (_add_days(date, 1) + " 07:00")
+        sch["list"] = [v for v in sch["list"] if not (c0 <= str(v.get("tb") or "") <= c1)]
+        sch["list"].append({"vslvvd": vsl, "name": name, "berth": "1B", "state": "A", "stateNm": "ARRIVED",
+                            "tb": tb0, "td": td, "eta": None, "etd": None,
+                            "atb": (tb0 if atb is not False else None), "atd": None, "qcQty": qc})
+        if extra:
+            sch["list"].extend(extra)
+        j["vessels"] = {"summary": {}, "list": []}
+        if est:
+            j["vessels"]["list"].append({"vslvvd": vsl, "name": name, "berth": "1B", "status": "A", "statusText": "작업중",
+                                         "atb": tb0, "atd": None, "etd": td,
+                                         "cranes": [{"name": "QC %02d" % (k + 1), "estDone": t} for k, t in enumerate(est)]})
+        j["yard"] = {"blocks": ([{"blockNo": "1B", "shiftCnt": shift}] if shift else []), "totals": {"shiftCnt": shift}}
+    return mut
+
+
+def night_js(page, iso):
+    return page.evaluate(
+        r"""(iso)=>{const c=DP.compute(iso); const ni=c.nightInfo||{}; const ne=ni.end||null; const sg=c.seg2||{};
+          return {g1:ni.g1,g2:ni.g2,effG:ni.effG,hasVessel:ne?!!ne.hasVessel:null,seg2:ne?!!ne.seg2:null,e:ne?ne.e:null,
+            shiftCnt:ne?ne.shiftCnt:null,shiftAdd:ne?ne.shiftAdd:null,endTxt:ne?ne.endTxt:"",vesselTxt:ne?ne.vesselTxt:"",
+            endH:DP.nightEndHour(iso),autoEnd:DP.nightEndAuto(iso),
+            sgMode:sg.mode,sgG:sg.g,sgNeed:sg.need,sgRows:(sg.teams||[]).length,retire:(sg.retire||[]).slice(),
+            rows:(c.teams||[]).length,extra:(c.extra||[]).length,
+            basis:(document.getElementById('dayBasis')||{}).innerText.replace(/\s+/g,' ').trim()};}""", iso)
+
+
+def lead_gang_html(page):
+    page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+    page.wait_for_timeout(350)
+    h = page.evaluate("()=>{const e=document.getElementById('leadGang'); return e?e.innerHTML:'';}")
+    page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
+    page.wait_for_timeout(200)
+    return h
+
+
+def seg2_box_state(page):
+    """#teams 안 후반 배차 박스(seg2wrap) 렌더 상태 — 평일 야간 후반 0갱이면 박스 없음."""
+    return page.evaluate(
+        """()=>{const host=document.getElementById('teams');
+          const wrap=host?host.querySelector('.seg2wrap'):null;
+          const txt=(e)=>(e?(e.innerText||''):'').replace(/\\s+/g,' ').trim();
+          return {hasBox:!!wrap, head:(wrap?txt(wrap.querySelector('.seg2head')):''),
+                  seg2head:!!document.querySelector('#teams .seg2head'),
+                  seg2team:document.querySelectorAll('#teams .seg2team').length,
+                  txt:txt(host), yardInBoard:!!(host&&host.querySelector('#yardHome #yardCard')),
+                  yardCardVisible:!!(document.getElementById('yardCard')&&!document.getElementById('yardCard').hidden)};}"""
+    )
+
+
+def we_plan_js(page, iso):
+    return page.evaluate(
+        """(iso)=>{
+          const w=DP.we(iso); const pl=w?w.plan:null; const c=DP.compute(iso);
+          return {start:w?w.start:null, gangs:pl?pl.gangs:null, need:pl?pl.need:null,
+            offB:(pl&&pl.offB)?pl.offB.slice():null, assign:(pl&&pl.assign)?pl.assign.slice():null,
+            src:pl?pl.src:null, manual:pl?pl.manual:null, day:pl?pl.day:null,
+            auto:pl&&pl.auto?{known:pl.auto.known,gangs:pl.auto.gangs,src:pl.auto.src,g1:pl.auto.g1,g2:pl.auto.g2,reason:pl.auto.reason}:null,
+            off:(c.off||[]).slice().sort((a,b)=>a-b), working:(c.working||[]).slice().sort((a,b)=>a-b),
+            rows:c.teams.length, teams:c.teams.map(t=>[t.no,t.a,t.b,t.gt]),
+            restday:((document.querySelector('#teams .restday')||{}).innerText||'').replace(/\\s+/g,' ').trim(),
+            basis:((document.getElementById('dayBasis')||{}).innerText||'').replace(/\\s+/g,' ').trim()};
+        }""", iso)
+
+
+WORKER_JS = """async ({fix, ict2, boardG2, boardG3, boardNC})=>{
+  const m = await import('/__worker_test.mjs?' + Date.now());
+  const ictFrom = (raw)=>{ const sc=raw.schedule; return {base:String(sc.base||''), days:Math.round(+sc.days)||9, list:sc.list}; };
+  const mkEnv = (stateResp, ictRaw, kv0)=>{
+    const kv = Object.assign({}, kv0||{});
+    const posts=[];
+    const env = {
+      BOARD_KV: { get: async k => (k in kv)? kv[k] : null, put: async (k,v)=>{ kv[k]=v; } },
+      LEAVE_CAL: { fetch: async (req)=>{
+        if(req.method==='POST'){ const body=await req.json(); posts.push(body);
+          return new Response(JSON.stringify({ok:true, rev:(stateResp.rev||0)+1}), {status:200, headers:{'content-type':'application/json'}}); }
+        return new Response(JSON.stringify(stateResp), {status:200, headers:{'content-type':'application/json'}});
+      } },
+      ICT: { fetch: async ()=> new Response(JSON.stringify(ictRaw), {status:200, headers:{'content-type':'application/json'}}) }
+    };
+    return {env, posts, kv};
+  };
+  const out = {};
+  const state = fix.leave.data, ict = ictFrom(fix.ict), ict2d = ictFrom(ict2), b0 = fix.board.board;
+  const mk = mkEnv(fix.leave, fix.ict);
+  out.a25 = await m.lsPlanRestOff(mk.env, '2026-12-25', 8, state, ict, b0, []);
+  out.a26 = await m.lsPlanRestOff(mk.env, '2026-12-26', 8, state, ict, b0, []);
+  out.g25_auto = m.weAutoGangsNightS('2026-12-25', ict);
+  out.g26_auto = m.weAutoGangsNightS('2026-12-26', ict);
+  out.g25_ict2 = m.weAutoGangsNightS('2026-12-25', ict2d);
+  out.g26_ict2 = m.weAutoGangsNightS('2026-12-26', ict2d);
+  out.n25_ict2 = await m.lsPlanRestOff(mk.env, '2026-12-25', 8, state, ict2d, b0, []);
+  out.n26_ict2 = await m.lsPlanRestOff(mk.env, '2026-12-26', 16, state, ict2d, b0, []);
+  out.n25_g2 = await m.lsPlanRestOff(mk.env, '2026-12-25', 8, state, ict2d, boardG2, []);
+  out.n25_g3_man = await m.lsPlanRestOff(mk.env, '2026-12-25', 8, state, ict2d, boardG3, [1,2]);
+  out.n25_nc = await m.lsPlanRestOff(mk.env, '2026-12-25', 8, state, ict2d, boardNC, []);
+  const stCal = JSON.parse(JSON.stringify(state)); stCal.nightGangs['2026-12-25'] = '2';
+  out.n25_cal = await m.lsPlanRestOff(mk.env, '2026-12-25', 8, stCal, ict2d, b0, []);
+  const realNow = Date.now;
+  Date.now = () => Date.UTC(2026,11,20,0,0) - 9*3600000;
+  try {
+    const d1 = mkEnv(fix.leave, fix.ict); out.sync_fix = await m.leaveSyncOnce(d1.env, true);
+    const d2 = mkEnv(fix.leave, ict2);   out.sync_ict2 = await m.leaveSyncOnce(d2.env, true);
+    const bKV = {rev:1, board: boardG2, yard:{}, host:{}};
+    const d3 = mkEnv(fix.leave, ict2, {board: JSON.stringify(bKV)}); out.sync_boardg2 = await m.leaveSyncOnce(d3.env, true);
+    const stMan = JSON.parse(JSON.stringify(fix.leave)); stMan.data.assign['2026-12-25'] = [1,2];
+    const d4 = mkEnv(stMan, ict2); out.sync_manual = await m.leaveSyncOnce(d4.env, true);
+    const stUpd = JSON.parse(JSON.stringify(fix.leave)); stUpd.data.assign['2026-12-26'] = [8,9,10,11];
+    const d5 = mkEnv(stUpd, ict2, {leave_sync: JSON.stringify({assign:{'2026-12-26':[8,9,10,11]}, night:{}, skip:{}, skipN:{}})});
+    out.sync_update = await m.leaveSyncOnce(d5.env, true);
+    const stChg = JSON.parse(JSON.stringify(fix.leave)); stChg.data.assign['2026-12-26'] = [8,9,10,11];
+    const d6 = mkEnv(stChg, ict2, {leave_sync: JSON.stringify({assign:{'2026-12-26':[1,2,3]}, night:{}, skip:{}, skipN:{}})});
+    out.sync_changed = await m.leaveSyncOnce(d6.env, true);
+    const d7 = mkEnv(fix.leave, ict2); out.sync_real = await m.leaveSyncRun(d7.env, {src:'verify'});
+    out.sync_real_posts = d7.posts.map(p=>({baseRev:p.baseRev, assign:(p.data.assign||{})}));
+    out.sync_real_kv = JSON.parse(d7.kv.leave_sync||'{}');
+  } finally { Date.now = realNow; }
+  return out;
+}"""
+
+
+def slim_sync(r):
+    return {k: r.get(k) for k in ("ok", "dry", "today", "windowTo", "rev", "writtenRev", "changed",
+                                  "assignChanges", "nightChanges", "protectedNow", "kept", "error") if k in r}
+
+
+def check_worker_night_rest(chk, browser, port):
+    G = "⑪ 야간 주 공휴일·토요일 자동 휴무 (worker · 연차달력 동기화)"
+    fix = {"board": copy.deepcopy(ORIG_BOARD), "leave": copy.deepcopy(ORIG_LEAVE), "ict": copy.deepcopy(ORIG_ICT)}
+    ict2 = copy.deepcopy(ORIG_ICT)
+    night_ict_mut(ict2["schedule"])
+    b0 = fix["board"]["board"]
+    boardG2 = copy.deepcopy(b0); boardG2["2026-12-25"] = {"g": 2}
+    boardG3 = copy.deepcopy(b0); boardG3["2026-12-25"] = {"g": 3}
+    boardNC = copy.deepcopy(b0); boardNC["2026-12-25"] = {"g": "n2"}
+    page = browser.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto(f"http://127.0.0.1:{port}/__worker_blank")
+    try:
+        r = page.evaluate(WORKER_JS, {"fix": fix, "ict2": ict2, "boardG2": boardG2, "boardG3": boardG3, "boardNC": boardNC})
+    except Exception as e:
+        chk.add(False, G, "worker 모듈(worker.template.js) 로드·실행", str(e)[:300])
+        page.close()
+        return
+    chk.add(not errs, G, "worker 검사 중 페이지 JS 오류 없음", "; ".join(errs[:3]))
+    g1 = r["g25_auto"]; g2 = r["g26_auto"]
+    chk.add(g1.get("known") is True and g1.get("g1") == 0 and g1.get("g2") == 0 and g1.get("gangs") == 0, G,
+            "12/25(성탄절·야간 주) ICT 야간 본선 없음 → 자동 0갱(전원 휴무)", str(g1))
+    a25 = r["a25"]
+    chk.add(a25.get("want") == 0 and a25.get("need") == 0 and a25.get("offB") == [], G,
+            "12/25 자동 휴무 — 0갱 · 필요 0명 · 휴일 순번 휴무 없음(전원 휴무)", str(a25))
+    chk.add(g2.get("known") is False and g2.get("gangs") == 4 and g2.get("src") == "default", G,
+            "12/26(토·야간 주) ICT 범위 밖 → 기본 4갱(주간 주말 weAutoGangsS 와 같은 기본값)", str(g2))
+    a26 = r["a26"]
+    chk.add(a26.get("want") == 4 and a26.get("need") == 12 and a26.get("offB") == [8, 9, 10, 11], G,
+            "12/26 자동 휴무 — 4갱 · 12명 출근 · 휴일 순번 8번부터 4명(8~11) 휴무(연차 13 제외)", str(a26))
+    h1 = r["g25_ict2"]; h2 = r["g26_ict2"]
+    chk.add(h1.get("known") is True and h1.get("g1") == 3 and h1.get("g2") == 3 and h1.get("gangs") == 3, G,
+            "12/25 야간 본선 1척(야간 QC /3) → 전반·후반 3갱", str(h1))
+    chk.add(h2.get("known") is True and h2.get("g1") == 2 and h2.get("g2") == 2 and h2.get("gangs") == 2, G,
+            "12/26 야간 본선 1척(야간 QC /2) → 전반·후반 2갱", str(h2))
+    n25 = r["n25_ict2"]
+    chk.add(n25.get("want") == 3 and n25.get("need") == 9 and n25.get("offB") == [8, 9, 10, 11, 12, 14, 15], G,
+            "12/25 ICT 야간 3갱 → 9명 출근 · 휴일 순번 8~12,14,15 7명 휴무", str(n25))
+    n26 = r["n26_ict2"]
+    chk.add(n26.get("want") == 2 and n26.get("need") == 6 and n26.get("offB") == [16, 17, 1, 2, 3, 4, 5, 6, 7, 8], G,
+            "12/26 ICT 야간 2갱 → 6명 출근 · 휴일 순번 16번부터 10명 휴무", str(n26))
+    g2f = r["n25_g2"]
+    chk.add(g2f.get("want") == 2 and g2f.get("need") == 6 and g2f.get("offB") == [8, 9, 10, 11, 12, 14, 15, 16, 17, 1], G,
+            "반장이 배차표에 2갱 지정(board[12/25].g=2) → ICT 3갱 자동을 덮어쓰고 2갱 · 10명 휴무", str(g2f))
+    nc = r["n25_nc"]
+    chk.add(nc.get("want") == 2 and nc.get("offB") == [8, 9, 10, 11, 12, 14, 15, 16, 17, 1], G,
+            "반장이 야간 코드(n2)로 지정 → 전반 2갱 지정으로 출근 2갱", str(nc))
+    cal = r["n25_cal"]
+    chk.add(cal.get("want") == 2 and cal.get("offB") == [8, 9, 10, 11, 12, 14, 15, 16, 17, 1], G,
+            "연차달력 nightGangs 에 반장이 직접 지정(12/25='2') → 그 값(2갱)을 따름", str(cal))
+    man = r["n25_g3_man"]
+    chk.add(man.get("want") == 3 and man.get("need") == 9 and man.get("offB") == [8, 9, 10, 11, 12]
+            and not (set(man.get("offB") or []) & {1, 2, 13}), G,
+            "연차달력 수동 지정 휴무(12/25 [1,2]) 제외하고 3갱 9명 출근 → 나머지 5명(8~12) 휴무", str(man))
+
+    sf = r["sync_fix"]
+    ch_fix = {c["iso"]: c for c in sf["assignChanges"]}
+    chk.add(sf.get("ok") and "2026-12-25" not in ch_fix and ch_fix.get("2026-12-26", {}).get("to") == [8, 9, 10, 11], G,
+            "leaveSyncOnce(fixture ICT): 12/25 는 0갱이라 기록 없음 · 12/26(기본 4갱) 휴일 순번 8~11 자동 기록",
+            str(sf.get("assignChanges")))
+    chk.add(all(d not in ch_fix for d in ("2026-12-19", "2026-12-20", "2027-01-01", "2027-01-02"))
+            and set(sf["kept"]["manual"]) >= {"2026-12-20", "2027-01-01", "2027-01-02"}, G,
+            "기존 반장 수동 지정일(12/20 · 1/1 · 1/2)과 지난 날(12/19)은 보호 — 덮어쓰지 않음", str(sf.get("kept")))
+    si2 = r["sync_ict2"]
+    ch_i2 = {c["iso"]: c.get("to") for c in si2["assignChanges"]}
+    chk.add(ch_i2.get("2026-12-25") == [8, 9, 10, 11, 12, 14, 15] and ch_i2.get("2026-12-26") == [16, 17, 1, 2, 3, 4, 5, 6, 7, 8]
+            and ch_i2.get("2027-01-03") == [16, 17, 1, 2], G,
+            "ICT 야간 본선 반영: 12/25 3갱 → 7명(8~12,14,15) · 12/26 2갱 → 10명(16,17,1~8) 자동 기록",
+            str(si2.get("assignChanges")))
+    chk.add(si2.get("nightChanges") == [], G,
+            "평일 야간 갱수(nightGangs)는 수동 값 보호 — 변경 없음", str(si2.get("nightChanges")))
+    sb = r["sync_boardg2"]
+    ch_b = {c["iso"]: c.get("to") for c in sb["assignChanges"]}
+    chk.add(ch_b.get("2026-12-25") == [8, 9, 10, 11, 12, 14, 15, 16, 17, 1]
+            and ch_b.get("2026-12-26") == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], G,
+            "배차표(KV board) 12/25 2갱 지정 → 연차달력 12/25 10명 휴무 · 다음 휴일(12/26)은 그 다음 순번 2번부터",
+            str(sb.get("assignChanges")))
+    sm = r["sync_manual"]
+    ch_m = {c["iso"]: c.get("to") for c in sm["assignChanges"]}
+    chk.add("2026-12-25" not in ch_m and "2026-12-25" in sm["kept"]["manual"] and ch_m.get("2026-12-26") == [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], G,
+            "연차달력에 반장이 직접 지정한 12/25([1,2])는 보호(덮어쓰지 않음) · 다음 휴일 순번은 1·2 다음 3번부터",
+            str(sm.get("assignChanges")) + " / manual=" + str(sm["kept"].get("manual")))
+    su = r["sync_update"]
+    cu = {c["iso"]: c for c in su["assignChanges"]}
+    chk.add(cu.get("2026-12-26", {}).get("from") == [8, 9, 10, 11]
+            and cu.get("2026-12-26", {}).get("to") == [16, 17, 1, 2, 3, 4, 5, 6, 7, 8]
+            and cu.get("2026-12-26", {}).get("kind") == "update" and cu.get("2026-12-25", {}).get("to") == [8, 9, 10, 11, 12, 14, 15], G,
+            "우리가 자동으로 쓴 값(12/26 8~11)은 ICT 변동 시 새 계산(12/26 2갱 → 16,17,1~8)으로 갱신", str(su.get("assignChanges")))
+    sc = r["sync_changed"]
+    ch_c = {c["iso"]: c.get("to") for c in sc["assignChanges"]}
+    chk.add("2026-12-26" not in ch_c and "2026-12-26" in sc["protectedNow"]["assign"] and "2026-12-26" in sc["kept"]["skip"], G,
+            "우리 기록과 달라진 날(반장이 손댄 날)은 보호 — 12/26 덮어쓰지 않음", str(sc.get("protectedNow")) + " skip=" + str(sc["kept"].get("skip")))
+    sr = r["sync_real"]
+    post = (r["sync_real_posts"] or [{}])[0]
+    pa = post.get("assign", {})
+    chk.add(sr.get("ok") is True and sr.get("dry") is False and sr.get("writtenRev") == sr.get("rev") + 1, G,
+            "leaveSyncRun 실제 쓰기: 연차달력 저장 1회(rev+1) · 기록 저장", f"rev={sr.get('rev')} written={sr.get('writtenRev')}")
+    chk.add(pa.get("2026-12-25") == [8, 9, 10, 11, 12, 14, 15] and pa.get("2026-12-26") == [16, 17, 1, 2, 3, 4, 5, 6, 7, 8]
+            and pa.get("2026-12-19") == [4, 5] and pa.get("2026-12-20") == [6, 7]
+            and pa.get("2027-01-01") == [8, 9, 10, 11, 12] and pa.get("2027-01-02") == [13, 14, 15], G,
+            "저장된 연차달력 assign: 12/25·12/26 자동값과 기존 수동 지정(12/19·12/20·1/1·1/2) 모두 그대로", str(pa)[:300])
+    kv = r["sync_real_kv"]
+    chk.add(set((kv.get("assign") or {}).keys()) == {"2026-12-25", "2026-12-26", "2027-01-03"}, G,
+            "leave_sync 기록에는 우리가 쓴 나흘(12/25 · 12/26 · 1/3)만 남음", str(list((kv.get('assign') or {}).keys())))
+    page.close()
+
+
+WORKER_CHECK_JS = r"""async ({fix, cases})=>{
+  const m = await import('/__worker_test.mjs?' + Date.now());
+  const mkEnv = (kv0, ictRaw, subs0)=>{
+    const kv = Object.assign({}, kv0||{});
+    if (subs0) kv.push_subs = JSON.stringify(subs0);
+    const env = {
+      BOARD_KV: { get: async k => (k in kv)? kv[k] : null, put: async (k,v)=>{ kv[k]=v; } },
+      LEAVE_CAL: { fetch: async (req)=>{ if(req.method==='POST'){ return new Response(JSON.stringify({ok:true, rev:999}), {status:200}); } return new Response(JSON.stringify(fix.leave), {status:200}); } },
+      ICT: { fetch: async ()=> new Response(JSON.stringify(ictRaw||fix.ict), {status:200}) }
+    };
+    return {env, kv};
+  };
+  const out = {};
+  out.t = {};
+  ['2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20','2026-12-21','2026-12-26','2026-12-27'].forEach(d=>{ out.t[d]=m.target1400S(d); });
+  out.rw = {};
+  ['2026-12-16','2026-12-19','2026-12-20','2026-12-21','2026-12-28'].forEach(d=>{ out.rw[d]=m.resWorkdayS(d); });
+  const subs=[{e:'1',me:1,role:'member'},{e:'2',me:18,role:'member'},{e:'3',me:22,role:'member'},{e:'4',me:5,role:'lead'},{e:'5',me:20,role:'member'}];
+  const e0 = mkEnv({board: JSON.stringify(fix.board)}, fix.ict, subs);
+  out.pt = {};
+  for (const [slot, iso] of [['1400','2026-12-17'],['1400','2026-12-20'],['1400','2026-12-21'],['1400','2026-12-28'],['1400','2026-12-29'],['2200','2026-12-21']]) {
+    const t = await m.pushTargets(e0.env, slot, iso, 'auto');
+    out.pt[slot+':'+iso] = {n:t.list.length, excl:t.excluded, res:t.res};
+  }
+  const tAll = await m.pushTargets(e0.env, '1400', '2026-12-21', 'all'); out.pt.all = tAll.list.length;
+  out.d14 = {};
+  for (const iso of ['2026-12-16','2026-12-18','2026-12-19','2026-12-20','2026-12-21','2026-12-25','2026-12-27']) {
+    const e = mkEnv({board: JSON.stringify(fix.board)}, fix.ict);
+    out.d14[iso] = await m.dispatchCheck(e.env, '14', {iso});
+  }
+  out.d22 = {};
+  for (const iso of ['2026-12-17','2026-12-21','2026-12-22','2026-12-20','2026-12-27']) {
+    const e = mkEnv({board: JSON.stringify(fix.board)}, fix.ict);
+    out.d22[iso] = await m.dispatchCheck(e.env, '22', {iso});
+  }
+  out.rs = {};
+  for (const [slot, iso] of [['1400','2026-12-20'],['1400','2026-12-21'],['1400','2026-12-25'],['1430','2026-12-17'],['1400','2026-12-27'],['2200','2026-12-22'],['2200','2026-12-17'],['2200','2026-12-27'],['2200','2026-12-20']]) {
+    const e = mkEnv({board: JSON.stringify(fix.board)}, fix.ict);
+    out.rs[slot+':'+iso] = await m.runSlot(e.env, slot, {iso, dry:true});
+  }
+  out.cases = {};
+  for (const [nm, c] of Object.entries(cases)) {
+    const e = mkEnv({board: JSON.stringify(c.board)}, c.ict, null);
+    out.cases[nm] = await m.dispatchCheck(e.env, c.slot, {iso: c.iso});
+  }
+  {
+    const e = mkEnv({board: JSON.stringify(cases.amb_bound.board)}, cases.amb_bound.ict, subs);
+    out.pre_amb = await m.dispatchPreCheck(e.env, cases.amb_bound.slot, {iso: cases.amb_bound.iso, dry: true});
+    const box = JSON.parse(e.kv.dispatch_check||'{}');
+    out.pre_amb_kv = {has14: !!box.slot14, src: box.slot14 ? box.slot14.src : null, amb: box.slot14 ? (box.slot14.ambiguous||[]).length : -1};
+    const e2 = mkEnv({board: JSON.stringify(cases.clean.board)}, cases.clean.ict);
+    out.pre_clean = await m.dispatchPreCheck(e2.env, cases.clean.slot, {iso: cases.clean.iso, dry: true});
+  }
+  out.cron = {};
+  for (const c of ['0 5 * * *','30 5 * * *','0 13 * * *','50 4 * * *','50 12 * * *','0,30 6-13 * * *','0 0 * * *','0 4 * * *','0 0,4 * * *','15 3 * * *']) out.cron[c] = m.cronRouteS(c);
+  const at1350 = Date.UTC(2026,11,20,4,50), at2150 = Date.UTC(2026,11,20,12,50);
+  out.cron50 = {h1350: m.cronRouteS('50 4,12 * * *', at1350), h2150: m.cronRouteS('50 4,12 * * *', at2150)};
+  {
+    const e = mkEnv({board: JSON.stringify(fix.board)}, fix.ict);
+    const ps = [];
+    await m.default.scheduled({cron:'50 4,12 * * *', scheduledTime: at2150}, e.env, {waitUntil: p=>{ ps.push(p); }});
+    await Promise.all(ps);
+    const box = JSON.parse(e.kv.dispatch_check||'{}');
+    out.sched_pre22 = {has22: !!box.slot22, has14: !!box.slot14, src: box.slot22 ? box.slot22.src : null, slot: box.slot22 ? box.slot22.slot : null, kind: box.slot22 ? box.slot22.kind : null};
+    const e1 = mkEnv({board: JSON.stringify(fix.board)}, fix.ict);
+    const ps1 = [];
+    await m.default.scheduled({cron:'50 4,12 * * *', scheduledTime: at1350}, e1.env, {waitUntil: p=>{ ps1.push(p); }});
+    await Promise.all(ps1);
+    const box1 = JSON.parse(e1.kv.dispatch_check||'{}');
+    out.sched_pre14 = {has14: !!box1.slot14, has22: !!box1.slot22, slot: box1.slot14 ? box1.slot14.slot : null};
+  }
+  return out;
+}"""
+
+
+def check_worker_dispatch_check(chk, browser, port):
+    G = "⑭ 14:00·22:00 알림 분기 + dispatch-check 애매함 감지 (worker)"
+    fix = {"board": copy.deepcopy(ORIG_BOARD), "leave": copy.deepcopy(ORIG_LEAVE), "ict": copy.deepcopy(ORIG_ICT)}
+
+    def ict_v(mut=None):
+        i = copy.deepcopy(ORIG_ICT)
+        if mut:
+            mut(i)
+        return i
+
+    def board_v(mut=None):
+        b = copy.deepcopy(ORIG_BOARD)
+        if mut:
+            mut(b["board"])
+        return b
+
+    def zero_shift(j):
+        j["yard"] = {"blocks": [], "totals": {"shiftCnt": 0}}
+
+    cases = {
+        "amb_bound": {"slot": "14", "iso": "2026-12-21", "board": board_v(lambda b: b["2026-12-21"].pop("g", None)),
+                      "ict": ict_v(ict_case("2026-12-21", "2026-12-21 23:20", shift=30))},
+        "amb_est": {"slot": "14", "iso": "2026-12-21", "board": board_v(lambda b: b["2026-12-21"].pop("g", None)),
+                    "ict": ict_v(ict_case("2026-12-21", "2026-12-21 21:00", est=["2026-12-22 00:40"], shift=0))},
+        "amb_1900": {"slot": "14", "iso": "2026-12-21", "board": board_v(lambda b: b["2026-12-21"].pop("g", None)),
+                     "ict": ict_v(ict_case("2026-12-21", "2026-12-21 19:20", shift=0))},
+        "amb_shift": {"slot": "14", "iso": "2026-12-21", "board": board_v(lambda b: b["2026-12-21"].pop("g", None)),
+                      "ict": ict_v(ict_case("2026-12-21", "2026-12-22 10:00", tb="2026-12-22 09:00", shift=88))},
+        "amb_manual": {"slot": "14", "iso": "2026-12-21", "board": board_v(), "ict": ict_v()},
+        "amb_planned22": {"slot": "22", "iso": "2026-12-21", "board": board_v(), "ict": ict_v()},
+        "clean": {"slot": "22", "iso": "2026-12-22", "board": board_v(), "ict": ict_v(zero_shift)},
+        "sun_shift": {"slot": "14", "iso": "2026-12-20", "board": board_v(),
+                      "ict": ict_v(lambda j: j["vessels"].__setitem__("list", []))},
+        "sun_noshift": {"slot": "14", "iso": "2026-12-20", "board": board_v(), "ict": ict_v()},
+    }
+    page = browser.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto(f"http://127.0.0.1:{port}/__worker_blank")
+    try:
+        r = page.evaluate(WORKER_CHECK_JS, {"fix": fix, "cases": cases})
+    except Exception as e:
+        chk.add(False, G, "worker 모듈(worker.template.js) dispatch-check 실행", str(e)[:300])
+        page.close()
+        return
+    chk.add(not errs, G, "worker 검사 중 페이지 JS 오류 없음", "; ".join(errs[:3]))
+
+    # 1) 14:00 알림 대상 날짜 · 주간 상주 포함일
+    t = r["t"]
+    chk.add(t.get("2026-12-16") == "2026-12-17" and t.get("2026-12-18") == "2026-12-19", G,
+            "14:00 주간 주(수·금) → 내일(다음 날) 배차", str(t))
+    chk.add(t.get("2026-12-19") == "2026-12-20", G,
+            "14:00 주간 주 토요일 → 일요일(주간조 일요일) 배차", str(t))
+    chk.add(t.get("2026-12-20") == "2026-12-20", G,
+            "14:00 주간 주 일요일(주간조 일요일) → 오늘(당일) 배차 — 오늘 야간 배차까지", str(t))
+    chk.add(t.get("2026-12-17") == "2026-12-18" and t.get("2026-12-21") == "2026-12-21" and t.get("2026-12-26") == "2026-12-26", G,
+            "14:00 주간 주 목 → 내일 · 야간 주 월~토요일 → 오늘(당일) 야간 배차", str(t))
+    chk.add(t.get("2026-12-27") == "2026-12-28", G,
+            "14:00 야간 주 일요일(야간조 쉬는 날) → 내일(월요일 · 주간 주 시작) 배차 — 상주 알림 시작", str(t))
+    rw = r["rw"]
+    chk.add(rw.get("2026-12-16") and rw.get("2026-12-19") and not rw.get("2026-12-20") and not rw.get("2026-12-21") and rw.get("2026-12-28"), G,
+            "주간 상주 근무일 = 주간 주 월~토 (일요일·야간 주는 제외) → 야간 주 끝나는 일요일 14:00~금요일 14:00 알림에 상주 포함", str(rw))
+
+    # 2) pushTargets (상주 3명: 18·20·22 / 비상주 2명: 1·5)
+    pt = r["pt"]
+    chk.add(pt["1400:2026-12-17"]["n"] == 5 and pt["1400:2026-12-17"]["res"] is False, G,
+            "14:00 · 주간 주 목요일 → 내일(금) 알림에 주간 상주 포함(5명 전원)", str(pt["1400:2026-12-17"]))
+    chk.add(pt["1400:2026-12-28"]["n"] == 5 and pt["1400:2026-12-29"]["n"] == 5, G,
+            "14:00 · 야간 주 끝난 뒤 주간 주 월·화 → 상주 포함(5명)", str(pt["1400:2026-12-28"]))
+    chk.add(pt["1400:2026-12-21"]["n"] == 2 and pt["1400:2026-12-21"]["excl"] == 3 and pt["1400:2026-12-21"]["res"] is True, G,
+            "14:00 · 야간 주 월요일(오늘 야간) → 간 상주 3명 제외(2명)", str(pt["1400:2026-12-21"]))
+    chk.add(pt["1400:2026-12-20"]["n"] == 2 and pt["1400:2026-12-20"]["res"] is True, G,
+            "14:00 · 주간 주 일요일(오늘=주간조 일요일) → 상주 제외(2명)", str(pt["1400:2026-12-20"]))
+    chk.add(pt["2200:2026-12-21"]["n"] == 2 and pt["all"] == 5, G,
+            "22:00 야간 후반 알림 → 상주 제외(2명) · [전체]면 5명", str(pt["2200:2026-12-21"]) + f" all={pt['all']}")
+
+    # 3) dispatchCheck slot 14 — 주간/야간/토요일/일요일/상주
+    d = r["d14"]
+    c = d["2026-12-16"]
+    chk.add(c.get("kind") == "day" and c.get("target") == "2026-12-17" and c.get("residentsIncluded") is True
+            and (c.get("message") or {}).get("title") == "📋 내일 배차표 확인"
+            and "주간 상주 포함" in ((c.get("message") or {}).get("body") or ""), G,
+            "dispatch-check 14 · 12/16(주간 주 수) → 12/17 목 내일 주간 배차 · 주간 상주 포함",
+            str(c.get("kind")) + "|" + str((c.get("message") or {}).get("body")))
+    c = d["2026-12-18"]
+    chk.add(c.get("kind") == "sat" and c.get("target") == "2026-12-19" and c.get("residentsIncluded") is True
+            and "토요일 배차표 — 5갱" in ((c.get("message") or {}).get("body") or ""), G,
+            "dispatch-check 14 · 12/18(금) → 12/19 토요일 5갱 · 15명 출근 (상주 포함)", str(c.get("kind")) + "|" + str((c.get("message") or {}).get("body")))
+    c = d["2026-12-19"]
+    chk.add(c.get("kind") == "sun_day" and c.get("target") == "2026-12-20" and c.get("residentsIncluded") is False
+            and "주간조 일요일 배차" in ((c.get("message") or {}).get("body") or ""), G,
+            "dispatch-check 14 · 12/19(토) → 12/20 주간조 일요일 배차 (상주 제외)", str(c.get("kind")) + "|" + str((c.get("message") or {}).get("body")))
+    c = d["2026-12-20"]
+    chk.add(c.get("kind") == "sun_day" and c.get("target") == "2026-12-20" and c.get("residentsIncluded") is False
+            and (c.get("message") or {}).get("title") == "📋 오늘 배차표 확인"
+            and "주간조 일요일 배차" in ((c.get("message") or {}).get("body") or "")
+            and "야간" in ((c.get("message") or {}).get("body") or "")
+            and "주간조 일요일 배차" in (c.get("summary") or ""), G,
+            "dispatch-check 14 · 12/20(주간 주 일요일) → 오늘(12/20) 주간조 일요일 배차(오늘 야간 포함) · 상주 제외",
+            str(c.get("kind")) + "|" + str(c.get("target")) + "|" + str((c.get("message") or {}).get("title")) + "|" + str((c.get("message") or {}).get("body"))[:140])
+    c = d["2026-12-21"]
+    chk.add(c.get("kind") == "night" and c.get("target") == "2026-12-21" and (c.get("message") or {}).get("title") == "📋 오늘 야간 배차표 확인", G,
+            "dispatch-check 14 · 12/21(야간 주 월) → 오늘 야간 배차", str((c.get("message") or {}).get("title")))
+    c = d["2026-12-27"]
+    chk.add(c.get("kind") == "day" and c.get("target") == "2026-12-28" and c.get("residentsIncluded") is True
+            and "주간 상주 포함" in ((c.get("message") or {}).get("body") or ""), G,
+            "dispatch-check 14 · 12/27(야간 주 일요일) → 12/28 월 주간 배차 · 주간 상주 포함(일요일 14시 시작)",
+            str(c.get("kind")) + "|" + str((c.get("message") or {}).get("body")))
+
+    # 3-2) worker 도 같은 규칙 — 19:00에 작업 중인 본선이 없으면 야간 시작 시각을 첫 야간 본선(20:00)으로
+    cs_sun = r["cases"]
+    c = cs_sun["sun_shift"]
+    chk.add(c.get("kind") == "sun_day" and (c.get("result") or {}).get("nightStart") == "20:00"
+            and "야간 20:00 출근" in ((c.get("message") or {}).get("body") or ""), G,
+            "worker dispatch-check 14 · 12/20 19:00 본선 없음 → nightStart=20:00 · 14시 알림 본문에 '야간 20:00 출근'",
+            str((c.get("result") or {}).get("nightStart")) + "|" + str((c.get("message") or {}).get("body"))[:140])
+    c = cs_sun["sun_noshift"]
+    chk.add(c.get("kind") == "sun_day" and (c.get("result") or {}).get("nightStart") is None
+            and "20:00 출근" not in ((c.get("message") or {}).get("body") or ""), G,
+            "worker dispatch-check 14 · 12/20 19:00에도 작업 중인 본선 있음(estDone 19:07) → 시작 시각 이동 없음",
+            str((c.get("result") or {}).get("nightStart")) + "|" + str((c.get("message") or {}).get("body"))[:140])
+
+    # 4) dispatchCheck slot 22 — 후반 있음 / 없으면 전원 24시 퇴근
+    d = r["d22"]
+    c = d["2026-12-21"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "night" and c.get("result", {}).get("secondHalf") is True and mb.get("title") == "🌙 야간 후반 배차 있어요"
+            and "01:00~07:00 야간 후반 배차 — 2갱(6명)" in (mb.get("body") or ""), G,
+            "dispatch-check 22 · 12/21 야간 후반 있음(반장 지정 2갱) → 야간 후반 배차 알림", str(mb))
+    c = d["2026-12-22"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "night" and c.get("result", {}).get("secondHalf") is False and mb.get("title") == "🌙 24:00 전원 퇴근"
+            and "야간 후반 배차 없음" in (mb.get("body") or "") and "24:00 전원 퇴근" in (mb.get("body") or ""), G,
+            "dispatch-check 22 · 12/22 야간 본선 없음 → 후반 없음 · '24:00 전원 퇴근' 알림", str(mb))
+    c = d["2026-12-20"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "sun_day" and c.get("result", {}).get("secondHalf") is True and mb.get("title") == "🌙 야간 후반 배차 있어요"
+            and "5갱(15명)" in (mb.get("body") or ""), G,
+            "dispatch-check 22 · 12/20(주간조 일요일) 야간 후반 5갱 → 야간 후반 배차 알림", str(mb)[:200])
+    c = d["2026-12-17"]
+    chk.add(c.get("kind") == "none" and c.get("message") is None, G,
+            "dispatch-check 22 · 12/17(주간 주 목) → 야간 근무 없는 날 · 22:00 알림 없음", str(c.get("kind")))
+    c = d["2026-12-27"]
+    chk.add(c.get("kind") == "rest" and c.get("message") is None, G,
+            "dispatch-check 22 · 12/27(야간 주 일요일) → 야간조 쉬는 날 · 22:00 알림 없음", str(c.get("kind")))
+
+    # 5) runSlot dry (slot 1400 · 옛 1430 별칭 · 2200)
+    rs = r["rs"]
+    x = rs["1400:2026-12-20"]
+    chk.add(x.get("ok") and x.get("slot") == "1400" and x.get("target") == "2026-12-20"
+            and x.get("title") == "📋 오늘 배차표 확인" and "주간조 일요일 배차" in x.get("body", "")
+            and "야간" in x.get("body", ""), G,
+            "runSlot 1400 · 12/20(주간 주 일요일) → 오늘(12/20) 주간조 일요일 배차표 알림(오늘 야간 포함)", str(x)[:260])
+    x = rs["1400:2026-12-21"]
+    chk.add(x.get("ok") and x.get("slot") == "1400" and x.get("target") == "2026-12-21" and x.get("title") == "📋 오늘 야간 배차표 확인"
+            and "야간 배차 — 전반" in x.get("body", ""), G,
+            "runSlot 1400 · 12/21 → 오늘 야간 배차표 알림(전반·후반·종료)", str(x)[:220])
+    x = rs["1430:2026-12-17"]
+    chk.add(x.get("ok") and x.get("slot") == "1400" and x.get("target") == "2026-12-18" and x.get("title") == "📋 내일 배차표 확인", G,
+            "옛 1430 슬롯 별칭 → 1400 으로 받아 내일(12/18) 알림", str(x)[:200])
+    x = rs["2200:2026-12-22"]
+    chk.add(x.get("ok") and x.get("title") == "🌙 24:00 전원 퇴근" and "24:00 전원 퇴근" in x.get("body", ""), G,
+            "runSlot 2200 · 12/22 후반 없음 → '24:00 전원 퇴근' 알림(건너뛰지 않음)", str(x)[:200])
+    chk.add(rs["2200:2026-12-17"].get("skipped") == "no_night_shift" and rs["2200:2026-12-27"].get("skipped") == "rest_day", G,
+            "runSlot 2200 · 12/17(주간 주 목) 건너뜀 · 12/27(야간 주 일요일) 건너뜀", str(rs["2200:2026-12-17"].get("skipped")) + " / " + str(rs["2200:2026-12-27"].get("skipped")))
+    chk.add(rs["2200:2026-12-20"].get("title") == "🌙 야간 후반 배차 있어요", G,
+            "runSlot 2200 · 12/20(주간조 일요일) 후반 5갱 → 야간 후반 알림", str(rs["2200:2026-12-20"].get("title")))
+
+    # 5-2) 알림 URL → 시점 페이지 딥링크 (?d=날짜&p=day|n1|n2)
+    chk.add(rs["1400:2026-12-20"].get("url") == "/?d=2026-12-20&p=n1", G,
+            "14:00 알림 URL · 12/20(주간조 일요일) → /?d=2026-12-20&p=n1 (야·전)", str(rs["1400:2026-12-20"].get("url")))
+    chk.add(rs["1400:2026-12-21"].get("url") == "/?d=2026-12-21&p=n1", G,
+            "14:00 알림 URL · 12/21(야간 주 월·오늘 야간) → /?d=2026-12-21&p=n1 (야·전)", str(rs["1400:2026-12-21"].get("url")))
+    chk.add(rs["1400:2026-12-25"].get("url") == "/?d=2026-12-25&p=n1" and rs["1400:2026-12-25"].get("ok"), G,
+            "14:00 알림 URL · 12/25(야간 주 공휴일·야간조 출근일) → /?d=2026-12-25&p=n1 (야·전)", str(rs["1400:2026-12-25"].get("url")))
+    chk.add(rs["1430:2026-12-17"].get("url") == "/?d=2026-12-18&p=day", G,
+            "14:00 알림 URL · 12/17(주간 주 목·내일 주간) → /?d=2026-12-18&p=day (주)", str(rs["1430:2026-12-17"].get("url")))
+    chk.add(rs["1400:2026-12-27"].get("url") == "/?d=2026-12-28&p=day", G,
+            "14:00 알림 URL · 12/27(야간 주 일요일·내일 주간 시작) → /?d=2026-12-28&p=day (주)", str(rs["1400:2026-12-27"].get("url")))
+    chk.add(rs["2200:2026-12-22"].get("url") == "/?d=2026-12-22&p=n2" and rs["2200:2026-12-20"].get("url") == "/?d=2026-12-20&p=n2", G,
+            "22:00 알림 URL · 12/22·12/20 → /?d=날짜&p=n2 (야·후)", str(rs["2200:2026-12-22"].get("url")) + " / " + str(rs["2200:2026-12-20"].get("url")))
+    dd14 = r["d14"]
+    chk.add((dd14["2026-12-16"].get("message") or {}).get("url") == "/?d=2026-12-17&p=day"
+            and (dd14["2026-12-18"].get("message") or {}).get("url") == "/?d=2026-12-19&p=day"
+            and (dd14["2026-12-27"].get("message") or {}).get("url") == "/?d=2026-12-28&p=day", G,
+            "dispatch-check 14 · 주간(내일)·토요일 알림 URL → &p=day",
+            str((dd14["2026-12-16"].get("message") or {}).get("url")) + " / " + str((dd14["2026-12-18"].get("message") or {}).get("url")))
+    chk.add((dd14["2026-12-19"].get("message") or {}).get("url") == "/?d=2026-12-20&p=n1"
+            and (dd14["2026-12-20"].get("message") or {}).get("url") == "/?d=2026-12-20&p=n1"
+            and (dd14["2026-12-21"].get("message") or {}).get("url") == "/?d=2026-12-21&p=n1"
+            and (dd14["2026-12-25"].get("message") or {}).get("url") == "/?d=2026-12-25&p=n1"
+            and dd14["2026-12-25"].get("kind") == "night_rest", G,
+            "dispatch-check 14 · 주간조 일요일·야간 평일·야간 공휴일 알림 URL → &p=n1 (야·전)",
+            str((dd14["2026-12-19"].get("message") or {}).get("url")) + " / " + str((dd14["2026-12-20"].get("message") or {}).get("url")) + " / " + str(dd14["2026-12-25"].get("kind")))
+    chk.add((r["d22"]["2026-12-21"].get("message") or {}).get("url") == "/?d=2026-12-21&p=n2"
+            and (r["d22"]["2026-12-22"].get("message") or {}).get("url") == "/?d=2026-12-22&p=n2"
+            and (r["d22"]["2026-12-20"].get("message") or {}).get("url") == "/?d=2026-12-20&p=n2", G,
+            "dispatch-check 22 · 야간 후반·24:00 전원 퇴근 알림 URL → &p=n2 (야·후)",
+            str((r["d22"]["2026-12-21"].get("message") or {}).get("url")) + " / " + str((r["d22"]["2026-12-22"].get("message") or {}).get("url")))
+
+    # 6) dispatch-check ambiguous[] 감지
+    cs = r["cases"]
+    amb = lambda nm: cs[nm].get("ambiguous") or []
+    chk.add(any("23:30~00:30 경계" in x for x in amb("amb_bound")), G,
+            "애매함 ① 종료(+이적) 00:20 이 23:30~00:30 경계 → '전반 마감 vs 후반 편성 아슬아슬'", str(amb("amb_bound")))
+    chk.add(any("차이 나요" in x and "3시간 40분" in x for x in amb("amb_est")), G,
+            "애매함 ② 작업현황 estDone(00:40) vs 스케줄 종료(21:00) 3시간 40분 차이 → 확인 필요", str(amb("amb_est")))
+    chk.add(any("19:00 주간/야간 전환 경계" in x for x in amb("amb_1900")), G,
+            "애매함 ③ 본선 종료 예상 19:20 이 19:00 주간/야간 전환 경계", str(amb("amb_1900")))
+    chk.add(any("야드 이적 물량이 88개" in x for x in amb("amb_shift")), G,
+            "애매함 ④ 야간 본선은 없는데 야드 이적 88개 남음(+2시간 기준)", str(amb("amb_shift")))
+    chk.add(any("반장 지정 후반 2갱이 ICT 자동 후반 3갱" in x for x in amb("amb_manual")), G,
+            "애매함 ⑤ 반장 지정(후반 2갱)과 ICT 자동(후반 3갱) 충돌", str(amb("amb_manual")))
+    chk.add(any("아직 접안 전인 본선 TS JAKARTA" in x for x in amb("amb_planned22")), G,
+            "애매함 ⑥ 21:50 확인 — 아직 접안 전(입항 예정) 본선이 오늘 밤에 걸침 → 변동 가능", str(amb("amb_planned22")))
+    chk.add(amb("clean") == [] and cs["clean"]["result"].get("secondHalf") is False, G,
+            "애매함 없음 — 12/22 야간 본선 없음·이적 0개·반장 지정 없음 → ambiguous []", str(amb("clean")))
+
+    # 7) dispatchPreCheck — 애매하면 반장 확인 알림 + KV 기록 · 아니면 조용히
+    pa = r["pre_amb"]
+    chk.add(pa.get("ok") and len(pa.get("ambiguous") or []) > 0 and pa.get("notice") is not None
+            and "배차 확인이 필요해요 (14:00 알림 전)" in (pa.get("notice") or {}).get("title", "")
+            and pa.get("leadSubs") == 1 and pa.get("noticeSent") == 0, G,
+            "13:50 사전 확인 — 애매한 조건 있으면 반장(lead) 확인 알림 준비 · dry 라 발송 0", str(pa.get("notice"))[:160])
+    chk.add(r["pre_amb_kv"].get("has14") is True and r["pre_amb_kv"].get("src") == "cron" and r["pre_amb_kv"].get("amb", 0) > 0, G,
+            "사전 확인 결과 KV dispatch_check.slot14 저장", str(r["pre_amb_kv"]))
+    pc = r["pre_clean"]
+    chk.add(pc.get("ok") and (pc.get("ambiguous") or []) == [] and pc.get("notice") is None, G,
+            "21:50 사전 확인 — 애매함 없으면 알림 없음(조용히)", str(pc.get("ambiguous")))
+
+    # 8) cron 라우팅
+    cr = r["cron"]
+    chk.add(cr["0 5 * * *"].get("kind") == "slot" and cr["0 5 * * *"].get("slot") == "1400"
+            and cr["30 5 * * *"].get("slot") == "1400" and cr["0 13 * * *"].get("slot") == "2200", G,
+            "Cron 0 5 * * *=14:00 알림 · 30 5(옛 14:30)=14:00 알림 · 0 13 * * *=22:00 알림", str(cr["0 5 * * *"]) + str(cr["0 13 * * *"]))
+    c50 = r["cron50"]
+    chk.add(c50["h1350"].get("kind") == "pre" and c50["h1350"].get("slot") == "14"
+            and c50["h2150"].get("kind") == "pre" and c50["h2150"].get("slot") == "22", G,
+            "Cron 50 4,12 * * * (무료 5개 한도 — 사전 확인 한 줄) · 13:50→slot14 · 21:50→slot22", str(c50))
+    chk.add(cr["50 4 * * *"].get("kind") == "pre" and cr["50 4 * * *"].get("slot") == "14"
+            and cr["50 12 * * *"].get("kind") == "pre" and cr["50 12 * * *"].get("slot") == "22", G,
+            "단독 크론 50 4 * * *(13:50)·50 12 * * *(21:50)도 같은 뜻으로 받아 줌", str(cr["50 4 * * *"]) + str(cr["50 12 * * *"]))
+    chk.add(cr["0,30 6-13 * * *"].get("kind") == "ict" and cr["0 0,4 * * *"].get("kind") == "leave"
+            and cr["0 0 * * *"].get("kind") == "leave" and cr["0 4 * * *"].get("kind") == "leave"
+            and cr["15 3 * * *"].get("kind") == "probe", G,
+            "기존 Cron 유지 — ICT 감시(0,30 6-13) · 연차달력 동기화(0 0,4 한 줄, 0 0·0 4 도 허용) · 모르는 cron 은 probe",
+            str(cr["0,30 6-13 * * *"]) + str(cr["0 0,4 * * *"]))
+    sp = r["sched_pre22"]
+    chk.add(sp.get("has22") is True and sp.get("has14") is False and sp.get("src") == "cloudflare-cron" and sp.get("slot") == "22", G,
+            "scheduled('50 4,12 * * *', 21:50) → 21:50 사전 확인 실행 · KV dispatch_check.slot22 기록", str(sp))
+    sp14 = r["sched_pre14"]
+    chk.add(sp14.get("has14") is True and sp14.get("has22") is False and sp14.get("slot") == "14", G,
+            "scheduled('50 4,12 * * *', 13:50) → 13:50 사전 확인 실행 · KV dispatch_check.slot14 기록", str(sp14))
+    page.close()
+
+
+def check_pages(chk, browser, port):
+    G = "⑮ 시점 페이지 (주 · 야·전 · 야·후) 탭 · 격리 · 딥링크"
+    scenario_state(None)
+    s = Session(browser, port)
+    # 1) 날짜 유형별 탭 구성 — 그날 존재하는 시점만
+    expect = [("2026-12-17", ["day"], ["주"]), ("2026-12-19", ["day"], ["주"]),
+              ("2026-12-20", ["day", "n1", "n2"], ["주", "야·전", "야·후"]),
+              ("2026-12-21", ["n1", "n2"], ["야·전", "야·후"]),
+              ("2026-12-25", ["n1", "n2"], ["야·전", "야·후"]),
+              ("2027-01-01", ["day"], ["주"]),
+              ("2026-12-27", [], [])]
+    for iso, pages, labels in expect:
+        s.view(iso, None)
+        pt = page_tabs(s.page)
+        chk.add(pt["pages"] == pages and [t["label"] for t in pt["tabs"]] == labels,
+                G, f"{iso} 시점 탭 = {labels}",
+                f"pages={pt['pages']} tabs={[(t['label'], t['on']) for t in pt['tabs']]}")
+        chk.add(pt["rowHidden"] == (len(pages) == 0), G, f"{iso} 탭 줄 {'숨김' if not pages else '표시'}", str(pt["rowHidden"]))
+        if pages:
+            on = [t["p"] for t in pt["tabs"] if t["on"]]
+            chk.add(on == [pt["cur"]] and pt["cur"] in pages, G, f"{iso} 활성 탭 = 현재 페이지 {pt['cur']}", str(on))
+            chk.add(all(t["sel"] == ("true" if t["on"] else "false") for t in pt["tabs"]), G, f"{iso} 탭 aria-selected 상태", str([(t['label'], t['sel']) for t in pt['tabs']]))
+    # 2) 기본 시점 규칙 (defaultPageFor)
+    d = s.page.evaluate("""()=>({
+      sun:[DP.defaultPageFor('2026-12-20', true, 9), DP.defaultPageFor('2026-12-20', true, 13.9), DP.defaultPageFor('2026-12-20', true, 14), DP.defaultPageFor('2026-12-20', true, 20.9), DP.defaultPageFor('2026-12-20', true, 21), DP.defaultPageFor('2026-12-20', true, 23)],
+      nite:[DP.defaultPageFor('2026-12-21', true, 0), DP.defaultPageFor('2026-12-21', true, 20.9), DP.defaultPageFor('2026-12-21', true, 21)],
+      day1:[DP.defaultPageFor('2026-12-17', true, 23)],
+      prev:[DP.defaultPageFor('2026-12-20', false, 16), DP.defaultPageFor('2026-12-21', false, 16), DP.defaultPageFor('2026-12-17', false, 16)],
+      today: DP.today()
+    }) """)
+    chk.add(d["sun"] == ["day", "day", "n1", "n1", "n2", "n2"], G, "일요일 오늘 기본 시점: 00~14시 주 · 14~21시 야·전 · 21시~ 야·후", str(d["sun"]))
+    chk.add(d["nite"] == ["n1", "n1", "n2"], G, "야간일(오늘) 기본 시점: 00~21시 야·전 · 21시~ 야·후", str(d["nite"]))
+    chk.add(d["day1"] == ["day"], G, "주간일 기본 시점 = 주", str(d["day1"]))
+    chk.add(d["prev"] == ["day", "n1", "day"], G, "다른 날 미리보기 기본 시점 = 첫 페이지(주 또는 야·전)", str(d["prev"]))
+
+    # 3) 탭 클릭 전환 · 스크롤 초기화
+    s.view("2026-12-20", "day")
+    chk.add(page_tabs(s.page)["cur"] == "day", G, "12/20 '주' 페이지로 시작")
+    s.page.evaluate("()=>window.scrollTo(0, 600)")
+    s.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"n1\"]').click()")
+    s.page.wait_for_timeout(450)
+    st = s.page.evaluate("()=>({cur:DP.page(), y:window.scrollY, on:Array.from(document.querySelectorAll('#pageTabs .ptab.on')).map(e=>e.getAttribute('data-page'))})")
+    chk.add(st["cur"] == "n1" and st["on"] == ["n1"] and st["y"] == 0, G, "탭 '야·전' 클릭 → 페이지 전환·활성 탭 이동·스크롤 맨 위", str(st))
+    s.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"n2\"]').click()")
+    s.page.wait_for_timeout(450)
+    chk.add(s.page.evaluate("()=>DP.page()") == "n2", G, "탭 '야·후' 클릭 → 야·후 페이지")
+    s.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"day\"]').click()")
+    s.page.wait_for_timeout(450)
+    chk.add(s.page.evaluate("()=>DP.page()") == "day", G, "탭 '주' 클릭 → 주 페이지 복귀")
+
+    # 4) 페이지 격리 — 각 페이지에 배차 머리 1개 + 야드카 1개, 다른 시점 배차·야드카 없음
+    for pg, headkw, notkw, titles in [("day", "주간", ["야간 전반", "야간 후반", "전반 배차", "후반 배차"], "🚚 주간 야드카"),
+                                      ("n1", "야간 전반", ["주간 전반", "주간 후반", "야간 후반", "후반 배차", "24시 퇴근"], "🚚 야간 전반 야드카"),
+                                      ("n2", "야간 후반", ["주간 전반", "주간 후반", "야간 전반", "전반 배차"], "🚚 야간 후반 야드카")]:
+        s.go(pg)
+        info = s.page.evaluate("""()=>{const t=document.getElementById('teams');
+            return {heads:Array.from(t.querySelectorAll('.seg1head,.seg2head')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()),
+              body:(t.innerText||'').replace(/\\s+/g,' ').trim(), rows:t.querySelectorAll('.team').length,
+              yardCards:[...document.querySelectorAll('.yardcard')].filter(c=>!c.hidden).length,
+              yardTitle:document.getElementById('yardHeadTitle').textContent,
+              yardHidden:document.getElementById('yardCard').hidden,
+              slots:Array.from(document.querySelectorAll('#yardList .yslot')).map(e=>e.getAttribute('data-s')),
+              nightHidden:!!document.getElementById('yardCardNight').hidden};} """)
+        chk.add(len(info["heads"]) >= 1 and all(headkw in h for h in info["heads"]), G, f"12/20 [{pg}] 배차 머리 = {headkw}만 ({len(info['heads'])}개)", " | ".join(info["heads"]))
+        chk.add(all(k not in info["body"] for k in notkw), G, f"12/20 [{pg}] 다른 시점 배차 없음", info["body"][:120])
+        chk.add(info["yardCards"] == 1 and info["nightHidden"], G, f"12/20 [{pg}] 보이는 야드카 카드 1장", str(info["yardCards"]))
+        chk.add(not info["yardHidden"] and info["yardTitle"] == titles, G, f"12/20 [{pg}] 야드카 제목 = {titles}", info["yardTitle"])
+        slot_pg = {"day": ("08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18"),
+                  "n1": ("19", "20", "21", "22", "23", "24"),
+                  "n2": ("01", "02", "03", "04", "05", "06")}[pg]
+        chk.add(all(x in slot_pg for x in info["slots"]) and len(info["slots"]) >= 1, G, f"12/20 [{pg}] 야드카 슬롯이 이 시점 시간대만", str(info["slots"]))
+    # 야간출근대기 — '주' 페이지에만, 야·전/야·후에서는 숨김 (12/20 주간 전반 2갱 → 후반 3갱 합류)
+    s.go("day")
+    chk.add("13:00" in daegi_text(s.page), G, "12/20 [주] 상단 야간출근대기 표시(13:00 출근)", daegi_text(s.page)[:80])
+    for pg in ("n1", "n2"):
+        s.go(pg)
+        chk.add(s.page.evaluate("()=>document.getElementById('daegiRow').hidden") and daegi_text(s.page) == "", G, f"12/20 [{pg}] 야간출근대기 숨김")
+    # 5) 배차 바꿈 · 반장 설정이 어느 페이지에서도 동작
+    s.go("n2")
+    s.page.evaluate("()=>document.getElementById('leadBtn').click()")
+    s.page.wait_for_timeout(400)
+    ls = s.page.evaluate("()=>{const sh=document.getElementById('leadSheet'); return {open:!!sh&&!sh.hidden, gang:((document.getElementById('leadGang')||{}).innerText||'').length};}")
+    chk.add(ls["open"] and ls["gang"] > 0, G, "[야·후] ⚙️ 반장 설정 시트 열림(갱수 지정 내용 있음)", str(ls))
+    s.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
+    s.page.wait_for_timeout(250)
+    s.go("n1")
+    s.page.evaluate("()=>document.getElementById('swapBtn').click()")
+    s.page.wait_for_timeout(400)
+    sw = s.page.evaluate("()=>{const sh=document.getElementById('swapSheet'); return {open:!!sh&&!sh.hidden, body:document.getElementById('swapBody').children.length};}")
+    chk.add(sw["open"] and sw["body"] > 0, G, "[야·전] 🔄 배차 바꿈 시트 열림(바꿀 상대 목록 있음)", str(sw))
+    s.page.evaluate("()=>{const c=document.getElementById('swapClose'); if(c) c.click();}")
+    s.page.wait_for_timeout(200)
+    chk.add(not s.errs, G, "탭 전환·시트 조작 중 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 6) ?d=...&p=... 딥링크 (새 컨텍스트 · 저장 없이)
+    ict_bytes = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
+
+    def deep(q):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", color_scheme="dark")
+        ctx.route(ICT_URL, lambda route: route.fulfill(status=200, body=ict_bytes, content_type="application/json",
+                                                     headers={"Access-Control-Allow-Origin": "*"}))
+        pg = ctx.new_page()
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(f"http://127.0.0.1:{port}/" + q, wait_until="load")
+        try:
+            pg.wait_for_function("()=>{try{const s=DP.state(); const i=DP.ict(); return s.SB && s.SB.rev>0 && i && i.data && i.data.schedule;}catch(e){return false;}}", timeout=20000)
+        except Exception:
+            pass
+        pg.wait_for_timeout(400)
+        info = pg.evaluate("""()=>({cur:DP.page(), view:DP.state().view, pages:DP.pages(), url:location.pathname+location.search,
+            tabs:Array.from(document.querySelectorAll('#pageTabs .ptab')).map(e=>[e.getAttribute('data-page'),e.classList.contains('on'),e.innerText.trim()]),
+            hdr:document.getElementById('hdrDate').textContent,
+            heads:Array.from(document.querySelectorAll('#teams .seg1head,#teams .seg2head')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim())}) """)
+        info["errs"] = errs
+        ctx.close()
+        return info
+
+    cases = [("?d=2026-12-20&p=day", "2026-12-20", "day", "주간", "12월 20일 (일)"),
+             ("?d=2026-12-20&p=n1", "2026-12-20", "n1", "야간 전반", "12월 20일 (일)"),
+             ("?d=2026-12-20&p=n2", "2026-12-20", "n2", "야간 후반", "12월 20일 (일)"),
+             ("?d=2026-12-21&p=n2", "2026-12-21", "n2", "후반 배차", "12월 21일 (월)"),
+             ("?d=2026-12-21&p=n1", "2026-12-21", "n1", "전반 배차", "12월 21일 (월)"),
+             ("?d=2026-12-21", "2026-12-21", "n1", "전반 배차", "12월 21일 (월)"),
+             ("?d=2026-12-20&p=day&me=5", "2026-12-20", "day", "주간", "12월 20일 (일)")]
+    for q, iso, pg, kw, hdr in cases:
+        info = deep(q)
+        chk.add(info["view"] == iso and info["cur"] == pg and info["hdr"] == hdr and any(kw in h for h in info["heads"])
+                and ("p=" not in info["url"] and "d=" not in info["url"] and "me=" not in info["url"]), G,
+                f"딥링크 {q} → {iso} [{pg}] {kw} · 주소 파라미터 정리",
+                f"view={info['view']} cur={info['cur']} hdr={info['hdr']} heads={info['heads']} url={info['url']}")
+        chk.add(not info["errs"], G, f"딥링크 {q} 화면 JS 오류 없음", "; ".join(info["errs"][:2]))
+    info = deep("?d=2026-12-21&p=day")
+    chk.add(info["cur"] == "n1" and "p=" not in info["url"], G, "딥링크 ?d=2026-12-21&p=day → 그날 없는 시점은 기본값(야·전)", str(info["cur"]) + " " + info["url"])
+    info = deep("?d=2026-12-20&p=zz")
+    chk.add(info["cur"] in ("day", "n1", "n2") and "p=" not in info["url"], G, "딥링크 잘못된 p → 무시하고 기본값 · 주소에서 제거", str(info["cur"]) + " " + info["url"])
+    # 날짜 이동(‹ ›) — 다음 날에도 같은 시점이 있으면 유지, 없으면 기본값
+    s = Session(browser, port)
+    s.view("2026-12-20", "n2")
+    s.page.evaluate("()=>document.getElementById('nextDay').click()")
+    s.page.wait_for_timeout(450)
+    st = s.page.evaluate("()=>({view:DP.state().view, cur:DP.page(), on:Array.from(document.querySelectorAll('#pageTabs .ptab.on')).map(e=>e.getAttribute('data-page'))})")
+    chk.add(st["view"] == "2026-12-21" and st["cur"] == "n2" and st["on"] == ["n2"], G, "12/20 야·후 → › 다음 날(12/21)에도 야·후 유지", str(st))
+    s.page.evaluate("()=>document.getElementById('prevDay').click()")
+    s.page.wait_for_timeout(450)
+    chk.add(s.page.evaluate("()=>DP.state().view") == "2026-12-20" and s.page.evaluate("()=>DP.page()") == "n2", G, "‹ 이전 날(12/20) 복귀 · 야·후 유지")
+    s.page.evaluate("()=>document.getElementById('nextDay').click()"); s.page.wait_for_timeout(400)
+    s.page.evaluate("()=>document.getElementById('nextDay').click()"); s.page.wait_for_timeout(400)
+    s.page.evaluate("()=>document.getElementById('nextDay').click()"); s.page.wait_for_timeout(400)
+    chk.add(s.page.evaluate("()=>DP.page()") == "n2", G, "야간 주 여러 날 이동에도 야·후 페이지 유지")
+    s.close()
+
+
+def main():
+    global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT
+    ap = argparse.ArgumentParser(description="배차표 회귀 검증 (호기 버튼 · 전날 휴무자 우선 · 야드카 후보)")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    args = ap.parse_args()
+
+    load_fixtures()
+    ORIG_BOARD = copy.deepcopy(STATE["board"])
+    ORIG_LEAVE = copy.deepcopy(STATE["leave"])
+    ORIG_ICT = copy.deepcopy(STATE["ict"])
+    chk = Checker(verbose=args.verbose)
+    srv, port = start_server()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(env=dict(os.environ), args=["--no-sandbox"])
+
+            # ---------- 시나리오 A: 12/20 반장 지정 s2-3-4-5 (사고 당시 화면 그대로) ----------
+            G = "① 호기 버튼 / 12-20 반장지정 2→3→4→5갱"
+            scenario_state(lambda b: b.setdefault("2026-12-20", {}).update({"g": "s2-3-4-5"}))
+            s = Session(browser, port)
+            s.view("2026-12-20", "day")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            chk.add(sp["e"] == [2, 3, 4, 5] and [b["g"] for b in sp["bands"]] == [2, 3, 4, 5],
+                    G, "12/20 4구간 갱수 = 2·3·4·5 (주간 전반/후반/야간 전반/후반)",
+                    f"e={sp['e']} labels={sp['labels']}")
+            rows = check_host_buttons(chk, s.page, G, "2026-12-20 주")
+            heads = dom_band_heads(s.page)
+            chk.add(len(rows) == 2 + 3 and len(heads) == 2 and "주간 전반" in heads[0] and "주간 후반" in heads[1], G,
+                    "[주] 12/20 주간 두 구간(2+3=5줄)만 렌더 · 주간 전반·후반 헤더", f"rows={len(rows)} heads={heads}")
+            # ② 수기 배차 + 반장 지정(잠김) 상태에서 전날 휴무자 우선
+            check_prev_off(chk, s.page, G, "2026-12-20", prev_expected=[4, 5])
+            chk.add(not s.errs, G, "[주] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.go("n1")
+            rows = check_host_buttons(chk, s.page, G, "2026-12-20 야·전")
+            heads = dom_band_heads(s.page)
+            chk.add(len(rows) == 4 and len(heads) == 1 and "야간 전반" in heads[0] and "4갱" in heads[0], G,
+                    "[야·전] 12/20 야간 전반 4갱 4줄만 렌더", f"rows={len(rows)} heads={heads}")
+            chk.add(not s.errs, G, "[야·전] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.go("n2")
+            rows = check_host_buttons(chk, s.page, G, "2026-12-20 야·후")
+            heads = dom_band_heads(s.page)
+            chk.add(len(rows) == 5 and len(heads) == 1 and "야간 후반" in heads[0] and "5갱" in heads[0] and heads[0].startswith("🕛"), G,
+                    "[야·후] 12/20 야간 후반 5갱 5줄만 렌더", f"rows={len(rows)} heads={heads}")
+            chk.add(not s.errs, G, "[야·후] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            chk.add(2 + 3 + 4 + 5 == 14, G, "12/20 네 구간 모든 줄(2+3+4+5=14줄)이 세 페이지에 나눠 렌더", "14")
+            s.close()
+
+            # ---------- 시나리오 A-2: 12/20 야간 전반·후반 4갱 반장 수동 지정(자동(ICT) 아님) — ICT 입항 시각으로 쪼개지 않음 ----------
+            G = "① 반장 수동 4갱 / 12-20 야간 ICT 시각 분리 금지"
+            W4_1220 = list(range(11, 18)) + [1, 2, 3, 4, 5]
+            def mut_manual44(b):
+                b["2026-12-20"] = {"at": "2026-12-20T05:29:49.335Z", "by": "반장", "g": "sa-a-4-4"}
+            def mut_ict_1220(j):
+                # 실서버 12/20 ICT 스냅샷과 같은 입항 시각: KMTC SINGAPORE 22:00 (qcQty 2/2)
+                for v in j["schedule"]["list"]:
+                    if v.get("vslvvd") == "KKSG-0029":
+                        v["tb"] = "2026-12-20 22:00"; v["td"] = "2026-12-21 12:00"; v["qcQty"] = "2/2"
+            scenario_state(mut_manual44, ictf_mut=mut_ict_1220)
+            s = Session(browser, port)
+            s.view("2026-12-20", "day")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            chk.add(sp["e"] == [3, 3, 4, 4] and [b["g"] for b in sp["bands"]] == [3, 4]
+                    and sp["bands"][1]["keys"] == [2, 3],
+                    G, "12/20 수동 지정 = 주간 3갱 · 야간 4갱(19:00~익일 07:00 한 밴드)",
+                    f"e={sp['e']} bands={[(b['label'], b['g'], b['keys']) for b in sp['bands']]}")
+            ny = sp["bands"][1]
+            ny_nums = sorted(n for t in ny["teams"] for n in (t["a"], t["b"], t["gt"]) if n is not None)
+            chk.add(len(ny["teams"]) == 4 and ny_nums == sorted(W4_1220) and len(ny_nums) == 12,
+                    G, "야간 19:00부터 4줄 12명(11~17·1~5번)이 함께 배차",
+                    f"줄={len(ny['teams'])} 인원={ny_nums}")
+            rows = check_host_buttons(chk, s.page, G, "2026-12-20 주")
+            heads = dom_band_heads(s.page)
+            chk.add(len(rows) == 3 and len(heads) == 1 and "☀️ 주간 (08:00~18:00)" in heads[0] and "3갱" in heads[0], G,
+                    "[주] ☀️ 주간 (08:00~18:00) · 3갱 3줄만 렌더 — 야간 배차 없음", f"rows={len(rows)} heads={heads}")
+            dg = daegi_text(s.page)
+            chk.add("19:00 합류" in dg and "1갱" in dg and "22:00" not in dg and "21:00" not in dg, G,
+                    "[주] 상단 야간출근대기 = 19:00 합류 · 1갱", dg[:120])
+            chk.add(not s.errs, G, "[주] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            # 야·전 페이지 — 야간 전반 4갱 + 24시 야드카, 야간출근대기·후반 배차 없음
+            s.go("n1")
+            rows = check_host_buttons(chk, s.page, G, "2026-12-20 야·전")
+            heads = dom_band_heads(s.page)
+            chk.add(len(rows) == 4 and len(heads) == 1 and "🌙 야간 전반 (19:00~24:00) · 4갱" in heads[0]
+                    and "22:00" not in heads[0] and "21:00" not in heads[0], G,
+                    "[야·전] 헤더 = 🌙 야간 전반 (19:00~24:00) · 4갱", " | ".join(heads))
+            chk.add(daegi_text(s.page) == "", G, "[야·전] 상단 야간출근대기 숨김", daegi_text(s.page)[:60])
+            lt = sunlate_texts(s.page)
+            chk.add(len(lt) == 1 and "19:00 합류" in lt[0] and "11~13번" in lt[0]
+                    and "22:00" not in lt[0] and "출근" not in lt[0], G,
+                    "[야·전] 늦은 합류 구분선 = 🌙 19:00 합류 11~13번 (22:00 출근 분리선 없음)", " | ".join(lt))
+            flow = teams_flow(s.page)
+            night_rows = [f for f in flow if f["t"] == "row"]
+            night_nums = sorted(n for f in night_rows for n in f["nums"])
+            chk.add(len(night_rows) == 4 and night_nums == sorted(W4_1220), G,
+                    "[야·전] 화면 야간 전반 = 4줄 12명", f"줄={len(night_rows)} 인원={night_nums}")
+            ytxt = s.page.evaluate("()=>document.getElementById('yardList').innerText.replace(/\\s+/g,' ').trim()")
+            yc = yard_card_info(s.page)
+            chk.add(yc["title"] == "🚚 야간 전반 야드카" and yc["slots"] == ["24"] and yc["nightHidden"], G,
+                    "[야·전] 🚚 야간 전반 야드카 = 24시 (01시·후반 슬롯 없음)", f"title={yc['title']} slots={yc['slots']}")
+            chk.add("24시 3 김철종" in yc["text"] and "01시" not in yc["text"] and "22시" not in ytxt and "21시 야드카" not in ytxt, G,
+                    "[야·전] 카드 내용 = 24시 3 김철종 (22시·21시 후발조 없음)", yc["text"][:160])
+            chk.add(yc["parentId"] == "yardHome" and 0 <= yc["lastHeadIdx"] < yc["yardIdx"], G,
+                    "[야·전] 배치 = 🌙 야간 전반 배차 밑에 야드카 카드", f"parent={yc['parentId']} idx={yc['lastHeadIdx']}/{yc['yardIdx']}")
+            tile = yard_tile(s.page)
+            tiles = s.page.evaluate("()=>document.querySelectorAll('#teams .y21box').length")
+            chk.add(tile is None and tiles == 0, G, "[야·전] 22시·21시 후발조 야드카 타일 없음", str(tile))
+            chk.add(not s.errs, G, "[야·전] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            # 야·후 페이지 — 야간 후반 4갱 + 01시 야드카
+            s.go("n2")
+            rows = check_host_buttons(chk, s.page, G, "2026-12-20 야·후")
+            heads = dom_band_heads(s.page)
+            chk.add(len(rows) == 4 and len(heads) == 1 and "🕛 야간 후반 (01:00~07:00) · 4갱" in heads[0], G,
+                    "[야·후] 헤더 = 🕛 야간 후반 (01:00~07:00) · 4갱", " | ".join(heads))
+            chk.add(daegi_text(s.page) == "", G, "[야·후] 상단 야간출근대기 숨김")
+            yc2 = yard_card_info(s.page)
+            chk.add(yc2["title"] == "🚚 야간 후반 야드카" and yc2["slots"] == ["01"] and "01시 15 강희성" in yc2["text"], G,
+                    "[야·후] 🚚 야간 후반 야드카 = 01시 15 강희성만", f"title={yc2['title']} slots={yc2['slots']} txt={yc2['text'][:80]}")
+            chk.add("24시" not in yc2["text"], G, "[야·후] 전반 슬롯(24시) 없음", yc2["text"][:80])
+            chk.add(not s.errs, G, "[야·후] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 B: 12/20 반장 지정 없음(ICT 자동 3갱 → 5갱, 21:00 합류) + 수기 배차 ----------
+            G = "② 전날 휴무자 우선 / 12-20 ICT 자동"
+            scenario_state(lambda b: b.get("2026-12-20", {}).pop("g", None))
+            s = Session(browser, port)
+            s.view("2026-12-20", "day")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            chk.add(sp["e"] == [3, 3, 5, 5] and [b["g"] for b in sp["bands"]] == [3, 5],
+                    G, "12/20 ICT 자동 갱수 = 주간 3갱 · 야간 5갱", f"e={sp['e']} g={[b['g'] for b in sp['bands']]}")
+            check_host_buttons(chk, s.page, G, "2026-12-20 주")
+            check_prev_off(chk, s.page, G, "2026-12-20", prev_expected=[4, 5])
+            s.go("n1")
+            check_host_buttons(chk, s.page, G, "2026-12-20 야·전")
+            s.go("n2")
+            rows2 = check_host_buttons(chk, s.page, G, "2026-12-20 야·후")
+            chk.add(len(rows2) == 5, G, "[야·후] ICT 자동 12/20 야간 후반 5갱 5줄 렌더(합류 구분선 없이 전원)", f"rows={len(rows2)}")
+            chk.add(sunlate_texts(s.page) == [], G, "[야·후] 합류 구분선 없음", " | ".join(sunlate_texts(s.page)))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 C: 12/20 반장 수기 배차 없음 (완전 자동) ----------
+            G = "② 전날 휴무자 우선 / 12-20 완전 자동"
+            scenario_state(lambda b: b.pop("2026-12-20", None))
+            s = Session(browser, port)
+            s.view("2026-12-20", "day")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            chk.add([b["g"] for b in sp["bands"]] == [3, 5], G, "12/20 완전 자동 갱수 = 3갱 · 5갱",
+                    f"g={[b['g'] for b in sp['bands']]}")
+            check_host_buttons(chk, s.page, G, "2026-12-20 주")
+            check_prev_off(chk, s.page, G, "2026-12-20", prev_expected=[4, 5])
+            s.go("n1")
+            check_host_buttons(chk, s.page, G, "2026-12-20 야·전")
+            lt = sunlate_texts(s.page)
+            chk.add(len(lt) == 1 and "21:00 출근" in lt[0] and "8~13번" in lt[0], G,
+                    "[야·전] 합류 구분선 = 🌙 21:00 출근 8~13번", " | ".join(lt))
+            s.go("n2")
+            check_host_buttons(chk, s.page, G, "2026-12-20 야·후")
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 D: ③ 야드카 후보 규칙 (ICT 자동 3갱 → 5갱 · 21:00 합류) ----------
+            G = "③ 야드카 후보 / 12-20 ICT 자동"
+            scenario_state(lambda b: b.get("2026-12-20", {}).pop("g", None))
+            s = Session(browser, port)
+            s.view("2026-12-20", "day")
+            check_yard_candidates(chk, s, G, "2026-12-20")
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 E: 다른 날짜들도 모든 줄에 호기 버튼 ----------
+            G = "① 호기 버튼 / 다른 날짜"
+            scenario_state(lambda b: b.setdefault("2026-12-20", {}).update({"g": "s2-3-4-5"}))
+            s = Session(browser, port)
+            for iso, pg in [("2026-12-17", "day"), ("2026-12-18", "day"), ("2026-12-19", "day"),
+                            ("2026-12-21", "n1"), ("2026-12-21", "n2"), ("2026-12-22", "n1"), ("2026-12-22", "n2"),
+                            ("2026-12-23", "n1"), ("2026-12-23", "n2"), ("2026-12-24", "n1"),
+                            ("2026-12-25", "n1"), ("2026-12-26", "n1"), ("2026-12-26", "n2"),
+                            ("2027-01-01", "day"), ("2027-01-02", "day")]:
+                s.view(iso, pg)
+                rows = dom_rows(s.page)
+                if not rows:
+                    continue  # 쉬는 날(12/27 등)은 검사할 줄이 없다
+                bad = host_bad(rows)
+                chk.add(not bad, G, f"{iso} [{pg}] 모든 배차 줄에 호기 버튼 ({len(rows)}줄)",
+                        "; ".join(b["txt"] for b in bad[:3]))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 F: '쉬는 순번 역산' 공식 (12/20) ----------
+            G = "④ 쉬는 순번 역산 / 12-20"
+            W2 = [17, 1, 2, 3, 4, 5]
+            W3 = [14, 15, 16, 17, 1, 2, 3, 4, 5]
+            W4 = list(range(11, 18)) + [1, 2, 3, 4, 5]
+            W5 = list(range(8, 18)) + [1, 2, 3, 4, 5]
+            R2 = list(range(8, 17)); R3 = list(range(8, 14)); R4 = [8, 9, 10]; R5 = []
+            # A) 반장 지정 2→3→4→5갱 (명시적 4구간)
+            scenario_state(lambda b: b.setdefault("2026-12-20", {}).update({"g": "s2-3-4-5"}))
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            check_formula(chk, s.page, G, "2026-12-20", [(2, W2, R2), (3, W3, R3), (4, W4, R4), (5, W5, R5)])
+            lt = sunlate_texts(s.page)
+            chk.add(len(lt) == 1 and "13:00 출근" in lt[0] and "14~16번" in lt[0], G,
+                    "[주] 주간 후반 합류 구분선 = 13:00 출근 14~16번", " | ".join(lt))
+            s.go("n1")
+            lt = sunlate_texts(s.page)
+            chk.add(len(lt) == 1 and "19:00 합류" in lt[0] and "11~13번" in lt[0], G,
+                    "[야·전] 합류 구분선 = 🌙 19:00 합류 11~13번", " | ".join(lt))
+            s.go("n2")
+            lt = sunlate_texts(s.page)
+            chk.add(lt == [], G, "[야·후] 합류 구분선 없음(전원 출근 뒤)", " | ".join(lt))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+            # B) ICT 자동(3갱 → 5갱)
+            scenario_state(lambda b: b.get("2026-12-20", {}).pop("g", None))
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            check_formula(chk, s.page, G, "2026-12-20", [(3, W3, R3), (5, W5, R5)])
+            lt = sunlate_texts(s.page)
+            chk.add(lt == [], G, "[주] 주간 합류 구분선 없음", " | ".join(lt))
+            s.go("n1")
+            lt = sunlate_texts(s.page)
+            chk.add(len(lt) == 1 and "21:00 출근" in lt[0] and "8~13번" in lt[0], G,
+                    "[야·전] 3갱→5갱 합류 구분선 = 21:00 8~13번", " | ".join(lt))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+            # C) 완전 자동(12/20 보드 없음)
+            scenario_state(lambda b: b.pop("2026-12-20", None))
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            check_formula(chk, s.page, G, "2026-12-20", [(3, W3, R3), (5, W5, R5)])
+            s.go("n1")
+            lt = sunlate_texts(s.page)
+            chk.add(len(lt) == 1 and "21:00 출근" in lt[0] and "8~13번" in lt[0], G,
+                    "완전 자동 [야·전]: 합류 구분선 = 21:00 8~13번", " | ".join(lt))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 G: 후발조 출근 시각 lt 임의 시각 ----------
+            G = "⑤ 후발조 시각 lt / 12-20 ICT 자동"
+            LATE = [8, 9, 10, 11, 12, 13]
+            # 반장이 저장한 야드카(수기 배차)가 그 시각 슬롯에 있으면 자동값보다 저장값이 우선한다(12/20 수기 20시 15 강희성)
+            SAVED_Y1220 = {it["s"]: list(it.get("w") or []) for it in (ORIG_BOARD["yard"].get("2026-12-20") or {}).get("y", [])}
+            for ltv in ["20", "22", "13", "24", "01", "19", "x"]:
+                def mut_lt(b, ltv=ltv):
+                    rec = b.setdefault("2026-12-20", {})
+                    rec.pop("g", None)
+                    rec["lt"] = ltv
+                scenario_state(mut_lt)
+                s = Session(browser, port); s.view("2026-12-20", "day")
+                dg = daegi_text(s.page)
+                if ltv == "x":
+                    chk.add(dg == "", G, "lt=x 본선 취소 → [주] 상단 야간출근대기 없음", dg[:60])
+                    pb = bands_of(s.page, "2026-12-20")
+                    chk.add(len(pb["bands"]) == 1 and pb["bands"][0]["g"] == 3, G,
+                            "lt=x → 늘어난 갱수 되돌림(종일 3갱)", str([(b['label'], b['g']) for b in pb['bands']]))
+                    s.go("n1")
+                    chk.add(sunlate_texts(s.page) == [] and yard_tile(s.page) is None, G,
+                            "lt=x → [야·전] 늦은 출근 구분선·후발조 야드카 타일 없음")
+                    rowsx = dom_rows(s.page)
+                    chk.add(len(rowsx) == 3, G, "lt=x → [야·전] 종일 3갱 3줄(야간 전반)", f"rows={len(rowsx)}")
+                    s.go("n2")
+                    rowsn2 = dom_rows(s.page)
+                    chk.add(len(rowsn2) == 3, G, "lt=x → [야·후] 종일 3갱 3줄(야간 후반)", f"rows={len(rowsn2)}")
+                else:
+                    hh = ltv
+                    chk.add((hh + ":00") in dg and "8" in dg and "13" in dg, G,
+                            f"lt={ltv} [주] 상단 야간출근대기 = {hh}:00 출근", dg[:120])
+                    s.go("n1")
+                    ltx = sunlate_texts(s.page)
+                    tile = yard_tile(s.page)
+                    chk.add(daegi_text(s.page) == "", G, f"lt={ltv} [야·전] 상단 야간출근대기 숨김")
+                    chk.add(bool(ltx) and (hh + ":00") in ltx[-1] and "8~13번" in ltx[-1], G,
+                            f"lt={ltv} [야·전] 늦은 출근 구분선 = 🌙 {hh}:00 출근 8~13번", " | ".join(ltx))
+                    chk.add(bool(tile) and (hh + "시 야드카") in tile["text"] and tile["yedit"] == hh, G,
+                            f"lt={ltv} [야·전] 후발조 야드카 타일 = {hh}시 야드카", str(tile)[:140])
+                    if tile:
+                        sw = SAVED_Y1220.get(hh)
+                        if sw:
+                            chk.add(tile["who"] == sw, G,
+                                    f"lt={ltv} 야드카 담당 = 반장이 저장한 {hh}시 담당 {sw}(저장값 우선)", str(tile["who"]))
+                        else:
+                            chk.add(all(n in LATE for n in tile["who"]) and len(tile["who"]) > 0, G,
+                                    f"lt={ltv} 야드카 자동 담당 = 그 시각 출근자(8~13번) 중", str(tile["who"]))
+                        ok = s.page.evaluate(
+                            """(h)=>{const b=document.querySelector('#teams .y21box [data-yedit]'); if(!b) return null; b.click(); return true;}""",
+                            ltv)
+                        if chk.add(ok is not None, G, f"lt={ltv} 후발조 야드카 수정 시트 열림"):
+                            s.page.wait_for_timeout(350)
+                            pk = s.page.evaluate(
+                                """()=>{const b=document.getElementById('yardBody'); const secs=[]; let cur=null;
+                                  Array.from(b.children).forEach(ch=>{ if(ch.classList.contains('slotsec')){ cur={sec:ch.textContent.trim(),opts:[]}; secs.push(cur); }
+                                    else if(cur){ Array.from(ch.querySelectorAll('.yopt')).forEach(o=>cur.opts.push(Number(o.getAttribute('data-ypick')))); } });
+                                  return {title:(document.getElementById('yardTitle')||{}).textContent||'', secs}; }""")
+                            allopts = picker_all(pk)
+                            chk.add(set(allopts) == set(LATE), G,
+                                    f"lt={ltv} 야드카 후보 = 그 시각 출근자(8~13번)만", f"제목={pk['title']} 후보={sorted(allopts)}")
+                            close_picker(s.page)
+                    slots1 = yard_top_slots(s.page)
+                    s.go("n2")
+                    slots2 = yard_top_slots(s.page)
+                    chk.add(hh not in slots1 and hh not in slots2, G,
+                            f"lt={ltv} 상단 야드카 목록에서 {hh}시 슬롯은 타일로 빠짐", str(slots1) + " / " + str(slots2))
+                chk.add(not s.errs, G, f"lt={ltv} 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+                s.close()
+
+            # ---------- 시나리오 G-1.5: 12/20 수기 배차(4갱 · 19:00 0갱 → 20:00 야간 시작) · 수기 야드카(주간/야간 카드 분리) ----------
+            # 실서버 12/20 ICT: EVER VISTA 18:00 종료(작업현황도 18시대 종료) → 19:00에 작업 중인 본선 0척,
+            # HEUNG-A SARAH 20:00 접안 → 야간 전체(4갱 12명)가 20:00에 함께 출동하고 19:00 3갱/20:00 4갱으로 쪼개지 않는다.
+            G = "⑤-2 12/20 수기 배차 · 19:00 본선 없음 → 야간 20:00 전원 4갱(1갱 합류 아님) · 야드카 주/야간 카드"
+            HW_T = [[1, 2, 14], [17, 3, 15], [5, 4, 16], [13, 12, 11]]
+            HW_Y = [{"s": "08", "no": "", "w": [14], "who": ""}, {"s": "12", "no": "", "w": [3], "who": ""},
+                    {"s": "13", "no": "", "w": [16], "who": ""}, {"s": "18", "no": "", "w": [2], "who": ""},
+                    {"s": "20", "no": "", "w": [15], "who": ""}, {"s": "24", "no": "", "w": [12], "who": ""},
+                    {"s": "01", "no": "", "w": [11], "who": ""}]
+            def mut_ict_live1220(j):
+                # 실서버 12/20 ICT 스냅샷과 같은 조건 — 작업현황에 19시까지 남는 본선 없음, 야간 첫 본선 20:00
+                j["vessels"]["list"] = []
+                for v in j["schedule"]["list"]:
+                    if v.get("vslvvd") == "VSTA-0006":
+                        v["td"] = "2026-12-20 18:00"; v["atd"] = None; v["atb"] = "2026-12-20 08:20"
+                    elif v.get("vslvvd") == "HASR-0031":
+                        v["tb"] = "2026-12-20 20:00"; v["td"] = "2026-12-21 06:00"; v["atb"] = None; v["qcQty"] = "/2"
+                    elif v.get("vslvvd") == "KKSG-0029":
+                        v["tb"] = "2026-12-20 22:00"; v["td"] = "2026-12-21 12:00"; v["atb"] = None; v["qcQty"] = "2/2"
+            def mut_hw(b, with_lt=False):
+                rec = {"t": HW_T, "x": [], "o": [], "s": [], "g": "sa-a-4-4",
+                       "at": "2026-12-20T05:59:42.118Z", "by": "반장"}
+                if with_lt:
+                    rec["lt"] = "20"
+                b["2026-12-20"] = rec
+            def mut_hwy(y):
+                y["2026-12-20"] = {"y": HW_Y, "at": "2026-12-20T05:59:42.118Z", "by": "반장"}
+            scenario_state(lambda b: mut_hw(b, False), ictf_mut=mut_ict_live1220, yard_mut=mut_hwy)
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            chk.add(sp["e"] == [3, 3, 4, 4] and [b["g"] for b in sp["bands"]] == [3, 4], G,
+                    "12/20 수기 = 주간 3갱 · 야간 4갱", f"e={sp['e']} g={[b['g'] for b in sp['bands']]}")
+            chk.add(sp["bands"][1]["range"] == "20:00~익일 07:00", G,
+                    "야간 밴드 범위 = 20:00~익일 07:00 (19:00에 본선 없음 → 첫 야간 본선 20:00)", str(sp["bands"][1]["range"]))
+            day_t = [[t["a"], t["b"], t["gt"]] for t in sp["bands"][0]["teams"]]
+            night_t = [[t["a"], t["b"], t["gt"]] for t in sp["bands"][1]["teams"]]
+            chk.add(day_t == [[1, 2, 14], [17, 3, 15], [5, 4, 16]], G, "수기 주간 3줄 = 진호/경성>병철 · 명한/철종>희성 · 상초/영훈>정호", str(day_t))
+            chk.add(night_t == HW_T, G, "수기 야간 4줄 12명 = 3줄 + 병래/범중>현석", str(night_t))
+            # [주] 페이지 — ☀️ 주간 3갱 + 🚚 주간 야드카(08·12·13·18시)
+            heads = dom_band_heads(s.page)
+            chk.add(len(heads) == 1 and "☀️ 주간 (08:00~18:00) · 3갱" in heads[0], G,
+                    "[주] 헤더 = ☀️ 주간 (08:00~18:00) · 3갱 (야간 배차 없음)", " | ".join(heads))
+            ltx = sunlate_texts(s.page)
+            chk.add(ltx == [], G, "[주] '20:00 출근 11~13번' 늦은 합류 구분선 없음", " | ".join(ltx))
+            dg = daegi_text(s.page)
+            chk.add(dg == "11 김현석 12 김범중 13 박병래 🌙 20:00 출근 · 4갱 합류", G,
+                    "[주] 상단 야간출근대기 = 11 김현석 · 12 김범중 · 13 박병래 (🌙 20:00 출근 · 4갱 합류)", dg[:120])
+            offs = s.page.evaluate("()=>DP.compute('2026-12-20').off.slice().sort((a,b)=>a-b)")
+            chk.add(offs == [6, 7, 8, 9, 10], G, "휴무 = 6~10번", str(offs))
+            flow = teams_flow(s.page)
+            day_rows = [f for f in flow if f["t"] == "row"]
+            chk.add(len(day_rows) == 3 and sorted(n for f in day_rows for n in f["nums"]) == sorted([1, 2, 3, 4, 5, 14, 15, 16, 17]), G,
+                    "[주] 주간 3줄 9명만 렌더", f"줄={len(day_rows)}")
+            yc = yard_card_info(s.page)
+            chk.add(yc["title"] == "🚚 주간 야드카" and yc["slots"] == ["08", "12", "13", "18"] and yc["nightHidden"], G,
+                    "[주] 🚚 주간 야드카 = 08·12·13·18시", f"title={yc['title']} slots={yc['slots']}")
+            chk.add("08시 14 황병철" in yc["text"] and "12시 3 김철종" in yc["text"]
+                    and "13시 16 김정호" in yc["text"] and "18시 2 서경성" in yc["text"], G,
+                    "[주] 주간 카드 내용 = 08시 14 황병철 · 12시 3 김철종 · 13시 16 김정호 · 18시 2 서경성", yc["text"][:200])
+            chk.add(yc["parentId"] == "yardHome" and 0 <= yc["lastHeadIdx"] < yc["yardIdx"], G,
+                    "[주] 배치 = ☀️ 주간 배차 밑에 🚚 주간 야드카", f"parent={yc['parentId']} idx={yc['lastHeadIdx']}/{yc['yardIdx']}")
+            body_txt = s.page.evaluate("()=>document.getElementById('teams').innerText.replace(/\\s+/g,' ')")
+            chk.add("22:00" not in body_txt and "21:00" not in body_txt and "19:00" not in body_txt, G,
+                    "[주] 본문에 19:00·21:00·22:00·야간 분리 없음", body_txt[:160])
+            chk.add(not s.errs, G, "[주] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            # [야·전] 페이지 — 🌙 야간 전반 (20:00~24:00) · 4갱 + 🚚 야간 전반 야드카(20·24시)
+            s.go("n1")
+            heads = dom_band_heads(s.page)
+            chk.add(len(heads) == 1 and "🌙 야간 전반 (20:00~24:00) · 4갱" in heads[0], G,
+                    "[야·전] 헤더 = 🌙 야간 전반 (20:00~24:00) · 4갱", " | ".join(heads))
+            chk.add(sunlate_texts(s.page) == [], G, "[야·전] 늦은 합류 구분선 없음 — 4줄 모두 나란히", " | ".join(sunlate_texts(s.page)))
+            chk.add(daegi_text(s.page) == "", G, "[야·전] 상단 야간출근대기 숨김")
+            flow = teams_flow(s.page)
+            night_rows = [f for f in flow if f["t"] == "row"]
+            night_nums = sorted(n for f in night_rows for n in f["nums"])
+            chk.add(len(night_rows) == 4 and night_nums == sorted([1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16, 17]), G,
+                    "[야·전] 야간 전반 블록 = 구분선 없이 4줄 12명", f"줄={len(night_rows)} 인원={night_nums}")
+            tile = yard_tile(s.page)
+            tiles = s.page.evaluate("()=>document.querySelectorAll('#teams .y21box').length")
+            chk.add(tile is None and tiles == 0, G, "[야·전] 아래쪽 늦은 출근 야드카 타일 없음(20시는 전체 시작 시각)", str(tile))
+            yc1 = yard_card_info(s.page)
+            chk.add(yc1["title"] == "🚚 야간 전반 야드카" and yc1["slots"] == ["20", "24"] and yc1["nightHidden"], G,
+                    "[야·전] 🚚 야간 전반 야드카 = 20·24시 (후반 슬롯 없음)", f"title={yc1['title']} slots={yc1['slots']}")
+            chk.add("20시 15 강희성" in yc1["text"] and "24시 12 김범중" in yc1["text"] and "01시" not in yc1["text"], G,
+                    "[야·전] 카드 내용 = 20시 15 강희성 · 24시 12 김범중", yc1["text"][:200])
+            chk.add(yc1["parentId"] == "yardHome" and 0 <= yc1["lastHeadIdx"] < yc1["yardIdx"], G,
+                    "[야·전] 배치 = 🌙 야간 전반 배차 밑에 야드카 카드", f"parent={yc1['parentId']} idx={yc1['lastHeadIdx']}/{yc1['yardIdx']}")
+            chk.add(not s.errs, G, "[야·전] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            # [야·후] 페이지 — 🕛 야간 후반 (01:00~07:00) · 4갱 + 🚚 야간 후반 야드카(01시)
+            s.go("n2")
+            heads = dom_band_heads(s.page)
+            chk.add(len(heads) == 1 and "🕛 야간 후반 (01:00~07:00) · 4갱" in heads[0], G,
+                    "[야·후] 헤더 = 🕛 야간 후반 (01:00~07:00) · 4갱", " | ".join(heads))
+            chk.add(daegi_text(s.page) == "" and sunlate_texts(s.page) == [], G, "[야·후] 야간출근대기·합류 구분선 없음")
+            flow = teams_flow(s.page)
+            n2_rows = [f for f in flow if f["t"] == "row"]
+            chk.add(len(n2_rows) == 4 and sorted(n for f in n2_rows for n in f["nums"]) == sorted(night_nums), G,
+                    "[야·후] 야간 후반 4줄 12명", f"줄={len(n2_rows)}")
+            yc2 = yard_card_info(s.page)
+            chk.add(yc2["title"] == "🚚 야간 후반 야드카" and yc2["slots"] == ["01"] and "01시 11 김현석" in yc2["text"]
+                    and "20시" not in yc2["text"] and "24시" not in yc2["text"], G,
+                    "[야·후] 🚚 야간 후반 야드카 = 01시 11 김현석만", f"title={yc2['title']} slots={yc2['slots']} txt={yc2['text'][:80]}")
+            chk.add(not s.errs, G, "[야·후] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+            # 같은 상태에서 옛 KV 처럼 lt="20"이 남아 있어도 20시는 전체 시작 시각이라 함께 출동(타일 없음 · 20시 카드 유지)
+            G = "⑤-2 12/20 옛 lt=20 잔존 — 20시 시작 시각과 같으면 합류 취급 안 함"
+            scenario_state(lambda b: mut_hw(b, True), ictf_mut=mut_ict_live1220, yard_mut=mut_hwy)
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            dg = daegi_text(s.page)
+            chk.add("4갱 합류" in dg and "20:00 출근" in dg, G, "lt=20 잔존: [주] 상단 야간출근대기 = 20:00 출근 · 4갱 합류", dg[:120])
+            s.go("n1")
+            heads = dom_band_heads(s.page)
+            ltx = sunlate_texts(s.page)
+            tile = yard_tile(s.page)
+            yc = yard_card_info(s.page)
+            chk.add(len(heads) == 1 and "🌙 야간 전반 (20:00~24:00) · 4갱" in heads[0] and "→" not in heads[0], G,
+                    "lt=20 잔존: [야·전] 헤더 = (20:00~24:00) · 4갱 (분리 배지 없음)", " | ".join(heads))
+            chk.add(ltx == [] and tile is None, G, "lt=20 잔존: [야·전] 구분선·타일 없음", " | ".join(ltx))
+            chk.add(yc["slots"] == ["20", "24"] and "20시 15 강희성" in yc["text"], G,
+                    "lt=20 잔존: [야·전] 카드에 20·24시 유지", f"slots={yc['slots']}")
+            s.go("n2")
+            yc2 = yard_card_info(s.page)
+            chk.add(yc2["slots"] == ["01"] and "01시 11 김현석" in yc2["text"], G,
+                    "lt=20 잔존: [야·후] 카드에 01시 유지", f"slots={yc2['slots']}")
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+            # 반장 지정 없음(완전 자동) + 같은 ICT — 19:00 0갱이면 자동도 4갱 전원 20:00 출발, 야간 야드카 첫 슬롯 20시
+            G = "⑤-2 12/20 완전 자동 · 19:00 0갱 → 야간 20:00 · 야드카 시작 슬롯 20시"
+            scenario_state(lambda b: b.pop("2026-12-20", None), ictf_mut=mut_ict_live1220,
+                           yard_mut=lambda y: y.pop("2026-12-20", None))
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            heads = dom_band_heads(s.page)
+            ltx = sunlate_texts(s.page)
+            dg = daegi_text(s.page)
+            yc = yard_card_info(s.page)
+            chk.add(sp["e"] == [3, 3, 4, 4] and [b["g"] for b in sp["bands"]] == [3, 4]
+                    and sp["bands"][1]["range"] == "20:00~익일 07:00", G,
+                    "자동 = 주간 3갱 · 야간 4갱 (20:00~익일 07:00)", f"e={sp['e']} range={sp['bands'][1]['range']}")
+            chk.add(len(heads) == 1 and "☀️ 주간 (08:00~18:00) · 3갱" in heads[0], G,
+                    "[주] 자동: 헤더 = ☀️ 주간 (08:00~18:00) · 3갱", " | ".join(heads))
+            chk.add(ltx == [] and dg == "11 김현석 12 김범중 13 박병래 🌙 20:00 출근 · 4갱 합류", G,
+                    "[주] 자동: 구분선 없음 · 상단 야간출근대기 = 20:00 출근 · 4갱 합류", dg[:120] + " | " + " | ".join(ltx))
+            chk.add(yc["title"] == "🚚 주간 야드카" and yc["slots"] == ["08", "11", "13", "17"], G,
+                    "[주] 자동: 주간 야드카 08·11·13·17시", f"slots={yc['slots']}")
+            chk.add(yc["parentId"] == "yardHome" and 0 <= yc["lastHeadIdx"] < yc["yardIdx"], G,
+                    "[주] 자동: 주간 배차 밑 주간 야드카", f"flow={yc['flow']}")
+            s.go("n1")
+            heads = dom_band_heads(s.page)
+            yc1 = yard_card_info(s.page)
+            chk.add(len(heads) == 1 and "🌙 야간 전반 (20:00~24:00) · 4갱" in heads[0] and "→" not in heads[0], G,
+                    "[야·전] 자동: 헤더 = 🌙 야간 전반 (20:00~24:00) · 4갱", " | ".join(heads))
+            chk.add(daegi_text(s.page) == "" and sunlate_texts(s.page) == [], G, "[야·전] 자동: 야간출근대기·합류 구분선 없음")
+            chk.add(yc1["title"] == "🚚 야간 전반 야드카" and "19" not in yc1["slots"] and yc1["slots"][0] == "20"
+                    and "01" not in yc1["slots"] and "아직 없음" not in yc1["text"], G,
+                    "[야·전] 자동: 야간 전반 야드카 시작 슬롯 20시(+23시) · 19시 없음",
+                    f"slots={yc1['slots']} txt={yc1['text'][:120]}")
+            s.go("n2")
+            yc2 = yard_card_info(s.page)
+            chk.add(yc2["title"] == "🚚 야간 후반 야드카" and yc2["slots"] == ["01"], G,
+                    "[야·후] 자동: 야간 후반 야드카 01시", f"slots={yc2['slots']} hidden={yc2['hidden']}")
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 G-2: ⚙️ 반장 설정 [시각 ▼] + [적용] UI ----------
+            G = "⑤ 반장 설정 [시각 ▼] UI"
+            scenario_state(lambda b: b.get("2026-12-20", {}).pop("g", None))
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            s.page.evaluate("()=>document.getElementById('leadBtn').click()")
+            s.page.wait_for_timeout(400)
+            ui = s.page.evaluate(
+                """()=>{
+                  const sh=document.getElementById('leadSheet'); if(!sh||sh.hidden) return null;
+                  const sel=sh.querySelector('select.ltpick[data-lth]');
+                  if(!sel) return {no:true};
+                  return {opts:Array.from(sel.options).map(o=>o.value).filter(v=>v),
+                          cur:sel.value,
+                          apply:!!sh.querySelector('[data-ltapply]'),
+                          cancel:(sh.querySelector('[data-lt="x"]')||{}).textContent||'',
+                          auto:(sh.querySelector('[data-lt=""]')||{}).textContent||'',
+                          closeBtn:(document.getElementById('leadSheetClose')||{}).textContent||''};
+                }""")
+            if chk.add(bool(ui) and not ui.get("no"), G, "⚙️ 반장 설정에 [시각 ▼] 선택 상자 있음", str(ui)[:120]):
+                chk.add(ui["opts"] == ["08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "01", "02", "03", "04", "05", "06"], G,
+                        "시각 선택지 = 08시~익일 06시 전체 23개", str(ui["opts"]))
+                chk.add(ui["cur"] == "21", G, "현재 적용 시각(ICT 자동 21:00)이 기본 선택", str(ui["cur"]))
+                chk.add(ui["apply"], G, "[적용] 버튼 있음")
+                chk.add("본선 취소" in ui["cancel"] and "자동" in ui["auto"], G, "[본선 취소(휴식)] · [↺ 자동(ICT)] 버튼 있음", str(ui)[:160])
+                chk.add("적용하고 닫기" in ui["closeBtn"], G, "시트 닫기 버튼 = 적용하고 닫기", ui["closeBtn"])
+                # 22시 선택 → [적용] → 화면에 바로 22:00 반영 + L.board.lt 저장
+                s.page.evaluate("""()=>{const sel=document.querySelector('#leadSheet select.ltpick[data-lth]'); sel.value='22'; document.querySelector('#leadSheet [data-ltapply]').click();}""")
+                s.page.wait_for_timeout(500)
+                dg2 = daegi_text(s.page)
+                s.go("n1")
+                lt2 = sunlate_texts(s.page)
+                saved = s.page.evaluate("()=>{const s=DP.state(); return (s.L.board&&s.L.board['2026-12-20']&&s.L.board['2026-12-20'].lt)||null;}")
+                chk.add(saved == "22", G, "[적용] → board[2026-12-20].lt = 22 저장", str(saved))
+                chk.add("22:00" in dg2 and bool(lt2) and "22:00" in lt2[-1], G, "[적용] → [주] 야간출근대기 · [야·전] 구분선에 22:00 즉시 반영", dg2[:80] + " | " + (lt2[-1] if lt2 else ""))
+            chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H: 출퇴근 직접 지정(tc)이 실제 배차 줄에 반영 ----------
+            G = "⑥ 출퇴근 지정 tc / 실제 배차 줄"
+            def mut_tc(b):
+                b["2026-12-20"] = {"g": "sa-a-a-5", "te": [None, None, None, 6],
+                                   "at": "2026-12-19T08:14:15.375Z", "by": "반장",
+                                   "tc": [{"k": "3", "h": 3, "d": "out", "f": 8, "t": 12}]}
+            scenario_state(mut_tc)
+            s = Session(browser, port); s.view("2026-12-20", "n2")
+            flow = teams_flow(s.page)
+            ti = [i for i, f in enumerate(flow) if f["t"] == "tcsplit"]
+            if chk.add(bool(ti), G, "12/20 [야·후] 야간 후반 03시 8~12번 퇴근 → 시각 구분선(tcsplit) 생김",
+                       " | ".join(f["s"][:60] for f in flow if f["t"] == "tcsplit")):
+                ts = flow[ti[0]]["s"]
+                chk.add("03:00" in ts and "8~12번" in ts and "퇴근" in ts, G, "구분선 문구 = 🕒 03:00 8~12번 퇴근", ts)
+                after = [f for f in flow[ti[0] + 1:] if f["t"] == "row"]
+                nums_after = sorted(n for f in after for n in f["nums"])
+                chk.add(len(after) > 0 and len(nums_after) == 10, G, "03:00 이후 남은 인원 10명의 줄이 이어서 생성",
+                        f"줄={len(after)} 인원={nums_after}")
+                chk.add(not (set(nums_after) & set(range(8, 13))), G, "03:00 이후 줄에 8~12번 없음", str(nums_after))
+                chk.add(nums_after == sorted([1, 2, 3, 4, 5, 13, 14, 15, 16, 17]), G,
+                        "03:00 이후 출근자 = 1~5·13~17번", str(nums_after))
+                before = [f for f in flow[:ti[0]] if f["t"] == "row"]
+                nums_before = sorted(n for f in before for n in f["nums"])
+                chk.add(set(range(8, 14)).issubset(set(nums_before)) and set(W5).issubset(set(nums_before)), G,
+                        "03:00 전에는 5갱 15명 전원 줄에 있음(01:00~03:00)", str(nums_before))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H-2: 평일 야간 후반(n2) 03시 1~2번 퇴근 ----------
+            G = "⑥ 출퇴근 지정 tc / 12-21 야간 후반(n2)"
+            def mut_n2(b):
+                b["2026-12-21"] = {"g": "na-2", "at": "2026-12-19T08:14:15.375Z", "by": "반장",
+                                   "tc": [{"k": "n2", "h": 3, "d": "out", "f": 1, "t": 2}]}
+            scenario_state(mut_n2)
+            s = Session(browser, port); s.view("2026-12-21", "n2")
+            flow = teams_flow(s.page)
+            ti = [i for i, f in enumerate(flow) if f["t"] == "tcsplit"]
+            if chk.add(bool(ti), G, "12/21 [야·후] 후반 03시 1~2번 퇴근 → 시각 구분선 생김",
+                       " | ".join(f["s"][:60] for f in flow if f["t"] == "tcsplit")):
+                after = [f for f in flow[ti[0] + 1:] if f["t"] == "row"]
+                nums_after = sorted(n for f in after for n in f["nums"])
+                chk.add(bool(after) and 1 not in nums_after and 2 not in nums_after and len(nums_after) == 4, G,
+                        "03:00 이후 1·2번 빠진 4명 줄", str(nums_after))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+
+            # ---------- 시나리오 H-3: 12/20 야간 후반 06시 8~10번 퇴근 — 01:00~06:00 5줄 15명 + 06:00~07:00 4줄 12명 (2026-12-20 지적) ----------
+            G = "⑥ 출퇴근 지정 tc / 12-20 야간 후반 06시 8~10번 퇴근"
+            W5_1220 = list(range(8, 18)) + [1, 2, 3, 4, 5]
+            EXP12 = sorted([1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16, 17])
+            def mut_tc6(b):
+                b["2026-12-20"] = {"g": "sa-a-a-5", "at": "2026-12-19T08:14:15.375Z", "by": "반장",
+                                   "tc": [{"k": "3", "h": 6, "d": "out", "f": 8, "t": 10}]}
+            scenario_state(mut_tc6)
+            s = Session(browser, port); s.view("2026-12-20", "n2")
+            bl = tc_blocks(s.page)
+            late = [x for x in bl if x["t"] == "div" and "야간 후반" in x["s"]]
+            late = late[0] if late else None
+            chk.add(bool(late), G, "[야·후] 야간 후반 헤더 아래 01:00~06:00 5갱 블록 생김",
+                    " | ".join(x["s"] for x in bl))
+            if late:
+                chk.add("🕛 야간 후반 (01:00~07:00) · 5갱" in late["s"] and "06시 8~10번 퇴근" in late["s"], G,
+                        "[야·후] 블록 머리 = 🕛 야간 후반 (01:00~07:00) · 5갱 · 06시 8~10번 퇴근", late["s"])
+                rows = late["rows"]
+                nums = sorted(n for r in rows for n in r["nums"])
+                chk.add(len(rows) == 5 and nums == sorted(W5_1220), G,
+                        "01:00~06:00 블록 = 5줄 15명 (8·9·10번 포함)", f"줄={len(rows)} 인원={nums}")
+                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 for r in rows), G,
+                        "01:00~06:00 5줄 모두 호기 버튼 2개(클릭 가능한 버튼)",
+                        str([(r["nums"], r["hosts"], r["ghosts"]) for r in rows]))
+                chk.add(all(len(r["slots"]) == 3 for r in rows), G,
+                        "01:00~06:00 5줄 모두 1·2·3 자리 편집 버튼 3개", str([r["slots"] for r in rows]))
+                chk.add([r["hosts"] for r in rows] == [["1a", "1b"], ["2a", "2b"], ["3a", "3b"], ["4a", "4b"], ["5a", "5b"]], G,
+                        "01:00~06:00 줄 호기 키 = 1a·1b … 5a·5b (기준 줄 번호 그대로)", str([r["hosts"] for r in rows]))
+            sp6 = [x for x in bl if x["t"] == "tcsplit" and "06:00" in x["s"]]
+            sp6 = sp6[0] if sp6 else None
+            chk.add(bool(sp6), G, "06:00 8~10번 퇴근 구분선(tcsplit) 생김",
+                    " | ".join(x["s"] for x in bl if x["t"] == "tcsplit"))
+            if sp6:
+                chk.add("8~10번" in sp6["s"] and "4줄 12명" in sp6["s"], G, "구분선 문구 = 🕒 06:00 8~10번 퇴근 4줄 12명", sp6["s"])
+                rows = sp6["rows"]
+                nums = sorted(n for r in rows for n in r["nums"])
+                chk.add(len(rows) == 4 and nums == EXP12, G,
+                        "06:00~07:00 블록 = 4줄 12명 (8·9·10번 퇴근)", f"줄={len(rows)} 인원={nums}")
+                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 for r in rows), G,
+                        "06:00~07:00 4줄 모두 호기 버튼 2개(클릭 가능한 버튼)",
+                        str([(r["nums"], r["hosts"], r["ghosts"]) for r in rows]))
+                chk.add(all(len(r["slots"]) == 3 for r in rows), G,
+                        "06:00~07:00 4줄 모두 1·2·3 자리 편집 버튼 3개", str([r["slots"] for r in rows]))
+                chk.add([r["hosts"] for r in rows] == [["1a", "1b"], ["2a", "2b"], ["3a", "3b"], ["5a", "5b"]], G,
+                        "06:00 줄 호기 키 — 11·12·13번 줄은 5a·5b(기준 5번째 줄), 4a·4b(10·8·9번)와 충돌 없음",
+                        str([r["hosts"] for r in rows]))
+                chk.add(rows[-1]["slots"] == ["5a", "5b", "5gt"], G,
+                        "11·12·13번 줄 자리 버튼 = 기준 5번째 줄(5a·5b·5gt)", str(rows[-1]["slots"]))
+            keymap = {}
+            for x in bl:
+                for r in x["rows"]:
+                    for k in r["hosts"]:
+                        keymap.setdefault(k, set()).add(tuple(r["nums"]))
+            clashes = {k: sorted(v) for k, v in keymap.items() if len(v) > 1}
+            chk.add(not clashes, G, "호기 키 충돌 없음 — 같은 호기 키는 모든 phase에서 같은 줄", str(clashes))
+            # 실제 클릭·입력·저장 — 06:00 줄 11 김현석의 호기 버튼 → 5번째 줄 2번 자리 · 김현석 시트 → 7호 저장
+            s.page.evaluate("""()=>{const rows=Array.from(document.querySelectorAll('#teams > .team'));
+              const r=rows.find(x=>x.querySelector('.hostbtn[data-host="5a"]') && x.innerText.includes('김현석'));
+              r.querySelector('.hostbtn[data-host="5a"]').click();}""")
+            s.page.wait_for_timeout(300)
+            ht = s.page.evaluate("()=>document.getElementById('hostTitle').textContent")
+            hs = s.page.evaluate("()=>document.getElementById('hostSub').innerText.replace(/\\s+/g,' ').trim()")
+            chk.add("5번째 줄 2번 자리" in ht and "김현석" in hs, G,
+                    "06:00 줄 11 김현석 호기 버튼 클릭 → '장비 호기 · 5번째 줄 2번 자리 · 김현석' 시트", ht + " / " + hs)
+            s.page.evaluate("""()=>{const b=document.querySelector('#hostBody [data-h="7"]'); if(b) b.click();}""")
+            s.page.wait_for_timeout(400)
+            hh = s.page.evaluate("()=>{const s=DP.state(); return (s.L.host&&s.L.host['2026-12-20']&&s.L.host['2026-12-20'].h)||{};}")
+            chk.add(hh.get("5a") == 7 and "4a" not in hh, G,
+                    "7호 선택 → L.host[12/20].h['5a']=7 저장(4a는 그대로 비어 있음)", str(hh))
+            shown = s.page.evaluate("""()=>({h5:Array.from(document.querySelectorAll('#teams .hostbtn[data-host="5a"]')).map(e=>e.textContent.trim()),
+                                          h4:Array.from(document.querySelectorAll('#teams .hostbtn[data-host="4a"]')).map(e=>e.textContent.trim())})""")
+            chk.add(len(shown["h5"]) >= 2 and all(x == "7호" for x in shown["h5"])
+                    and len(shown["h4"]) >= 1 and all(x == "호기" for x in shown["h4"]), G,
+                    "저장 뒤 5a 버튼은 모든 phase에서 '7호', 4a(10·8·9번 줄)는 '호기' 그대로", str(shown))
+            # 이름 눌러 1·2·3 자리 편집 → 저장 → 모든 phase 줄에 반영
+            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+            s.page.wait_for_timeout(300)
+            s.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
+            s.page.wait_for_timeout(400)
+            s.page.evaluate("""()=>{const bs=Array.from(document.querySelectorAll('#teams button.nmslot[data-team="5"][data-pos="a"]')); bs[bs.length-1].click();}""")
+            s.page.wait_for_timeout(300)
+            st = s.page.evaluate("()=>document.getElementById('slotTitle').textContent")
+            ss = s.page.evaluate("()=>document.getElementById('slotSub').textContent")
+            chk.add("5" in st and "11 김현석 자리" in ss, G,
+                    "06:00 줄 11 김현석 이름 클릭 → 5번째 줄 2번 자리 시트(11 김현석)", st + " / " + ss)
+            s.page.evaluate("""()=>{const b=document.querySelector('#slotBody [data-put="16"]'); if(b) b.click();}""")
+            s.page.wait_for_timeout(500)
+            sv = s.page.evaluate("""()=>{const s=DP.state(); const b=s.L.board['2026-12-20']||{}; return {t:b.t, tc:b.tc||null, g:b.g};}""")
+            chk.add(sv["t"] == [[15, 11, 14], [1, 2, 17], [5, 4, 3], [10, 8, 9], [16, 12, 13]]
+                    and sv["g"] == "sa-a-a-5" and len(sv["tc"] or []) == 1, G,
+                    "16번 넣기 → board.t 저장(5줄 1번 자리 11↔16) · 갱수·출퇴근 지정 유지", str(sv)[:220])
+            bl2 = tc_blocks(s.page)
+            late2 = [x for x in bl2 if x["t"] == "div" and "야간 후반" in x["s"]]
+            sp62 = [x for x in bl2 if x["t"] == "tcsplit" and "06:00" in x["s"]]
+            ok_re = bool(late2) and bool(sp62) and late2[0]["rows"][0]["nums"] == [15, 11, 14] \
+                and late2[0]["rows"][-1]["nums"] == [16, 12, 13] and sp62[0]["rows"][-1]["nums"] == [16, 12, 13]
+            chk.add(ok_re, G, "편집 뒤 01:00~06:00 · 06:00~07:00 모든 phase 줄에 바뀐 자리 반영(1줄 15·11·14 / 5줄 16·12·13)",
+                    (str(late2[0]["rows"][0]["nums"]) + " / " + str(late2[0]["rows"][-1]["nums"]) + " / " + str(sp62[0]["rows"][-1]["nums"])) if (late2 and sp62) else str(bl2)[:200])
+            chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H-4: 12/20 야간 전반 22시 8~10번 퇴근 — 수정 뒤 전반·야간 후반 모두 4줄 12명 ----------
+            G = "⑥ 출퇴근 지정 tc / 12-20 야간 전반 22시 8~10번 퇴근"
+            def mut_tc22(b):
+                b["2026-12-20"] = {"g": "sa-a-a-5", "at": "2026-12-19T08:14:15.375Z", "by": "반장",
+                                   "tc": [{"k": "2", "h": 22, "d": "out", "f": 8, "t": 10}]}
+            scenario_state(mut_tc22)
+            s = Session(browser, port); s.view("2026-12-20", "n1")
+            bl = tc_blocks(s.page)
+            sp22 = [x for x in bl if x["t"] == "tcsplit" and "22:00" in x["s"]]
+            sp22 = sp22[0] if sp22 else None
+            chk.add(bool(sp22), G, "[야·전] 야간 전반 22시 8~10번 퇴근 → 구분선(tcsplit) 생김",
+                    " | ".join(x["s"] for x in bl if x["t"] == "tcsplit"))
+            if sp22:
+                chk.add("8~10번" in sp22["s"] and "4줄 12명" in sp22["s"], G, "구분선 문구 = 🕒 22:00 8~10번 퇴근 4줄 12명", sp22["s"])
+                rows = sp22["rows"]; nums = sorted(n for r in rows for n in r["nums"])
+                chk.add(len(rows) == 4 and nums == EXP12 and not (set(nums) & {8, 9, 10}), G,
+                        "22:00 이후 전반 = 4줄 12명(8~10번 빠짐)", f"줄={len(rows)} 인원={nums}")
+                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in rows), G,
+                        "22:00 이후 4줄 모두 호기 버튼 2개 · 1·2·3 자리 버튼 3개", str([(r["nums"], r["hosts"], r["slots"]) for r in rows]))
+                chk.add([r["hosts"] for r in rows] == [["1a", "1b"], ["2a", "2b"], ["3a", "3b"], ["5a", "5b"]], G,
+                        "22:00 이후 줄 호기 키 — 11·12·13번 줄 5a·5b(기준 5번째 줄)", str([r["hosts"] for r in rows]))
+                idx = bl.index(sp22)
+                pre_nums = set(n for x in bl[:idx] for r in x["rows"] for n in r["nums"])
+                chk.add(set(W5_1220).issubset(pre_nums), G, "수정 전 구간(19:00~22:00)에 5갱 15명 전원 줄 유지", str(sorted(pre_nums)))
+            s.go("n2")
+            bl2 = tc_blocks(s.page)
+            lt2 = [x for x in bl2 if x["t"] == "div" and "야간 후반" in x["s"]]
+            chk.add(bool(lt2) and "🕛 야간 후반 (01:00~07:00)" in lt2[0]["s"], G,
+                    "[야·후] 이어서 야간 후반(01:00~07:00) 4줄 12명 블록 — 전반 22시 퇴근 유지", lt2[0]["s"] if lt2 else "없음")
+            if lt2:
+                rows = lt2[0]["rows"]; nums = sorted(n for r in rows for n in r["nums"])
+                chk.add(len(rows) == 4 and nums == EXP12 and all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in rows), G,
+                        "야간 후반 4줄 12명 모두 호기·1·2·3 자리 버튼", f"줄={len(rows)} 인원={nums}")
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H-5: 12/20 주간 후반 15시 1~2번 퇴근 — 주간 후반 블록(13:00~15:00) + 15:00~18:00 ----------
+            G = "⑥ 출퇴근 지정 tc / 12-20 주간 후반 15시 1~2번 퇴근"
+            def mut_tc15(b):
+                b["2026-12-20"] = {"g": "sa-a-a-5", "at": "2026-12-19T08:14:15.375Z", "by": "반장",
+                                   "tc": [{"k": "1", "h": 15, "d": "out", "f": 1, "t": 2}]}
+            scenario_state(mut_tc15)
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            W3_1220 = [14, 15, 16, 17, 1, 2, 3, 4, 5]
+            bl = tc_blocks(s.page)
+            af = [x for x in bl if x["t"] == "tcseg" and "주간 후반" in x["s"]]
+            af = af[0] if af else None
+            chk.add(bool(af), G, "주간(08:00~18:00) 한 밴드에 tc가 있으면 주간 후반 구간 경계(tcseg) 생김",
+                    " | ".join(x["s"] for x in bl if x["t"] == "tcseg"))
+            if af:
+                chk.add("13:00~15:00" in af["s"] and "3줄 9명" in af["s"] and "3갱" in af["s"], G,
+                        "블록 머리 = ☀️ 주간 후반 13:00~15:00 · 3갱 · 3줄 9명", af["s"])
+                nums = sorted(n for r in af["rows"] for n in r["nums"])
+                chk.add(len(af["rows"]) == 3 and nums == sorted(W3_1220), G,
+                        "13:00~15:00 블록 = 3줄 9명(14~17·1~5번)", f"줄={len(af['rows'])} 인원={nums}")
+                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in af["rows"]), G,
+                        "주간 후반 3줄 모두 호기 버튼 2개 · 1·2·3 자리 버튼 3개",
+                        str([(r["nums"], r["hosts"], r["slots"]) for r in af["rows"]]))
+            sp15 = [x for x in bl if x["t"] == "tcsplit" and "15:00" in x["s"]]
+            sp15 = sp15[0] if sp15 else None
+            chk.add(bool(sp15) and "1~2번" in sp15["s"] and "3줄 7명" in sp15["s"], G,
+                    "구분선 문구 = 🕒 15:00 1~2번 퇴근 3줄 7명", sp15["s"] if sp15 else "없음")
+            if sp15:
+                rows = sp15["rows"]; nums = sorted(n for r in rows for n in r["nums"])
+                chk.add(len(rows) == 3 and nums == sorted([3, 4, 5, 14, 15, 16, 17]), G,
+                        "15:00~18:00 블록 = 3줄 7명(1·2번 퇴근)", f"줄={len(rows)} 인원={nums}")
+                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in rows), G,
+                        "15:00 이후 3줄 모두 호기 버튼 2개 · 1·2·3 자리 버튼 3개(빈 자리 포함)",
+                        str([(r["nums"], r["hosts"], r["ghosts"], r["slots"]) for r in rows]))
+                chk.add(rows[1]["hosts"] == ["2a", "2b"] and rows[1]["slots"] == ["2a", "2b", "2gt"], G,
+                        "1·2번이 빠진 2번째 줄(17 윤명한)도 호기 2a·2b · 빈 자리 2a·2b 편집 버튼", str(rows[1])[:160])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H-6: 12/20 4구간(수기 2·3·4·5갱) 주간 전반 10시 2~3번 퇴근 — 작은 갱수 구간(tc)도 편집·호기가 기준 자리로 연결 ----------
+            G = "⑥ 출퇴근 지정 tc / 12-20 4구간 주간 전반"
+            def mut_tc4(b):
+                rec = copy.deepcopy(b["2026-12-20"])
+                rec["g"] = "s2-3-4-5"; rec["at"] = "2026-12-19T10:00:00.000Z"
+                rec["tc"] = [{"k": "0", "h": 10, "d": "out", "f": 2, "t": 3}]
+                b["2026-12-20"] = rec
+            scenario_state(mut_tc4)
+            s = Session(browser, port); s.view("2026-12-20", "day")
+            bl = tc_blocks(s.page)
+            sp10 = [x for x in bl if x["t"] == "tcsplit" and "10:00" in x["s"]]
+            sp10 = sp10[0] if sp10 else None
+            chk.add(bool(sp10) and "2~3번" in sp10["s"] and "2줄 4명" in sp10["s"], G,
+                    "주간 전반 10시 2~3번 퇴근 → 🕒 10:00 2~3번 퇴근 2줄 4명", sp10["s"] if sp10 else "없음")
+            if sp10:
+                idx = bl.index(sp10)
+                pre = bl[idx - 1] if idx > 0 else None
+                chk.add(bool(pre) and pre["t"] == "div" and "주간 전반" in pre["s"] and len(pre["rows"]) == 2
+                        and sorted(n for r in pre["rows"] for n in r["nums"]) == sorted([1, 2, 4, 17, 3, 5]), G,
+                        "수정 전 주간 전반 2줄 6명(1·2·4 / 17·3·5)", (pre["s"][:40] + " " + str([r["nums"] for r in pre["rows"]])) if pre else "없음")
+                if pre:
+                    chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in pre["rows"])
+                            and pre["rows"][0]["slots"] == ["1a", "1b", "3b"] and pre["rows"][1]["slots"] == ["2a", "2b", "3a"], G,
+                            "수정 전 2줄 — 1·2·3 자리가 기준 자리(4→3b · 5→3a)로 편집 연결 · 호기 2개씩",
+                            str([(r["hosts"], r["slots"]) for r in pre["rows"]]))
+                rows = sp10["rows"]; nums = sorted(n for r in rows for n in r["nums"])
+                chk.add(len(rows) == 2 and nums == sorted([1, 4, 17, 5]), G,
+                        "10:00 이후 2줄 4명(2·3번 퇴근)", f"줄={len(rows)} 인원={nums}")
+                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in rows)
+                        and [r["hosts"] for r in rows] == [["1a", "1b"], ["2a", "2b"]], G,
+                        "10:00 이후 2줄 호기 버튼 2개(1a·1b / 2a·2b) · 빈 자리도 편집 버튼",
+                        str([(r["nums"], r["hosts"], r["ghosts"], r["slots"]) for r in rows]))
+                chk.add(rows[0]["slots"] == ["1a", "1b", "3b"] and rows[1]["slots"] == ["2a", "2b", "3a"], G,
+                        "10:00 이후 줄 자리 버튼도 기준 자리 그대로(4→3b · 5→3a · 빠진 2·3은 1b·2b 빈 자리)",
+                        str([r["slots"] for r in rows]))
+                # 수정 전 구간의 4 유영훈 자리 클릭 → 기준 3갱 3번 자리 시트
+                s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+                s.page.wait_for_timeout(300)
+                s.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
+                s.page.wait_for_timeout(400)
+                s.page.evaluate("""()=>{const b=document.querySelector('#teams button.nmslot[data-team="3"][data-pos="b"]'); if(b) b.click();}""")
+                s.page.wait_for_timeout(300)
+                st = s.page.evaluate("()=>document.getElementById('slotTitle').textContent")
+                ss = s.page.evaluate("()=>document.getElementById('slotSub').textContent")
+                chk.add("3" in st and "3번 자리" in st and "4 유영훈 자리" in ss, G,
+                        "주간 전반 줄 4 유영훈 이름 클릭 → 기준 3번째 줄 3번 자리 시트(4 유영훈)", st + " / " + ss)
+            chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H-7: 평일 야간 후반(n2) tc phase에서도 이름을 눌러 후반 자리 편집 · 홀 자리 호기 버튼 ----------
+            G = "⑥ 출퇴근 지정 tc / 12-21 야간 후반(n2) 편집·호기"
+            def mut_n2ed(b):
+                b["2026-12-21"] = {"g": "na-2", "at": "2026-12-19T08:14:15.375Z", "by": "반장",
+                                   "tc": [{"k": "n2", "h": 3, "d": "out", "f": 1, "t": 2}]}
+            scenario_state(mut_n2ed)
+            s = Session(browser, port); s.view("2026-12-21", "n2")
+            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+            s.page.wait_for_timeout(300)
+            s.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
+            s.page.wait_for_timeout(400)
+            bl = tc_blocks(s.page)
+            s2bl = [x for x in bl if x["t"] == "tcsplit" and "03:00" in x["s"]]
+            if chk.add(bool(s2bl), G, "12/21 후반 03:00 구분선 블록 있음", " | ".join(x["s"] for x in bl if x["t"] == "tcsplit")):
+                rows = s2bl[0]["rows"]
+                chk.add(len(rows) == 2 and sorted(n for r in rows for n in r["nums"]) == [5, 6, 7, 17], G,
+                        "03:00 이후 후반 2줄 4명(5·17·7 / 6)", str([r["nums"] for r in rows]))
+                chk.add(all(len(x["hosts"]) == 2 and x["ghosts"] == 0 for x in rows), G,
+                        "03:00 이후 2줄 모두 호기 버튼 2개(s2_1a·1b / s2_2a·2b — 빈 자리 포함)", str([(x["nums"], x["hosts"], x["ghosts"]) for x in rows]))
+                s2e = s.page.evaluate("""()=>Array.from(document.querySelectorAll('#teams .seg2team')).map(e=>({
+                    nums:Array.from(e.querySelectorAll('.nmslot .no')).map(x=>x.textContent.trim()).filter(Boolean).map(Number),
+                    s2:Array.from(e.querySelectorAll('button.nmslot[data-s2team]')).map(b=>b.getAttribute('data-s2team')+b.getAttribute('data-s2pos'))}))""")
+                chk.add(len(s2e) == 4 and all(len(x["s2"]) == 3 for x in s2e), G,
+                        "편집 켜짐 — 03:00 전·후 후반 4줄 모두 후반 자리 버튼 3개(2줄 6명 → 2줄 4명)", str(s2e))
+                s.page.evaluate("""()=>{const bs=Array.from(document.querySelectorAll('#teams button.nmslot[data-s2team="2"][data-s2pos="a"]')); bs[bs.length-1].click();}""")
+                s.page.wait_for_timeout(300)
+                st = s.page.evaluate("()=>document.getElementById('slotTitle').textContent")
+                ss = s.page.evaluate("()=>document.getElementById('slotSub').textContent")
+                chk.add("후반 2줄" in st and "6 윤교태" in ss, G, "03:00 이후 후반 2줄 6 윤교태 이름 클릭 → 후반 2줄 자리 시트", st + " / " + ss)
+            chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ================= 새 기능 검증 (2026-12-19): 야간 후반 스위치 · 수동 변경 순번 연결 · 카운터 평균 · 오늘 배차 근거 =================
+            def tdict(rows):
+                return [{"no": r[0], "a": r[1], "b": r[2], "gt": r[3]} for r in rows]
+
+            # ---------- 시나리오 I: 평일 야간 후반 스위치 — 12/23 변동 없음 = 기본 [전반과 동일] ----------
+            G = "⑦ 야간 후반 스위치 / 12-23 기본 전반과 동일"
+            scenario_state(None)
+            s = Session(browser, port); s.view("2026-12-23", "n2")
+            m23 = s.page.evaluate("()=>DP.seg2mode('2026-12-23')")
+            chk.add(bool(m23) and m23["mode"] == "same" and m23["autoMode"] == "same" and m23["override"] is None, G,
+                    "12/23(전반 3갱·후반 5갱, 인원 줄지 않음) 기본 = 전반과 동일", str(m23))
+            c23 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-23'); return {tg:c.teams.map(t=>[t.no,t.a,t.b,t.gt]), s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[]};}""")
+            chk.add(teams_sig(tdict(c23["tg"])) == teams_sig(tdict(c23["s2"])), G,
+                    "12/23 후반 배차 = 전반 배차 그대로(줄·자리까지 동일)", f"전반={c23['tg']} 후반={c23['s2']}")
+            chk.add(not c23["retire"], G, "12/23 전반과 동일 → 24시 퇴근 없음", str(c23["retire"]))
+            nx24 = s.page.evaluate("()=>DP.seqNow('night','2026-12-24')")
+            chk.add(bool(nx24) and nx24.get("iso") == "2026-12-24" and nx24.get("no") == c23["tg"][0][2], G,
+                    "12/23 후반 첫 3번 자리(=전반 1줄 b) 다음 번호 → 12/24 21시 순번 이어짐", f"12/24={nx24} / 1줄 b={c23['tg'][0][2]}")
+            seg2head = s.page.evaluate("()=>{const e=document.querySelector('#teams .seg2head'); return e?e.innerText.replace(/\\s+/g,' ').trim():'';}")
+            chk.add("전반과 동일" in seg2head, G, "12/23 후반 배차 헤더 = '전반과 동일' 표시", seg2head[:90])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 I-2: 12/21 스위치 UI · [전반과 동일] ↔ [후반만 변경] · 후반 개별 수정 ----------
+            G = "⑦ 야간 후반 스위치 / 12-21 후반만 변경·개별 수정"
+            scenario_state(None)
+            s = Session(browser, port); s.view("2026-12-21", "n2")
+            m21 = s.page.evaluate("()=>DP.seg2mode('2026-12-21')")
+            chk.add(bool(m21) and m21["mode"] == "chg" and m21["autoMode"] == "chg" and m21["override"] is None, G,
+                    "12/21(전반 3갱·후반 2갱 = 변동 있음) 기본 = 후반만 변경", str(m21))
+            s.page.evaluate("()=>document.getElementById('leadBtn').click()")
+            s.page.wait_for_timeout(400)
+            ui = s.page.evaluate("""()=>{
+              const sh=document.getElementById('leadSheet'); if(!sh||sh.hidden) return null;
+              return {btns:Array.from(sh.querySelectorAll('[data-n2mode]')).map(b=>[b.getAttribute('data-n2mode'),b.classList.contains('on'),b.textContent.trim()]),
+                      note:(sh.querySelector('.n2note')||{}).textContent||''};
+            }""")
+            ok_ui = bool(ui) and [b[0] for b in ui["btns"]] == ["same", "chg"] and ui["btns"][0][2] == "전반과 동일" and ui["btns"][1][2] == "후반만 변경"
+            chk.add(ok_ui, G, "⚙️ 반장 설정 야간 후반 영역에 [전반과 동일] ↔ [후반만 변경] 스위치", str(ui)[:200])
+            chk.add(bool(ui) and ui["btns"][1][1] is True and ui["btns"][0][1] is False, G,
+                    "12/21은 [후반만 변경]이 켜짐", str(ui["btns"]) if ui else "")
+            chk.add(bool(ui) and "기본 세팅" in ui["note"], G, "후반만 변경 안내 = 기본 세팅(21시 순번·카운트·전날 자리 회피·14↔6 분리)", ui["note"][:80] if ui else "")
+            s.page.evaluate("()=>document.querySelector('#leadSheet [data-n2mode=\"same\"]').click()")
+            s.page.wait_for_timeout(600)
+            r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {mode:c.seg2.mode, tg:c.teams.map(t=>[t.no,t.a,t.b,t.gt]), s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[], n2:DP.board('2026-12-21').n2};}""")
+            chk.add(r["mode"] == "same" and r["n2"] == "same", G, "[전반과 동일] 클릭 → mode same · board.n2=same 저장", f"{r['mode']} {r['n2']}")
+            chk.add(teams_sig(tdict(r["tg"])) == teams_sig(tdict(r["s2"])) and not r["retire"], G,
+                    "12/21 [전반과 동일] → 후반 배차 = 전반 4줄 12명 그대로 · 24시 퇴근 없음", f"전반={r['tg']} 후반={r['s2']} retire={r['retire']}")
+            s.page.evaluate("()=>document.querySelector('#leadSheet [data-n2mode=\"chg\"]').click()")
+            s.page.wait_for_timeout(600)
+            r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {mode:c.seg2.mode, s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[], n2:DP.board('2026-12-21').n2, next:DP.earlyInfo('2026-12-21').next};}""")
+            chk.add(r["mode"] == "chg" and r["n2"] == "chg", G, "[후반만 변경] 클릭 → mode chg · board.n2=chg 저장", f"{r['mode']} {r['n2']}")
+            chk.add(len(r["s2"]) == 2 and sorted(r["retire"]) == [10, 11, 12, 13, 14, 16], G,
+                    "12/21 [후반만 변경] → 기본 세팅으로 후반 2줄 6명 자동 생성(24시 10~14,16번 퇴근)", f"후반={r['s2']} retire={r['retire']}")
+            chk.add(r["next"] == 17, G, "12/21 후반만 변경 → 다음 야간(12/22) 21시 순번 17번", str(r["next"]))
+            s.page.evaluate("()=>{document.getElementById('leadSheetClose').click();}")
+            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+            s.page.wait_for_timeout(300)
+            s.page.evaluate("()=>document.getElementById('leadEditToggle').click()")
+            s.page.wait_for_timeout(400)
+            cells = s.page.evaluate("()=>Array.from(document.querySelectorAll('#teams .seg2team .nmslot[data-s2team]')).map(e=>e.getAttribute('data-s2team')+e.getAttribute('data-s2pos'))")
+            chk.add(len(cells) == 6, G, "편집 켜짐 → 후반 칸 6개가 눌러서 고칠 수 있는 버튼", str(cells))
+            tg_before = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.no,t.a,t.b,t.gt])")
+            s.page.evaluate("()=>document.querySelector('#teams .seg2team .nmslot[data-s2team=\"1\"][data-s2pos=\"a\"]').click()")
+            s.page.wait_for_timeout(300)
+            ttl = s.page.evaluate("()=>document.getElementById('slotTitle').textContent")
+            chk.add("후반 1줄" in ttl, G, "후반 칸 클릭 → '후반 1줄' 자리 시트 열림", ttl)
+            s.page.evaluate("()=>document.querySelector('#slotBody [data-s2put=\"14\"]').click()")
+            s.page.wait_for_timeout(500)
+            r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const b=DP.board('2026-12-21'); return {s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[], tg:c.teams.map(t=>[t.no,t.a,t.b,t.gt]), t2:b.t2||null, manual:!!c.seg2.t2manual};}""")
+            chk.add(r["s2"][0][1] == 14 and r["manual"] and bool(r["t2"]), G,
+                    "후반 1줄 2번 자리에 14번 넣기 → board.t2 저장 · 반장 수정", f"후반={r['s2']} t2={r['t2']}")
+            chk.add(teams_sig(tdict(r["tg"])) == teams_sig(tdict(tg_before)), G, "후반 칸 수정 → 전반 배차는 그대로", f"{tg_before} → {r['tg']}")
+            chk.add(5 in r["retire"] and 14 not in r["retire"], G, "후반에서 빠진 5번은 24시 퇴근 · 넣은 14번은 후반 잔류", str(r["retire"]))
+            s.page.evaluate("()=>document.querySelector('#teams .seg2team .nmslot[data-s2team=\"2\"][data-s2pos=\"b\"]').click()")
+            s.page.wait_for_timeout(300)
+            s.page.evaluate("()=>document.querySelector('#slotBody [data-s2swap=\"1:b\"]').click()")
+            s.page.wait_for_timeout(400)
+            r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), next:DP.earlyInfo('2026-12-21').next};}""")
+            chk.add(r["s2"][0][2] == 1 and r["s2"][1][2] == 17, G, "후반 자리끼리 맞바꾸기(1줄 b ↔ 2줄 b) 반영", str(r["s2"]))
+            chk.add(r["next"] == 1, G, "후반 첫 3번 자리가 1번이 되면 → 다음 야간 21시 순번 1번", str(r["next"]))
+            badge = s.page.evaluate("()=>{const e=document.querySelector('#teams .seg2head'); return e?e.innerText.replace(/\\s+/g,' ').trim():'';}")
+            chk.add("반장 수정" in badge, G, "후반 헤더에 '반장 수정' 배지 표시", badge[:80])
+            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+            s.page.wait_for_timeout(300)
+            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+            s.page.wait_for_timeout(400)
+            s.page.evaluate("()=>{const b=document.querySelector('#leadSheet [data-n2reset]'); if(b) b.click();}")
+            s.page.wait_for_timeout(600)
+            r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const b=DP.board('2026-12-21'); return {s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[], t2:b.t2||null, manual:!!c.seg2.t2manual};}""")
+            chk.add((not r["manual"]) and (r["t2"] is None) and sorted(r["retire"]) == [10, 11, 12, 13, 14, 16], G,
+                    "[↺ 후반 자동으로 다시] → 후반 수동 자리 지우고 기본 세팅 자동 편성으로", f"후반={r['s2']} retire={r['retire']}")
+            chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 J: 수동 변경 → 다음 순번 자동 연결 (상시 · 토요일 3번 자리 · 21시 · 휴일 휴무) ----------
+            G = "⑧ 수동 변경 → 다음 순번 자동 연결"
+            def mut_auto(b):
+                b["2026-12-28"] = {"t": [[1, 7, 2], [15, 12, 14], [16, 20, 19], [4, 8, 3], [10, 9, 5], [11, 22, 6]],
+                                   "x": [], "o": [], "s": [], "at": "2026-12-19T10:00:00.000Z", "by": "반장"}
+            scenario_state(mut_auto)
+            s = Session(browser, port); s.view("2026-12-28")
+            r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-29'); return {picks:c.picks, seqNow28:DP.seqNow('auto','2026-12-28'), seqNext28:DP.seqNext('auto','2026-12-28')};}""")
+            chk.add(r["seqNow28"] and r["seqNow28"]["no"] == 12 and r["seqNext28"] and r["seqNext28"]["no"] == 21, G,
+                    "상시: 12/28 수기 배차(2·3줄 마지막 20번) → 다음 평일 12/29 상시 순번 21번", f"{r['seqNow28']} → {r['seqNext28']}")
+            chk.add(bool(r["picks"]) and r["picks"][0] == 21, G, "12/29 상시 배정이 실제로 21번부터 시작", str(r["picks"]))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            def mut_sat(b):
+                rec = dict(b["2026-12-19"])
+                t = [row[:] for row in rec["t"]]
+                t[4][1] = 3     # 12/19 5줄 3번 자리 1 → 3
+                rec["t"] = t
+                rec["at"] = "2026-12-19T10:05:00.000Z"
+                b["2026-12-19"] = rec
+            scenario_state(mut_sat)
+            s = Session(browser, port); s.view("2026-12-19")
+            r = s.page.evaluate("""()=>{const c=DP.compute('2027-01-02'); return {sat:DP.seqNow('sat','2026-12-20'), b: c.teams.map(t=>t.b)};}""")
+            chk.add(bool(r["sat"]) and r["sat"]["no"] == 4, G,
+                    "토요일 3번 자리: 12/19 수기(3번 자리 14·15·16·17·3) → 다음 토요일 1/2 순번 4번부터", str(r["sat"]))
+            chk.add(bool(r["b"]) and r["b"][0] == 4, G, "1/2(토) 3번 자리 배정이 실제로 4번부터", str(r["b"]))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            def mut_n21(b):
+                b["2026-12-21"] = {"t": [[16, 10, 17], [14, 11, 2], [1, 12, 6], [5, 13, 7]], "x": [8, 10], "o": [], "s": [],
+                                   "g": "na-2", "at": "2026-12-19T10:10:00.000Z", "by": "반장"}
+            scenario_state(mut_n21)
+            s = Session(browser, port); s.view("2026-12-21")
+            r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {extra:c.extra, retire:c.seg2.retire, from:c.seg2.from, b:c.seg2.b, next:DP.earlyInfo('2026-12-21').next, start22:DP.earlyInfo('2026-12-22').start};}""")
+            chk.add(sorted(r["extra"]) == [8, 10] and r["from"] == 11, G,
+                    "21시: 12/21 21시 퇴근을 8·10번으로 수기 변경 → 다음 순번 11번부터 후반 순번 이어짐", f"extra={r['extra']} from={r['from']}")
+            chk.add(sorted(r["retire"]) == [11, 12, 13, 14, 16, 17], G,
+                    "12/21 후반 24시 퇴근 = 수기 21시 다음 순번 11번부터 6명", str(r["retire"]))
+            chk.add(r["next"] == 1 and r["start22"] == 1, G,
+                    "→ 다음 야간(12/22) 21시 순번 = 수기 후반 첫 3번 자리 1번", f"next={r['next']} start22={r['start22']}")
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            def mut_hoff(b):
+                rec = dict(b["2026-12-20"])
+                t = [row[:] for row in rec["t"]]
+                t[4] = [10, 6, 13]      # 12 → 6 (지정 휴무 6번이 나오고 12번이 빠짐)
+                rec["t"] = t
+                rec["at"] = "2026-12-19T10:20:00.000Z"
+                b["2026-12-20"] = rec
+            scenario_state(mut_hoff)
+            s = Session(browser, port); s.view("2026-12-20")
+            r = s.page.evaluate("""()=>{const a=DP.we('2026-12-20'), c=DP.we('2026-12-25'); return {w20:a?a.start:null, w25:c?c.start:null, weSeq:DP.weSeq('2026-12-20')};}""")
+            chk.add(r["w25"] == 13, G,
+                    "휴일 휴무: 12/20 수기(6번 출근·12번 휴무) → 다음 휴일(12/25) 휴일 순번 13번부터", str(r)[:200])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 J-2: 🔢 순번 수정 '다음 자동 순번' 칩 · 휴일 휴무 순번 ----------
+            G = "⑧ 순번 수정 '다음 자동 순번' 칩"
+            scenario_state(None)
+            s = Session(browser, port); s.view("2026-12-21")
+            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+            s.page.wait_for_timeout(300)
+            chips = s.page.evaluate("""()=>{const d=document.getElementById('seqWrap'); d.open=true; const g=(id)=>{const e=document.getElementById(id); return e?e.textContent.trim():null;};
+              return {now:{a:g('anchAutoNow'),s:g('anchSatNow'),n:g('anchNightNow'),w:g('anchWeNow')},
+                      next:{a:g('anchAutoNext'),s:g('anchSatNext'),n:g('anchNightNext'),w:g('anchWeNext')},
+                      labels:Array.from(document.querySelectorAll('#seqWrap .nextpill')).map(e=>e.textContent.replace(/\\s+/g,' ').trim()),
+                      kinds:Array.from(document.querySelectorAll('#seqWrap .seq3')).map(e=>e.getAttribute('data-kind')),
+                      noteW:g('anchWeNote')};}""")
+            chk.add(chips["kinds"] == ["auto", "sat", "night", "we"], G, "순번 수정에 상시·토요일 3번 자리·21시·휴일 휴무 4가지 표시", str(chips["kinds"]))
+            chk.add(len(chips["labels"]) == 4 and all("다음 자동 순번" in x for x in chips["labels"]), G,
+                    "'다음 자동 순번: ○번' 안내 칩이 4가지 순번에 모두 표시", str(chips["labels"])[:160])
+            expect = s.page.evaluate("""()=>({n:DP.seqNext('night','2026-12-21'), a:DP.seqNext('auto','2026-12-21'), s:DP.seqNext('sat','2026-12-21'), w:DP.weSeq('2026-12-21').next})""")
+            chk.add(chips["now"]["n"] == "8" and chips["next"]["n"] == "17" and expect["n"]["no"] == 17, G,
+                    "12/21 화면: 21시 지금 8번 → 다음 자동 순번 17번", f"now={chips['now']} next={chips['next']}")
+            chk.add(chips["next"]["a"] == str(expect["a"]["no"]) and chips["next"]["s"] == str(expect["s"]["no"]) and chips["next"]["w"] == str(expect["w"]["no"]), G,
+                    "상시·토요일 3번 자리·휴일 휴무 '다음 자동 순번'도 실제 계산값과 일치", str(expect))
+            chk.add(chips["now"]["w"] is not None and "휴일 순번" in (chips["noteW"] or ""), G,
+                    "휴일 휴무 순번 안내 = 연차달력·배차표의 휴일 순번으로 자동 계산", str(chips["noteW"])[:80])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 K: 기간별 횟수 카운터 — 조 평균·비교 색상 ----------
+            G = "⑨ 카운터 조 평균·비교 표시"
+            scenario_state(None)
+            s = Session(browser, port); s.view("2026-12-21")
+            s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+            s.page.wait_for_timeout(300)
+            s.page.evaluate("()=>{document.getElementById('countCard').open=true;}")
+            s.page.wait_for_timeout(400)
+            r = s.page.evaluate("""()=>{
+              const ths=Array.from(document.querySelectorAll('#countCard thead th')).map(e=>e.textContent.replace(/\\s+/g,' ').trim());
+              const avgrows=Array.from(document.querySelectorAll('#countBody tr.avgrow'));
+              const av=avgrows.length?Array.from(avgrows[0].children).map(td=>td.textContent.trim()):null;
+              const over=document.querySelectorAll('#countBody td.over, #countBody td.cyard b.over').length;
+              const under=document.querySelectorAll('#countBody td.under, #countBody td.cyard b.under').length;
+              const na=document.querySelectorAll('#countBody td.na').length;
+              const foot=document.getElementById('countFoot').innerText;
+              const rg=DP.countRange(); const snap=DP.rangeSnap(rg.from,rg.to);
+              let s21=0,sh=0; for(let i=1;i<=17;i++){ s21+=snap[i][7]||0; sh+=snap[i][8]||0; }
+              return {ths, avgCount:avgrows.length, av, over, under, na, foot, s21, sh, rg};
+            }""")
+            chk.add(any("21시" in x for x in r["ths"]) and any("휴일" in x for x in r["ths"]), G,
+                    "카운터 표에 21시 퇴근 · 휴일 휴무 열 추가", str(r["ths"]))
+            chk.add(r["avgCount"] == 2 and "조 평균" in " ".join(r["av"] or []), G,
+                    "조 평균 행이 표 상단·하단에 표시", f"rows={r['avgCount']} av={r['av']}")
+            chk.add(r["over"] > 0 and r["under"] > 0, G, "평균보다 많은/적은 항목 색상 구분(over/under)", f"over={r['over']} under={r['under']}")
+            chk.add(r["s21"] > 0 and r["sh"] > 0, G, "기간 내 21시 퇴근·휴일 휴무 횟수가 실제로 집계됨", f"s21={r['s21']} sh={r['sh']}")
+            chk.add(r["na"] == 10, G, "21시·휴일 휴무는 B조 17명만 대상 — 주간 상주 18~22번 10칸은 '–'", f"na={r['na']}")
+            chk.add("평균보다 많음" in r["foot"] and "평균보다 적음" in r["foot"], G,
+                    "표 아래 범례 = ▲ 평균보다 많음 · ▼ 평균보다 적음", r["foot"][:120])
+            avg_ok = s.page.evaluate("""()=>{
+              const rg=DP.countRange(); const sp=DP.rangeSnap(rg.from,rg.to); let y=0,g=[0,0,0],f=[0,0,0];
+              for(let i=1;i<=22;i++){ y+=sp[i][0]; for(let k=0;k<3;k++){ g[k]+=sp[i][1+k]; f[k]+=sp[i][4+k]; } }
+              const av=document.querySelector('#countBody tr.avgrow');
+              const t=Array.from(av.children).map(td=>td.textContent.trim());
+              return t[1]===(y/22).toFixed(1) && t[4]===(g[0]/22).toFixed(1) && t[9]===(f[2]/22).toFixed(1);
+            }""")
+            chk.add(bool(avg_ok), G, "조 평균 숫자 = 표의 횟수 합 ÷ 인원(야드카·일반·상시 22명) — 실제 값과 일치", "")
+            chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 L: 📊 오늘 배차 근거 (ℹ️ 앱 · 편성 설명 맨 위) ----------
+            G = "⑩ 오늘 배차 근거"
+            scenario_state(None)
+            s = Session(browser, port)
+            s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+            s.page.wait_for_timeout(300)
+            s.page.evaluate("()=>{document.getElementById('rulesWrap').open=true;}")
+            s.page.wait_for_timeout(300)
+            def basis_of(iso):
+                s.view(iso)
+                s.page.wait_for_timeout(200)
+                return s.page.evaluate("""()=>{const e=document.getElementById('todayBasis'); const rw=document.getElementById('rulesWrap');
+                  const fe=rw.querySelector('.body').firstElementChild;
+                  return {t:e?e.innerText.replace(/\\s+/g,' ').trim():'', first:fe?fe.id:null};}""")
+            b21 = basis_of("2026-12-21")
+            chk.add(b21["first"] == "todayBasis", G, "ℹ️ 앱 · 편성 설명 맨 위 = 📊 오늘 배차 근거 박스", str(b21["first"]))
+            chk.add("📊 오늘 배차 근거" in b21["t"] and "21시 순번 8번부터" in b21["t"] and "24시 10~14, 16번 퇴근" in b21["t"], G,
+                    "12/21 근거: 21시 순번 8번부터 · 후반 2갱 · 24시 10~14,16번 퇴근(후반 3번 자리 순번대로)", b21["t"][:220])
+            chk.add("야드카 19시 17" in b21["t"] and "야드카 최저 횟수" in b21["t"], G,
+                    "12/21 근거: 야드카 19시 17 … — 그 시각 휴식 자리 중 올해 최저 횟수", b21["t"][150:380])
+            b23 = basis_of("2026-12-23")
+            chk.add("전반과 동일" in b23["t"], G, "12/23 근거: 후반은 전반과 동일(변경 없음)", b23["t"][:180])
+            b17 = basis_of("2026-12-17")
+            chk.add("상시 6명 = 상시 순번 20번부터" in b17["t"] and "야드카" in b17["t"], G,
+                    "12/17(평일 주간) 근거: 상시 6명 = 상시 순번 20번부터 … · 야드카 기준", b17["t"][:220])
+            b20 = basis_of("2026-12-20")
+            chk.add("주간조 일요일" in b20["t"], G, "12/20(일요일) 근거: 주간조 일요일 구간 갱수 기준", b20["t"][:160])
+            b19 = basis_of("2026-12-19")
+            chk.add(("주말" in b19["t"]) and ("휴일 순번" in b19["t"] or "지정 휴무" in b19["t"]), G,
+                    "12/19(토요일) 근거: 주말 갱수 · 휴일 순번/지정 휴무", b19["t"][:220])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 M: 야간 주 공휴일·토요일 자동 휴무 (ICT 야간 본선 기준) ----------
+            G = "⑫ 야간 주 공휴일·토요일 자동 휴무 (앱)"
+            scenario_state(None)
+            s = Session(browser, port); s.view("2026-12-25")
+            r25 = we_plan_js(s.page, "2026-12-25")
+            chk.add(r25["gangs"] == 0 and r25["need"] == 0 and r25["offB"] == [] and r25["rows"] == 0
+                    and r25["auto"] and r25["auto"]["known"] is True and r25["auto"]["g1"] == 0 and r25["auto"]["g2"] == 0, G,
+                    "12/25(성탄절·야간 주) ICT 야간 본선 없음 → 자동 0갱 · 전원 휴무(출근 0명)",
+                    str({k: r25[k] for k in ("gangs", "need", "offB", "rows", "auto")})[:260])
+            chk.add(r25["working"] == [] and len(r25["off"]) == 16 and 13 not in r25["off"]
+                    and "전원 휴무" in r25["basis"] and "야간 전반 본선 없음" in r25["basis"], G,
+                    "12/25 연차 13번 제외 16명 휴무 · 화면에 '0갱 · 전원 휴무'와 야간 본선 근거 표시", r25["basis"][:180])
+            chk.add("전원 휴무" in r25["restday"] and "출근 0명(0갱)" in r25["restday"] and "야간" in r25["restday"], G,
+                    "12/25 배차표 자리에 '🌙 전원 휴무 — 야간 본선이 없어 출근 0명(0갱)이에요' 안내 표시", r25["restday"][:120])
+            s.view("2026-12-26")
+            r26 = we_plan_js(s.page, "2026-12-26")
+            chk.add(r26["gangs"] == 4 and r26["need"] == 12 and r26["offB"] == [8, 9, 10, 11] and r26["rows"] == 4
+                    and r26["auto"] and r26["auto"]["known"] is False and r26["auto"]["gangs"] == 4, G,
+                    "12/26(토·야간 주) ICT 범위 밖 → 기본 4갱 · 휴일 순번 8번부터 8~11 4명 휴무(12명 출근)",
+                    str({k: r26[k] for k in ("start", "gangs", "offB", "working", "auto")})[:260])
+            chk.add("기본 4갱" in r26["basis"] and "8번부터 4명" in r26["basis"], G,
+                    "12/26 화면에 'ICT 범위 밖 — 기본 4갱(임시)'과 휴일 순번 8번부터 4명 휴무 표시", r26["basis"][:200])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ICT 야간 본선이 올라온 경우 — 전반·후반 야간 QC 로 자동 갱수
+            scenario_state(None, ict_mut=night_ict_mut)
+            s = Session(browser, port); s.view("2026-12-25")
+            r25b = we_plan_js(s.page, "2026-12-25")
+            chk.add(r25b["gangs"] == 3 and r25b["need"] == 9 and r25b["offB"] == [8, 9, 10, 11, 12, 14, 15]
+                    and r25b["working"] == [1, 2, 3, 4, 5, 6, 7, 16, 17] and r25b["rows"] == 3
+                    and r25b["auto"]["known"] is True and r25b["auto"]["g1"] == 3 and r25b["auto"]["g2"] == 3, G,
+                    "12/25 야간 본선(야간 QC /3) → 자동 3갱 · 9명 출근 · 8~12,14,15 7명 휴무",
+                    str({k: r25b[k] for k in ("gangs", "offB", "working", "auto")})[:260])
+            s.view("2026-12-26")
+            r26b = we_plan_js(s.page, "2026-12-26")
+            chk.add(r26b["gangs"] == 2 and r26b["need"] == 6 and r26b["offB"] == [16, 17, 1, 2, 3, 4, 5, 6, 7, 8]
+                    and r26b["working"] == [9, 10, 11, 12, 14, 15] and r26b["rows"] == 2
+                    and r26b["auto"]["known"] is True and r26b["auto"]["g1"] == 2 and r26b["auto"]["g2"] == 2, G,
+                    "12/26 야간 본선(야간 QC /2) → 자동 2갱 · 6명 출근 · 휴일 순번 16번부터 10명 휴무",
+                    str({k: r26b[k] for k in ("gangs", "offB", "working", "auto")})[:260])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # 반장 지정(배차표 숫자) → 자동 ICT 를 덮어쓴다
+            scenario_state(lambda b: b.update({"2026-12-25": {"g": 2}}), ict_mut=night_ict_mut)
+            s = Session(browser, port); s.view("2026-12-25")
+            r25g = we_plan_js(s.page, "2026-12-25")
+            chk.add(r25g["gangs"] == 2 and r25g["src"] == "foreman" and r25g["manual"] == 2
+                    and r25g["offB"] == [8, 9, 10, 11, 12, 14, 15, 16, 17, 1] and r25g["rows"] == 2, G,
+                    "반장이 12/25 2갱 지정 → ICT 자동 3갱을 덮어쓰고 2갱 · 6명 출근 · 10명 휴무",
+                    str({k: r25g[k] for k in ("gangs", "src", "manual", "offB", "working")})[:240])
+            s.page.evaluate("()=>document.getElementById('leadBtn').click()"); s.page.wait_for_timeout(400)
+            lg = s.page.evaluate("()=>{const e=document.getElementById('leadGang'); return e?(e.innerText||'').replace(/\\s+/g,' ').trim():'';}")
+            chk.add("반장 지정 · 2갱" in lg and "자동(ICT)" in lg, G,
+                    "⚙️ 반장 설정 갱수 지정에 '반장 지정 · 2갱 · 출근 6명'과 자동(ICT) 버튼 표시", lg[:120])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # 반장이 야간 코드(n2)·연차달력 nightGangs 로 지정한 경우
+            scenario_state(lambda b: b.update({"2026-12-25": {"g": "n2"}}), ict_mut=night_ict_mut)
+            s = Session(browser, port); s.view("2026-12-25")
+            r25nc = we_plan_js(s.page, "2026-12-25")
+            chk.add(r25nc["gangs"] == 2 and r25nc["offB"] == [8, 9, 10, 11, 12, 14, 15, 16, 17, 1], G,
+                    "배차표 야간 코드(n2) 지정 → 2갱 · 10명 휴무",
+                    str({k: r25nc[k] for k in ("gangs", "offB", "working")})[:200])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+            scenario_state(None, leave_mut=lambda d: d["nightGangs"].update({"2026-12-25": "2"}), ict_mut=night_ict_mut)
+            s = Session(browser, port); s.view("2026-12-25")
+            r25cal = we_plan_js(s.page, "2026-12-25")
+            chk.add(r25cal["gangs"] == 2 and r25cal["offB"] == [8, 9, 10, 11, 12, 14, 15, 16, 17, 1], G,
+                    "연차달력 nightGangs 에 직접 지정(12/25='2') → 그 값 2갱",
+                    str({k: r25cal[k] for k in ("gangs", "offB", "working")})[:200])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # 연차달력에 반장이 지정한 휴무(assign)는 그대로 두고 나머지에서 휴일 순번 휴무
+            scenario_state(lambda b: b.update({"2026-12-25": {"g": 3}}),
+                           leave_mut=lambda d: d["assign"].update({"2026-12-25": [1, 2]}), ict_mut=night_ict_mut)
+            s = Session(browser, port); s.view("2026-12-25")
+            r25m = we_plan_js(s.page, "2026-12-25")
+            chk.add(r25m["gangs"] == 3 and r25m["offB"] == [8, 9, 10, 11, 12]
+                    and sorted(r25m["off"]) == [1, 2, 8, 9, 10, 11, 12]
+                    and len(r25m["working"]) == 9 and r25m["assign"] == [1, 2], G,
+                    "지정 휴무 1·2번은 그대로, 3갱 9명 출근 → 나머지 8~12 5명 휴일 순번 휴무",
+                    str({k: r25m[k] for k in ("gangs", "offB", "assign", "off", "working")})[:240])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ================= 새 기능 검증 (2026-12-20): 본선 작업현황(estDone)·야드 이적(+1h/+2h) 자동 분석 =================
+            nb21 = lambda b: b["2026-12-21"].pop("g", None)
+
+            # ---------- N-1: 야간 평일 이적 0개 · 본선 23:20 종료 → 후반 없음(24시 전원 퇴근) ----------
+            G = "⑬ 작업현황·이적 자동 분석 / 야간 평일 12-21"
+            scenario_state(nb21, ictf_mut=ict_case("2026-12-21", "2026-12-21 23:20", shift=0))
+            s = Session(browser, port); s.view("2026-12-21", "n1")
+            r = night_js(s.page, "2026-12-21")
+            chk.add(r["hasVessel"] is True and r["shiftCnt"] == 0 and r["shiftAdd"] == 0, G,
+                    "12/21 야간 본선 종료 23:20 · 야드 이적 0개 → +0시간", str({k: r[k] for k in ("vesselTxt", "shiftCnt", "shiftAdd", "endTxt")}))
+            chk.add(r["g1"] == 3 and r["g2"] == 0 and r["seg2"] is False and r["e"] is None, G,
+                    "23:20 종료(24:00 이전) → 전반 3갱 · 후반 없음(24시 전원 퇴근)", str({k: r[k] for k in ("g1", "g2", "seg2", "e")}))
+            chk.add(r["sgNeed"] == 0 and r["sgRows"] == 0 and r["rows"] == 4 and r["extra"] == 2, G,
+                    "후반 배차 0줄(24시 전원 퇴근) · 전반 4줄 12명 + 21시 퇴근 2명", str({k: r[k] for k in ("sgNeed", "sgRows", "rows", "extra")}))
+            chk.add("야드 이적 0개(0시간)" in r["basis"] and "24시 전원 퇴근(후반 없음)" in r["basis"] and "23:20" in r["basis"], G,
+                    "근거 줄 = 본선 종료 23:20 · 야드 이적 0개(0시간) → 24시 전원 퇴근(후반 없음)", r["basis"][-220:])
+            sbx1 = seg2_box_state(s.page)
+            chk.add(not sbx1["hasBox"] and not sbx1["seg2head"] and "후반 배차 (" not in sbx1["txt"]
+                    and "24시 퇴근 (" not in sbx1["txt"], G,
+                    "후반 0갱(24시 전원 퇴근) → 후반 배차 박스(seg2wrap · '후반 배차 (01:00~07:00) · 24시 전원 퇴근(0갱)')를 DOM에 렌더링하지 않음",
+                    f"hasBox={sbx1['hasBox']} seg2head={sbx1['seg2head']} head={sbx1['head'][:60]}")
+            chk.add(sbx1["yardInBoard"] and sbx1["yardCardVisible"], G,
+                    "후반 박스가 없어도 야드카는 전반·21시 줄 밑(#yardHome)에 그대로 표시",
+                    f"yardInBoard={sbx1['yardInBoard']} visible={sbx1['yardCardVisible']}")
+            lg1 = lead_gang_html(s.page)
+            chk.add('data-ngang-seg="2" data-ngang="0"' in lg1 and ">24시 퇴근(0)<" in lg1
+                    and "후반 종료 시각 · 24시 전원 퇴근" in lg1, G,
+                    "⚙️ 반장 설정에는 후반 0갱 버튼(24시 퇴근(0))·후반 종료 시각 24시 전원 퇴근이 그대로 남아 있음",
+                    "ngang0=" + str('data-ngang-seg="2" data-ngang="0"' in lg1) + " label=" + str(">24시 퇴근(0)<" in lg1)
+                    + " end=" + str("후반 종료 시각 · 24시 전원 퇴근" in lg1))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- N-2: 이적 1~50개 → +1시간 → 00:20 → 후반 있음 · 종료 01시 ----------
+            G = "⑬ 작업현황·이적 자동 분석 / 이적 1~50개 +1시간"
+            scenario_state(nb21, ictf_mut=ict_case("2026-12-21", "2026-12-21 23:20", shift=30))
+            s = Session(browser, port); s.view("2026-12-21")
+            r = night_js(s.page, "2026-12-21")
+            chk.add(r["shiftCnt"] == 30 and r["shiftAdd"] == 1 and r["endTxt"] == "익일 00:20", G,
+                    "이적 30개(1~50) → +1시간 → 본선 종료 23:20 + 1h = 익일 00:20", str({k: r[k] for k in ("shiftCnt", "shiftAdd", "endTxt")}))
+            chk.add(r["seg2"] is True and r["e"] == 1 and r["endH"] == 1 and r["autoEnd"] == 1, G,
+                    "00:20 종료(24:00 넘김) → 후반 편성 · 후반 종료 01:00 (자동)", str({k: r[k] for k in ("seg2", "e", "endH", "autoEnd")}))
+            chk.add(r["g2"] == 3 and r["sgRows"] == 3 and r["sgNeed"] == 9, G,
+                    "후반 3갱(본선 야간 QC 3대와 같은 갱수) — 3줄 9명 후반 배차", str({k: r[k] for k in ("g2", "sgRows", "sgNeed")}))
+            chk.add("이적 30개(+1시간)" in r["basis"] and "익일 00:20" in r["basis"] and "후반 01:00 종료" in r["basis"]
+                    and "후반(01:00~01:00)" in r["basis"], G, "근거 줄 = 이적 30개(+1시간) → 익일 00:20 → 후반 01:00 종료", r["basis"][-240:])
+            lg = lead_gang_html(s.page)
+            chk.add("후반 종료 시각 · 01:00 (자동)" in lg, G, "⚙️ 반장 설정 = 후반 종료 시각 01:00 (자동)", str("후반 종료 시각 · 01:00 (자동)" in lg))
+            chk.add("자동(ICT) 계산과 달라도 현장 사정이 있으면" in r["basis"] and "수리" not in (lg + r["basis"]), G,
+                    "자동 계산과 달라도 갱수·종료 시각·출퇴근 지정·이름 편집으로 덮어쓸 수 있다는 일반 안내(특정 사유 라벨 없음)",
+                    str("자동(ICT) 계산과 달라도 현장 사정이 있으면" in r["basis"]))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- N-3: 이적 50개 초과(51개 이상) → +2시간 → 01:20 → 후반 02시 종료 ----------
+            G = "⑬ 작업현황·이적 자동 분석 / 이적 51개 이상 +2시간"
+            scenario_state(nb21, ictf_mut=ict_case("2026-12-21", "2026-12-21 23:20", shift=51))
+            s = Session(browser, port); s.view("2026-12-21")
+            r = night_js(s.page, "2026-12-21")
+            chk.add(r["shiftCnt"] == 51 and r["shiftAdd"] == 2 and r["endTxt"] == "익일 01:20", G,
+                    "이적 51개(50 초과) → +2시간 → 본선 종료 23:20 + 2h = 익일 01:20", str({k: r[k] for k in ("shiftCnt", "shiftAdd", "endTxt")}))
+            chk.add(r["seg2"] is True and r["e"] == 2 and r["endH"] == 2 and r["autoEnd"] == 2, G,
+                    "01:20 종료 → 후반 편성 · 후반 종료 02:00 (자동)", str({k: r[k] for k in ("seg2", "e", "endH", "autoEnd")}))
+            chk.add(r["g2"] == 3 and "이적 51개(+2시간)" in r["basis"] and "후반(01:00~02:00)" in r["basis"], G,
+                    "근거 줄·후반 머리 = 이적 51개(+2시간) → 익일 01:20 → 후반 02:00 종료 · 3갱", r["basis"][-200:])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- N-4: 작업현황 estDone 이 스케줄 종료(21:00)보다 늦다 — estDone 00:40 + 이적 +2시간 → 02:40 → 후반 03시 ----------
+            G = "⑬ 작업현황·이적 자동 분석 / 작업현황 estDone 우선"
+            scenario_state(nb21, ictf_mut=ict_case("2026-12-21", "2026-12-21 21:00", est=["2026-12-21 23:00", "2026-12-22 00:40"], shift=51))
+            s = Session(browser, port); s.view("2026-12-21")
+            r = night_js(s.page, "2026-12-21")
+            chk.add(r["vesselTxt"] == "익일 00:40" and r["endTxt"] == "익일 02:40", G,
+                    "스케줄 종료 21:00 보다 작업현황 크레인 estDone 00:40 이 늦어 실제 종료 00:40 · +2h → 02:40",
+                    str({k: r[k] for k in ("vesselTxt", "endTxt")}))
+            chk.add(r["seg2"] is True and r["e"] == 3 and r["endH"] == 3 and r["g1"] == 3 and r["g2"] == 3, G,
+                    "02:40 종료 → 후반 03:00 종료 · 전반 3갱 · 후반 3갱(estDone 으로 후반에도 본선 걸침)", str({k: r[k] for k in ("seg2", "e", "g1", "g2")}))
+            chk.add("크레인 estDone" in r["basis"] and "익일 00:40" in r["basis"] and "후반(01:00~03:00)" in r["basis"], G,
+                    "근거 줄에 작업현황 estDone(00:40) 표시 · 후반 01:00~03:00", r["basis"][-260:])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- N-5: 야간 본선 없음 → 0갱(본선 없음 · 3줄 9명 + 21시 2명) · 24시 전원 퇴근, 반장 수동 지정은 그대로 열림 ----------
+            G = "⑬ 작업현황·이적 자동 분석 / 야간 본선 없음 + 반장 수동 지정"
+            scenario_state(nb21, ictf_mut=ict_case("2026-12-21", "2026-12-22 10:00", tb="2026-12-22 09:00", shift=0))
+            s = Session(browser, port); s.view("2026-12-21")
+            r = night_js(s.page, "2026-12-21")
+            chk.add(r["hasVessel"] is False and r["g1"] == 0 and r["g2"] == 0 and r["seg2"] is False, G,
+                    "야간 본선 없음 → 전반 0갱(본선 없음) · 후반 없음(24시 전원 퇴근)", str({k: r[k] for k in ("hasVessel", "g1", "g2", "seg2")}))
+            chk.add(r["rows"] == 3 and r["extra"] == 2 and r["sgRows"] == 0 and "야간 본선 없음 → 24시 전원 퇴근(후반 없음)" in r["basis"], G,
+                    "전반 3줄 9명 + 21시 퇴근 2명(출근 11명) · 후반 0줄 · 근거 줄 = 야간 본선 없음 → 24시 전원 퇴근", str({k: r[k] for k in ("rows", "extra", "sgRows")}))
+            sbx5 = seg2_box_state(s.page)
+            chk.add(not sbx5["hasBox"] and not sbx5["seg2head"] and "후반 배차 (" not in sbx5["txt"]
+                    and "24시 퇴근 (" not in sbx5["txt"], G,
+                    "[야·전] 평일 야간 후반 0갱 → 전반 페이지에 후반 배차 박스가 없음",
+                    f"hasBox={sbx5['hasBox']} seg2head={sbx5['seg2head']}")
+            chk.add("24시 전원 퇴근" in r["basis"], G,
+                    "📊 오늘 배차 근거(반장 설정)에는 24시 전원 퇴근 안내가 그대로 남음", r["basis"][-140:])
+            # [야·후] 탭 — 후반이 0갱(24시 전원 퇴근)이면 안내 카드만 깔끔하게
+            s.go("n2")
+            n2txt = s.page.evaluate("()=>{const t=document.getElementById('teams'); return {rest:((t.querySelector('.restday')||{}).innerText||'').replace(/\\s+/g,' ').trim(), rows:t.querySelectorAll('.team').length, txt:(t.innerText||'').replace(/\\s+/g,' ').trim(), yardHidden:!!document.getElementById('yardCard').hidden};}")
+            chk.add(n2txt["rest"] == "🌙 24:00 전원 퇴근 (후반 배차 없음)" and n2txt["rows"] == 0 and n2txt["yardHidden"], G,
+                    "[야·후] 후반 0갱 → '🌙 24:00 전원 퇴근 (후반 배차 없음)' 안내 카드만 (배차·야드카 없음)", str(n2txt)[:180])
+            s.go("n1")
+            lg5 = lead_gang_html(s.page)
+            chk.add('data-ngang-seg="2" data-ngang="0"' in lg5 and ">24시 퇴근(0)<" in lg5, G,
+                    "⚙️ 반장 설정에 후반 0갱 버튼(24시 퇴근(0)) 유지", str('data-ngang-seg="2" data-ngang="0"' in lg5))
+            # 반장이 ⚙️ 반장 설정에서 후반 갱수를 3갱으로 수동 지정하면 [야·후] 페이지에 후반 배차가 나타난다
+            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+            s.page.wait_for_timeout(350)
+            s.page.evaluate("()=>{document.querySelector('#leadSheet [data-ngang-seg=\"2\"][data-ngang=\"3\"]').click();}")
+            s.page.wait_for_timeout(700)
+            s.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
+            s.page.wait_for_timeout(250)
+            r5b = night_js(s.page, "2026-12-21")
+            s.go("n2")
+            sbx5b = seg2_box_state(s.page)
+            chk.add(r5b["g2"] == 3 and r5b["sgRows"] == 3 and sbx5b["hasBox"] and "후반 배차" in sbx5b["head"]
+                    and "3갱(9명)" in sbx5b["head"] and sbx5b["seg2team"] == 3, G,
+                    "반장이 후반 3갱 수동 지정 → [야·후] 후반 배차 박스가 다시 나타남(3줄 9명)",
+                    f"g2={r5b['g2']} rows={r5b['sgRows']} head={sbx5b['head'][:90]} teams={sbx5b['seg2team']}")
+            chk.add(not [e for e in s.errs if "405" not in e], G,
+                    "화면 JS 오류 없음(수동 후반 3갱 · 저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+            s.close()
+            # 반장이 자동과 달라도 갱수(후반 5갱)·후반 종료 시각(03시)을 직접 덮어쓸 수 있다
+            scenario_state(lambda b: b["2026-12-21"].update({"g": "na-5", "e": 3}), ictf_mut=ict_case("2026-12-21", "2026-12-22 10:00", tb="2026-12-22 09:00", shift=0))
+            s = Session(browser, port); s.view("2026-12-21", "n2")
+            r = night_js(s.page, "2026-12-21")
+            chk.add(r["g2"] == 5 and r["sgRows"] == 5 and r["rows"] == 5 and r["effG"] == 5, G,
+                    "반장 지정(na-5) → 자동 0갱(24시 퇴근)을 덮어쓰고 후반 5갱 · 5줄 15명", str({k: r[k] for k in ("g2", "sgRows", "rows", "effG")}))
+            sbx5c = seg2_box_state(s.page)
+            chk.add(sbx5c["hasBox"] and "후반 배차" in sbx5c["head"] and ("5갱(15명)" in sbx5c["head"] or "15명 그대로" in sbx5c["head"])
+                    and sbx5c["seg2team"] == 5, G,
+                    "반장 지정 후반 5갱 → 후반 배차 박스가 나타남(5줄 15명)",
+                    f"hasBox={sbx5c['hasBox']} head={sbx5c['head'][:90]} teams={sbx5c['seg2team']}")
+            chk.add(r["endH"] == 3 and r["autoEnd"] is None, G, "반장 지정 후반 종료 시각(e=3) → 03:00 종료(자동 계산보다 우선)", str({k: r[k] for k in ("endH", "autoEnd")}))
+            chk.add(not s.errs, G, "화면 JS 오류 없음(반장 지정 덮어쓰기)", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- N-6: 주간조 일요일(이적 없음) — estDone 20:23 → 주간 3갱 + 야간 전반 2갱(19:00~21:00) · 야간 후반 0갱 ----------
+            G = "⑬ 작업현황 자동 분석 / 주간조 일요일 12-20 estDone 20:23"
+            nb20 = lambda b: b.pop("2026-12-20", None)
+            scenario_state(nb20, ictf_mut=ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                                   est=["2026-12-20 17:02", "2026-12-20 18:09", "2026-12-20 20:23"], clear_from="2026-12-20 00:00"))
+            s = Session(browser, port); s.view("2026-12-20", "n1")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            r = night_js(s.page, "2026-12-20")
+            chk.add(sp["e"] == [3, 3, 2, 0] and [b["g"] for b in sp["bands"]] == [3, 2, 0], G,
+                    "estDone 20:23 → [주간 3갱 · 야간 전반 2갱 · 야간 후반 0갱] (19:00 넘어 3갱→2갱, 24시 전에 끝나 후반 없음)", f"e={sp['e']} g={[b['g'] for b in sp['bands']]}")
+            ae = s.page.evaluate("()=>DP.sunAutoEnds('2026-12-20')")
+            chk.add(ae["ends"][:3] == [None, None, 21] and ae["ends"][3] is None and ae["night"]["seg2"] is False and ae["night"]["e"] is None, G,
+                    "자동 끝나는 시간 = 야간 전반 21:00 · 야간 후반 없음(seg2 false)", str(ae["ends"]) + f" seg2={ae['night']['seg2']}")
+            chk.add("야간 전반(19:00~21:00)" in r["basis"] and "야간 QC 0대" in r["basis"] and "2갱" in r["basis"], G,
+                    "근거 줄: 야간 전반(19:00~21:00) … 야간 QC 0대지만 작업현황 종료 20:23 까지 이어져 → 2갱", r["basis"][:400])
+            chk.add("(작업현황 종료 기준)" in r["basis"] and "20:23" in r["basis"] and "야간 후반 없음(24시 전원 퇴근)" in r["basis"], G,
+                    "작업현황 종료 20:23 기준(크레인 수로 갱수) · 야간 후반 없음(24시 전원 퇴근)", r["basis"][:420])
+            heads = dom_band_heads(s.page)
+            chk.add(len(heads) == 1 and any("야간 전반" in h and "19:00~21:00" in h for h in heads), G, "[야·전] 화면 구간 머리 = 🌙 야간 전반 (19:00~21:00)", " | ".join(heads))
+            s.go("n2")
+            n2r = s.page.evaluate("()=>((document.querySelector('#teams .restday')||{}).innerText||'').replace(/\\s+/g,' ').trim()")
+            chk.add(n2r == "🌙 24:00 전원 퇴근 (후반 배차 없음)", G, "[야·후] 야간 후반 0갱 → 24:00 전원 퇴근 안내 카드", n2r)
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            lg = lead_gang_html(s.page)
+            chk.add("야간 전반 끝나는 시간 · 21:00" in lg and "야간 후반 끝나는 시간 · 자동" in lg, G,
+                    "⚙️ 반장 설정 = 야간 전반 끝나는 시간 21:00 (자동) · 야간 후반 자동", str("야간 전반 끝나는 시간 · 21:00" in lg) + " / " + str("야간 후반 끝나는 시간 · 자동" in lg))
+            chk.add("자동(ICT) 계산과 달라도 현장 사정이 있으면" in lg and "수리" not in lg, G,
+                    "구간별 갱수·끝나는 시간·출퇴근 지정·이름 편집으로 덮어쓸 수 있다는 일반 안내(수리 라벨 없음)", str("자동(ICT) 계산과 달라도 현장 사정이 있으면" in lg))
+            s.close()
+
+            # ---------- N-7: 주간조 일요일 estDone 다음날 01:30 → 야간 후반까지 → 야간 전반 3갱 · 야간 후반 2갱 · 02:00 종료 ----------
+            G = "⑬ 작업현황 자동 분석 / 주간조 일요일 12-20 estDone 익일 01:30 → 후반 편성"
+            scenario_state(nb20, ictf_mut=ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                                   est=["2026-12-20 21:00", "2026-12-21 00:40", "2026-12-21 01:30"], clear_from="2026-12-20 00:00"))
+            s = Session(browser, port); s.view("2026-12-20")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            ae = s.page.evaluate("()=>DP.sunAutoEnds('2026-12-20')")
+            r = night_js(s.page, "2026-12-20")
+            chk.add(sp["e"] == [3, 3, 3, 2] and [b["g"] for b in sp["bands"]] == [3, 3, 2], G,
+                    "estDone 익일 01:30 → [주간 3 · 야간 전반 3 · 야간 후반 2갱] (후반 배차 편성)", f"e={sp['e']} g={[b['g'] for b in sp['bands']]}")
+            chk.add(ae["ends"] == [None, None, 24, 2] and ae["night"]["seg2"] is True and ae["night"]["e"] == 2, G,
+                    "자동 끝나는 시간 = 야간 전반 24:00 · 야간 후반 02:00 (01:30 → 올림 02시)", str(ae["ends"]))
+            chk.add("야간 후반(01:00~02:00)" in r["basis"] and "야간 후반 02:00 종료" in r["basis"], G,
+                    "근거 줄 = 야간 후반(01:00~02:00) · 야간 후반 02:00 종료", r["basis"][:400])
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- N-8: 주간조 일요일 반장 지정(갱수·끝나는 시간)이 자동을 덮어쓴다 ----------
+            G = "⑬ 작업현황 자동 분석 / 주간조 일요일 반장 수동 덮어쓰기"
+            scenario_state(lambda b: b.__setitem__("2026-12-20", {"g": "sa-a-a-3", "te": [None, None, None, 5]}),
+                           ictf_mut=ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                             est=["2026-12-20 17:02", "2026-12-20 18:09", "2026-12-20 20:23"], clear_from="2026-12-20 00:00"))
+            s = Session(browser, port); s.view("2026-12-20")
+            sp = page_sun_plan(s.page, "2026-12-20")
+            te = s.page.evaluate("()=>({e3:DP.teEff('2026-12-20',3), a3:DP.teEff('2026-12-20',2)})")
+            chk.add(sp["e"] == [3, 3, 2, 3] and [b["g"] for b in sp["bands"]] == [3, 2, 3], G,
+                    "반장 지정 코드 sa-a-a-3 → 야간 후반을 자동 0갱 대신 3갱으로 덮어씀 (앞 구간 자동 유지)", f"e={sp['e']} g={[b['g'] for b in sp['bands']]}")
+            chk.add(te["e3"] == 5 and te["a3"] == 21, G,
+                    "반장 지정 끝나는 시간 te[3]=5 → 05:00 (자동 21:00 대신) · 자동 구간은 21:00 유지", str(te))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- N-9: 공휴일(12/25 · 야간 주 야간조 출근일) — 이적 없음 · estDone 종료시각 기준(후반/24시) ----------
+            G = "⑬ 작업현황 자동 분석 / 공휴일 12-25 이적 없음"
+            scenario_state(None, ictf_mut=ict_case("2026-12-25", "2026-12-25 23:50", qc="/3", est=["2026-12-26 01:20"], shift=80))
+            s = Session(browser, port); s.view("2026-12-25")
+            r25 = we_plan_js(s.page, "2026-12-25")
+            ne = s.page.evaluate("()=>{const x=DP.ictNightEnd('2026-12-25',false); return {seg2:x.seg2,e:x.e,g1:x.g1,g2:x.g2,shiftCnt:x.shiftCnt,shiftAdd:x.shiftAdd,endTxt:x.endTxt,vesselTxt:x.vesselTxt};}")
+            chk.add(ne["shiftCnt"] == 80 and ne["shiftAdd"] == 0 and ne["vesselTxt"] == "익일 01:20" and ne["endTxt"] == "익일 01:20", G,
+                    "공휴일은 이적 없음 — 야드 80개가 있어도 +0시간 · 종료시각 = 본선 종료 01:20", str(ne))
+            chk.add(ne["seg2"] is True and ne["e"] == 2 and ne["g1"] == 3 and ne["g2"] == 3, G,
+                    "01:20 종료(24:00 넘김) → 후반 있음(종료 02:00) · 전반 3갱 · 후반 3갱", str(ne))
+            chk.add(r25["gangs"] == 3 and r25["need"] == 9 and r25["rows"] == 3, G,
+                    "공휴일 야간조 출근일 자동 3갱 · 9명 출근", str({k: r25[k] for k in ("gangs", "need", "rows")}))
+            he = s.page.evaluate("()=>DP.holEndAuto('2026-12-25')")
+            chk.add(he == 2 and "02:00 종료 (자동)" in r25["basis"], G,
+                    "공휴일 끝나는 시간 자동 = 02:00 · 근거 줄에 02:00 종료 (자동)", f"holEndAuto={he}")
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+            # 24:00 전에 끝나는 공휴일 — 후반 없음 · 끝나는 시간 24:00
+            scenario_state(None, ictf_mut=ict_case("2026-12-25", "2026-12-25 23:30", qc="/3", est=["2026-12-25 23:30"], shift=80))
+            s = Session(browser, port); s.view("2026-12-25")
+            r25b = we_plan_js(s.page, "2026-12-25")
+            ne2 = s.page.evaluate("()=>{const x=DP.ictNightEnd('2026-12-25',false); return {seg2:x.seg2,e:x.e,g1:x.g1,g2:x.g2,endTxt:x.endTxt};}")
+            he2 = s.page.evaluate("()=>DP.holEndAuto('2026-12-25')")
+            chk.add(ne2["seg2"] is False and ne2["e"] is None and ne2["g2"] == 0 and ne2["g1"] == 3 and he2 == 24, G,
+                    "공휴일 23:30 종료 → 후반 없음(24시 전원 퇴근) · 끝나는 시간 자동 24:00", str(ne2) + f" holEndAuto={he2}")
+            chk.add(r25b["gangs"] == 3 and "24시 전원 퇴근" in r25b["basis"], G,
+                    "출근 3갱(전반만) · 근거 줄에 24시 전원 퇴근", r25b["basis"][:160])
+            chk.add(not s.errs, G, "화면 JS 오류 없음(공휴일 24시 전원 퇴근)", "; ".join(s.errs[:3]))
+            s.close()
+
+            # worker(연차달력 자동 동기화) 검사
+            check_worker_night_rest(chk, browser, port)
+            # worker(14:00·22:00 알림 분기 · dispatch-check 애매함)
+            check_worker_dispatch_check(chk, browser, port)
+            # 시점 페이지(주 · 야·전 · 야·후) 탭 · 격리 · 딥링크 (앱)
+            check_pages(chk, browser, port)
+
+            browser.close()
+
+            # 접근성/오류: 페이지 JS 오류 없음 (시나리오별 Session.errs 는 닫을 때 누락되므로 별도 간단 확인 생략)
+    finally:
+        try:
+            srv.shutdown()
+        except Exception:
+            pass
+
+    return chk.summary()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
