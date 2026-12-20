@@ -4860,6 +4860,11 @@ function renderTeams(c){
   }
   el.teams.innerHTML=(function(){
     if(isSunNightWeek(c.iso)) return '<div class="restday">🌙 <b>야간조 쉬는 날</b> — 오늘은 근무가 없어요 (전원 휴무)</div>';
+    /* 0갱(전원 휴무) 휴일 — 본선이 없어 출근 인원이 0명일 때 (예: 야간 주 공휴일·토요일 자동 0갱) */
+    if(isRest(c.iso) && !c.sun && c.dd && c.dd.we && c.dd.we.plan && c.dd.we.plan.gangs===0 && !c.teams.length){
+      var nr0=(shiftOf(c.iso)==="night");
+      return dayHeadHtml(c)+'<div class="restday">'+(nr0?'🌙':'☀️')+' <b>전원 휴무</b> — '+(nr0?'야간':'주간')+' 본선이 없어 출근 0명(0갱)이에요</div>';
+    }
     if(c.sun){ var sh=sunTeamsHtml(c); if(sh!==null) return sh; }
     /* 전반/후반이 나뉘는 날 — 전반 배차(팀 + 21시 퇴근) 바로 밑, 후반 배차 위에 야드카가 들어온다 */
     var mid=(isNightAutoDay(c.iso) && c.seg2)?'<div id="yardHome" class="yardhome"></div>':"";
