@@ -3362,7 +3362,8 @@ function sunBandsPlan(iso,teams,si,locked){
     var same=(prevTeams && g>0)?teamsEq(prevTeams,teams2):false;
     var main=false;
     if(g===nT && nT>0 && mainTeams===null && !mainDone){ mainTeams=teams2; mainDone=true; main=true; }
-    out.push({keys:b.keys,part:b.part,label:b.label,range:b.range,g:g,autoG:b.autoG,src:b.src,vessels:b.vessels,qc:b.qc,
+    out.push({keys:b.keys,part:b.part,label:b.label,range:b.range,g:g,autoG:b.autoG,src:b.src,
+      srcFirst:(si&&si.segs&&si.segs[b.keys[0]])?si.segs[b.keys[0]].src:b.src,vessels:b.vessels,qc:b.qc,
       teams:teams2,retire:retire,need:ws.need,n1:total,base:main,same:same,grew:!!(g>prevG)});
     prevTeams=teams2; if(g>0) prevG=g;
   });
@@ -3372,9 +3373,20 @@ function sunBandsPlan(iso,teams,si,locked){
  * 앞 구간보다 갱수가 커지면(예: 주간 3갱 → 야간 5갱) 앞 구간 인원은 그대로 이어서 일하고,
  * 새로 늘어난 인원(늦은 출근)은 실제로 그 갱수가 되는 본선 입항 시각에 합류한다.
  *   예: 12/20 야간 — HEUNG-A SARAH 19:00(/2) → 2갱, KMTC SINGAPORE 21:00(2/3) 합류 → 5갱 이면 21:00 합류.
- * sunBandGrowTime 은 그 구간 본선들을 입항 시각 순으로 누적해 QC 합계가 구간 갱수에 닿는 시각(HH:MM)을 찾는다. */
-function sunBandGrowTime(iso, b){
+ * 단, 그 구간의 첫 세그먼트(예: 야간 전반 k=2 · 주간 후반 k=1 · 야간 후반 k=3) 갱수를 반장이 직접 지정
+ * (자동(ICT)이 아님)했으면 ICT 입항 시각으로 중간에 쪼개지 않고 구간 시작 시각부터 지정한 갱수 전체가 출근한다.
+ * sunBandGrowTime 은 그 구간 본선들을 입항 시각 순으로 누적해 QC 합계가 구간 갱수에 닿는 시각(HH:MM)을 찾는다.
+ *   (반장 수동 지정 구간이면 null → 부르는 쪽에서 구간 시작 시각 SUN_SEG_START_TXT 로 채운다) */
+function sunBandFirstSrc(sun, b){
+  /* 그 구간(밴드)의 첫 세그먼트 갱수 출처 — "foreman"이면 반장 수동 지정, "ict"면 자동(ICT) */
   if(!b || !b.keys || !b.keys.length) return null;
+  if(sun && sun.segs && sun.segs[b.keys[0]]) return sun.segs[b.keys[0]].src;
+  return b.srcFirst||b.src||null;
+}
+function sunBandGrowTime(iso, b, sun){
+  if(!b || !b.keys || !b.keys.length) return null;
+  var siG=sun||sunInfo(iso);
+  if(sunBandFirstSrc(siG,b)==="foreman") return null;
   var wins=sunWindows(iso);
   var ws=wins[b.keys[0]], we=wins[b.keys[b.keys.length-1]];
   if(!ws||!we) return null;
@@ -3404,9 +3416,10 @@ function sunBandGrowTime(iso, b){
   return kstHhmm(hit);
 }
 /* 앞 구간보다 인원이 늘어난 구간들 — 늦게 합류하는 사람과 시각
- *   [{bi: 늘어난 구간(인덱스), split: 합류자 앞까지의 줄 수, prevG, g, addG, time:'21:00', autoTime, nums:[늦게 오는 번호], lateTeams, prevTeams}]
+ *   [{bi: 늘어난 구간(인덱스), split: 합류자 앞까지의 줄 수, prevG, g, addG, time:'21:00', autoTime, bandStart, manualStart, nums:[늦게 오는 번호], lateTeams, prevTeams}]
  *   time 은 그 구간 본선 입항 시각(sunBandGrowTime)이고, 반장이 후발조 출근 시각을 직접 고른 경우(lt)에는
- *   맨 마지막에 합류하는 후발조의 시각만 그 시각으로 바꾼다(앞 구간 합류는 그대로). */
+ *   맨 마지막에 합류하는 후발조의 시각만 그 시각으로 바꾼다(앞 구간 합류는 그대로).
+ *   그 구간 첫 세그먼트 갱수를 반장이 직접 지정했으면(manualStart) ICT 입항 시각 대신 구간 시작 시각부터 합류한다. */
 function sunGrows(iso, sun){
   var out=[];
   if(!sun || !sun.bands || sun.bands.length<2) return out;
@@ -3434,10 +3447,16 @@ function sunGrows(iso, sun){
       if(has) rowsLate.push(t);
       if(allIn && !has){ split++; rowsPrev.push(t); }
     });
-    var tmAuto=sunBandGrowTime(iso,b)||((b.keys&&b.keys.length)?SUN_SEG_START_TXT[b.keys[0]]:"");
+    var bKeys=(b.keys&&b.keys.length)?b.keys:[];
+    var bStart=bKeys.length?(SUN_SEG_START_TXT[bKeys[0]]||""):"";
+    /* 그 구간의 첫 세그먼트(예: 야간 전반 k=2 · 주간 후반 k=1 · 야간 후반 k=3) 갱수를 반장이 직접 지정했으면
+     * ICT 본선 입항 시각(22:00 등)을 끌어와 중간에 쪼개지 않고 구간 시작 시각(19:00 등)부터 지정 갱수 전체가 출근한다.
+     * 반장이 자동(ICT)로 둔 구간에서만 ICT 입항 시각으로 늦은 합류를 나눈다. */
+    var manualFirst=(sunBandFirstSrc(sun,b)==="foreman");
+    var tmAuto=manualFirst?(bStart||sunBandGrowTime(iso,b,sun)):(sunBandGrowTime(iso,b,sun)||bStart);
     var tm=(i===lastGrowIdx && ltV)?(ltV+":00"):tmAuto;   /* 반장이 고른 후발조 출근 시각(마지막 합류)만 그 시각으로 */
     out.push({bi:i, prevG:(p.teams||[]).length, split:split, g:b.g, addG:Math.max(1,b.g-p.g), time:tm, autoTime:tmAuto,
-      bandStart:(b.keys&&b.keys.length)?(SUN_SEG_START_TXT[b.keys[0]]||""):"", lt:ltG||null,
+      bandStart:bStart, manualStart:manualFirst, lt:ltG||null,
       nums:late, lateTeams:cloneTeams(rowsLate), prevTeams:cloneTeams(rowsPrev)});
   }
   return out;
@@ -5304,6 +5323,9 @@ function lateYardInfo(c){
   if(!c || !c.iso || !isSunDayWeek(c.iso) || !c.sun || !c.sun.bands || c.sun.bands.length<2) return null;
   var gi=sunGrowInfo(c.iso, c.sun);
   if(!gi || !gi.time || !gi.lateTeams || !gi.lateTeams.length) return null;
+  /* 구간 시작 시각과 동시에 합류(예: 야간 전반 4갱 수동 지정 → 19:00 합류)이고 반장이 후발조 시각(lt)을
+   * 따로 고르지 않았으면 늦게 오는 사람들이 따로 없다 — 후발조 야드카 타일·전용 슬롯을 만들지 않는다. */
+  if(gi.bandStart && gi.time===gi.bandStart && !gi.lt) return null;
   var m=/^(\d{1,2}):(\d{2})$/.exec(String(gi.time));
   if(!m) return null;
   var hh=Math.round(+m[1]); if(!(hh>=1 && hh<=24)) return null;
