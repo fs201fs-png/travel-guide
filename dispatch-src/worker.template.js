@@ -156,10 +156,10 @@ function nightGVal(raw) {
   if (a === '5') return null;                 /* 전반은 4갱(4~5갱)까지만 */
   return raw;
 }
-/* 주간조 일요일 갱수 코드 — s + 주간 전반·주간 후반·야간 전반·야간 후반 (각 a = 자동(ICT), 0~5 = 반장 지정) */
+/* 주간조 일요일 갱수 코드 — s + 주간 전반·주간 후반·야간 전반·야간 후반 (각 a = 자동(ICT), 0~6 = 반장 지정 · 주간 최대 6갱=12대, 야간 최대 5갱=10대) */
 function sunGVal(raw) {
   if (typeof raw !== 'string') return null;
-  return /^s(a|[0-5])(?:-(a|[0-5])){3}$/.test(raw) ? raw : null;
+  return /^s(a|[0-6])(?:-(a|[0-6])){3}$/.test(raw) ? raw : null;
 }
 function gangCodeVal(raw) {
   return nightGVal(raw) || sunGVal(raw);
@@ -1280,7 +1280,7 @@ function dayGangsFromQcS(list) {
 }
 function sunCodeReadS(v) {
   if (typeof v !== 'string') return null;
-  if (!/^s(a|[0-5])(?:-(a|[0-5])){3}$/.test(v)) return null;
+  if (!/^s(a|[0-6])(?:-(a|[0-6])){3}$/.test(v)) return null;
   const p = v.slice(1).split('-');
   const cv = function (x) { return (x === 'a') ? null : +x; };
   return { raw: v, v: [cv(p[0]), cv(p[1]), cv(p[2]), cv(p[3])] };

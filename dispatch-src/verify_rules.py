@@ -635,7 +635,9 @@ def page_tabs(page):
         """()=>({tabs:Array.from(document.querySelectorAll('#pageTabs .ptab')).map(e=>({p:e.getAttribute('data-page'),
               label:(e.innerText||'').replace(/\\s+/g,'').trim(), on:e.classList.contains('on'), sel:e.getAttribute('aria-selected')})),
             cur:DP.page(), pages:DP.pages(),
-            rowHidden:!!(document.getElementById('pageRow')||{}).hidden}) """
+            badgeHidden:!!(document.getElementById('pageBadgeWrap')||{}).hidden,
+            badge:(document.getElementById('pageBadgeTxt')||{}).textContent||'',
+            rowHidden:!!(document.getElementById('pageBadgeWrap')||{}).hidden}) """
     )
 
 
@@ -1498,8 +1500,11 @@ def snap_page_info(page):
         """()=>{
           const txt=(e)=>(e&&(e.innerText||e.textContent)||'').replace(/\\s+/g,' ').trim();
           const hid=(id)=>{ const e=document.getElementById(id); if(!e) return true; return getComputedStyle(e).display==='none'; };
+          const bg=document.getElementById('pageBadge'), bwx=document.getElementById('pageBadgeWrap');
           return {
-            badge: txt(document.getElementById('snapBar')), badgeHidden: !!(document.getElementById('snapBar')||{}).hidden,
+            badge: txt(bg), badgeTitle: bg?(bg.getAttribute('title')||'')+' '+(bg.getAttribute('aria-label')||''):'',
+            badgeCls: bg?String(bg.className||''):'', badgeText: txt(document.getElementById('pageBadgeTxt')),
+            badgeHidden: !bwx||!!bwx.hidden||!bg||!!bg.hidden,
             snapmode: document.body.classList.contains('snapmode'),
             hdr: txt(document.getElementById('hdrDate')), sub: txt(document.getElementById('teamSub')),
             teams: Array.from(document.querySelectorAll('#teams .team')).map(e=>txt(e)),
@@ -1607,9 +1612,10 @@ def check_snap_history(chk, browser, port):
     s = Session(browser, port)
     s.view("2026-12-21", "n1")
     i0 = snap_page_info(s.page)
-    chk.add(i0["badgeHidden"] and not i0["snapmode"] and tab_labels(i0) == ["야·전", "야·후"]
+    chk.add((not i0["badgeHidden"]) and i0["badgeText"] == "야·전" and "snap" not in i0["badgeCls"] and not i0["snapmode"]
+            and tab_labels(i0) == ["야·전", "야·후"]
             and all((not t["hist"]) and (not t["live"]) for t in i0["tabs"]), G,
-            "이력 없는 날: 기존 시점 탭(야·전·야·후) 그대로 · 확정본 배지 없음", str(tab_labels(i0)))
+            "이력 없는 날: 날짜 옆 배지 '야·전' · 메뉴에 시점(야·전·야·후) · 확정본 배지(초록)·상단 배너 없음", str((i0["badgeText"], tab_labels(i0))))
     # 호기·야드카를 기기에 넣고(반장 수정) 보내기 → 스냅샷 내용에 들어가는지
     s.page.evaluate("""()=>{ const st=DP.state(); st.L.host['2026-12-21']={h:{'1a':3,'1b':7}, at:'2026-12-21T00:00:00.000Z'};
         st.L.yard['2026-12-21']=[{s:'19',no:'',w:[4],who:''}]; DP.render(); }""")
@@ -1626,19 +1632,21 @@ def check_snap_history(chk, browser, port):
     chk.add(tab_labels(i1) == [lab1, "✏️편집"] and i1["tabs"][0]["hist"] and i1["tabs"][0]["on"]
             and items and i1["tabs"][0]["id"] == items[0]["id"] and i1["tabs"][1]["live"] and not i1["tabs"][1]["hist"], G,
             "발송 직후 탭 — [HH:MM 야·전] 이력(활성) + [✏️ 편집] 탭", str(tab_labels(i1)))
-    chk.add(bool(items) and (("📌 " + items[0]["hhmm"] + " 발송 확정본") in i1["badge"]) and not i1["badgeHidden"] and i1["snapmode"]
+    chk.add(bool(items) and (("📌 " + items[0]["hhmm"] + " 발송 확정본") in i1["badgeTitle"]) and not i1["badgeHidden"]
+            and i1["badgeText"] == items[0]["hhmm"] + " 야·전" and "snap" in i1["badgeCls"] and i1["snapmode"]
             and i1["actionHidden"] and i1["pushLeadHidden"] and i1["setHidden"] and i1["hostPickBtns"] == 0, G,
-            "발송 확정본 배지(📌 HH:MM 발송 확정본) · 읽기 전용(배차 바꾼/반장 설정/알림/설정 숨김 · 호기 버튼 없음)",
-            i1["badge"][:70] + f" snapmode={i1['snapmode']} hostBtn={i1['hostPickBtns']}")
+            "발송 확정본 — 날짜 옆 컴팩트 배지(HH:MM 야·전) · 툴팁 '📌 HH:MM 발송 확정본' · 읽기 전용(배차 바꿈/반장 설정/알림/설정 숨김 · 호기 버튼 없음)",
+            i1["badgeText"] + " | " + i1["badgeTitle"][:60] + f" snapmode={i1['snapmode']} hostBtn={i1['hostPickBtns']}")
     chk.add(snap_content(i1) == snap_content(live1), G,
             "발송 확정본 페이지 = 보낸 순간의 배차표·호기·야드카·연차·휴무 그대로",
             "teams " + str(len(i1["teams"])) + "줄 / " + str(snap_content(i1) == snap_content(live1)))
-    # 확정본 배지의 [✏️ 편집] → 실시간 편집 화면
-    s.page.evaluate("()=>{const b=document.getElementById('snapEditBtn'); if(b) b.click();}")
+    # 확정본 배지 메뉴의 [✏️ 편집] → 실시간 편집 화면
+    s.page.evaluate("()=>document.querySelector('#pageTabs [data-edit]').click()")
     s.page.wait_for_timeout(400)
     ie = snap_page_info(s.page)
-    chk.add(not ie["snapmode"] and ie["badgeHidden"] and tab_labels(ie)[1] == "✏️야·전" and ie["tabs"][1]["on"], G,
-            "확정본 [✏️ 편집] → 실시간 편집 화면(편집 탭 활성)", str([(t["txt"], t["on"]) for t in ie["tabs"]]))
+    chk.add(not ie["snapmode"] and (not ie["badgeHidden"]) and ie["badgeText"] == "야·전" and "snap" not in ie["badgeCls"]
+            and tab_labels(ie)[1] == "✏️야·전" and ie["tabs"][1]["on"], G,
+            "확정본 [✏️ 편집] → 실시간 편집 화면(배지 '야·전' · 편집 시점 활성)", str([(t["txt"], t["on"]) for t in ie["tabs"]]))
     s.close()
 
     # ---------- 3) 나중에 ICT·배차·야드카·호기가 바뀌어도 이미 보낸 페이지는 그대로 ----------
@@ -1683,8 +1691,8 @@ def check_snap_history(chk, browser, port):
     items3 = STATE["hist"]["2026-12-21"]["items"]
     i3 = snap_page_info(s3.page)
     chk.add(len(items3) == 3 and items3[2]["p"] == "n2" and i3["snap"] and i3["snap"]["id"] == items3[2]["id"]
-            and snap_content(i3) == snap_content(live3) and ("야간 후반" in i3["badge"]), G,
-            "야·후 페이지에서 보내기 → p=n2 페이지가 3번째로 추가 · 배지 '야간 후반'", str(items3[2]["p"]) + " | " + i3["badge"][:60])
+            and snap_content(i3) == snap_content(live3) and ("야간 후반" in i3["badgeTitle"]) and i3["badgeText"].endswith("야·후"), G,
+            "야·후 페이지에서 보내기 → p=n2 페이지가 3번째로 추가 · 배지 'HH:MM 야·후' · 툴팁 '야간 후반'", str(items3[2]["p"]) + " | " + i3["badgeText"])
     tabs3 = tab_labels(i3)
     want3 = [(items3[0]["hhmm"] + " 야·전").replace(" ", ""), (items3[1]["hhmm"] + " 야·전").replace(" ", ""), (items3[2]["hhmm"] + " 야·후").replace(" ", ""), "✏️편집"]
     chk.add(tabs3 == want3 and [t["hist"] for t in i3["tabs"]] == [True, True, True, False]
@@ -1734,11 +1742,12 @@ def check_snap_history(chk, browser, port):
             and all(x not in d2["url"] for x in ("d=", "p=", "snap=")), G,
             "딥링크 ?d=2026-12-21 만 → 이력이 있으면 가장 최근 발송본(3페이지)이 열림", str(d2["snap"]))
     d3 = deep_hist("?d=2026-12-21&snap=bogus99")
-    chk.add(d3["snap"] is None and not d3["snapmode"] and d3["badgeHidden"] and d3["cur"] == "n1" and "snap=" not in d3["url"], G,
-            "없는 snap id → 실시간 편집 화면으로 자연스럽게 (배지 없음)", str(d3["cur"]) + " " + d3["url"])
+    chk.add(d3["snap"] is None and not d3["snapmode"] and (not d3["badgeHidden"]) and d3["badgeText"] == "야·전"
+            and "snap" not in d3["badgeCls"] and d3["cur"] == "n1" and "snap=" not in d3["url"], G,
+            "없는 snap id → 실시간 편집 화면으로 자연스럽게 (배지 '야·전')", str(d3["cur"]) + " " + d3["badgeText"] + " " + d3["url"])
     d4 = deep_hist("?d=2026-12-22")
-    chk.add(d4["snap"] is None and d4["badgeHidden"] and not d4["snapmode"] and tab_labels(d4) == ["야·전", "야·후"], G,
-            "이력 없는 날(?d=2026-12-22) → 기존 시점 탭 그대로", str(tab_labels(d4)))
+    chk.add(d4["snap"] is None and (not d4["badgeHidden"]) and d4["badgeText"] == "야·전" and not d4["snapmode"] and tab_labels(d4) == ["야·전", "야·후"], G,
+            "이력 없는 날(?d=2026-12-22) → 배지 '야·전' · 메뉴에 시점(야·전·야·후)", str(tab_labels(d4)))
     chk.add(not d1["errs"] and not d2["errs"] and not d3["errs"] and not d4["errs"], G,
             "스냅샷 딥링크 화면 JS 오류 없음", "; ".join((d1["errs"] + d2["errs"] + d3["errs"] + d4["errs"])[:3]))
 
@@ -1991,7 +2000,7 @@ def check_crew_night_lock(chk, browser, port):
     hs.page.evaluate("()=>DP.setView('2026-12-21')")
     hs.page.wait_for_timeout(1100)
     v = lock_view(hs.page)
-    snap = hs.page.evaluate("()=>{const s=DP.viewSnap(); const b=document.getElementById('snapBar'); return {snap:s?{id:s.id,p:s.p}:null, badgeHidden:!!b.hidden, snapmode:document.body.classList.contains('snapmode'), rows:document.querySelectorAll('#teams .team').length};}")
+    snap = hs.page.evaluate("()=>{const s=DP.viewSnap(); const w=document.getElementById('pageBadgeWrap'), b=document.getElementById('pageBadge'); return {snap:s?{id:s.id,p:s.p}:null, badgeHidden:!w||!!w.hidden, badgeTxt:(document.getElementById('pageBadgeTxt')||{}).textContent||'', snapmode:document.body.classList.contains('snapmode'), rows:document.querySelectorAll('#teams .team').length};}")
     chk.add(snap["snap"] and snap["snap"]["id"] == "h1400x" and snap["snapmode"] and snap["rows"] > 0 and (not v["hasLock"]), G,
             "조원 12/21 [야·전] — 발송된 14:00 확정본(hist)이 있으면 열림(읽기 전용 확정본)", str(snap))
     # ✏️ 편집 → 실시간 n1 도 hist 가 있어 열림 · n2 는 이력이 없어 잠금
@@ -2006,6 +2015,342 @@ def check_crew_night_lock(chk, browser, port):
             "조원 12/21 [야·후] — 아직 발송 이력이 없고 14시 전이라 잠금", str({k: v[k] for k in ("locked", "rows")}))
     chk.add(not hs.errs, G, "스냅샷 이력·잠금 전환 중 JS 오류 없음", "; ".join(hs.errs[:3]))
     hs.close()
+
+
+def frame_info(page):
+    """고정 틀 상태 — 활성 줄(.team:not(.r21team)) · 빈 줄(.tblank) · 21시 줄 · 높이 · 야드카 위치"""
+    return page.evaluate(
+        """()=>{
+          const txt=(e)=>(e&&((e.innerText!=null)?e.innerText:e.textContent)||'').replace(/\\s+/g,' ').trim();
+          const t=document.getElementById('teams');
+          const rows=[...t.querySelectorAll('.team:not(.r21team)')];
+          const bl=[...t.querySelectorAll('.tblank')];
+          const r21=[...t.querySelectorAll('.r21team')];
+          const yc=document.getElementById('yardCard');
+          const h=(e)=>e?Math.round(e.getBoundingClientRect().height):null;
+          const kids=[...t.children];
+          const lastFrame=(()=>{
+            const fr=[...t.querySelectorAll('.team:not(.r21team), .tblank')];
+            return fr.length?fr[fr.length-1]:null;
+          })();
+          const seg2=t.querySelector('.seg2wrap');
+          const lastBl=bl.length?bl[bl.length-1]:null;
+          const inSeg2=[...(seg2?seg2.querySelectorAll('.tblank'):[])].length;
+          const order=(a,b)=>{ if(!a||!b) return null; const bs=[...t.querySelectorAll('.team, .tblank, .r21grp, #yardHome, .seg2wrap')];
+            const closer=(x,y)=>{ if(x===y) return true; if(x.contains(y)) return true; if(y.contains(x)) return false;
+              return !!(x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING); }; return closer(a,b); };
+          return {
+            active:rows.length, blanks:bl.length, r21:r21.length,
+            frameTotal:rows.length+bl.length,
+            rowH:rows[0]?h(rows[0]):null, blankH:bl[0]?h(bl[0]):null,
+            inSeg2:inSeg2, seg2Blanks:(seg2?seg2.querySelectorAll('.tblank').length:0),
+            blankBeforeR21:lastBl&&t.querySelector('.r21grp')?order(lastBl,t.querySelector('.r21grp')):null,
+            blankInsideSeg2:lastBl?(seg2&&seg2.contains(lastBl)):null,
+            blanksAfterLastTeam:(()=>{ const all=[...t.querySelectorAll('.team:not(.r21team), .tblank')];
+              const li=all.map(e=>e.classList.contains('tblank')?0:1).lastIndexOf(1);
+              return li>=0 && all.slice(li+1).every(e=>e.classList.contains('tblank')); })(),
+            lastFrameBeforeYard:lastFrame&&yc?order(lastFrame,yc):null,
+            yardParent:(yc&&yc.parentNode&&yc.parentNode.id)||'',
+            yardInsideTeams:!!(yc&&t.contains(yc)),
+            yardHidden:yc?!!yc.hidden:null,
+            rowHAll:rows.map(h), blankHAll:bl.map(h),
+            kids:kids.map(k=>k.className||k.id),
+            sub:txt(document.getElementById('teamSub')),
+          };
+        }"""
+    )
+
+
+def board_style_info(page):
+    return page.evaluate(
+        """()=>{
+          const txt=(e)=>(e&&((e.innerText!=null)?e.innerText:e.textContent)||'').replace(/\\s+/g,' ').trim();
+          const rect=(e)=>e?e.getBoundingClientRect().toJSON():null;
+          const bg=document.getElementById('pageBadge'), bw=document.getElementById('pageBadgeWrap');
+          const dt=document.getElementById('hdrDate');
+          const menu=document.getElementById('pageTabs');
+          const yl=document.getElementById('yardList');
+          const ycs=[...document.querySelectorAll('#yardList .yslot')];
+          const yg=yl?getComputedStyle(yl):null;
+          return {
+            hasSnapBar:!!document.getElementById('snapBar'), hasSubrow:!!document.querySelector('.subrow'),
+            hasPageRow:!!document.getElementById('pageRow'),
+            snapbarOld:!!document.querySelector('.snapbar'),
+            refreshInTopbar:!!document.querySelector('#topbar #refreshBtn'),
+            todayInTopbar:!!document.querySelector('#topbar #todayBtn'),
+            topbarH:Math.round(rect(document.getElementById('topbar')).height),
+            badgeHidden:!bw||!!bw.hidden, badge:txt(document.getElementById('pageBadgeTxt')), badgeCls:bg?String(bg.className||''):'',
+            badgeAll:txt(bg), badgeTitle:bg?(bg.getAttribute('title')||''):'',
+            ariaExp:bg?bg.getAttribute('aria-expanded'):null,
+            caretHidden:!!document.getElementById('pageBadgeCaret').hidden,
+            menuHidden:!!menu.hidden, menuItems:[...document.querySelectorAll('#pageTabs .ptab')].map(e=>({t:txt(e).replace(/\\s+/g,''),on:e.classList.contains('on'),hist:e.classList.contains('hist'),live:e.classList.contains('live')})),
+            badgeInDateBox:!!(bw&&bw.closest('.dtwrap')),
+            badgeNearDate:(()=>{ const a=rect(dt), b=rect(bw); if(!a||!b) return null; return Math.round(b.left-a.right); })(),
+            badgeRight:rect(bw)?Math.round(rect(bw).right):null, vw:window.innerWidth,
+            overflow:document.documentElement.scrollWidth>window.innerWidth,
+            yardInHome:(()=>{const yc=document.getElementById('yardCard'); return !!(yc&&yc.parentNode&&yc.parentNode.id==='yardHome');})(),
+            yardTitle:txt(document.getElementById('yardHeadTitle')),
+            yardListDisplay:yg?yg.display:'', yardWrap:yg?yg.flexWrap:'',
+            yardSlots:ycs.map(e=>({s:e.getAttribute('data-s'), h:Math.round(e.getBoundingClientRect().height), t:txt(e)})),
+            yardH:(()=>{const yc=document.getElementById('yardCard'); return yc&&!yc.hidden?Math.round(yc.getBoundingClientRect().height):0;})(),
+            yardTxt:txt(yl),
+            annK:txt(document.getElementById('annK')), annKH:(()=>{const e=document.getElementById('annK'); return e?Math.round(e.getBoundingClientRect().height):null;})(),
+            sumH:(()=>{const e=document.getElementById('sumCard'); return e?Math.round(e.getBoundingClientRect().height):null;})(),
+            sumRows:document.querySelectorAll('#sumCard .sumrow:not([hidden])').length,
+            comment:{},
+          };
+        }"""
+    )
+
+
+def check_compact_layout(chk, browser, port):
+    """⑯ 컴팩트 헤더(날짜 옆 시점 배지 · 상단 배너/긴 탭 줄 제거) · 수기형 고정 틀(주간 6줄=12대 · 야간 5줄=10대) ·
+    컴팩트 야드카 · 상단 요약 한 박스 · 갱수 선택(주간 6갱·야간 5갱)"""
+    G = "⑯ 컴팩트 헤더 · 수기형 고정 틀(주6줄 · 야5줄) · 야드카 · 갱수 선택"
+
+    # ---------- 1) 헤더: 상단 배너(#snapBar)·긴 탭 줄 제거, 날짜 옆 컴팩트 배지 ----------
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+    s.view("2026-12-20", "day")
+    h0 = board_style_info(s.page)
+    chk.add((not h0["hasSnapBar"]) and (not h0["snapbarOld"]) and (not h0["hasSubrow"]) and (not h0["hasPageRow"]), G,
+            "상단 초록 저장본 배너(#snapBar) · 긴 시점 탭 줄(.subrow/pageRow) 화면에서 제거",
+            str({k: h0[k] for k in ("hasSnapBar", "hasSubrow", "hasPageRow")}))
+    chk.add(h0["refreshInTopbar"] and h0["todayInTopbar"] and h0["topbarH"] <= 80 and (not h0["overflow"]), G,
+            f"헤더 한 줄 컴팩트(높이 {h0['topbarH']}px <= 80) · 🔄 새로고침 헤더 안 · 가로 넘침 없음",
+            f"topbarH={h0['topbarH']} refresh={h0['refreshInTopbar']} overflow={h0['overflow']}")
+    chk.add((not h0["badgeHidden"]) and h0["badgeInDateBox"] and h0["badge"] == "주" and h0["badgeNearDate"] is not None
+            and -4 <= h0["badgeNearDate"] <= 18 and h0["badgeRight"] < h0["vw"] and not h0["caretHidden"], G,
+            "날짜(12월 20일) 바로 옆 같은 날짜 박스 안에 컴팩트 시점 배지 '주' · 누를 수 있는 ▾",
+            f"badge={h0['badge']!r} gap={h0['badgeNearDate']} right={h0['badgeRight']}/{h0['vw']} caretHidden={h0['caretHidden']}")
+    chk.add(h0["menuHidden"] and h0["ariaExp"] == "false" and [m["t"] for m in h0["menuItems"]] == ["주", "야·전", "야·후"]
+            and [m["on"] for m in h0["menuItems"]] == [True, False, False], G,
+            "평소 메뉴는 닫힘 · 메뉴 항목 = 주 · 야·전 · 야·후(현재 '주' 활성)",
+            str([(m["t"], m["on"]) for m in h0["menuItems"]]))
+    # 배지 클릭 → 메뉴 열림 → 야·전 선택 → 닫힘 · 배지 갱신
+    s.page.evaluate("()=>document.getElementById('pageBadge').click()")
+    s.page.wait_for_timeout(200)
+    op = board_style_info(s.page)
+    chk.add((not op["menuHidden"]) and op["ariaExp"] == "true" and all(m["t"] in ("주", "야·전", "야·후") for m in op["menuItems"]), G,
+            "배지 누르면 작은 메뉴 열림(aria-expanded=true)", str({k: op[k] for k in ("menuHidden", "ariaExp")}))
+    s.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"n1\"]').click()")
+    s.page.wait_for_timeout(450)
+    h1 = board_style_info(s.page)
+    chk.add(s.page.evaluate("()=>DP.page()") == "n1" and h1["menuHidden"] and h1["badge"] == "야·전" and h1["ariaExp"] == "false"
+            and [m["on"] for m in h1["menuItems"]] == [False, True, False], G,
+            "메뉴에서 '야·전' 선택 → 야·전 페이지 · 메뉴 닫힘 · 날짜 옆 배지 '야·전'",
+            str((h1["badge"], h1["menuHidden"], [m["on"] for m in h1["menuItems"]])))
+    # 바깥 누름 · Esc 로 닫힘
+    s.page.evaluate("()=>document.getElementById('pageBadge').click()")
+    s.page.wait_for_timeout(180)
+    s.page.evaluate("()=>document.getElementById('hdrDate').click()")
+    s.page.wait_for_timeout(180)
+    outside = board_style_info(s.page)
+    s.page.evaluate("()=>document.getElementById('pageBadge').click()")
+    s.page.wait_for_timeout(180)
+    s.page.keyboard.press("Escape")
+    s.page.wait_for_timeout(180)
+    esc = board_style_info(s.page)
+    chk.add(outside["menuHidden"] and esc["menuHidden"], G, "메뉴 바깥 누름 · Esc 로 메뉴 닫힘",
+            str((outside["menuHidden"], esc["menuHidden"])))
+    # 한 시점뿐인 날(12/18 금) 배지는 고정 라벨(▾ 없음 · 눌러도 메뉴 안 열림)
+    s.view("2026-12-18", "day")
+    hs1 = board_style_info(s.page)
+    s.page.evaluate("()=>document.getElementById('pageBadge').click()")
+    s.page.wait_for_timeout(180)
+    hs2 = board_style_info(s.page)
+    chk.add(hs1["badge"] == "주" and hs1["caretHidden"] and "static" in hs1["badgeCls"] and hs2["menuHidden"], G,
+            "시점이 하나뿐인 날(12/18 주) — 날짜 옆 배지 '주' 고정(▾ 없음 · 메뉴 안 열림)",
+            str((hs1["badge"], hs1["caretHidden"], hs1["badgeCls"])))
+    # 날짜가 오늘이 아니면 '오늘' 칩이 날짜 아래 한 줄에 함께(헤더 두 줄 아님)
+    s.view("2026-12-21", "n1")
+    ht = board_style_info(s.page)
+    tb = s.page.evaluate("()=>{const b=document.getElementById('todayBtn'); return {hidden:getComputedStyle(b).display==='none', h:Math.round(b.getBoundingClientRect().height), txt:b.textContent.trim()};}")
+    chk.add((not tb["hidden"]) and tb["txt"] == "오늘" and tb["h"] <= 24 and ht["topbarH"] <= 80, G,
+            "다른 날짜(12/21) — 날짜 아래 줄에 작은 '오늘' 칩 · 헤더 높이 유지", str((tb, ht["topbarH"])))
+    chk.add(not s.errs, G, "컴팩트 헤더 조작 중 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- 2) 수기형 고정 틀 — 주간 6줄(12대) · 야간 5줄(10대) ----------
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+    cases = [("2026-12-18", "day", 6, 6, 0), ("2026-12-19", "day", 6, 5, 1),
+             ("2026-12-20", "day", 6, 5, 1), ("2026-12-20", "n1", 5, 4, 1), ("2026-12-20", "n2", 5, 5, 0),
+             ("2026-12-21", "n1", 5, 4, 1), ("2026-12-21", "n2", 5, 2, 3),
+             ("2026-12-22", "n1", 5, 3, 2)]
+    for iso, pg, cap, act, bl in cases:
+        s.view(iso, pg)
+        f = frame_info(s.page)
+        tag = f"{iso[-5:]} [{pg}]"
+        chk.add(f["active"] == act and f["blanks"] == bl and f["frameTotal"] == cap,
+                G, f"고정 틀 {tag} — 활성 {act}줄 + 빈 줄 {bl} = {cap}줄(장비 {cap * 2}대)",
+                str({k: f[k] for k in ("active", "blanks", "frameTotal")}))
+        hs_ok = all(abs(x - (f["rowH"] or 0)) <= 1 for x in (f["blankHAll"] or [])) and (f["blankH"] is None or abs(f["blankH"] - (f["rowH"] or 0)) <= 1)
+        chk.add(hs_ok and all(abs(x - (f["rowH"] or 0)) <= 1 for x in f["rowHAll"]),
+                G, f"고정 틀 {tag} — 빈 줄 높이 = 배차 줄 높이({f['rowH']}px)로 틀 높이 일정",
+                str((f["rowH"], f["blankHAll"])))
+        chk.add(f["yardInsideTeams"] and f["yardParent"] == "yardHome" and f["lastFrameBeforeYard"] is True,
+                G, f"고정 틀 {tag} — 야드카는 빈 줄까지 포함한 틀 바로 밑(#yardHome)에 붙어 있음",
+                str({k: f[k] for k in ("yardParent", "yardInsideTeams", "lastFrameBeforeYard")}))
+        if bl > 0:
+            chk.add(f["blanksAfterLastTeam"] is True and (f["blankBeforeR21"] in (True, None))
+                    and (f["blankInsideSeg2"] in (True, False, None)),
+                    G, f"고정 틀 {tag} — 빈 줄은 활성 줄 바로 뒤(21시 그룹·후반 박스 안)에 들어감",
+                    str({k: f[k] for k in ("blanksAfterLastTeam", "blankBeforeR21", "blankInsideSeg2")}))
+    # 12/21 [야·전] — 빈 줄 1개는 21시 퇴근 그룹 앞, 21시 줄은 그대로
+    s.view("2026-12-21", "n1")
+    f21 = frame_info(s.page)
+    chk.add(f21["blankBeforeR21"] is True and f21["r21"] == 1, G,
+            "12/21 [야·전] — 3갱(4줄) + 빈 줄 1개 = 5줄 틀 · 21시 퇴근 줄은 빈 줄 밑 그룹으로 유지",
+            str({k: f21[k] for k in ("r21", "blankBeforeR21", "inSeg2")}))
+    # 12/21 [야·후] — 2갱(2줄) + 빈 줄 3개 = 5줄, 빈 줄은 후반 박스(seg2wrap) 안에
+    s.view("2026-12-21", "n2")
+    f21n = frame_info(s.page)
+    chk.add(f21n["frameTotal"] == 5 and f21n["seg2Blanks"] == 3, G,
+            "12/21 [야·후] — 2갱(2줄) + 빈 줄 3개 = 5줄 · 빈 줄은 후반 배차 박스(seg2wrap) 안",
+            str({k: f21n[k] for k in ("frameTotal", "seg2Blanks", "inSeg2")}))
+    chk.add(not s.errs, G, "고정 틀 렌더 중 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 갱수가 바뀌어도 틀(줄 수·높이) 일정 — 12/22 야간 갱수 2·3·4갱
+    for code, act, bl in (("n2", 3, 2), ("n3", 4, 1), ("n4", 5, 0)):
+        scenario_state(lambda b, c=code: b.update({"2026-12-22": {"g": c}}))
+        s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+        s.view("2026-12-22", "n1")
+        fg = frame_info(s.page)
+        chk.add(fg["active"] == act and fg["blanks"] == bl and fg["frameTotal"] == 5 and fg["blankH"] in (None, 92)
+                and all(abs(x - 92) <= 1 for x in fg["rowHAll"]),
+                G, f"12/22 [{code}] 갱수 {code[1:]}갱 → 활성 {act}줄 + 빈 줄 {bl} = 5줄 틀 그대로(줄 높이 92px)",
+                str({k: fg[k] for k in ("active", "blanks", "frameTotal", "rowH")}))
+        chk.add(not s.errs, G, f"12/22 [{code}] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+        s.close()
+
+    # ---------- 3) 컴팩트 야드카 · 상단 요약 한 박스 ----------
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+    s.view("2026-12-20", "day")
+    y0 = board_style_info(s.page)
+    chk.add(y0["yardInHome"] and y0["yardTitle"] == "🚚 주간 야드카" and y0["yardListDisplay"] == "flex" and y0["yardWrap"] == "wrap"
+            and len(y0["yardSlots"]) >= 1 and all(sl["h"] <= 36 for sl in y0["yardSlots"])
+            and y0["yardH"] <= 130 and "08시" in y0["yardTxt"], G,
+            f"야드카 — 배차표 맨 아래(#yardHome) 한 줄 플로우(08시 황병철 …) · 슬롯 높이 30px · 카드 높이 {y0['yardH']}px",
+            str((y0["yardTitle"], y0["yardListDisplay"], y0["yardWrap"], y0["yardH"], [(sl["s"], sl["h"]) for sl in y0["yardSlots"]])))
+    s.view("2026-12-20", "n1")
+    y1 = board_style_info(s.page)
+    chk.add(y1["yardTitle"] == "🚚 야간 전반 야드카" and any(sl["s"] == "24" for sl in y1["yardSlots"]) and y1["yardH"] <= 100,
+            G, "12/20 [야·전] 야드카 — 24시 김철종 등 한 줄 컴팩트", str((y1["yardTitle"], y1["yardTxt"], y1["yardH"])))
+    chk.add(y1["annK"] == "신청휴무" and y1["annKH"] is not None and y1["annKH"] <= 24 and y1["sumH"] <= 135 and y1["sumRows"] == 2,
+            G, "상단 요약 — '신청휴무'/'휴무' 한 박스 컴팩트(신청휴무 줄바꿈 없음 · 높이 " + str(y1["sumH"]) + "px)",
+            str((y1["annK"], y1["annKH"], y1["sumH"], y1["sumRows"])))
+    chk.add(not s.errs, G, "야드카·요약 렌더 중 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- 4) 발송 확정본(스냅샷)에서도 배지가 시점·이력을 대신한다 ----------
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+    s.view("2026-12-21", "n1")
+    s.page.evaluate("()=>document.getElementById('pushSendBtn').click()")
+    s.page.wait_for_timeout(300)
+    s.page.evaluate("()=>document.getElementById('pushSendGo').click()")
+    s.page.wait_for_timeout(1100)
+    sp = board_style_info(s.page)
+    items = STATE["hist"].get("2026-12-21", {}).get("items", [])
+    hhmm = items[0]["hhmm"] if items else "??:??"
+    chk.add(bool(items) and sp["badge"] == hhmm + " 야·전" and "snap" in sp["badgeCls"] and ("발송 확정본" in sp["badgeTitle"])
+            and ("야간 전반" in sp["badgeTitle"]) and (not sp["hasSnapBar"]) and sp["menuHidden"], G,
+            "발송 직후 — 날짜 옆 배지가 'HH:MM 야·전'(초록) · 툴팁 '📌 HH:MM 발송 확정본 · 야간 전반 · 읽기 전용' · 상단 배너 없음",
+            str((sp["badge"], sp["badgeCls"], sp["badgeTitle"][:60], sp["hasSnapBar"])))
+    fs = frame_info(s.page)
+    chk.add(fs["frameTotal"] == 5 and fs["yardInsideTeams"], G, "발송 확정본 페이지도 야간 5줄 고정 틀 · 야드카 위치 그대로",
+            str({k: fs[k] for k in ("active", "blanks", "frameTotal", "yardParent")}))
+    s.page.evaluate("()=>document.getElementById('pageBadge').click()")
+    s.page.wait_for_timeout(200)
+    sm = board_style_info(s.page)
+    chk.add((not sm["menuHidden"]) and any(m["hist"] and m["on"] for m in sm["menuItems"])
+            and any(m["live"] for m in sm["menuItems"]), G,
+            "확정본에서 배지 메뉴 — 발송 이력(HH:MM 야·전) 항목 + ✏️ 편집 항목",
+            str([(m["t"], m["on"], "hist" if m["hist"] else "live") for m in sm["menuItems"]]))
+    s.page.evaluate("()=>document.querySelector('#pageTabs [data-edit]').click()")
+    s.page.wait_for_timeout(450)
+    elv = board_style_info(s.page)
+    chk.add(s.page.evaluate("()=>DP.page()") == "n1" and elv["badge"] == "야·전" and "snap" not in elv["badgeCls"]
+            and not s.page.evaluate("()=>document.body.classList.contains('snapmode')"), G,
+            "배지 메뉴 ✏️ 편집 → 그 시점 실시간 편집 · 배지 '야·전'(파랑)으로 복귀",
+            str((elv["badge"], elv["badgeCls"])))
+    chk.add(not s.errs, G, "스냅샷 배지 조작 중 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- 5) ⚙️ 반장 설정 갱수 선택 — 주간 최대 6갱(12대) · 야간 최대 5갱(10대) ----------
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+    s.view("2026-12-19", "day")
+    s.page.evaluate("()=>document.getElementById('leadBtn').click()")
+    s.page.wait_for_timeout(350)
+    gopt = s.page.evaluate("()=>({v:[...document.querySelectorAll('#leadGang [data-gang]')].map(b=>({v:b.getAttribute('data-gang'),t:b.textContent.trim()})), txt:document.getElementById('leadGang').innerText.replace(/\\s+/g,' ').trim()})")
+    chk.add([o["v"] for o in gopt["v"]] == ["", "0", "1", "2", "3", "4", "5", "6"] and gopt["v"][-1]["t"] == "6갱"
+            and "주간 0~6갱" in gopt["txt"], G,
+            "⚙️ 반장 설정(12/19 토 주간) — 갱수 버튼 자동(ICT) · 0~6갱(주간 최대 6갱=12대) 바로 선택",
+            str([o["t"] for o in gopt["v"]]))
+    s.page.evaluate("()=>document.querySelector('#leadGang [data-gang=\"6\"]').click()")
+    s.page.wait_for_timeout(550)
+    g6 = s.page.evaluate("()=>{const w=DP.we('2026-12-19'); const c=DP.compute('2026-12-19'); return {gangs:w.plan.gangs,need:w.plan.need,supp:w.plan.supp,rows:c.teams.length,working:c.working.length,sub:document.getElementById('teamSub').textContent};}")
+    fg6 = frame_info(s.page)
+    chk.add(g6["gangs"] == 6 and g6["need"] == 18 and len(g6["supp"]) >= 1 and g6["rows"] == 6 and fg6["active"] == 6
+            and fg6["blanks"] == 0 and fg6["frameTotal"] == 6, G,
+            "12/19 토요일 6갱 선택·적용 → 장비 12대(6줄) · 출근 18명 · 주간 상주 보충 · 빈 줄 0",
+            str((g6, {k: fg6[k] for k in ("active", "blanks", "frameTotal")})))
+    s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
+    s.page.wait_for_timeout(200)
+    # 야간 평일 — 전반 4~5갱(최대 5줄) · 후반 0~5갱(최대 5갱=10대), 6갱 없음
+    s.view("2026-12-21", "n1")
+    s.page.evaluate("()=>document.getElementById('leadBtn').click()")
+    s.page.wait_for_timeout(350)
+    ng = s.page.evaluate("()=>({s1:[...document.querySelectorAll('#leadGang [data-ngang-seg=\"1\"]')].map(b=>b.getAttribute('data-ngang')+':'+b.textContent.trim()), s2:[...document.querySelectorAll('#leadGang [data-ngang-seg=\"2\"]')].map(b=>b.getAttribute('data-ngang')+':'+b.textContent.trim())})")
+    chk.add(ng["s1"] == [":자동(ICT)", "0:본선없음(0)", "2:2갱", "3:3갱", "4:4~5갱"]
+            and ng["s2"] == [":자동(ICT)", "0:24시 퇴근(0)", "2:2갱", "3:3갱", "4:4갱", "5:5갱"]
+            and all("6" not in x.split(":")[0] for x in ng["s1"] + ng["s2"]), G,
+            "⚙️ 반장 설정(야간 평일) — 전반 자동·0·2·3·4~5갱 / 후반 자동·0·2·3·4·5갱(야간 최대 5갱=10대 · 6갱 없음)",
+            str(ng))
+    s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
+    s.page.wait_for_timeout(200)
+    # 야간 주 공휴일(12/25, 야간조 출근일) — 야간 최대 5갱(6갱 없음)
+    s.view("2026-12-25", "n1")
+    s.page.evaluate("()=>document.getElementById('leadBtn').click()")
+    s.page.wait_for_timeout(350)
+    hg = s.page.evaluate("()=>[...document.querySelectorAll('#leadGang [data-gang]')].map(b=>b.getAttribute('data-gang'))")
+    chk.add(hg == ["", "0", "1", "2", "3", "4", "5"], G, "⚙️ 반장 설정(12/25 야간조 출근일) — 야간 갱수 0~5갱(최대 5갱=10대)", str(hg))
+    s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
+    s.page.wait_for_timeout(200)
+    chk.add(not [e for e in s.errs if "405" not in e], G, "갱수 선택 조작 중 JS 오류 없음(검수 서버 POST 405 제외)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 주간조 일요일 — 주간 구간 0~6갱(최대 6갱=12대) · 야간 구간 0~5갱 · 6갱 적용 시 18명(중복 없음)
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+    s.view("2026-12-20", "day")
+    s.page.evaluate("()=>document.getElementById('leadBtn').click()")
+    s.page.wait_for_timeout(350)
+    sg = s.page.evaluate("()=>({d0:[...document.querySelectorAll('#leadGang [data-sgang=\"0\"]')].map(b=>b.getAttribute('data-sgval')+':'+b.textContent.trim()), d1:[...document.querySelectorAll('#leadGang [data-sgang=\"1\"]')].map(b=>b.getAttribute('data-sgval')), n2:[...document.querySelectorAll('#leadGang [data-sgang=\"2\"]')].map(b=>b.getAttribute('data-sgval')), n3:[...document.querySelectorAll('#leadGang [data-sgang=\"3\"]')].map(b=>b.getAttribute('data-sgval'))})")
+    chk.add("6:6갱" in sg["d0"] and "6" in sg["d1"] and "6" not in sg["n2"] and "6" not in sg["n3"] and "5:5갱" in sg["d0"], G,
+            "⚙️ 반장 설정(주간조 일요일) — 주간 전·후반 0~6갱(주간 최대 6갱=12대) · 야간 전·후반 0~5갱",
+            str((sg["d0"], sg["d1"], sg["n2"], sg["n3"])))
+    s.page.evaluate("()=>document.querySelector('#leadGang [data-sgang=\"0\"][data-sgval=\"6\"]').click()")
+    s.page.wait_for_timeout(650)
+    s6 = s.page.evaluate("""()=>{const si=DP.sunInfo('2026-12-20'); const c=DP.compute('2026-12-20');
+      const b=(c.sun&&c.sun.bands||[])[0]||{}; const nums=[]; (b.teams||[]).forEach(t=>[t.a,t.b,t.gt].forEach(x=>{ if(x!=null) nums.push(x); }));
+      const w=DP.we('2026-12-20'); return {code:si.code, g0:b.g, maxG:si.maxG, rows:(b.teams||[]).length,
+        nums:nums.slice().sort((x,y)=>x-y), uniq:[...new Set(nums)].length, working:c.working.length,
+        gangs:w.plan.gangs, supp:w.plan.supp, sub:document.getElementById('teamSub').textContent};}""")
+    chk.add(s6["g0"] == 6 and s6["maxG"] == 6 and s6["rows"] == 6 and len(s6["nums"]) == 18 and s6["uniq"] == 18
+            and s6["working"] == 18 and s6["gangs"] == 6 and len(s6["supp"]) >= 1 and "18명" in s6["sub"], G,
+            "12/20 일요일 주간 전반 6갱 선택·적용 → 6줄(12대) · 18명(중복 없음 · 주간 상주 보충) · 출근 18명",
+            str(s6))
+    s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
+    s.page.wait_for_timeout(250)
+    f6 = frame_info(s.page)
+    chk.add(f6["active"] >= 6 and f6["frameTotal"] >= 6 and not [e for e in s.errs if "405" not in e], G,
+            "12/20 일요일 6갱 화면 — 주간 전반 6줄 채워짐 · JS 오류 없음", str({k: f6[k] for k in ("active", "blanks", "frameTotal")}))
+    s.close()
 
 
 def main():
@@ -3400,6 +3745,8 @@ def main():
             check_snap_history(chk, browser, port)
             # 조원 화면 야간 배차 공개 범위 (반장 미리보기 분리)
             check_crew_night_lock(chk, browser, port)
+            # 컴팩트 헤더(날짜 옆 배지) · 수기형 고정 틀(주6줄·야5줄) · 야드카 · 갱수 선택
+            check_compact_layout(chk, browser, port)
 
             browser.close()
 
