@@ -6566,8 +6566,12 @@ function renderSunInfo(iso, si){
       return '<option value="'+h+'"'+(h===curH?' selected':'')+'>'+esc(h+"시 ("+t+")")+'</option>';
     }).join("");
     var ltPrevG=giL?giL.prevG:si.latePrevG;
+    var ltTotRows=(giL&&giL.prevTeams?giL.prevTeams.length:0)+((giL&&giL.lateTeams)?giL.lateTeams.length:0);
+    if(!ltTotRows) ltTotRows=giL?giL.g:si.lateG;
     var ltNote=(giL && giL.shiftStart && ltCur===null)
-      ? ('19:00에 본선이 없어 야간 시작이 '+esc(giL.time)+' — '+esc(sunGangTitle(giL.g))+'('+(lateNums.length?lateNums.length+'명 ':'')+esc(seqRangeTxt(lateNums))+')이 '+esc(giL.time)+'에 함께 출근해요. 본선이 더 밀리면 시각을 골라 [적용]하면 그 시각부터 후발조가 합류해요.')
+      ? ('19:00에 본선이 없어 야간 시작이 '+esc(giL.time)+' — '+esc(sunGangTitle(giL.g))+'('+(ltTotRows*3)+'명)이 '+esc(giL.time)+'에 함께 출근해요'
+        +(lateNums.length?(' (주간에 쉬던 '+esc(seqRangeTxt(lateNums))+' '+lateNums.length+'명 포함)'):'')
+        +'. 본선이 더 밀리면 시각을 골라 [적용]하면 그 시각부터 후발조가 합류해요.')
       : ('후발 '+esc(ltAddG)+'갱 '+(lateNums.length?esc(seqRangeTxt(lateNums))+' ('+lateNums.length+'명) ':'')+'· 앞 '+esc(ltPrevG)+'갱 배차는 그대로 두고 후발조 출근 시각만 바꿔요. 본선이 20·22시처럼 밀리면 시각을 골라 [적용]만 누르면 돼요.');
     g+='<div class="gbseg"><span class="gblab gblt">🌊 후발조 출근 시각 · '+esc(lateNow)+'</span></div>'+
        '<div class="gbrow ltrow2">'+
