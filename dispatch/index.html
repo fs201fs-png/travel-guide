@@ -1672,7 +1672,9 @@ function yardSlotsForDisplay(iso){
         if(tmLS==="21:00"){
           if(hkLS!=="24" && !out.some(function(x){ return x.s==="24"; })){ var d24=yardSlotDef("24"); if(d24) out.push(d24); }
         }else{
-          out=out.filter(function(x){ return x.s!=="21"&&x.s!=="24"; });
+          /* 늦은 합류 시각이 21:00이 아니어도 반장이 저장한 24시 야드카(예: 수기 24시 12 김범중)는 그대로 보여 준다 */
+          var has24=(hasSavedYard(iso)&&(yardArrOf(iso)||[]).some(function(it){ return it.s==="24" && ((it.w&&it.w.length)||it.no||it.who); }));
+          out=out.filter(function(x){ return x.s!=="21" && (x.s!=="24" || has24); });
         }
       }
     }
@@ -5340,16 +5342,16 @@ function lateYardInfo(c){
           hkey:hkey, hour:hh, label:p2(hh)+"시 야드카"};
 }
 function late21YardInfo(c){ return lateYardInfo(c); }
-/* 후발조 야드카 지금 값 — 저장본에 그 시각 슬롯이 있으면 그것, 없으면 자동(후발조 1번 자리).
- *   단, 저장본이 그 시각 출근자(후발조) 밖의 사람이면 후발조 1번 자리 자동값으로 보여 준다. */
+/* 후발조 야드카 지금 값 — 저장본에 그 시각 슬롯이 있으면 그것을 그대로 보여 준다(반장 수기 배차 우선).
+ *   예: 12/20 20시 출동(11~13번) — 반장이 20시 야드카를 15 강희성으로 저장 → 15를 보여 준다(늦게 오는 조가 아니라 이미 근무 중인 19시 조에서 뽑을 수 있다).
+ *   저장본이 없을 때만 자동(그 시각 출근 후발조 1번 자리)으로 채운다. */
 function lateYardVal(iso){
   var li=lateYardInfo(compute(iso));
   if(!li) return null;
   var has=(hasSavedYard(iso)&&yardArrOf(iso).some(function(x){ return x.s===li.hkey; }));
-  var w, no="", who="";
+  var w=[], no="", who="";
   if(has){ var y=yardSlotOf(iso,li.hkey); w=(y.w||[]).slice(); no=y.no||""; who=y.who||""; }
-  var outside=(has && w.length && !w.some(function(n){ return li.nums.indexOf(n)>=0; }));
-  if(!has || outside){
+  if(!has){
     var ay=autoYardOf(iso)||{};
     var aw=(ay[li.hkey]||[]).slice();
     if(aw.length){ w=aw; no=""; who=""; }
