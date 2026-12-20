@@ -82,7 +82,7 @@ except Exception as e:  # pragma: no cover
     print("playwright 를 불러오지 못했습니다:", e)
     sys.exit(2)
 
-STATE = {"board": None, "seq": None, "leave": None, "ict": None}
+STATE = {"board": None, "seq": None, "leave": None, "ict": None, "hist": {}}
 WORKER_TEST_SRC = None
 
 
@@ -96,7 +96,7 @@ def worker_test_source():
         src += ("\nexport { lsPlanRestOff, weAutoGangsNightS, lsNightRestWantS, leaveSyncOnce, leaveSyncRun, "
                 "ictNightEndCalc, ictBandGangsS, ictShiftAddH, ictSunAutoEndsS, nightInfoServer, sunInfoServer, nightRestGangsS, "
                 "pushMsgFor, pushTargets, runSlot, dispatchCheck, dispatchPreCheck, target1400S, resWorkdayS, ictPack, "
-                "weAutoGangsS, satInfoServer, cronRouteS };\n")
+                "weAutoGangsS, satInfoServer, cronRouteS, histAdd, readHist, snapCtxServer, cleanSnapCtx, snapViewOfUrl, histPrune };\n")
         WORKER_TEST_SRC = src
     return WORKER_TEST_SRC
 
@@ -131,6 +131,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(STATE["leave"])
         if path == "/api/pulse":
             return self._send({"ok": False})
+        if path == "/api/hist":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            iso = (qs.get("date") or [""])[0]
+            h = (STATE.get("hist") or {}).get(iso) or {"rev": 0, "items": []}
+            return self._send({"ok": True, "date": iso, "rev": h.get("rev", 0), "items": h.get("items", [])})
         if path.startswith("/api/"):
             return self._send({"ok": False})
         if path == "/__worker_blank":
@@ -153,6 +158,39 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self._send({"ok": False}, 404)
 
     def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/push/send":
+            # 검수용 가짜 서버 — 실제 KV가 아니라 이 STATE["hist"] 에만 새 페이지를 쌓는다
+            if self.headers.get("x-board-pin") != "1234":
+                return self._send({"ok": False, "error": "pin"}, 403)
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+            except Exception:
+                return self._send({"ok": False, "error": "bad_json"}, 400)
+            date = str(body.get("date") or "")
+            snap = body.get("snap") if isinstance(body.get("snap"), dict) else None
+            snap_out = None
+            if snap is not None:
+                hist = STATE.get("hist")
+                if not isinstance(hist, dict):
+                    hist = {}; STATE["hist"] = hist
+                h = hist.setdefault(date, {"rev": 0, "items": []})
+                h["rev"] = int(h.get("rev") or 0) + 1
+                sid = "v%d%s" % (h["rev"], len(h["items"]))
+                now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)
+                hhmm = now.strftime("%H:%M")
+                p = snap.get("p") if snap.get("p") in ("day", "n1", "n2") else "day"
+                item = {"id": sid, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+                        "hhmm": hhmm, "date": date, "p": p, "src": "manual", "by": "반장",
+                        "title": body.get("title") or "", "body": body.get("body") or "",
+                        "sum": snap.get("sum") or "", "ctx": snap.get("ctx")}
+                h["items"].append(item)
+                snap_out = {k: item[k] for k in ("id", "hhmm", "date", "p", "src", "title", "sum")}
+            msg_url = ("/?d=" + date + "&snap=" + snap_out["id"]) if snap_out else ("/?d=" + date)
+            return self._send({"ok": True, "title": body.get("title") or "", "body": body.get("body") or "",
+                               "target": body.get("target") or "auto", "url": msg_url, "snap": snap_out,
+                               "subs": 2, "sent": 2, "failed": 0, "removed": 0, "excluded": 0, "errors": []})
         return self._send({"ok": False, "error": "verify: read-only"}, 405)
 
     def do_DELETE(self):
@@ -593,7 +631,7 @@ def close_picker(page):
 
 
 # ---------------------------------------------------------------- 시나리오
-def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_mut=None, yard_mut=None):
+def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_mut=None, yard_mut=None, hist_mut=None):
     """fixture board·leave·ict 를 복사해 STATE 를 만든다. leave_mut(leave.data) · ict_mut(ict.schedule) · ictf_mut(ict 전체) · yard_mut(board.yard) 로 변이한다."""
     b = copy.deepcopy(ORIG_BOARD)
     if board_mut is not None:
@@ -611,6 +649,9 @@ def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_
     if ictf_mut is not None:
         ictf_mut(i)
     STATE["ict"] = i
+    STATE["hist"] = {}
+    if hist_mut is not None:
+        hist_mut(STATE["hist"])
     return label
 
 
@@ -1362,8 +1403,319 @@ def check_pages(chk, browser, port):
     s.close()
 
 
+# ---------------------------------------------------------------- ⑰ 알림 발송 스냅샷 이력
+SNAP_WORKER_JS = r"""async ({fix, seqKv, ict2})=>{
+  const m = await import('/__worker_test.mjs?' + Date.now());
+  const mkEnv = (kv0, ictRaw, subs0)=>{
+    const kv = Object.assign({}, kv0||{});
+    if (subs0) kv.push_subs = JSON.stringify(subs0);
+    const env = {
+      BOARD_KV: { get: async k => (k in kv)? kv[k] : null, put: async (k,v)=>{ kv[k]=v; }, delete: async k=>{ delete kv[k]; },
+                  list: async (opt)=>({keys:Object.keys(kv).filter(k=>!opt||!opt.prefix||k.indexOf(opt.prefix)===0).sort().map(name=>({name})), list_complete:true}) },
+      LEAVE_CAL: { fetch: async (req)=>{ if(req.method==='POST'){ return new Response(JSON.stringify({ok:true, rev:999}), {status:200}); } return new Response(JSON.stringify(fix.leave), {status:200}); } },
+      ICT: { fetch: async ()=> new Response(JSON.stringify(ictRaw||fix.ict), {status:200}) }
+    };
+    return {env, kv};
+  };
+  const goodSub = { e:'https://push.example.net/x', s:{ endpoint:'https://push.example.net/x', expirationTime:null,
+      keys:{ p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth:'BTBZMqHH6r4Tts7J_aSIgg' } }, me:1, role:'member' };
+  const out = {};
+  const e = mkEnv({ board: JSON.stringify(fix.board), seq_anchors: seqKv }, fix.ict, [goodSub]);
+  const beforeBoard = e.kv.board, beforeSeq = e.kv.seq;
+  out.a = await m.runSlot(e.env, '1400', { iso:'2026-12-21', src:'verify' });
+  const h1 = JSON.parse(e.kv['hist:2026-12-21'] || 'null');
+  out.h1 = h1 ? { n:h1.items.length, first:{ id:h1.items[0].id, hhmm:h1.items[0].hhmm, p:h1.items[0].p, src:h1.items[0].src, title:h1.items[0].title,
+      ctxKeys:Object.keys(h1.items[0].ctx||{}),
+      leaveOk: !!(h1.items[0].ctx && h1.items[0].ctx.leave && h1.items[0].ctx.leave.days && h1.items[0].ctx.leave.startWe),
+      ictOk: !!(h1.items[0].ctx && h1.items[0].ctx.ict && Array.isArray(h1.items[0].ctx.ict.schedule) && Array.isArray(h1.items[0].ctx.ict.vessels)),
+      boardG: h1.items[0].ctx && h1.items[0].ctx.board ? h1.items[0].ctx.board.g : null,
+      nBoards: h1.items[0].ctx && h1.items[0].ctx.boards ? Object.keys(h1.items[0].ctx.boards).length : -1,
+      anchAuto: !!(h1.items[0].ctx && h1.items[0].ctx.anch && h1.items[0].ctx.anch.auto && Object.keys(h1.items[0].ctx.anch.auto).length) } } : null;
+  out.b = await m.runSlot(e.env, '2200', { iso:'2026-12-21', src:'verify' });
+  const hB = JSON.parse(e.kv['hist:2026-12-21'] || 'null');
+  out.hB = hB ? { n:hB.items.length, ps:hB.items.map(x=>x.p), srcs:hB.items.map(x=>x.src), ids:hB.items.map(x=>x.id) } : null;
+  out.manual = [];
+  for (let i=0;i<3;i++){
+    const body = { date:'2026-12-21', title:'수동 '+i, body:'내용 '+i, target:'all', snap:{ p:'n1', sum:'수동합계', ctx:{ leave: fix.leave.data, ict: {base:'', days:9, schedule:[], vessels:[], yardShift:0}, boards: fix.board.board, board: fix.board.board['2026-12-21']||null, yard: null, host: {h:{'1a':3}, at:'2026-12-21T00:00:00.000Z'}, anch:{auto:{},sat:{},night:{}} } } };
+    const req = new Request('https://w.test/api/push/send', { method:'POST', headers:{'content-type':'application/json','x-board-pin':'1234'}, body: JSON.stringify(body) });
+    const res = await m.default.fetch(req, e.env);
+    out.manual.push(await res.json());
+  }
+  const h2 = JSON.parse(e.kv['hist:2026-12-21'] || 'null');
+  out.h2 = h2 ? { n:h2.items.length, ps:h2.items.map(x=>x.p), srcs:h2.items.map(x=>x.src), ids:h2.items.map(x=>x.id), hhmm:h2.items.map(x=>x.hhmm),
+      hostCtx: h2.items[h2.items.length-1].ctx.host } : null;
+  out.histGet = await (await m.default.fetch(new Request('https://w.test/api/hist?date=2026-12-21'), e.env)).json();
+  out.histOne = await (await m.default.fetch(new Request('https://w.test/api/hist?date=2026-12-21&id='+encodeURIComponent(h2.items[0].id)), e.env)).json();
+  out.histBad = (await m.default.fetch(new Request('https://w.test/api/hist?date=zzz'), e.env)).status;
+  out.keptBoard = (e.kv.board === beforeBoard);
+  out.keptSeq = (e.kv.seq === beforeSeq);
+  out.keys = Object.keys(e.kv).sort();
+  out.sentEntry = JSON.parse(e.kv.push_sent || '{}');
+  const e2 = mkEnv({ 'hist:2026-10-01': JSON.stringify({rev:1,date:'2026-10-01',items:[]}), 'hist:2026-12-19': JSON.stringify({rev:1,date:'2026-12-19',items:[]}), 'hist:2026-12-21': JSON.stringify({rev:1,date:'2026-12-21',items:[]}), board: JSON.stringify(fix.board) }, fix.ict, null);
+  out.pruned = await m.histPrune(e2.env, '2026-12-20');
+  out.pruneKeys = Object.keys(e2.kv).filter(k=>k.indexOf('hist:')===0).sort();
+  // POST /api/hist — 반장 PIN 으로 알림 없이 지금 화면을 저장본 페이지로
+  const e24 = mkEnv({ board: JSON.stringify(fix.board), seq_anchors: seqKv }, fix.ict, null);
+  const ctxSaved = { leave: fix.leave.data, ict: {base:'',days:9,schedule:[],vessels:[],yardShift:0}, boards:{}, board:null, yard:null, host:null, anch:{auto:{},sat:{},night:{}} };
+  const badReq = new Request('https://w.test/api/hist', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({date:'2026-12-20', p:'day', ctx:ctxSaved}) });
+  out.saveNoPin = (await m.default.fetch(badReq, e24.env)).status;
+  const okReq = new Request('https://w.test/api/hist', { method:'POST', headers:{'content-type':'application/json','x-board-pin':'1234'}, body: JSON.stringify({date:'2026-12-20', p:'day', sum:'저장', ctx:ctxSaved}) });
+  const okRes = await (await m.default.fetch(okReq, e24.env)).json();
+  out.saveOk = { ok: okRes.ok, id: okRes.item && okRes.item.id, src: okRes.item && okRes.item.src, p: okRes.item && okRes.item.p };
+  const h24 = JSON.parse(e24.kv['hist:2026-12-20'] || 'null');
+  out.saveHist = h24 ? { n:h24.items.length, src:h24.items[0].src, hasCtx:!!h24.items[0].ctx } : null;
+  out.saveKeys = Object.keys(e24.kv).sort();
+  return out;
+}"""
+
+
+def snap_page_info(page):
+    return page.evaluate(
+        """()=>{
+          const txt=(e)=>(e&&(e.innerText||e.textContent)||'').replace(/\\s+/g,' ').trim();
+          const hid=(id)=>{ const e=document.getElementById(id); if(!e) return true; return getComputedStyle(e).display==='none'; };
+          return {
+            badge: txt(document.getElementById('snapBar')), badgeHidden: !!(document.getElementById('snapBar')||{}).hidden,
+            snapmode: document.body.classList.contains('snapmode'),
+            hdr: txt(document.getElementById('hdrDate')), sub: txt(document.getElementById('teamSub')),
+            teams: Array.from(document.querySelectorAll('#teams .team')).map(e=>txt(e)),
+            heads: Array.from(document.querySelectorAll('#teams .seg1head,#teams .seg2head')).map(e=>txt(e)),
+            yard: Array.from(document.querySelectorAll('#yardCard .yslot,#yardCardNight .yslot'))
+              .filter(e=>e.offsetParent!==null && !(e.closest('#yardCard')||{}).hidden)
+              .map(e=>txt(e.querySelector('.ytime'))+' '+txt(e.querySelector('.ywho'))),
+            yardTitle: txt(document.getElementById('yardHeadTitle')),
+            annual: txt(document.getElementById('memoAnnual')), off: txt(document.getElementById('memoOff')),
+            hostChips: Array.from(document.querySelectorAll('#teams .hostbtn')).map(e=>txt(e)),
+            hostPickBtns: document.querySelectorAll('#teams button.hostbtn[data-host]').length,
+            tabs: Array.from(document.querySelectorAll('#pageTabs .ptab')).map(e=>({id:e.getAttribute('data-snap'), p:e.getAttribute('data-page'),
+              on:e.classList.contains('on'), hist:e.classList.contains('hist'), live:e.classList.contains('live'), txt:txt(e)})),
+            actionHidden: hid('actionCard'), pushLeadHidden: hid('pushLeadBox'),
+            setHidden: (()=>{ const e=document.querySelector('.setwrap'); return !e||getComputedStyle(e).display==='none'; })(),
+            url: location.pathname+location.search, view: DP.state().view, cur: DP.page(),
+            snap: DP.viewSnap()
+          };
+        }"""
+    )
+
+
+def snap_content(info):
+    return {k: info[k] for k in ("hdr", "sub", "teams", "heads", "yard", "annual", "off", "hostChips")}
+
+
+def snap_show_latest(session, iso):
+    """날짜만 고른 것처럼: 이력이 있으면 가장 최근 발송본이 보이게 한다(setPage 호출 안 함 = SNAP.sel 자동)."""
+    session.page.evaluate("(iso)=>DP.setView(iso)", iso)
+    session.page.wait_for_timeout(1000)
+
+
+def check_snap_history(chk, browser, port):
+    G = "⑰ 알림 발송 스냅샷 이력 (hist · 발송 확정본 탭 · ?snap= 딥링크)"
+    # ---------- 1) worker: 자동 2번 + 수동 3번 = hist 5페이지 누적 ----------
+    fix = {"board": copy.deepcopy(ORIG_BOARD), "leave": copy.deepcopy(ORIG_LEAVE), "ict": copy.deepcopy(ORIG_ICT)}
+    seqKv = json.dumps({"rev": ORIG_SEQ.get("rev", 0), "at": ORIG_SEQ.get("at"),
+                        "a": ORIG_SEQ.get("anchors") or {"auto": {}, "sat": {}, "night": {}}})
+    ict2 = copy.deepcopy(ORIG_ICT)
+    ict_case("2026-12-21", "2026-12-22 07:00", qc="/3", tb="2026-12-21 19:00", shift=0)(ict2)
+    wp = browser.new_page()
+    werrs = []
+    wp.on("pageerror", lambda e: werrs.append(str(e)))
+    wp.route("https://push.example.net/**", lambda route: route.abort())
+    wp.goto(f"http://127.0.0.1:{port}/__worker_blank")
+    try:
+        wr = wp.evaluate(SNAP_WORKER_JS, {"fix": fix, "seqKv": seqKv, "ict2": ict2})
+    except Exception as e:
+        chk.add(False, G, "worker 스냅샷 이력 검사 실행", str(e)[:300])
+        wp.close()
+        return
+    wp.close()
+    chk.add(not werrs, G, "worker 스냅샷 검사 중 페이지 JS 오류 없음", "; ".join(werrs[:3]))
+    a, b = wr["a"], wr["b"]
+    h1 = wr["h1"]
+    chk.add(a.get("ok") and bool(a.get("snap")) and a.get("url") == "/?d=2026-12-21&snap=" + a.get("snap"), G,
+            "자동 14:00 발송 → hist 저장 · 푸시 URL = /?d=2026-12-21&snap=id", str(a.get("url"))[:80])
+    chk.add(bool(h1) and h1["n"] == 1 and h1["first"]["p"] == "n1" and h1["first"]["src"] == "auto1400"
+            and h1["first"]["id"] == a.get("snap") and len(h1["first"]["hhmm"]) == 5 and h1["first"]["hhmm"][2] == ":", G,
+            "hist:2026-12-21 1페이지 — p=n1 · src=auto1400 · id=URL의 snap · hhmm HH:MM", str(h1)[:200])
+    chk.add(h1 and h1["first"]["leaveOk"] and h1["first"]["ictOk"] and h1["first"]["nBoards"] >= 4 and h1["first"]["anchAuto"]
+            and h1["first"]["boardG"] == "na-2", G,
+            "자동 스냅샷 ctx — 연차달력·ICT·반차배 전체·그날 반장 지정(na-2)·순번 포함", str(h1["first"])[:220] if h1 else "")
+    chk.add(b.get("ok") and b.get("url") == "/?d=2026-12-21&snap=" + b.get("snap") and b.get("snap") != a.get("snap"), G,
+            "자동 22:00 발송 → 두 번째 페이지(새 id) · URL snap 교체", str(b.get("url"))[:80])
+    h2 = wr["h2"]
+    hb = wr["hB"]
+    chk.add(hb and hb["n"] == 2 and hb["ps"] == ["n1", "n2"] and hb["srcs"] == ["auto1400", "auto2200"], G,
+            "자동 2번 → hist 2페이지 (야·전 → 야·후 순서)", str(hb)[:160] if hb else "")
+    man = wr["manual"]
+    chk.add(all(m.get("ok") and m.get("snap") and m.get("snap", {}).get("id") for m in man)
+            and all(m.get("url") == "/?d=2026-12-21&snap=" + m["snap"]["id"] for m in man), G,
+            "반장 수동 발송 3번(/api/push/send + snap) → 각각 새 페이지 id · URL = /?d=..&snap=id",
+            str([m.get("url", "")[:44] for m in man]))
+    chk.add(h2 and h2["n"] == 5 and h2["ps"] == ["n1", "n2", "n1", "n1", "n1"] and len(set(h2["ids"])) == 5, G,
+            "하루에 3~5번 발송 → hist 에 5페이지 누적(발송 순서 유지 · id 중복 없음)", str(h2)[:180] if h2 else "")
+    chk.add(h2 and h2["hostCtx"] and h2["hostCtx"].get("h", {}).get("1a") == 3, G,
+            "수동 스냅샷 ctx 에 그 순간 호기·배차 반영", str(h2["hostCtx"])[:120] if h2 else "")
+    hg, ho = wr["histGet"], wr["histOne"]
+    chk.add(hg.get("ok") and len(hg.get("items") or []) == 5 and ho.get("ok") and (ho.get("item") or {}).get("id") == h2["ids"][0], G,
+            "GET /api/hist?date= → 5페이지 · &id= → 그 한 페이지", str(len(hg.get("items") or [])) + " / " + str((ho.get("item") or {}).get("id")))
+    chk.add(wr["histBad"] == 400, G, "GET /api/hist 날짜 형식 오류 → 400", str(wr["histBad"]))
+    chk.add(wr["keptBoard"] and wr["keptSeq"] and all(k in wr["keys"] for k in ("board", "seq_anchors", "hist:2026-12-21")), G,
+            "기존 KV board·seq_anchors 그대로 (hist 별도 키에만 씀)", str(wr["keys"]))
+    se = wr["sentEntry"].get("1400:2026-12-21") or {}
+    chk.add(se.get("snap") == a.get("snap"), G, "push_sent 에 발송 스냅샷 id 기록", str(se)[:140])
+    chk.add(wr["pruned"] == 1 and wr["pruneKeys"] == ["hist:2026-12-19", "hist:2026-12-21"], G,
+            "30일 지난 hist:{iso} 키 정리(2026-10-01 삭제 · 최근 것은 유지)", str(wr["pruned"]) + " " + str(wr["pruneKeys"]))
+    sv = wr["saveOk"]
+    chk.add(wr["saveNoPin"] == 403 and sv.get("ok") and sv.get("src") == "saved" and sv.get("p") == "day"
+            and wr["saveHist"] and wr["saveHist"]["n"] == 1 and wr["saveHist"]["hasCtx"] and "board" in wr["saveKeys"], G,
+            "POST /api/hist — PIN 없으면 403 · PIN 있으면 알림 없이 저장본(src=saved) 1페이지 추가", str(sv) + " " + str(wr["saveHist"]))
+
+    # ---------- 2) 앱: 반장이 보내기 → 새 이력 탭 · 발송 확정본 페이지(읽기 전용) ----------
+    def tab_labels(info):
+        return [t["txt"].replace(" ", "") for t in info["tabs"]]
+
+    def send_now(pg):
+        pg.evaluate("()=>document.getElementById('pushSendBtn').click()")
+        pg.wait_for_timeout(350)
+        pg.evaluate("()=>document.getElementById('pushSendGo').click()")
+        pg.wait_for_timeout(1100)
+
+    scenario_state(None)
+    s = Session(browser, port)
+    s.view("2026-12-21", "n1")
+    i0 = snap_page_info(s.page)
+    chk.add(i0["badgeHidden"] and not i0["snapmode"] and tab_labels(i0) == ["야·전", "야·후"]
+            and all((not t["hist"]) and (not t["live"]) for t in i0["tabs"]), G,
+            "이력 없는 날: 기존 시점 탭(야·전·야·후) 그대로 · 확정본 배지 없음", str(tab_labels(i0)))
+    # 호기·야드카를 기기에 넣고(반장 수정) 보내기 → 스냅샷 내용에 들어가는지
+    s.page.evaluate("""()=>{ const st=DP.state(); st.L.host['2026-12-21']={h:{'1a':3,'1b':7}, at:'2026-12-21T00:00:00.000Z'};
+        st.L.yard['2026-12-21']=[{s:'19',no:'',w:[4],who:''}]; DP.render(); }""")
+    s.page.wait_for_timeout(400)
+    live1 = snap_page_info(s.page)
+    chk.add(any("3호" in h for h in live1["hostChips"]) and any("4 유영훈" in y for y in live1["yard"]), G,
+            "발송 전 실시간 화면 — 호기 3호 · 19시 야드카 4 유영훈", str(live1["hostChips"])[:80] + " | " + str(live1["yard"])[:80])
+    send_now(s.page)
+    items = STATE["hist"].get("2026-12-21", {}).get("items", [])
+    chk.add(len(items) == 1 and items[0]["p"] == "n1" and items[0]["src"] == "manual", G,
+            "반장 '조원에게 알림 보내기' → 서버에 새 스냅샷 페이지 1장 추가", str(len(items)))
+    i1 = snap_page_info(s.page)
+    lab1 = (items[0]["hhmm"] + " 야·전").replace(" ", "") if items else "?"
+    chk.add(tab_labels(i1) == [lab1, "✏️야·전", "✏️야·후"] and i1["tabs"][0]["hist"] and i1["tabs"][0]["on"]
+            and items and i1["tabs"][0]["id"] == items[0]["id"] and i1["tabs"][1]["live"] and i1["tabs"][2]["live"], G,
+            "발송 직후 탭 — [HH:MM 야·전] 이력(활성) + [✏️ 야·전][✏️ 야·후] 편집 탭", str(tab_labels(i1)))
+    chk.add(bool(items) and (("📌 " + items[0]["hhmm"] + " 발송 확정본") in i1["badge"]) and not i1["badgeHidden"] and i1["snapmode"]
+            and i1["actionHidden"] and i1["pushLeadHidden"] and i1["setHidden"] and i1["hostPickBtns"] == 0, G,
+            "발송 확정본 배지(📌 HH:MM 발송 확정본) · 읽기 전용(배차 바꾼/반장 설정/알림/설정 숨김 · 호기 버튼 없음)",
+            i1["badge"][:70] + f" snapmode={i1['snapmode']} hostBtn={i1['hostPickBtns']}")
+    chk.add(snap_content(i1) == snap_content(live1), G,
+            "발송 확정본 페이지 = 보낸 순간의 배차표·호기·야드카·연차·휴무 그대로",
+            "teams " + str(len(i1["teams"])) + "줄 / " + str(snap_content(i1) == snap_content(live1)))
+    # 확정본 배지의 [✏️ 편집] → 실시간 편집 화면
+    s.page.evaluate("()=>{const b=document.getElementById('snapEditBtn'); if(b) b.click();}")
+    s.page.wait_for_timeout(400)
+    ie = snap_page_info(s.page)
+    chk.add(not ie["snapmode"] and ie["badgeHidden"] and tab_labels(ie)[1] == "✏️야·전" and ie["tabs"][1]["on"], G,
+            "확정본 [✏️ 편집] → 실시간 편집 화면(편집 탭 활성)", str([(t["txt"], t["on"]) for t in ie["tabs"]]))
+    s.close()
+
+    # ---------- 3) 나중에 ICT·배차·야드카·호기가 바뀌어도 이미 보낸 페이지는 그대로 ----------
+    STATE["ict"] = copy.deepcopy(ict2)                       # 12/21 야간 본선 3갱 (전반 자동 2갱 → 3갱)
+    STATE["board"]["board"]["2026-12-21"]["g"] = "n2-3"     # 반장 지정 전반 2 · 후반 3갱
+    STATE["board"]["yard"]["2026-12-21"] = {"y": [{"s": "19", "no": "", "w": [9], "who": ""}], "at": "2026-12-21T05:00:00.000Z", "by": "반장"}
+    STATE["board"]["host"]["2026-12-21"] = {"h": {"1a": 10, "1b": 11}, "at": "2026-12-21T05:00:00.000Z", "by": "반장"}
+    s2 = Session(browser, port)
+    snap_show_latest(s2, "2026-12-21")   # 날짜만 고른 것처럼 — 이력이 있으면 가장 최근 발송본이 열린다
+    j1 = snap_page_info(s2.page)
+    chk.add(j1["snap"] and j1["snap"]["id"] == items[0]["id"] and j1["snapmode"] and snap_content(j1) == snap_content(i1) and any("3호" in h for h in j1["hostChips"]), G,
+            "나중 변경(ICT 3갱·반장 지정·야드카 9번·호기 10호) 뒤에도 1페이지 확정본은 그대로(호기 3호·야드카 4)",
+            str(j1["hostChips"])[:60] + " | " + str(j1["yard"])[:60])
+    # 실시간 편집 탭은 바뀐 내용
+    s2.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"n1\"]').click()")
+    s2.page.wait_for_timeout(500)
+    l2 = snap_page_info(s2.page)
+    chk.add(not l2["snapmode"] and any("10호" in h for h in l2["hostChips"]) and any("9 김희춘" in y for y in l2["yard"])
+            and snap_content(l2)["teams"] != snap_content(i1)["teams"], G,
+            "실시간 편집 탭은 바뀐 배차·호기 10호·야드카 9번으로 갱신", str(l2["hostChips"])[:60] + " | " + str(l2["yard"])[:60])
+    send_now(s2.page)                          # 2페이지 (p=n1)
+    items2 = STATE["hist"]["2026-12-21"]["items"]
+    i2 = snap_page_info(s2.page)
+    chk.add(len(items2) == 2 and i2["snap"] and i2["snap"]["id"] == items2[1]["id"] and snap_content(i2) == snap_content(l2), G,
+            "2번째 발송 → 새 페이지 추가(p=n1) · 방금 보낸 확정본이 열림", f"n={len(items2)}")
+    s2.close()
+
+    STATE["board"]["board"]["2026-12-21"]["g"] = "n2-3"
+    s3 = Session(browser, port)
+    snap_show_latest(s3, "2026-12-21")
+    chk.add(snap_content(snap_page_info(s3.page)) == snap_content(i2), G, "3번째 세션도 최근 발송본(2페이지)이 먼저 보임", str(snap_page_info(s3.page)["snap"]))
+    s3.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"n2\"]').click()")
+    s3.page.wait_for_timeout(500)
+    live3 = snap_page_info(s3.page)
+    chk.add(not live3["snapmode"] and live3["cur"] == "n2", G, "[✏️ 야·후] 편집 탭 → 야간 후반 실시간 화면", str(live3["cur"]))
+    send_now(s3.page)                          # 3페이지 (p=n2)
+    items3 = STATE["hist"]["2026-12-21"]["items"]
+    i3 = snap_page_info(s3.page)
+    chk.add(len(items3) == 3 and items3[2]["p"] == "n2" and i3["snap"] and i3["snap"]["id"] == items3[2]["id"]
+            and snap_content(i3) == snap_content(live3) and ("야간 후반" in i3["badge"]), G,
+            "야·후 페이지에서 보내기 → p=n2 페이지가 3번째로 추가 · 배지 '야간 후반'", str(items3[2]["p"]) + " | " + i3["badge"][:60])
+    tabs3 = tab_labels(i3)
+    want3 = [(items3[0]["hhmm"] + " 야·전").replace(" ", ""), (items3[1]["hhmm"] + " 야·전").replace(" ", ""), (items3[2]["hhmm"] + " 야·후").replace(" ", ""), "✏️야·전", "✏️야·후"]
+    chk.add(tabs3 == want3 and [t["hist"] for t in i3["tabs"]] == [True, True, True, False, False]
+            and i3["tabs"][2]["on"], G, "이력 탭 3개가 발송 순서대로 + 편집 탭 2개", str(tabs3))
+    # 각 이력 탭을 누르면 그 시점 그대로의 내용
+    for k, (it, sig) in enumerate(((items3[0], i1), (items3[1], i2), (items3[2], i3))):
+        s3.page.evaluate("(id)=>document.querySelector('#pageTabs [data-snap=\"'+id+'\"]').click()", it["id"])
+        s3.page.wait_for_timeout(450)
+        tk = snap_page_info(s3.page)
+        chk.add(tk["snapmode"] and tk["snap"] and tk["snap"]["id"] == it["id"] and tk["tabs"][k]["on"]
+                and snap_content(tk) == snap_content(sig), G,
+                f"이력 탭 {k + 1} 클릭 → 그 발송 순간의 배차·호기·야드카 스냅샷 그대로",
+                str(tk["hostChips"])[:50] + " | " + str(tk["yard"])[:50])
+    chk.add(not [e for e in s3.errs if "405" not in e], G, "스냅샷 탭 전환·발송 중 화면 JS 오류 없음", "; ".join(s3.errs[:3]))
+    s3.close()
+
+    # ---------- 4) ?d=&snap= 딥링크 ----------
+    ict_bytes = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
+
+    def deep_hist(q):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", color_scheme="dark")
+        ctx.route(ICT_URL, lambda route: route.fulfill(status=200, body=ict_bytes, content_type="application/json",
+                                                     headers={"Access-Control-Allow-Origin": "*"}))
+        pg = ctx.new_page()
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(f"http://127.0.0.1:{port}/" + q, wait_until="load")
+        try:
+            pg.wait_for_function("()=>{try{const s=DP.state(); const i=DP.ict(); return s.SB && s.SB.rev>0 && i && i.data && i.data.schedule;}catch(e){return false;}}", timeout=20000)
+        except Exception:
+            pass
+        pg.wait_for_timeout(1300)
+        info = snap_page_info(pg)
+        info["errs"] = errs
+        ctx.close()
+        return info
+
+    d1 = deep_hist("?d=2026-12-21&snap=" + items3[0]["id"])
+    chk.add(d1["view"] == "2026-12-21" and d1["snap"] and d1["snap"]["id"] == items3[0]["id"] and d1["snapmode"]
+            and snap_content(d1) == snap_content(i1) and all(x not in d1["url"] for x in ("d=", "p=", "snap=")), G,
+            "딥링크 ?d=2026-12-21&snap={1페이지} → 그 발송 확정본으로 바로 열림 · 주소 파라미터 정리",
+            str(d1["url"]) + " " + d1["badge"][:50])
+    chk.add(d1["hostPickBtns"] == 0 and d1["actionHidden"] and d1["pushLeadHidden"], G,
+            "딥링크로 연 확정본도 읽기 전용(조원 화면 · 호기 버튼 없음 · 반장 버튼 숨김)", str(d1["hostPickBtns"]))
+    d2 = deep_hist("?d=2026-12-21")
+    chk.add(d2["snap"] and d2["snap"]["id"] == items3[2]["id"] and snap_content(d2) == snap_content(i3)
+            and all(x not in d2["url"] for x in ("d=", "p=", "snap=")), G,
+            "딥링크 ?d=2026-12-21 만 → 이력이 있으면 가장 최근 발송본(3페이지)이 열림", str(d2["snap"]))
+    d3 = deep_hist("?d=2026-12-21&snap=bogus99")
+    chk.add(d3["snap"] is None and not d3["snapmode"] and d3["badgeHidden"] and d3["cur"] == "n1" and "snap=" not in d3["url"], G,
+            "없는 snap id → 실시간 편집 화면으로 자연스럽게 (배지 없음)", str(d3["cur"]) + " " + d3["url"])
+    d4 = deep_hist("?d=2026-12-22")
+    chk.add(d4["snap"] is None and d4["badgeHidden"] and not d4["snapmode"] and tab_labels(d4) == ["야·전", "야·후"], G,
+            "이력 없는 날(?d=2026-12-22) → 기존 시점 탭 그대로", str(tab_labels(d4)))
+    chk.add(not d1["errs"] and not d2["errs"] and not d3["errs"] and not d4["errs"], G,
+            "스냅샷 딥링크 화면 JS 오류 없음", "; ".join((d1["errs"] + d2["errs"] + d3["errs"] + d4["errs"])[:3]))
+
+
 def main():
-    global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT
+    global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ
     ap = argparse.ArgumentParser(description="배차표 회귀 검증 (호기 버튼 · 전날 휴무자 우선 · 야드카 후보)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
@@ -1372,6 +1724,7 @@ def main():
     ORIG_BOARD = copy.deepcopy(STATE["board"])
     ORIG_LEAVE = copy.deepcopy(STATE["leave"])
     ORIG_ICT = copy.deepcopy(STATE["ict"])
+    ORIG_SEQ = copy.deepcopy(STATE["seq"])
     chk = Checker(verbose=args.verbose)
     srv, port = start_server()
     try:
@@ -2749,6 +3102,8 @@ def main():
             check_worker_dispatch_check(chk, browser, port)
             # 시점 페이지(주 · 야·전 · 야·후) 탭 · 격리 · 딥링크 (앱)
             check_pages(chk, browser, port)
+            # 알림 발송 스냅샷 이력 (hist · 발송 확정본 탭 · ?snap= 딥링크)
+            check_snap_history(chk, browser, port)
 
             browser.close()
 

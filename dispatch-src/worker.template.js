@@ -20,6 +20,8 @@
  *   DELETE /api/seq?kind=&date= 그 날 순번 지정 해제 · ?all=1 이면 세 가지 모두 자동으로
  *   GET  /api/pulse             10:00·14:00 정기 반영 ICT 스냅샷 읽기
  *   POST /api/pulse             my-ict /api/ict 응답을 받아 스냅샷 저장
+ *   GET  /api/hist?date=YYYY-MM-DD[&id=]  그 날 발송된 알림 스냅샷 이력(hist:{iso}) — 알림 보낸 순간의 페이지
+ *   POST /api/hist              (헤더 x-board-pin) 알림 없이 지금 화면을 확정본 페이지로 저장 {date,p,sum,ctx}
  *   GET  /api/health            상태 확인
  *
  *  ── 웹 푸시(앱 알림) ──
@@ -27,7 +29,10 @@
  *   POST /api/push/sub          이 기기 구독 등록·갱신 {sub, me, role}
  *   POST /api/push/unsub        이 기기 구독 해제 {endpoint}
  *   GET  /api/push/stat         구독 기기 수·최근 발송 상태 (반장 화면용)
- *   POST /api/push/send         반장 수동 알림 (헤더 x-board-pin: 반장 코드) {title, body, target:'auto'|'all'}
+ *   POST /api/push/send         반장 수동 알림 (헤더 x-board-pin: 반장 코드) {title, body, target:'auto'|'all', date, snap:{p,sum,ctx}}
+ *                               snap 을 함께 보내면 hist:{date} 에 새 페이지로 쌓고 푸시 URL 을 /?d=날짜&snap=id 로 보낸다
+ *  발송 시점 스냅샷 이력(hist:{iso}) — 자동 14:00·22:00(runSlot)·반장 수동 발송 직전에 그 순간의 입력(연차달력·ICT·반차배·야드카·호기·순번)을
+ *  한 페이지로 저장한다. 기존 board·yard·host·seq_anchors·pulse 키는 건드리지 않는다(별도 키 hist:{iso}).
  *   GET  /api/push/cron?slot=1400|2200&pin=1234   정기 알림 즉시 실행(중복 방지 · force=1 로 무시 · 옛 1430 별칭)
  *   GET  /api/push/ict-check?pin=1234[&dry=1][&sim=1]  ICT 본선 변동 감시 즉시 실행(변동 시 반장 기기에만 푸시)
  *   GET  /api/dispatch-check?slot=14|22[&date=]   13:50·21:50 사전 확인 — 요약 + 애매한 조건(ambiguous[])
@@ -61,6 +66,11 @@ const BOARD_MAX_DATES = 400;
 const SEQ_KEY = 'seq_anchors';
 const SEQ_MAX_DATES = 80;
 const SEQ_KINDS = { auto: 22, sat: 22, night: 17 };
+/* 🗂️ 발송 시점 스냅샷 이력 — 알림 보낸 순간의 배차표를 1페이지씩 hist:{iso} 에 쌓는다(기존 키 건드리지 않음) */
+const HIST_PREFIX = 'hist:';
+const HIST_KEEP_DAYS = 30;          /* 최근 30일 보관 */
+const HIST_MAX_ITEMS = 12;          /* 하루 최대 페이지 수(넘으면 오래된 것부터 버림) */
+const HIST_CTX_MAX = 220000;        /* ctx JSON 최대 길이(약 220KB) */
 
 function json(data, status, extra) {
   const headers = Object.assign({
@@ -505,6 +515,129 @@ async function readSeq(env) {
 }
 async function writeSeq(env, rev, a) {
   await env.BOARD_KV.put(SEQ_KEY, JSON.stringify({ rev: rev, at: new Date().toISOString(), a: a }));
+}
+
+/* ================= 🗂️ 발송 시점 스냅샷 이력 (KV hist:{iso}) =================
+ *  hist:{iso} = { rev, date, items: [ { id, at, hhmm, date, p, src, by, title, body, sum, ctx } ] }
+ *    p   = day(주) | n1(야·전) | n2(야·후)
+ *    src = auto1400 · auto2200 · manual
+ *    ctx = 그 순간 화면을 그대로 다시 그리는 입력: leave(연차달력) · ict · boards · board · yard · host · anch · seq · early
+ *  앱(app.html)은 /api/hist 로 받아 이력 탭을 만들고, 스냅샷 페이지는 ctx 로 그 순간 그대로 다시 그린다(읽기 전용). */
+function kstHhmmS(ms) {
+  const d = new Date((ms || Date.now()) + 9 * 3600000);
+  return p2s(d.getUTCHours()) + ':' + p2s(d.getUTCMinutes());
+}
+function histKeyOf(iso) { return HIST_PREFIX + String(iso || ''); }
+function histMetaOf(it) {
+  return { id: it.id, at: it.at, hhmm: it.hhmm, date: it.date, p: it.p, src: it.src, by: it.by || null,
+    title: it.title || '', body: it.body || '', sum: it.sum || '' };
+}
+async function readHist(env, iso) {
+  if (!env || !env.BOARD_KV || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return { rev: 0, date: iso, items: [] };
+  try {
+    const raw = await env.BOARD_KV.get(histKeyOf(iso));
+    if (!raw) return { rev: 0, date: iso, items: [] };
+    const j = JSON.parse(raw);
+    const items = (j && Array.isArray(j.items)) ? j.items.filter(function (x) { return x && typeof x === 'object' && x.id; }) : [];
+    return { rev: Number(j && j.rev) || 0, date: iso, items: items };
+  } catch (e) { return { rev: 0, date: iso, items: [] }; }
+}
+function histViewVal(v) { return (v === 'n1' || v === 'n2') ? v : 'day'; }
+async function histPrune(env, today) {
+  /* 30일 지난 hist:{iso} 키 정리 — KV list 를 못 쓰는 환경이면 조용히 넘어간다 */
+  if (!env || !env.BOARD_KV || typeof env.BOARD_KV.list !== 'function') return 0;
+  const cutoff = addDaysS(today || kstToday(), -HIST_KEEP_DAYS);
+  let removed = 0, cursor = null, guard = 0;
+  try {
+    do {
+      const res = await env.BOARD_KV.list({ prefix: HIST_PREFIX, cursor: cursor, limit: 100 });
+      const keys = (res && res.keys) || [];
+      for (let i = 0; i < keys.length; i++) {
+        const nm = String((keys[i] && keys[i].name) || '');
+        const iso = nm.slice(HIST_PREFIX.length);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && iso < cutoff) {
+          if (typeof env.BOARD_KV.delete === 'function') { await env.BOARD_KV.delete(nm); removed++; }
+        }
+      }
+      cursor = (res && res.list_complete === false) ? res.cursor : null;
+    } while (cursor && guard++ < 20);
+  } catch (e) { return removed; }
+  return removed;
+}
+async function histAdd(env, rec) {
+  if (!env || !env.BOARD_KV || !rec || !/^\d{4}-\d{2}-\d{2}$/.test(String(rec.date || ''))) return null;
+  const iso = rec.date;
+  const h = await readHist(env, iso);
+  const used = {};
+  h.items.forEach(function (x) { used[x.id] = 1; });
+  let id;
+  do { id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); } while (used[id]);
+  const at = (typeof rec.at === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(rec.at)) ? rec.at : new Date().toISOString();
+  const item = {
+    id: id, at: at, hhmm: kstHhmmS(Date.parse(at) || Date.now()), date: iso, p: histViewVal(rec.p),
+    src: (rec.src === 'auto1400' || rec.src === 'auto2200' || rec.src === 'manual' || rec.src === 'saved') ? rec.src : 'manual',
+    by: (typeof rec.by === 'string') ? rec.by.trim().slice(0, 12) : null,
+    title: String(rec.title || '').slice(0, 80), body: String(rec.body || '').slice(0, 240),
+    sum: String(rec.sum || '').slice(0, 160),
+    ctx: (rec.ctx && typeof rec.ctx === 'object') ? rec.ctx : null
+  };
+  let items = h.items.concat([item]);
+  if (items.length > HIST_MAX_ITEMS) items = items.slice(items.length - HIST_MAX_ITEMS);
+  try { await env.BOARD_KV.put(histKeyOf(iso), JSON.stringify({ rev: (h.rev || 0) + 1, date: iso, items: items })); }
+  catch (e) { return null; }
+  try { await histPrune(env, kstToday()); } catch (e) {}
+  return histMetaOf(item);
+}
+/* 서버가 가진 ICT(packed) 를 앱이 쓰는 ICT.data 모양으로 — 스냅샷 ctx.ict 는 앱 모양 그대로다 */
+function ictAppShapeS(ict) {
+  if (!ict || !Array.isArray(ict.list)) return null;
+  const vl = (ict.vessels && Array.isArray(ict.vessels.list)) ? ict.vessels.list : [];
+  const vs = [];
+  vl.forEach(function (v) {
+    if (!v || !v.atb || v.atd) return;
+    vs.push({ vslvvd: String(v.vslvvd || ''), name: String(v.name || v.vslvvd || ''), berth: String(v.berth || ''),
+      statusText: String(v.statusText || ''), atb: v.atb || null, atd: v.atd || null, etd: v.etd || null,
+      cranes: (Array.isArray(v.cranes) ? v.cranes : []).map(function (c) { return { n: String((c && (c.name || c.n)) || ''), estDone: String((c && c.estDone) || '') }; }) });
+  });
+  return { base: String(ict.base || ''), days: Math.round(+ict.days) || 9, schedule: ict.list.slice(0, 120),
+    vessels: vs.slice(0, 12), yardShift: Math.max(0, Math.round(+((ict.yard || {}).shiftCnt)) || 0) };
+}
+/* 자동 알림(runSlot) 직전 스냅샷 ctx — 그 순간 서버가 가진 연차달력·ICT·반차배·야드카·호기·순번 */
+async function snapCtxServer(env, iso) {
+  const ctx = { leave: null, ict: null, boards: {}, board: null, yard: null, host: null, anch: { auto: {}, sat: {}, night: {} } };
+  try { const ls = await fetchLeaveStateRaw(env); if (ls && ls.data) ctx.leave = pickState(ls.data); } catch (e) {}
+  try { ctx.ict = ictAppShapeS(await ictData(env)); } catch (e) {}
+  try {
+    const st = await readBoard(env);
+    ctx.boards = (st.board && typeof st.board === 'object') ? st.board : {};
+    ctx.board = ctx.boards[iso] || null;
+    ctx.yard = (st.yard || {})[iso] || null;
+    ctx.host = (st.host || {})[iso] || null;
+  } catch (e) {}
+  try { const sq = await readSeq(env); ctx.anch = (sq && sq.a) ? sq.a : ctx.anch; } catch (e) {}
+  return ctx;
+}
+/* 클라이언트가 보낸 스냅샷 ctx 에서 필요한 키만 남긴다 */
+function cleanSnapCtx(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out = {};
+  if (v.leave && typeof v.leave === 'object') out.leave = v.leave;
+  if (v.ict && typeof v.ict === 'object') out.ict = v.ict;
+  if (v.boards && typeof v.boards === 'object' && !Array.isArray(v.boards)) out.boards = v.boards;
+  if (v.board && typeof v.board === 'object' && !Array.isArray(v.board)) out.board = v.board;
+  if (v.yard && typeof v.yard === 'object') out.yard = v.yard;
+  if (v.host && typeof v.host === 'object' && !Array.isArray(v.host)) out.host = v.host;
+  if (v.anch && typeof v.anch === 'object' && !Array.isArray(v.anch)) out.anch = v.anch;
+  if (v.seq && typeof v.seq === 'object' && !Array.isArray(v.seq)) out.seq = v.seq;
+  if (v.early && typeof v.early === 'object' && !Array.isArray(v.early)) out.early = v.early;
+  return out;
+}
+/* 알림 URL 에서 배차 날짜·시점 읽기 — "/?d=2026-12-21&p=n1" → { date:'2026-12-21', p:'n1' } */
+function snapViewOfUrl(u) {
+  const s = String(u || '');
+  const dm = /[?&]d=(\d{4}-\d{2}-\d{2})/.exec(s);
+  const pm = /[?&]p=(day|n1|n2)/.exec(s);
+  return { date: dm ? dm[1] : null, p: pm ? pm[1] : 'day' };
 }
 
 async function fetchLeaveState(env) {
@@ -1830,14 +1963,23 @@ async function runSlot(env, slot, opts) {
   const t = await pushTargets(env, slotN, target, opts.target || 'auto');
   if (opts.dry) return { ok: true, dry: true, slot: slotN, date: today, target: target, title: msg.title, body: msg.body, url: msg.url, subs: t.list.length, excluded: t.excluded, residents_excluded: t.res };
   if (!t.list.length) return { ok: true, skipped: 'no_subscribers', slot: slotN, date: today, target: target, excluded: t.excluded };
+  /* 🗂️ 발송 직전 — 그 순간의 배차표를 1페이지 스냅샷으로 hist:{날짜} 에 쌓고 푸시 URL 을 그 페이지로 보낸다 */
+  let snap = null;
+  try {
+    const sp = snapViewOfUrl(msg.url);
+    const sDate = sp.date || target;
+    const ctx = await snapCtxServer(env, sDate);
+    snap = await histAdd(env, { at: new Date().toISOString(), date: sDate, p: sp.p, src: (slotN === '2200' ? 'auto2200' : 'auto1400'), title: msg.title, body: msg.body, sum: null, ctx: ctx });
+    if (snap) msg.url = '/?d=' + sDate + '&snap=' + snap.id;
+  } catch (e) { snap = null; }
   const r = await pushRound(env, t.list, msg);
-  sent[mk] = { at: new Date().toISOString(), sent: r.sent, fail: r.failed, excluded: t.excluded, target: target, src: opts.src || 'cron' };
+  sent[mk] = { at: new Date().toISOString(), sent: r.sent, fail: r.failed, excluded: t.excluded, target: target, src: opts.src || 'cron', snap: snap ? snap.id : null };
   const keys = Object.keys(sent).sort();
   if (keys.length > 60) keys.slice(0, keys.length - 60).forEach(function (k) { delete sent[k]; });
   try { await env.BOARD_KV.put(PUSH_SENT_KEY, JSON.stringify(sent)); } catch (e) {}
   return {
     ok: true, slot: slotN, date: today, target: target, title: msg.title, body: msg.body, url: msg.url,
-    subs: t.list.length, excluded: t.excluded, residents_excluded: t.res,
+    subs: t.list.length, excluded: t.excluded, residents_excluded: t.res, snap: snap ? snap.id : null,
     sent: r.sent, failed: r.failed, removed: r.removed, errors: r.errors
   };
 }
@@ -2384,6 +2526,40 @@ export default {
       return json({ ok: true, time: new Date().toISOString() });
     }
 
+    /* ---------- 🗂️ 발송 시점 스냅샷 이력 — GET/POST /api/hist?date=YYYY-MM-DD[&id=] ----------
+     *  GET : 그 날 발송된 페이지 목록
+     *  POST: 반장 PIN — 알림을 보내지 않고 지금 화면을 확정본 페이지로 저장(점검·미리보기용) {date, p, sum, ctx} */
+    if (p === '/api/hist') {
+      if (request.method === 'POST') {
+        if (request.headers.get('x-board-pin') !== BOARD_PIN) return json({ ok: false, error: 'pin' }, 403);
+        if (!env || !env.BOARD_KV) return json({ ok: false, error: 'no_storage' }, 503);
+        let body = null;
+        try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
+        const iso0 = String((body && body.date) || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso0)) return json({ ok: false, error: 'bad_date' }, 400);
+        const ctx0 = cleanSnapCtx(body && body.ctx);
+        let len0 = 0;
+        try { len0 = ctx0 ? JSON.stringify(ctx0).length : 0; } catch (e) { len0 = HIST_CTX_MAX + 1; }
+        if (!ctx0) return json({ ok: false, error: 'no_ctx' }, 400);
+        if (len0 > HIST_CTX_MAX) return json({ ok: false, error: 'ctx_too_large' }, 413);
+        const item0 = await histAdd(env, { date: iso0, p: histViewVal(body.p), src: 'saved', by: '반장',
+          title: String(body.title || '📌 저장한 배차표').slice(0, 80), body: '', sum: String(body.sum || '').slice(0, 160), ctx: ctx0 });
+        if (!item0) return json({ ok: false, error: 'hist_write' }, 500);
+        return json({ ok: true, item: item0 });
+      }
+      if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      const iso = String(url.searchParams.get('date') || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return json({ ok: false, error: 'bad_date' }, 400);
+      const h = await readHist(env, iso);
+      const id = String(url.searchParams.get('id') || '');
+      if (id) {
+        let one = null;
+        for (let i = 0; i < h.items.length; i++) if (h.items[i].id === id) { one = h.items[i]; break; }
+        return json({ ok: true, date: iso, rev: h.rev, item: one });
+      }
+      return json({ ok: true, date: iso, rev: h.rev, items: h.items });
+    }
+
     /* ---------- 웹 푸시(앱 알림) ---------- */
     if (p === '/api/push/key') {
       const v = await getVapid(env);
@@ -2446,11 +2622,25 @@ export default {
       const target = (body && body.target === 'all') ? 'all' : 'auto';
       const iso = kstToday();
       const durl = /^\d{4}-\d{2}-\d{2}$/.test(String((body && body.date) || '')) ? String(body.date) : iso;
-      const msg = { title: title, body: text, url: '/?d=' + durl, tag: 'dispatch-manual', urgency: 'high' };
+      /* 🗂️ 스냅샷 이력 — 클라이언트가 지금 보고 있는 시점의 ctx 를 보내면 hist:{date} 에 새 페이지로 쌓는다 */
+      let snap = null, snapErr = null;
+      if (body && body.snap && typeof body.snap === 'object') {
+        const sp = histViewVal(body.snap.p);
+        const ctx = cleanSnapCtx(body.snap.ctx);
+        let ctxLen = 0;
+        try { ctxLen = ctx ? JSON.stringify(ctx).length : 0; } catch (e) { ctxLen = HIST_CTX_MAX + 1; }
+        if (!ctx) snapErr = 'no_ctx';
+        else if (ctxLen > HIST_CTX_MAX) snapErr = 'ctx_too_large';
+        else {
+          snap = await histAdd(env, { at: new Date().toISOString(), date: durl, p: sp, src: 'manual', by: '반장', title: title, body: text, sum: String(body.snap.sum || '').slice(0, 160), ctx: ctx });
+          if (!snap) snapErr = 'hist_write';
+        }
+      }
+      const msg = { title: title, body: text, url: snap ? ('/?d=' + durl + '&snap=' + snap.id) : ('/?d=' + durl), tag: 'dispatch-manual', urgency: 'high' };
       const t = await pushTargets(env, 'manual', durl, target);
-      if (!t.list.length) return json({ ok: true, sent: 0, subs: 0, excluded: t.excluded, note: 'no_subscribers' });
+      if (!t.list.length) return json({ ok: true, sent: 0, subs: 0, excluded: t.excluded, note: 'no_subscribers', snap: snap, snapError: snapErr });
       const r = await pushRound(env, t.list, msg);
-      return json({ ok: true, title: title, body: text, target: target, subs: t.list.length, excluded: t.excluded, residents_excluded: t.res, sent: r.sent, failed: r.failed, removed: r.removed, errors: r.errors });
+      return json({ ok: true, title: title, body: text, target: target, url: msg.url, snap: snap, snapError: snapErr, subs: t.list.length, excluded: t.excluded, residents_excluded: t.res, sent: r.sent, failed: r.failed, removed: r.removed, errors: r.errors });
     }
 
     /* ---------- 푸시 자체 점검 — 규격 시험값(RFC 8291 §5)과 VAPID 서명을 확인한다 ---------- */

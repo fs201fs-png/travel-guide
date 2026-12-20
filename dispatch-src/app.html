@@ -59,6 +59,18 @@
   .ptab{flex:1 1 0;min-width:54px;max-width:118px;height:38px;padding:0 10px;border-radius:11px;background:#f1f4f9;border:1.5px solid #dbe2ec;color:#39465c;font-size:15px;font-weight:900;letter-spacing:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
   .ptab.on{background:#1f5eff;border-color:#1f5eff;color:#fff;box-shadow:0 1px 4px rgba(31,94,255,.28)}
   .ptab:active{transform:scale(.98)}
+  /* 🗂️ 발송 시점 스냅샷 이력 탭 — [14:00 야·전] 발송 확정본 · [✏️야·전] 실시간 편집 탭 */
+  .ptabs.hasHist{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .ptabs.hasHist::-webkit-scrollbar{display:none}
+  .ptab.hist{flex:0 0 auto;min-width:0;padding:0 9px;font-size:13.5px;background:#e9f9f3;border-color:#8fdbc6;color:#0f6b58}
+  .ptab.hist.on{background:#0f766e;border-color:#0f766e;color:#fff;box-shadow:0 1px 4px rgba(15,118,110,.3)}
+  .ptab.live{flex:0 0 auto;min-width:0;padding:0 9px;font-size:13.5px;border-style:dashed}
+  .snapbar{display:flex;align-items:center;gap:8px;background:#e9f9f3;border:1px solid #8fdbc6;border-radius:13px;padding:9px 11px;margin-bottom:10px;font-size:13.5px;font-weight:900;color:#0f5f50}
+  .snapbar .sb-txt{flex:1;min-width:0;line-height:1.35}
+  .snapbar small{display:block;font-size:11.5px;font-weight:800;color:#3d7d70}
+  .snapbar .sb-edit{flex:0 0 auto;height:34px;padding:0 10px;border-radius:10px;background:#fff;border:1.5px solid #0f766e;color:#0f766e;font-size:13px;font-weight:900;white-space:nowrap}
+  body.snapmode #actionCard,body.snapmode #pushLeadBox,body.snapmode .setwrap{display:none!important}
+  body.snapmode #teams .nmslot,body.snapmode #teams .hostbtn,body.snapmode #yardList .yslot{pointer-events:none}
   .hdrbtns{display:flex;align-items:center;gap:6px;flex:0 0 auto}
   .dt{flex:0 1 auto;min-width:0;text-align:center;position:relative;overflow:hidden;border-radius:12px;padding:2px 0}
   .dt:active{background:#f3f5f9}
@@ -678,6 +690,11 @@
     .iconbtn:active,.dt:active{background:#253246}
     .ptab{background:#1d2735;border-color:#3a4a63;color:#dbe6f5}
     .ptab.on{background:#2f6bff;border-color:#2f6bff;color:#fff}
+    .ptab.hist{background:#12332e;border-color:#2b6e60;color:#8fe3cf}
+    .ptab.hist.on{background:#0f766e;border-color:#0f766e;color:#fff}
+    .snapbar{background:#12332e;border-color:#2b6e60;color:#a7f3e4}
+    .snapbar small{color:#7ccfc0}
+    .snapbar .sb-edit{background:#0f2a2a;color:#8fe3cf;border-color:#2b6e60}
     .dt-main .caret{color:#64748b}
     .tag{background:var(--brand-soft);color:var(--brand)}
     .tag.gray{background:#222e3f;color:#c3d0e2}
@@ -1059,6 +1076,8 @@
 </header>
 
 <main>
+  <!-- 🗂️ 발송 시점 스냅샷 확정본 배지(읽기 전용) — 이력 탭을 보면 보인다 -->
+  <div id="snapBar" class="snapbar" hidden></div>
   <!-- 연차 · 휴무 — 날짜 바로 아래(맨 위). 내 번호·반장 인증은 ⚙️ 설정 시트로 옮겼다 -->
   <section class="card sumcard" id="sumCard">
     <div class="sumrow ann"><span class="k" id="annK">연차</span><span class="v" id="memoAnnual"></span></div>
@@ -1518,7 +1537,7 @@ function stripDateParam(){
   try{
     var q=String((location.search||"").replace(/^\?/,""));
     if(!q) return;
-    var keep=q.split("&").filter(function(p){ var k=decodeURIComponent(p.split("=")[0]||""); return p && k!=="d" && k!=="p"; });
+    var keep=q.split("&").filter(function(p){ var k=decodeURIComponent(p.split("=")[0]||""); return p && k!=="d" && k!=="p" && k!=="snap"; });
     var url=location.pathname+(keep.length?("?"+keep.join("&")):"")+(location.hash||"");
     if(history && history.replaceState) history.replaceState(null,"",url);
   }catch(e){}
@@ -1534,6 +1553,21 @@ function pageParam(){
       if(decodeURIComponent(kv[0]||"")!=="p") continue;
       var v=decodeURIComponent(kv[1]||"");
       return (v==="day"||v==="n1"||v==="n2")?v:"";
+    }
+  }catch(e){}
+  return "";
+}
+/* ?snap=id — 발송 알림을 눌러 들어오면 그 스냅샷 페이지(그 순간 그대로)로 바로 연다 */
+function snapParam(){
+  try{
+    var q=String((location.search||"").replace(/^\?/,""));
+    if(!q) return "";
+    var ps=q.split("&");
+    for(var i=0;i<ps.length;i++){
+      var kv=ps[i].split("=");
+      if(decodeURIComponent(kv[0]||"")!=="snap") continue;
+      var v=decodeURIComponent(kv[1]||"");
+      return /^[A-Za-z0-9_-]{3,40}$/.test(v)?v:"";
     }
   }catch(e){}
   return "";
@@ -1760,6 +1794,7 @@ function isIso(v){ return typeof v==="string" && /^\d{4}-\d{2}-\d{2}$/.test(v); 
 
 /* ================= 연차달력 상태 (서버) ================= */
 var LS=null;                       /* 서버 상태 */
+var FROZEN=false;                  /* true = 스냅샷(확정본) 페이지를 그리는 중 — 기기 저장·서버 전송을 막는다 */
 var META={rev:0,savedAt:null,fetchedAt:null};
 var L=loadLocal();                 /* 이 기기 저장: 임시보정·야드카·보는 날짜 */
 
@@ -1800,7 +1835,7 @@ function loadLocal(){
   if(!isIso(out.view)) out.view="";
   return out;
 }
-function saveLocal(){ try{ localStorage.setItem(LKEY,JSON.stringify(L)); }catch(e){} }
+function saveLocal(){ if(FROZEN) return; try{ localStorage.setItem(LKEY,JSON.stringify(L)); }catch(e){} }
 /* ---------- 🔢 순번 수정 기억(앵커) ---------- */
 function anchOf(kind){
   if(!L.anch || typeof L.anch!=="object") L.anch={};
@@ -4914,8 +4949,46 @@ function defaultPage(iso){
   iso=iso||view();
   return defaultPageFor(iso, iso===todayIso(), kstHourNow());
 }
+/* ================= 🗂️ 발송 시점 스냅샷 이력 (hist:{iso}) =================
+ * 알림이 나간 순간마다 그 시점의 배차표를 1페이지로 hist:{iso} 에 쌓는다(14:00 · 22:00 · 반장 수동).
+ *   HIST[iso] = { rev, items:[{id, at, hhmm, date, p, src, title, body, sum, ctx}], t }
+ *   SNAP.sel  = null(자동: 이력이 있으면 가장 최근 발송본) · ""(편집: 실시간) · "<id>"(그 스냅샷)
+ * 스냅샷 페이지는 ctx(그 순간의 연차달력·ICT·반차배·야드카·호기·순번)로 그대로 다시 그리는 읽기 전용 페이지다. */
+var HIST={};
+var SNAP={sel:null};
+function histItemsOf(iso){ var h=HIST[iso]; return (h && Array.isArray(h.items))?h.items:[]; }
+function findHist(iso,id){ var a=histItemsOf(iso); for(var i=0;i<a.length;i++) if(a[i] && a[i].id===id) return a[i]; return null; }
+/* 지금 보이는 스냅샷(없으면 null → 실시간 편집 페이지) */
+function viewSnap(iso){
+  iso=iso||view();
+  var items=histItemsOf(iso);
+  if(!items.length) return null;
+  if(SNAP.sel==="") return null;
+  if(SNAP.sel) return findHist(iso,SNAP.sel);
+  return items[items.length-1];
+}
+function histLoad(iso,force){
+  if(STATIC || !isIso(iso)) return Promise.resolve(false);
+  if(!force && HIST[iso] && (Date.now()-(HIST[iso].t||0))<15000) return Promise.resolve(true);
+  return fetch("/api/hist?date="+encodeURIComponent(iso),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+    if(!j || !j.ok) return false;
+    HIST[iso]={rev:j.rev||0, items:(Array.isArray(j.items)?j.items:[]), t:Date.now()};
+    if(view()===iso){
+      if(SNAP.sel && !findHist(iso,SNAP.sel)) SNAP.sel="";
+      render();
+    }
+    return true;
+  }).catch(function(){ return false; });
+}
+function selectSnap(id){
+  SNAP.sel=id||"";
+  render();
+  try{ window.scrollTo({top:0,behavior:"auto"}); }catch(e){}
+}
 function viewPage(iso){
   iso=iso||view();
+  var sp=viewSnap(iso);
+  if(sp && sp.p) return sp.p;
   var ps=pageListOf(iso);
   if(!ps.length) return "day";
   var p=L.page;
@@ -4925,6 +4998,7 @@ function setPage(p){
   var iso=view(), ps=pageListOf(iso);
   if(p){ if(ps.indexOf(p)<0) return; L.page=p; }
   else L.page=null;
+  SNAP.sel="";                /* 시점 탭 = 실시간 편집 화면(스냅샷에서 벗어남) */
   saveLocal();
   render();
   try{ window.scrollTo({top:0,behavior:"auto"}); }catch(e){}
@@ -4935,12 +5009,22 @@ function renderPageTabs(iso){
   var host=document.getElementById("pageTabs"); if(!host) return;
   var row=document.getElementById("pageRow");
   var ps=pageListOf(iso);
-  if(!ps.length){ host.innerHTML=""; if(row) row.hidden=true; return; }
+  var items=histItemsOf(iso);
+  var sp=viewSnap(iso);
+  if(!ps.length && !items.length){ host.innerHTML=""; host.classList.remove("hasHist"); if(row) row.hidden=true; return; }
   var cur=viewPage(iso);
-  host.innerHTML=ps.map(function(p){
-    var on=(p===cur);
-    return '<button type="button" class="ptab'+(on?' on':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+PAGE_LABEL[p].replace("·","\u200a·\u200a")+'</button>';
+  var h=items.map(function(it){
+    var on=!!(sp && sp.id===it.id);
+    var lab=esc(it.hhmm||"")+" "+PAGE_LABEL[it.p||"day"].replace("·","\u200a·\u200a");
+    return '<button type="button" class="ptab hist'+(on?' on':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-snap="'+esc(it.id)+'" data-snap-p="'+(it.p||"day")+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
   }).join("");
+  h+=ps.map(function(p){
+    var on=(!sp && p===cur);
+    var lab=(items.length?("✏️ "+PAGE_LABEL[p]):PAGE_LABEL[p]).replace("·","\u200a·\u200a");
+    return '<button type="button" class="ptab'+(on?' on':'')+(items.length?' live':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
+  }).join("");
+  host.innerHTML=h;
+  host.classList.toggle("hasHist",items.length>0);
   if(row) row.hidden=false;
 }
 
@@ -7069,7 +7153,11 @@ function openLeadSheet(){
 }
 function closeLeadSheet(){ if(el.leadSheet) el.leadSheet.hidden=true; }
 function render(){
-  var iso=view(), c=compute(iso);
+  if(document.body) document.body.classList.remove("snapmode");
+  var iso=view(), sp=viewSnap(iso);
+  if(sp && sp.ctx){ renderSnapPage(iso, sp); return; }
+  var sbEl=document.getElementById("snapBar"); if(sbEl){ sbEl.hidden=true; sbEl.innerHTML=""; }
+  var c=compute(iso);
   RES_SHOW={};
   var weM=(c.dd&&c.dd.we)?c.dd.we:null;
   if(weM&&weM.plan&&weM.plan.supp) weM.plan.supp.forEach(function(n){ RES_SHOW[n]=resOrd(n); });
@@ -7145,8 +7233,14 @@ function render(){
   renderCounters();
 
   /* 상단 부제목 — 현재 페이지(시점)에 보이는 배차의 출근 인원만 짧게 */
-  var pg=viewPage(iso);
-  var sub=[];
+  el.teamSub.textContent=pageSubTxt(c);
+
+  saveLocal();
+}
+
+/* 현재 페이지(시점)에 보이는 배차의 출근 인원 요약 — 실시간·스냅샷 페이지 공용 */
+function pageSubTxt(c){
+  var iso=c.iso, pg=viewPage(iso), sub=[];
   if(isSunNightWeek(iso)){
     sub.push("전원 휴무");
   }else if(pg==="day"){
@@ -7179,9 +7273,87 @@ function render(){
       if(nightRestHasN2(iso) && c.teams.length) sub.push("출근 "+teamNumsOf(c.teams).length+"명"); else sub.push("후반 배차 없음");
     }else sub.push("출근 "+c.working.length+"명");
   }
-  el.teamSub.textContent=sub.join(" · ");
+  return sub.join(" · ");
+}
 
-  saveLocal();
+/* ================= 🗂️ 스냅샷(발송 확정본) 페이지 — 읽기 전용 =================
+ * 그 알림이 나간 순간의 입력(ctx)을 잠시 갈아 끼우고 화면을 그대로 다시 그린다(나중 ICT·배차 변경에 덮이지 않음).
+ * 그리는 동안 FROZEN=true 라 saveLocal·서버 전송이 막히고, LEAD/EDIT 도 꺼서 수정 버튼·호기 클릭을 숨긴다. */
+function snapStateIn(rec){
+  var ctx=(rec && rec.ctx && typeof rec.ctx==="object")?rec.ctx:null;
+  if(!ctx) return null;
+  var sv={LS:LS, ICT:ICT, board:L.board, yard:L.yard, yardAt:L.yardAt, yardMan:L.yardMan, host:L.host, hostAt:L.hostAt,
+          anch:L.anch, seq:L.seq, early:L.early, ov:L.ov, weG:L.weG, SB:SB, META:META, lead:LEAD.on, edit:EDIT.on};
+  if(ctx.leave) LS=normalize(ctx.leave);
+  ICT=(ctx.ict && typeof ctx.ict==="object")?{at:String(rec.at||""),data:ctx.ict,err:""}:{at:"",data:null,err:""};
+  var boards=(ctx.boards && typeof ctx.boards==="object")?ctx.boards:{};
+  if(ctx.board) boards[rec.date]=ctx.board;
+  L.board=boards;
+  L.yard={}; L.yardAt={}; L.yardMan={};
+  if(ctx.yard){
+    if(Array.isArray(ctx.yard)) L.yard[rec.date]=ctx.yard;
+    else if(Array.isArray(ctx.yard.y)){ L.yard[rec.date]=ctx.yard.y; if(ctx.yard.at) L.yardAt[rec.date]=String(ctx.yard.at); }
+  }
+  L.host={}; L.hostAt={};
+  if(ctx.host) L.host[rec.date]=ctx.host;
+  L.anch=(ctx.anch && typeof ctx.anch==="object")?ctx.anch:{auto:{},sat:{},night:{}};
+  ["auto","sat","night"].forEach(function(k){ if(!L.anch[k]) L.anch[k]={}; });
+  L.seq=(ctx.seq && typeof ctx.seq==="object")?ctx.seq:{};
+  L.early=(ctx.early && typeof ctx.early==="object")?ctx.early:{};
+  L.ov={}; L.weG={};
+  SB={rev:0,board:{},yard:{},host:{}};
+  LEAD.on=false; EDIT.on=false;
+  CYCLE.sig=null; CHAIN.sig=null; WECH.sig="";
+  return sv;
+}
+function snapStateOut(sv){
+  LS=sv.LS; ICT=sv.ICT; L.board=sv.board; L.yard=sv.yard; L.yardAt=sv.yardAt; L.yardMan=sv.yardMan;
+  L.host=sv.host; L.hostAt=sv.hostAt; L.anch=sv.anch; L.seq=sv.seq; L.early=sv.early; L.ov=sv.ov; L.weG=sv.weG;
+  SB=sv.SB; META=sv.META; LEAD.on=sv.lead; EDIT.on=sv.edit;
+  CYCLE.sig=null; CHAIN.sig=null; WECH.sig="";
+}
+function renderSnapPage(iso, rec){
+  var sv=snapStateIn(rec);
+  if(!sv){ SNAP.sel=""; return render(); }
+  FROZEN=true;
+  try{
+    var c=compute(iso);
+    RES_SHOW={};
+    var weM=(c.dd&&c.dd.we)?c.dd.we:null;
+    if(weM&&weM.plan&&weM.plan.supp) weM.plan.supp.forEach(function(n){ RES_SHOW[n]=resOrd(n); });
+    el.hdrDate.textContent=fmtDate(iso);
+    el.hdrSub.textContent=parseIso(iso).y+"년 · "+(c.shift==="day"?"주간 근무 주":"야간 근무 주");
+    el.dateInput.value=iso;
+    renderPageTabs(iso);
+    if(document.body) document.body.classList.add("snapmode");
+    var sbEl=document.getElementById("snapBar");
+    if(sbEl){
+      var pgTxt=(rec.p==="day")?"주간":(rec.p==="n1"?"야간 전반":"야간 후반");
+      var srcTxt=(rec.src==="auto1400"||rec.src==="auto2200")?"자동 알림":((rec.src==="manual")?"반장 알림":((rec.src==="saved")?"반장 저장":"발송"));
+      var headTxt=(rec.src==="saved")?("📌 "+esc(rec.hhmm||"")+" 저장본"):("📌 "+esc(rec.hhmm||"")+" 발송 확정본");
+      sbEl.innerHTML='<div class="sb-txt">'+headTxt+
+        '<small>'+esc(fmtDate(iso))+' · '+esc(pgTxt)+' · '+esc(srcTxt)+' 그대로 (읽기 전용) · 나중에 바뀌어도 이 화면은 그대로예요</small></div>'+
+        '<button type="button" class="sb-edit" id="snapEditBtn">✏️ 편집</button>';
+      sbEl.hidden=false;
+    }
+    if(el.rulesState) el.rulesState.textContent=(rec.src==="saved"?"📌 "+rec.hhmm+" 저장본 · ":"📌 "+rec.hhmm+" 발송 확정본 · ")+fmtDate(iso)+" "+pgTxt;
+    el.todayBtn.style.display=(iso===todayIso())?"none":"";
+    if(el.notice) el.notice.innerHTML="";
+    memoHead(c);
+    renderWeInfo(iso);
+    renderTodayBasis(c);
+    renderTeams(c);
+    renderBoardChg(c);
+    if(el.boardChg){
+      var bs=el.boardChg.querySelectorAll("button"); for(var bi=0;bi<bs.length;bi++) bs[bi].disabled=true;
+    }
+    if(el.editTag) el.editTag.hidden=true;
+    el.teamSub.textContent=pageSubTxt(c);
+    renderYard();
+  } finally {
+    snapStateOut(sv);
+    FROZEN=false;
+  }
 }
 
 /* ================= 10시·14시 ICT·연차 자동 반영 =================
@@ -7238,6 +7410,10 @@ function sync(manual){
     syncBoard().then(function(){
       syncAnchors().then(function(){
         render();
+        if(view() && !STATIC){ fetch("/api/hist?date="+encodeURIComponent(view()),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+          if(j && j.ok && view()){ var v0=view(); HIST[v0]={rev:j.rev||0, items:(Array.isArray(j.items)?j.items:[]), t:Date.now()};
+            if(SNAP.sel && !findHist(v0,SNAP.sel)) SNAP.sel=""; render(); }
+        }).catch(function(){}); }
         if(manual) toast(ok?"연차달력에서 새로 불러왔어요":"불러오지 못했어요 — 잠시 뒤 다시 눌러 주세요");
         if(typeof ictRefresh==="function") ictRefresh(!!manual);
       });
@@ -7460,7 +7636,9 @@ function toast(msg){
 function setView(iso){
   if(!isIso(iso)) return;
   L.view=iso;
+  SNAP.sel=null;                   /* 날짜를 옮기면 그 날의 가장 최근 발송본(없으면 실시간)부터 */
   render();
+  histLoad(iso,false);
   window.scrollTo({top:0,behavior:"auto"});
 }
 
@@ -7473,12 +7651,25 @@ el.refreshBtn.addEventListener("click",function(){ sync(true); });
   var tabs=document.getElementById("pageTabs");
   if(!tabs) return;
   tabs.addEventListener("click",function(ev){
+    var hs=ev.target.closest("[data-snap]");
+    if(hs){ var sid=hs.getAttribute("data-snap"); if(sid && !(viewSnap() && viewSnap().id===sid)) selectSnap(sid); return; }
     var b=ev.target.closest("[data-page]"); if(!b) return;
     var p=b.getAttribute("data-page");
-    if(p===viewPage()) return;
+    if(!viewSnap() && p===viewPage()) return;
     setPage(p);
   });
 })();
+/* 스냅샷 배지의 [✏️ 편집] — 그 시점의 실시간 편집 화면으로 나가기 */
+document.addEventListener("click",function(ev){
+  var b=ev.target && ev.target.closest ? ev.target.closest("#snapEditBtn") : null;
+  if(!b) return;
+  var sp=viewSnap();
+  if(sp && sp.p) L.page=sp.p;
+  SNAP.sel="";
+  saveLocal();
+  render();
+  try{ window.scrollTo({top:0,behavior:"auto"}); }catch(e){}
+});
 
 /* 이 날 임시 보정 삭제 — 사람별 칩·주말 갱수 임시 지정·보정 지우기 동작은 없앴다 */
 /* 🔢 순번 수정 — 반장 전용 패널 (상시 · 토요일 3번 자리 · 21시) */
@@ -9195,6 +9386,25 @@ function openPushSend(){
     pushStat();
   });
 }
+/* 반장 수동 발송에 함께 보내는 스냅샷 ctx — 지금 화면을 그대로 다시 그리는 그 순간의 입력 */
+function buildSnapCtx(iso){
+  var ctx={};
+  if(LS) ctx.leave={days:LS.days,assign:LS.assign,names:LS.names,holidays:LS.holidays,holOff:LS.holOff,nightGangs:LS.nightGangs,
+    startWd:LS.startWd,startWe:LS.startWe,startWdFrom:LS.startWdFrom,startWeFrom:LS.startWeFrom,weAuto:LS.weAuto};
+  if(ICT && ICT.data && Array.isArray(ICT.data.schedule)) ctx.ict=ICT.data;
+  ctx.boards=L.board||{};
+  ctx.board=(L.board||{})[iso]||null;
+  var y=(L.yard||{})[iso];
+  if(!y && SB.yard && SB.yard[iso] && Array.isArray(SB.yard[iso].y)) y=SB.yard[iso].y;
+  if(y) ctx.yard=y;
+  var h=(L.host||{})[iso];
+  if(!h && SB.host && SB.host[iso]) h=SB.host[iso];
+  if(h) ctx.host=h;
+  ctx.anch=L.anch||{auto:{},sat:{},night:{}};
+  ctx.seq=L.seq||{};
+  ctx.early=L.early||{};
+  return ctx;
+}
 function pushSendNow(){
   if(!LEAD.on){ toast("반장 인증 후에 보낼 수 있어요"); return; }
   var title=(el.pushTitleIn&&el.pushTitleIn.value||"").trim()||"📋 배차표";
@@ -9202,13 +9412,19 @@ function pushSendNow(){
   var sel=el.pushTargetBox?el.pushTargetBox.querySelector("input:checked"):null;
   var target=(sel&&sel.value)||"auto";
   if(el.pushSendGo){ el.pushSendGo.disabled=true; el.pushSendGo.textContent="보내는 중…"; }
+  var iso=view();
+  var snapPay={p:viewPage(iso), sum:(el.teamSub&&el.teamSub.textContent||"").slice(0,120), ctx:buildSnapCtx(iso)};
   fetch("/api/push/send",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},
-    body:JSON.stringify({title:title, body:body, target:target, date:view()})})
+    body:JSON.stringify({title:title, body:body, target:target, date:iso, snap:snapPay})})
     .then(function(r){ return r.json(); })
     .then(function(j){
       if(!j || !j.ok) throw new Error((j&&j.error)||"fail");
       PUSH.count=+j.subs||PUSH.count;
       if(el.pushSheet) el.pushSheet.hidden=true;
+      if(j.snap && j.snap.id){
+        SNAP.sel=j.snap.id;                 /* 방금 보낸 페이지가 새 이력 탭으로 바로 보인다 */
+        histLoad(iso,true);
+      }
       if(!(j.sent>0) && j.note==="no_subscribers"){
         toast("아직 알림을 켠 기기가 없어요 — 조원들이 🔔 앱 알림에서 '켜기'를 눌러야 와요");
         return;
@@ -9506,11 +9722,12 @@ if("serviceWorker" in navigator && !STATIC){
 /* ================= 시작 ================= */
 (function init(){
   LS=emptyLS();
-  var dp=dateParam(), pp=pageParam();
+  var dp=dateParam(), pp=pageParam(), sn=snapParam();
   if(dp){ L.view=dp; saveLocal(); }   /* 알림에서 들어온 날짜 */
   if(!isIso(L.view)) L.view=todayIso();
   L.page=pp||null;                    /* ?p=day|n1|n2 — 없으면 시각·날짜에 맞는 기본 시점 */
   if(L.page && pageListOf(L.view).indexOf(L.page)<0) L.page=null;
+  SNAP.sel=sn||null;                  /* ?snap=id — 그 발송 스냅샷 페이지로 바로 열기 */
   stripDateParam();
   if(L.lead){ LEAD.on=true; EDIT.on=false; }   /* 한 번 인증한 기기는 반장 인증을 기억(기본은 보기 모드) */
   var c=loadCache();
@@ -9518,6 +9735,7 @@ if("serviceWorker" in navigator && !STATIC){
   loadIctCache();
   render();
   sync(false);
+  histLoad(L.view,true);
   ictRefresh(false);
   autoSlotTick(true);
   setInterval(function(){ autoSlotTick(false); },30000);
@@ -9531,6 +9749,9 @@ window.DP={
   state:function(){ return {LS:LS,META:META,L:L,view:view(),page:viewPage(),pages:pageListOf(view()),SB:SB,lead:LEAD.on}; },
   compute:compute, text:function(iso){ return dispatchText(compute(iso||view())); },
   setView:setView, setPage:setPage, page:function(){ return viewPage(); }, pages:function(iso){ return pageListOf(iso||view()); },
+  hist:function(iso){ return histItemsOf(iso||view()).map(function(x){ return {id:x.id,hhmm:x.hhmm,p:x.p,src:x.src,title:x.title,sum:x.sum}; }); },
+  histLoad:histLoad, setSnap:selectSnap, viewSnap:function(iso){ var s=viewSnap(iso||view()); return s?{id:s.id,hhmm:s.hhmm,p:s.p,src:s.src}:null; },
+  snapCtx:buildSnapCtx, snapSel:function(){ return SNAP.sel; },
   defaultPage:defaultPage, defaultPageFor:defaultPageFor, today:function(){ return todayIso(); }, sync:sync, render:render,
   name:nameOf, shift:shiftOf, pool:poolOf, base:baseOf, nightGang:nightGangOf, nightInfo:nightGangInfo,
   startShift:startShiftInfo, nightSeg2:function(iso){ var c=compute(iso||view()); return c.seg2; },
