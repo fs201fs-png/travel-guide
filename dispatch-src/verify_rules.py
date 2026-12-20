@@ -1044,6 +1044,23 @@ def check_worker_dispatch_check(chk, browser, port):
         "sun_shift": {"slot": "14", "iso": "2026-12-20", "board": board_v(),
                       "ict": ict_v(lambda j: j["vessels"].__setitem__("list", []))},
         "sun_noshift": {"slot": "14", "iso": "2026-12-20", "board": board_v(), "ict": ict_v()},
+        # 야간 후반 1인 1장비 단독 배차 경계 — 평일 te<=3 / 평일 외 te<=2
+        "solo_wd22": {"slot": "22", "iso": "2026-12-21", "board": board_v(lambda b: b["2026-12-21"].pop("g", None)),
+                     "ict": ict_v(ict_case("2026-12-21", "2026-12-21 21:00", est=["2026-12-21 23:00", "2026-12-22 00:40"], shift=51))},
+        "rot_wd22": {"slot": "22", "iso": "2026-12-21", "board": board_v(lambda b: b["2026-12-21"].pop("g", None)),
+                    "ict": ict_v(ict_case("2026-12-21", "2026-12-22 03:05", shift=0))},
+        "rest_solo22": {"slot": "22", "iso": "2026-12-25", "board": board_v(),
+                       "ict": ict_v(ict_case("2026-12-25", "2026-12-25 23:50", qc="/3", est=["2026-12-26 01:20"], shift=0))},
+        "rest_rot22": {"slot": "22", "iso": "2026-12-25", "board": board_v(),
+                      "ict": ict_v(ict_case("2026-12-25", "2026-12-25 23:50", qc="/3", est=["2026-12-26 02:20"], shift=0))},
+        "sun_solo22": {"slot": "22", "iso": "2026-12-20", "board": board_v(lambda b: b.pop("2026-12-20", None)),
+                      "ict": ict_v(ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                            est=["2026-12-20 21:00", "2026-12-21 00:40", "2026-12-21 01:30"], clear_from="2026-12-20 00:00"))},
+        "sun_rot22": {"slot": "22", "iso": "2026-12-20", "board": board_v(lambda b: b.pop("2026-12-20", None)),
+                     "ict": ict_v(ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                           est=["2026-12-20 21:00", "2026-12-21 00:40", "2026-12-21 02:20"], clear_from="2026-12-20 00:00"))},
+        "solo_wd14": {"slot": "14", "iso": "2026-12-21", "board": board_v(lambda b: b["2026-12-21"].pop("g", None)),
+                     "ict": ict_v(ict_case("2026-12-21", "2026-12-21 21:00", est=["2026-12-21 23:00", "2026-12-22 00:40"], shift=51))},
     }
     page = browser.new_page()
     errs = []
@@ -1155,6 +1172,60 @@ def check_worker_dispatch_check(chk, browser, port):
     c = d["2026-12-27"]
     chk.add(c.get("kind") == "rest" and c.get("message") is None, G,
             "dispatch-check 22 · 12/27(야간 주 일요일) → 야간조 쉬는 날 · 22:00 알림 없음", str(c.get("kind")))
+
+    # 4-2) 야간 후반 1인 1장비 단독 배차 경계 — 평일 te<=3 / 평일 외(토·일·공휴일) te<=2 (worker dispatchCheck·22:00 알림)
+    cs22 = r["cases"]
+    c = cs22["solo_wd22"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "night" and (c.get("result") or {}).get("solo") is True and (c.get("result") or {}).get("soloPeople") == 6
+            and (c.get("result") or {}).get("endHour") == 3
+            and "01:00~03:00 야간 후반 배차 — 1인 1장비 단독 배차 (6명 · 03:00 종료)" in (mb.get("body") or "")
+            and "1인 1장비 단독 배차 (6명 · 03:00 종료)" in (c.get("summary") or ""),
+            G, "dispatch-check 22 · 평일 야간 03:00 종료 → 1인 1장비 단독 배차 (6명 · 03:00 종료) · solo=true",
+            str((c.get("result"), (mb.get("body") or "")[:160]))[:360])
+    c = cs22["rot_wd22"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "night" and (c.get("result") or {}).get("solo") is False
+            and (c.get("result") or {}).get("endHour") == 4
+            and "교대 배차" in (mb.get("body") or "") and "1인 1장비 단독" not in (mb.get("body") or "")
+            and "01:00~04:00 야간 후반 배차" in (mb.get("body") or ""),
+            G, "dispatch-check 22 · 평일 야간 04:00 종료(2시간 초과) → 1.5배차 교대 배차 · solo=false",
+            str((c.get("result"), (mb.get("body") or "")[:160]))[:360])
+    c = cs22["rest_solo22"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "night_rest" and (c.get("result") or {}).get("solo") is True
+            and (c.get("result") or {}).get("soloPeople") == 6 and (c.get("result") or {}).get("endHour") == 2
+            and "1인 1장비 단독 배차 (6명 · 02:00 종료)" in (mb.get("body") or ""),
+            G, "dispatch-check 22 · 공휴일(평일 외) 야간 02:00 종료(1시간 승무) → 1인 1장비 단독 배차 (6명 · 02:00 종료)",
+            str((c.get("result"), (mb.get("body") or "")[:160]))[:360])
+    c = cs22["rest_rot22"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "night_rest" and (c.get("result") or {}).get("solo") is False
+            and (c.get("result") or {}).get("endHour") == 3
+            and "교대 배차" in (mb.get("body") or "") and "1인 1장비 단독" not in (mb.get("body") or ""),
+            G, "dispatch-check 22 · 공휴일(평일 외) 야간 03:00 종료 → 1.5배차 교대 배차 · solo=false",
+            str((c.get("result"), (mb.get("body") or "")[:160]))[:360])
+    c = cs22["sun_solo22"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "sun_day" and (c.get("result") or {}).get("solo") is True
+            and (c.get("result") or {}).get("soloPeople") == 4 and (c.get("result") or {}).get("endHour") == 2
+            and "1인 1장비 단독 배차 (4명 · 02:00 종료)" in (mb.get("body") or ""),
+            G, "dispatch-check 22 · 주간조 일요일 야간 후반 02:00 종료(2갱) → 1인 1장비 단독 배차 (4명 · 02:00 종료)",
+            str((c.get("result"), (mb.get("body") or "")[:160]))[:360])
+    c = cs22["sun_rot22"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "sun_day" and (c.get("result") or {}).get("solo") is False
+            and (c.get("result") or {}).get("endHour") == 3
+            and "2갱(6명) · 교대 배차" in (mb.get("body") or "") and "1인 1장비 단독" not in (mb.get("body") or ""),
+            G, "dispatch-check 22 · 주간조 일요일 야간 후반 03:00 종료 → 1.5배차 교대 배차 · solo=false",
+            str((c.get("result"), (mb.get("body") or "")[:160]))[:360])
+    c = cs22["solo_wd14"]
+    mb = (c.get("message") or {})
+    chk.add(c.get("kind") == "night" and (c.get("result") or {}).get("solo") is True
+            and "후반 1인 1장비 단독 배차 (6명 · 03:00 종료)" in (c.get("summary") or "")
+            and "후반 1인 1장비 단독 배차 (6명 · 03:00 종료)" in (mb.get("body") or ""),
+            G, "dispatch-check 14 · 평일 야간 03:00 종료 → 14:00 요약·알림에도 '후반 1인 1장비 단독 배차 (6명 · 03:00 종료)'",
+            str(((c.get("summary") or "")[:120], (mb.get("body") or "")[:140]))[:360])
 
     # 5) runSlot dry (slot 1400 · 옛 1430 별칭 · 2200)
     rs = r["rs"]
@@ -2041,7 +2112,8 @@ def frame_info(page):
               return !!(x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING); }; return closer(a,b); };
           return {
             active:rows.length, blanks:bl.length, r21:r21.length,
-            frameTotal:rows.length+bl.length,
+            boards:t.querySelectorAll('.team').length,
+            frameTotal:t.querySelectorAll('.team').length+bl.length,
             rowH:rows[0]?h(rows[0]):null, blankH:bl[0]?h(bl[0]):null,
             inSeg2:inSeg2, seg2Blanks:(seg2?seg2.querySelectorAll('.tblank').length:0),
             blankBeforeR21:lastBl&&t.querySelector('.r21grp')?order(lastBl,t.querySelector('.r21grp')):null,
@@ -2176,15 +2248,15 @@ def check_compact_layout(chk, browser, port):
     s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
     cases = [("2026-12-18", "day", 6, 6, 0), ("2026-12-19", "day", 6, 5, 1),
              ("2026-12-20", "day", 6, 5, 1), ("2026-12-20", "n1", 5, 4, 1), ("2026-12-20", "n2", 5, 5, 0),
-             ("2026-12-21", "n1", 5, 4, 1), ("2026-12-21", "n2", 5, 2, 3),
-             ("2026-12-22", "n1", 5, 3, 2)]
+             ("2026-12-21", "n1", 5, 5, 0), ("2026-12-21", "n2", 5, 2, 3),
+             ("2026-12-22", "n1", 5, 4, 1)]
     for iso, pg, cap, act, bl in cases:
         s.view(iso, pg)
         f = frame_info(s.page)
         tag = f"{iso[-5:]} [{pg}]"
-        chk.add(f["active"] == act and f["blanks"] == bl and f["frameTotal"] == cap,
-                G, f"고정 틀 {tag} — 활성 {act}줄 + 빈 줄 {bl} = {cap}줄(장비 {cap * 2}대)",
-                str({k: f[k] for k in ("active", "blanks", "frameTotal")}))
+        chk.add(f["boards"] == act and f["blanks"] == bl and f["frameTotal"] == cap,
+                G, f"고정 틀 {tag} — 배차 줄(21시 퇴근 줄 포함) {act}줄 + 빈 줄 {bl} = {cap}줄(장비 {cap * 2}대)",
+                str({k: f[k] for k in ("boards", "active", "r21", "blanks", "frameTotal")}))
         hs_ok = all(abs(x - (f["rowH"] or 0)) <= 1 for x in (f["blankHAll"] or [])) and (f["blankH"] is None or abs(f["blankH"] - (f["rowH"] or 0)) <= 1)
         chk.add(hs_ok and all(abs(x - (f["rowH"] or 0)) <= 1 for x in f["rowHAll"]),
                 G, f"고정 틀 {tag} — 빈 줄 높이 = 배차 줄 높이({f['rowH']}px)로 틀 높이 일정",
@@ -2193,35 +2265,36 @@ def check_compact_layout(chk, browser, port):
                 G, f"고정 틀 {tag} — 야드카는 빈 줄까지 포함한 틀 바로 밑(#yardHome)에 붙어 있음",
                 str({k: f[k] for k in ("yardParent", "yardInsideTeams", "lastFrameBeforeYard")}))
         if bl > 0:
-            chk.add(f["blanksAfterLastTeam"] is True and (f["blankBeforeR21"] in (True, None))
-                    and (f["blankInsideSeg2"] in (True, False, None)),
-                    G, f"고정 틀 {tag} — 빈 줄은 활성 줄 바로 뒤(21시 그룹·후반 박스 안)에 들어감",
-                    str({k: f[k] for k in ("blanksAfterLastTeam", "blankBeforeR21", "blankInsideSeg2")}))
-    # 12/21 [야·전] — 빈 줄 1개는 21시 퇴근 그룹 앞, 21시 줄은 그대로
+            chk.add(f["blanksAfterLastTeam"] is True and f["seg2Blanks"] == 0,
+                    G, f"고정 틀 {tag} — 빈 줄은 맨 마지막 배차 줄 뒤(#yardHome 바로 위)에 들어감",
+                    str({k: f[k] for k in ("blanksAfterLastTeam", "seg2Blanks", "blankBeforeR21")}))
+    # 12/21 [야·전] — 기본 줄 + 21시 퇴근 줄을 모두 세어 5줄 → 빈 박스 0개 (21시 퇴근 줄이 4·5 자리에 바로 이어짐)
     s.view("2026-12-21", "n1")
     f21 = frame_info(s.page)
-    chk.add(f21["blankBeforeR21"] is True and f21["r21"] == 1, G,
-            "12/21 [야·전] — 3갱(4줄) + 빈 줄 1개 = 5줄 틀 · 21시 퇴근 줄은 빈 줄 밑 그룹으로 유지",
-            str({k: f21[k] for k in ("r21", "blankBeforeR21", "inSeg2")}))
-    # 12/21 [야·후] — 2갱(2줄) + 빈 줄 3개 = 5줄, 빈 줄은 후반 박스(seg2wrap) 안에
+    chk.add(f21["frameTotal"] == 5 and f21["blanks"] == 0 and f21["r21"] == 1 and f21["boards"] == 5 and f21["active"] == 4
+            and f21["blanksAfterLastTeam"] is True,
+            "12/21 [야·전] — 기본 4줄 + 21시 퇴근 1줄 = 5줄 · 빈 박스 0개 (21시 퇴근 줄이 바로 이어짐)",
+            str({k: f21[k] for k in ("boards", "active", "r21", "blanks", "frameTotal")}))
+    # 12/21 [야·후] — 2갱(2줄) + 빈 줄 3개 = 5줄, 빈 줄은 맨 마지막 배차 줄 뒤(#yardHome 바로 위)
     s.view("2026-12-21", "n2")
     f21n = frame_info(s.page)
-    chk.add(f21n["frameTotal"] == 5 and f21n["seg2Blanks"] == 3, G,
-            "12/21 [야·후] — 2갱(2줄) + 빈 줄 3개 = 5줄 · 빈 줄은 후반 배차 박스(seg2wrap) 안",
-            str({k: f21n[k] for k in ("frameTotal", "seg2Blanks", "inSeg2")}))
+    chk.add(f21n["frameTotal"] == 5 and f21n["blanks"] == 3 and f21n["seg2Blanks"] == 0 and f21n["active"] == 2
+            and f21n["blanksAfterLastTeam"] is True and f21n["lastFrameBeforeYard"] is True,
+            "12/21 [야·후] — 2갱(2줄) + 빈 줄 3개 = 5줄 · 빈 줄은 마지막 배차 줄 뒤(#yardHome 바로 위)",
+            str({k: f21n[k] for k in ("active", "blanks", "frameTotal", "seg2Blanks", "blanksAfterLastTeam")}))
     chk.add(not s.errs, G, "고정 틀 렌더 중 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # 갱수가 바뀌어도 틀(줄 수·높이) 일정 — 12/22 야간 갱수 2·3·4갱
-    for code, act, bl in (("n2", 3, 2), ("n3", 4, 1), ("n4", 5, 0)):
+    # 갱수가 바뀌어도 틀(줄 수·높이) 일정 — 12/22 야간 갱수 2·3·4갱 (21시 퇴근 줄 포함해서 5줄)
+    for code, base, r21n, bl in (("n2", 3, 2, 0), ("n3", 4, 1, 0), ("n4", 5, 0, 0)):
         scenario_state(lambda b, c=code: b.update({"2026-12-22": {"g": c}}))
         s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
         s.view("2026-12-22", "n1")
         fg = frame_info(s.page)
-        chk.add(fg["active"] == act and fg["blanks"] == bl and fg["frameTotal"] == 5 and fg["blankH"] in (None, 92)
+        chk.add(fg["active"] == base and fg["r21"] == r21n and fg["boards"] == base + r21n and fg["blanks"] == bl and fg["frameTotal"] == 5 and fg["blankH"] in (None, 92)
                 and all(abs(x - 92) <= 1 for x in fg["rowHAll"]),
-                G, f"12/22 [{code}] 갱수 {code[1:]}갱 → 활성 {act}줄 + 빈 줄 {bl} = 5줄 틀 그대로(줄 높이 92px)",
-                str({k: fg[k] for k in ("active", "blanks", "frameTotal", "rowH")}))
+                G, f"12/22 [{code}] 갱수 {code[1:]}갱 → 기본 {base}줄 + 21시 {r21n}줄 + 빈 줄 {bl} = 5줄 틀 그대로(줄 높이 92px)",
+                str({k: fg[k] for k in ("active", "r21", "boards", "blanks", "frameTotal", "rowH")}))
         chk.add(not s.errs, G, f"12/22 [{code}] 화면 JS 오류 없음", "; ".join(s.errs[:3]))
         s.close()
 
@@ -2350,6 +2423,212 @@ def check_compact_layout(chk, browser, port):
     f6 = frame_info(s.page)
     chk.add(f6["active"] >= 6 and f6["frameTotal"] >= 6 and not [e for e in s.errs if "405" not in e], G,
             "12/20 일요일 6갱 화면 — 주간 전반 6줄 채워짐 · JS 오류 없음", str({k: f6[k] for k in ("active", "blanks", "frameTotal")}))
+    s.close()
+
+
+def solo_rows(page):
+    """1인 1장비 단독 배차 줄(.seg2team.solo) — 호기 버튼 1개 + 이름 1명, 화살표·1번 자리 없음"""
+    return page.evaluate(
+        """()=>Array.from(document.querySelectorAll('#teams .seg2team.solo')).map(e=>{
+              const hb=e.querySelector('.hostbtn');
+              const bo=e.querySelector('.hostbtn[data-host]');
+              return {hostKey:bo?bo.getAttribute('data-host'):null, hostTxt:hb?(hb.textContent||'').trim():'',
+                hosts:e.querySelectorAll('.hostbtn').length, btn:bo?1:0,
+                no:((e.querySelector('.nmslot .no')||{}).textContent||'').trim(),
+                nm:((e.querySelector('.nmslot .nm')||{}).textContent||'').trim(),
+                arrow:!!e.querySelector('.arrow'), tgt:!!e.querySelector('.tgt'),
+                txt:(e.textContent||'').replace(/\\s+/g,' ').trim()};
+            })"""
+    )
+
+
+def check_solo03(chk, browser, port):
+    """⑱ 야간 후반 1인 1장비 단독 배차 — 평일 te<=3 (03시·02시·01시 종료) · 평일 외(토·일·공휴일) te<=2,
+    평일 04시 이상 · 평일 외 03시 이상은 1.5배차 교대 (3×N명) · 야드카는 01시 시작만 · 12/21 야·전 고정 틀"""
+    G = "⑱ 1인 1장비 단독 배차 / 평일 야간 후반 03:00 종료 (12-21)"
+    scenario_state(lambda b: b["2026-12-21"].pop("g", None),
+                   ictf_mut=ict_case("2026-12-21", "2026-12-21 21:00", est=["2026-12-21 23:00", "2026-12-22 00:40"], shift=51))
+    s = Session(browser, port); s.view("2026-12-21", "n2")
+    r = night_js(s.page, "2026-12-21")
+    chk.add(r["endH"] == 3 and r["g2"] == 3 and r["sgMode"] == "solo" and r["sgNeed"] == 6 and r["sgRows"] == 6 and r["rows"] == 4, G,
+            "평일 12/21 야간 후반 03:00 종료 → 1인 1장비 단독 · 3갱 × 2대 = 6명(6줄) · 전반 4줄 12명",
+            str({k: r[k] for k in ("endH", "g2", "sgMode", "sgNeed", "sgRows", "rows")}))
+    INF = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const sg=c.seg2; const n1=[]; (c.teams||[]).forEach(t=>[t.a,t.b,t.gt].forEach(v=>{ if(v!=null) n1.push(v); }));
+      const solo=(sg.teams||[]).map(t=>t.a); const ret=(sg.retire||[]).slice();
+      return {n1:n1.slice().sort((a,b)=>a-b), solo:solo.slice().sort((a,b)=>a-b), ret:ret.slice().sort((a,b)=>a-b), keep:(sg.keep||[]).slice(),
+        need:sg.need, endH:(sg.endH!=null?sg.endH:null), next:DP.earlyInfo('2026-12-21').next, slots:DP.nightSlots('2026-12-21')};}""")
+    chk.add(len(INF["solo"]) == 6 and len(INF["ret"]) == 6 and sorted(INF["solo"] + INF["ret"]) == INF["n1"] and not (set(INF["solo"]) & set(INF["ret"])), G,
+            "후반 6명 + 24시 퇴근 6명 = 전반 12명 (겹침 없음) — 후반 인원 2×N명만 남기고 나머지 전반 인원은 24시 퇴근",
+            f"전반={INF['n1']} 후반={INF['solo']} 24시퇴근={INF['ret']}")
+    chk.add(INF["next"] == INF["keep"][0], G,
+            f"다음 야간 21시 순번 이어짐 = 후반 첫 순번 {INF['keep'][0]}번", f"next={INF['next']} keep={INF['keep']}")
+    rows = solo_rows(s.page)
+    keys = [x["hostKey"] for x in rows]
+    chk.add(len(rows) == 6 and keys == ["s2_%da" % i for i in range(1, 7)], G,
+            "화면: 단독 줄 6개 — 각 줄 호기 버튼 1개(키 s2_1a~s2_6a) + 이름 1명", str(rows)[:240])
+    chk.add(all(x["hosts"] == 1 and (not x["arrow"]) and (not x["tgt"]) and x["no"] and x["nm"] for x in rows), G,
+            "단독 줄에 1.5배차 3인 조(> 담당·1번 자리) 없음 — 장비 1대 + 이름 1명", "; ".join(x["txt"] for x in rows[:3]))
+    chk.add(sorted(int(x["no"]) for x in rows) == INF["solo"], G,
+            "화면 단독 줄의 번호 = 계산된 후반 6명", f"화면={sorted(int(x['no']) for x in rows)} 계산={INF['solo']}")
+    sbx = seg2_box_state(s.page)
+    chk.add(sbx["hasBox"] and "01:00~03:00" in sbx["head"] and "3갱 · 1인 1장비 단독 (6명)" in sbx["head"]
+            and "24시" in sbx["head"] and sbx["seg2team"] == 6, G,
+            "후반 헤더 = 🕛 후반 배차 (01:00~03:00) · 3갱 · 1인 1장비 단독 (6명) · 24시 6명 퇴근", sbx["head"][:140])
+    retbox = s.page.evaluate("()=>{const e=document.querySelector('#teams .s2ret'); return e?(e.textContent||'').replace(/\\s+/g,' ').trim():'';}")
+    chk.add("24시 퇴근 (6명" in retbox and all(str(n) in retbox for n in INF["ret"]), G,
+            "🕛 24시 퇴근 칸에 6명 전원 표시", retbox[:120])
+    chk.add("전반과 동일" not in sbx["head"], G, "단독 배차에는 '전반과 동일' 없음", sbx["head"][:80])
+    bs = board_style_info(s.page)
+    yslots = [x["s"] for x in bs["yardSlots"]]
+    chk.add(yslots == ["01"], G, "[야·후] 야드카 슬롯 = 01시 시작만 (중간 교대·05시 야드카 없음)", str(yslots))
+    chk.add("아직 없음" in bs["yardTxt"], G, "단독 배차 01시 야드카는 자동 배정 없이 '아직 없음'(반장이 필요 시 수정으로 선택)", bs["yardTxt"][:80])
+    pk01 = yard_picker(s.page, '#yardList [data-yedit="01"]')
+    chk.add(pk01 is not None and sorted(picker_main(pk01)) == INF["solo"] and len(picker_all(pk01)) > len(INF["solo"]), G,
+            "01시 야드카 수정 시트 — 1차 후보 = 그 시각 단독 근무자 6명 (나머지 출근자는 '다른 출근자')",
+            f"후보={sorted(picker_main(pk01)) if pk01 else None} 전체={len(picker_all(pk01)) if pk01 else 0}")
+    lg = lead_gang_html(s.page)
+    chk.add("1인 1장비 단독 배차" in lg and "data-n2mode" not in lg, G,
+            "⚙️ 반장 설정 후반 배차 방식 = '1인 1장비 단독 배차' 안내 ([전반과 동일]↔[후반만 변경] 스위치 숨김)",
+            ("단독" in lg, "data-n2mode" in lg))
+    # 호기 버튼으로 장비 번호 고르기 — 4호를 고르면 '4호' 표시 (수기 메모 '4호 동경' 형태)
+    s.page.evaluate("()=>{const b=document.querySelector('#teams .hostbtn[data-host=\"s2_1a\"]'); if(b) b.click();}")
+    s.page.wait_for_timeout(350)
+    ttl = s.page.evaluate("()=>document.getElementById('hostTitle').textContent")
+    chk.add("후반 1대" in ttl and "단독" in ttl, G, "단독 줄 호기 버튼 → '장비 호기 · 후반 1대 단독' 선택 시트", ttl)
+    s.page.evaluate("()=>{const b=document.querySelector('#hostBody [data-h=\"4\"]'); if(b) b.click();}")
+    s.page.wait_for_timeout(500)
+    rows2 = solo_rows(s.page)
+    chk.add(bool(rows2) and rows2[0]["hostTxt"] == "4호", G, "호기 4호 선택 → 첫 단독 줄이 '4호 ○○○'로 표시", str(rows2[:1])[:140])
+    s.view("2026-12-21", "n1")
+    f21 = frame_info(s.page)
+    chk.add(f21["active"] == 4 and f21["r21"] == 1 and f21["blanks"] == 0 and f21["frameTotal"] == 5, G,
+            "[야·전] 전반 4줄 + 21시 퇴근 1줄 = 5줄 그대로 · 빈 박스 0개",
+            str({k: f21[k] for k in ("active", "r21", "blanks", "frameTotal")}))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- 평일 경계: 02시·01시 단독 / 04시·05시 교대 ----------
+    G = "⑱ 1인 1장비 단독 배차 / 평일 경계 — 02시·01시 단독 · 04시 이상 교대"
+    for td, eh in (("2026-12-22 01:20", 2), ("2026-12-22 00:20", 1)):
+        scenario_state(lambda b: b["2026-12-21"].pop("g", None), ictf_mut=ict_case("2026-12-21", td, shift=0))
+        s = Session(browser, port); s.view("2026-12-21", "n2")
+        r = night_js(s.page, "2026-12-21")
+        chk.add(r["endH"] == eh and r["sgMode"] == "solo" and r["sgNeed"] == 6 and r["sgRows"] == 6
+                and len(solo_rows(s.page)) == 6, G,
+                f"평일 야간 후반 {eh:02d}:00 종료(1~2시간 승무) → 1인 1장비 단독 배차 6명",
+                str({k: r[k] for k in ("endH", "g2", "sgMode", "sgNeed", "sgRows")}))
+        chk.add(not s.errs, G, f"평일 {eh:02d}시 종료 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+        s.close()
+    for td, eh in (("2026-12-22 03:05", 4), ("2026-12-22 04:30", 5)):
+        scenario_state(lambda b: b["2026-12-21"].pop("g", None), ictf_mut=ict_case("2026-12-21", td, shift=0))
+        s = Session(browser, port); s.view("2026-12-21", "n2")
+        r = night_js(s.page, "2026-12-21")
+        sbx = seg2_box_state(s.page)
+        chk.add(r["endH"] == eh and r["sgMode"] != "solo" and r["sgNeed"] == 9 and r["sgRows"] == 3
+                and len(solo_rows(s.page)) == 0 and "3갱(9명)" in sbx["head"] and "1인 1장비 단독" not in sbx["head"], G,
+                f"평일 야간 후반 {eh:02d}:00 종료(3시간 이상) → 기존 1.5배차 교대 · 3갱 3줄 9명(3×N)",
+                str({k: r[k] for k in ("endH", "g2", "sgMode", "sgNeed", "sgRows")}) + " | " + sbx["head"][:80])
+        rows3 = dom_rows(s.page)
+        chk.add(len(rows3) == 3 and all(x["host"] >= 2 and x["btn"] >= 2 for x in rows3), G,
+                "1.5배차 교대 줄 — 3줄 각각 호기 버튼 2개(2·3번 자리) 유지", str([(x["host"], x["btn"]) for x in rows3]))
+        chk.add(not s.errs, G, f"평일 {eh:02d}시 종료 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+        s.close()
+    # 12/24(목) 기본 05:00 종료 — 기존 1.5배차 교대
+    scenario_state(None)
+    s = Session(browser, port); s.view("2026-12-24", "n2")
+    r = night_js(s.page, "2026-12-24")
+    chk.add(r["endH"] == 5 and r["sgMode"] != "solo" and r["sgNeed"] == 9 and r["sgRows"] == 3 and len(solo_rows(s.page)) == 0, G,
+            "평일 12/24 야간 후반 05:00 종료 → 기존 1.5배차 교대 3줄 9명",
+            str({k: r[k] for k in ("endH", "g2", "sgMode", "sgNeed", "sgRows")}))
+    chk.add(not s.errs, G, "12/24 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- 평일 외(공휴일·일요일): 02시 이하 단독 / 03시 이상 교대 ----------
+    G = "⑱ 1인 1장비 단독 배차 / 평일 외(공휴일·일요일) — 02시 단독 · 03시 교대"
+    # 성탄절(12/25 · 야간조 출근일) 02:00 종료 → 단독 6명
+    scenario_state(None, ictf_mut=ict_case("2026-12-25", "2026-12-25 23:50", qc="/3", est=["2026-12-26 01:20"], shift=0))
+    s = Session(browser, port); s.view("2026-12-25", "n2")
+    he25 = s.page.evaluate("()=>DP.holEndEff('2026-12-25')")
+    c25 = s.page.evaluate("()=>{const c=DP.compute('2026-12-25'); const sg=c.seg2||null; return {solo:sg?!!sg.solo:false, need:sg?sg.need:null, rows:sg?(sg.teams||[]).length:0, retire:sg?(sg.retire||[]).slice():[], g:sg?sg.g:null};}")
+    rows = solo_rows(s.page)
+    sbx = seg2_box_state(s.page)
+    chk.add(he25 == 2 and c25["solo"] is True and c25["need"] == 6 and c25["rows"] == 6 and len(c25["retire"]) == 3, G,
+            "공휴일 12/25 야간 후반 02:00 종료(1시간 승무) → 1인 1장비 단독 · 3갱 × 2대 = 6명 · 24시 퇴근 3명",
+            f"holEnd={he25} {c25}")
+    chk.add(len(rows) == 6 and sbx["hasBox"] and "01:00~02:00" in sbx["head"] and "3갱 · 1인 1장비 단독 (6명)" in sbx["head"], G,
+            "[야·후] 화면 = 🕛 후반 배차 (01:00~02:00) · 3갱 · 1인 1장비 단독 (6명) · 단독 줄 6개", sbx["head"][:120])
+    chk.add(not s.errs, G, "12/25 02시 종료 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+    # 성탄절 03:00 종료(2시간) → 기존 1.5배차 교대 3줄 9명
+    scenario_state(None, ictf_mut=ict_case("2026-12-25", "2026-12-25 23:50", qc="/3", est=["2026-12-26 02:20"], shift=0))
+    s = Session(browser, port); s.view("2026-12-25", "n2")
+    he25b = s.page.evaluate("()=>DP.holEndEff('2026-12-25')")
+    c25b = s.page.evaluate("()=>{const c=DP.compute('2026-12-25'); return {solo:(c.seg2&&c.seg2.solo)?true:false, rows:(c.teams||[]).length};}")
+    r25rows = dom_rows(s.page)
+    head25 = dom_band_heads(s.page)
+    chk.add(he25b == 3 and c25b["solo"] is False and len(solo_rows(s.page)) == 0 and len(r25rows) == 3
+            and all(x["host"] >= 2 for x in r25rows), G,
+            "공휴일 12/25 야간 후반 03:00 종료(2시간) → 기존 1.5배차 교대 3줄 9명(3×N)",
+            f"holEnd={he25b} solo={c25b['solo']} rows={len(r25rows)}")
+    h25txt = s.page.evaluate("()=>{const e=document.querySelector('#teams .seg2head'); return e?e.innerText.replace(/\\s+/g,' ').trim():'';}")
+    chk.add("01:00~03:00" in h25txt and "1인 1장비 단독" not in h25txt, G,
+            "[야·후] 공휴일 03:00 종료 헤더 = 01:00~03:00 · 3갱 (단독 표시 없음)", h25txt[:100])
+    chk.add(not s.errs, G, "12/25 03시 종료 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+    # 주간조 일요일 12/20 — 후반 02:00 종료 → 단독 2갱 × 2대 = 4명
+    scenario_state(lambda b: b.pop("2026-12-20", None),
+                   ictf_mut=ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                     est=["2026-12-20 21:00", "2026-12-21 00:40", "2026-12-21 01:30"], clear_from="2026-12-20 00:00"))
+    s = Session(browser, port); s.view("2026-12-20", "n2")
+    sp = page_sun_plan(s.page, "2026-12-20")
+    rows = solo_rows(s.page)
+    h20 = s.page.evaluate("()=>{const e=document.querySelector('#teams .seg1head'); return e?e.innerText.replace(/\\s+/g,' ').trim():'';}")
+    chk.add(sp["e"] == [3, 3, 3, 2] and [b["g"] for b in sp["bands"]] == [3, 3, 2], G,
+            "일요일 12/20 야간 후반 02:00 종료 · 2갱 (구간 갱수는 그대로)", f"e={sp['e']} g={[b['g'] for b in sp['bands']]}")
+    chk.add(len(rows) == 4 and "1인 1장비 단독 (4명)" in h20 and "01:00~02:00" in h20 and "2갱" in h20, G,
+            "주간조 일요일 야간 후반 02:00 종료(1시간 승무) → 1인 1장비 단독 2갱 × 2대 = 4명", h20[:120] + f" rows={len(rows)}")
+    ret20 = s.page.evaluate("()=>{const e=document.querySelector('#teams .s2ret'); return e?(e.textContent||'').replace(/\\s+/g,' ').trim():'';}")
+    chk.add("24시 퇴근 (2명" in ret20, G, "일요일 단독 후반 — 나머지 2명은 24시 퇴근", ret20[:100])
+    chk.add(not s.errs, G, "12/20 02시 종료 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+    # 주간조 일요일 12/20 — 후반 03:00 종료 → 기존 1.5배차 교대 2줄 6명
+    scenario_state(lambda b: b.pop("2026-12-20", None),
+                   ictf_mut=ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                     est=["2026-12-20 21:00", "2026-12-21 00:40", "2026-12-21 02:20"], clear_from="2026-12-20 00:00"))
+    s = Session(browser, port); s.view("2026-12-20", "n2")
+    sp = page_sun_plan(s.page, "2026-12-20")
+    rows20 = dom_rows(s.page)
+    ae20 = s.page.evaluate("()=>DP.sunAutoEnds('2026-12-20')")
+    h20b = s.page.evaluate("()=>{const e=document.querySelector('#teams .seg1head'); return e?e.innerText.replace(/\\s+/g,' ').trim():'';}")
+    chk.add(ae20["ends"][3] == 3 and len(solo_rows(s.page)) == 0 and len(rows20) == 2 and all(x["host"] >= 2 for x in rows20)
+            and "01:00~03:00" in h20b and "1인 1장비 단독" not in h20b, G,
+            "주간조 일요일 야간 후반 03:00 종료(2시간) → 기존 1.5배차 교대 2줄 6명(3×N)",
+            f"autoEnd3={ae20['ends'][3]} rows={len(rows20)} head={h20b[:90]}")
+    chk.add(not s.errs, G, "12/20 03시 종료 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+    # 토요일 야간(12/26 · 야간 주) 기본 07:00 → 교대 (ICT 자동 종료 02:00이면 단독)
+    scenario_state(None)
+    s = Session(browser, port); s.view("2026-12-26", "n2")
+    c26 = s.page.evaluate("()=>{const c=DP.compute('2026-12-26'); return {solo:(c.seg2&&c.seg2.solo)?true:false, rows:(c.teams||[]).length};}")
+    r26rows = dom_rows(s.page)
+    chk.add(c26["solo"] is False and len(solo_rows(s.page)) == 0 and len(r26rows) == 4, G,
+            "토요일 야간 12/26 기본 07:00 종료 → 기존 1.5배차 교대 4줄 12명", f"{c26} rows={len(r26rows)}")
+    chk.add(not s.errs, G, "12/26 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- 12/21 야·전 — 기본 3줄 + 21시 퇴근 2줄 = 5줄 → 빈 박스 0개 (반장 지정 n2: 전반 2갱) ----------
+    G = "⑯ 12/21 야·전 3줄 + 21시 퇴근 2줄 = 5줄 → 빈 박스 0개"
+    scenario_state(lambda b: b.update({"2026-12-21": {"g": "n2", "at": "2026-12-19T01:03:44.407Z", "by": "반장"}}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30"); s.view("2026-12-21", "n1")
+    f = frame_info(s.page)
+    order = s.page.evaluate("""()=>{const t=document.getElementById('teams'); return Array.from(t.children).map(e=>(e.classList.contains('r21grp')?'r21grp':(e.classList.contains('team')?'team':(e.classList.contains('tblank')?'blank':(e.id||e.className||'other')))));}""")
+    r21rows = s.page.evaluate("()=>document.querySelectorAll('#teams .r21grp .r21team').length")
+    chk.add(f["active"] == 3 and f["r21"] == 2 and f["boards"] == 5 and f["blanks"] == 0 and f["frameTotal"] == 5 and r21rows == 2, G,
+            "12/21 [야·전] 전반 2갱 3줄 + 21시 퇴근 4명 2줄 = 5줄 · 빈 박스 0개",
+            str({k: f[k] for k in ("active", "r21", "boards", "blanks", "frameTotal")}) + f" order={order}")
+    chk.add(order[:5] == ["seg1head", "team", "team", "team", "r21grp"] and "blank" not in order and order[-1] == "yardHome", G,
+            "21시 퇴근 2줄(r21grp)이 기본 3줄 바로 밑(4·5 자리)에 이어지고 빈 박스 없음 · 야드카(#yardHome)가 맨 밑", str(order))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
 
@@ -3545,8 +3824,9 @@ def main():
                     "이적 30개(1~50) → +1시간 → 본선 종료 23:20 + 1h = 익일 00:20", str({k: r[k] for k in ("shiftCnt", "shiftAdd", "endTxt")}))
             chk.add(r["seg2"] is True and r["e"] == 1 and r["endH"] == 1 and r["autoEnd"] == 1, G,
                     "00:20 종료(24:00 넘김) → 후반 편성 · 후반 종료 01:00 (자동)", str({k: r[k] for k in ("seg2", "e", "endH", "autoEnd")}))
-            chk.add(r["g2"] == 3 and r["sgRows"] == 3 and r["sgNeed"] == 9, G,
-                    "후반 3갱(본선 야간 QC 3대와 같은 갱수) — 3줄 9명 후반 배차", str({k: r[k] for k in ("g2", "sgRows", "sgNeed")}))
+            chk.add(r["g2"] == 3 and r["sgMode"] == "solo" and r["sgRows"] == 6 and r["sgNeed"] == 6,
+                    G, "평일 야간 후반 01:00 종료(1시간 승무) → 1인 1장비 단독 배차 · 3갱 × 2대 = 6명(6줄)",
+                    str({k: r[k] for k in ("g2", "sgMode", "sgRows", "sgNeed")}))
             chk.add("이적 30개(+1시간)" in r["basis"] and "익일 00:20" in r["basis"] and "후반 01:00 종료" in r["basis"]
                     and "후반(01:00~01:00)" in r["basis"], G, "근거 줄 = 이적 30개(+1시간) → 익일 00:20 → 후반 01:00 종료", r["basis"][-240:])
             lg = lead_gang_html(s.page)
@@ -3632,12 +3912,12 @@ def main():
             scenario_state(lambda b: b["2026-12-21"].update({"g": "na-5", "e": 3}), ictf_mut=ict_case("2026-12-21", "2026-12-22 10:00", tb="2026-12-22 09:00", shift=0))
             s = Session(browser, port); s.view("2026-12-21", "n2")
             r = night_js(s.page, "2026-12-21")
-            chk.add(r["g2"] == 5 and r["sgRows"] == 5 and r["rows"] == 5 and r["effG"] == 5, G,
-                    "반장 지정(na-5) → 자동 0갱(24시 퇴근)을 덮어쓰고 후반 5갱 · 5줄 15명", str({k: r[k] for k in ("g2", "sgRows", "rows", "effG")}))
+            chk.add(r["g2"] == 5 and r["sgMode"] == "solo" and r["sgRows"] == 10 and r["rows"] == 5 and r["effG"] == 5, G,
+                    "반장 지정(na-5) → 자동 0갱(24시 퇴근)을 덮어쓰고 후반 5갱 · 03:00 종료라 1인 1장비 단독 10명(10줄)", str({k: r[k] for k in ("g2", "sgMode", "sgRows", "rows", "effG")}))
             sbx5c = seg2_box_state(s.page)
-            chk.add(sbx5c["hasBox"] and "후반 배차" in sbx5c["head"] and ("5갱(15명)" in sbx5c["head"] or "15명 그대로" in sbx5c["head"])
-                    and sbx5c["seg2team"] == 5, G,
-                    "반장 지정 후반 5갱 → 후반 배차 박스가 나타남(5줄 15명)",
+            chk.add(sbx5c["hasBox"] and "후반 배차" in sbx5c["head"] and "1인 1장비 단독 (10명)" in sbx5c["head"]
+                    and sbx5c["seg2team"] == 10, G,
+                    "반장 지정 후반 5갱 · 03:00 종료 → 후반 배차 박스 '5갱 · 1인 1장비 단독 (10명)' · 단독 10줄",
                     f"hasBox={sbx5c['hasBox']} head={sbx5c['head'][:90]} teams={sbx5c['seg2team']}")
             chk.add(r["endH"] == 3 and r["autoEnd"] is None, G, "반장 지정 후반 종료 시각(e=3) → 03:00 종료(자동 계산보다 우선)", str({k: r[k] for k in ("endH", "autoEnd")}))
             chk.add(not s.errs, G, "화면 JS 오류 없음(반장 지정 덮어쓰기)", "; ".join(s.errs[:3]))
@@ -3747,6 +4027,8 @@ def main():
             check_crew_night_lock(chk, browser, port)
             # 컴팩트 헤더(날짜 옆 배지) · 수기형 고정 틀(주6줄·야5줄) · 야드카 · 갱수 선택
             check_compact_layout(chk, browser, port)
+            # 야간 후반 1인 1장비 단독 배차 (평일 te<=3 · 평일 외 te<=2) · 12/21 야·전 3줄+21시 2줄 고정 틀
+            check_solo03(chk, browser, port)
 
             browser.close()
 
