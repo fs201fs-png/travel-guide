@@ -4939,7 +4939,7 @@ function renderPageTabs(iso){
   var cur=viewPage(iso);
   host.innerHTML=ps.map(function(p){
     var on=(p===cur);
-    return '<button type="button" class="ptab'+(on?' on':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+PAGE_LABEL[p]+'</button>';
+    return '<button type="button" class="ptab'+(on?' on':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+PAGE_LABEL[p].replace("·","\u200a·\u200a")+'</button>';
   }).join("");
   if(row) row.hidden=false;
 }
