@@ -60,11 +60,11 @@
   .ptab.on{background:#1f5eff;border-color:#1f5eff;color:#fff;box-shadow:0 1px 4px rgba(31,94,255,.28)}
   .ptab:active{transform:scale(.98)}
   /* 🗂️ 발송 시점 스냅샷 이력 탭 — [14:00 야·전] 발송 확정본 · [✏️야·전] 실시간 편집 탭 */
-  .ptabs.hasHist{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px}
+  .ptabs.hasHist{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:4px}
   .ptabs.hasHist::-webkit-scrollbar{display:none}
-  .ptab.hist{flex:0 0 auto;min-width:0;padding:0 7px;font-size:12.5px;background:#e9f9f3;border-color:#8fdbc6;color:#0f6b58}
+  .ptab.hist{flex:0 0 auto;min-width:0;padding:0 6px;font-size:12px;background:#e9f9f3;border-color:#8fdbc6;color:#0f6b58}
   .ptab.hist.on{background:#0f766e;border-color:#0f766e;color:#fff;box-shadow:0 1px 4px rgba(15,118,110,.3)}
-  .ptab.live{flex:0 0 auto;min-width:0;padding:0 7px;font-size:12.5px;border-style:dashed}
+  .ptab.live{flex:0 0 auto;min-width:0;padding:0 6px;font-size:12px;border-style:dashed}
   .snapbar{display:flex;align-items:center;gap:8px;background:#e9f9f3;border:1px solid #8fdbc6;border-radius:13px;padding:9px 11px;margin-bottom:10px;font-size:13.5px;font-weight:900;color:#0f5f50}
   .snapbar .sb-txt{flex:1;min-width:0;line-height:1.35}
   .snapbar small{display:block;font-size:11.5px;font-weight:800;color:#3d7d70}
@@ -5018,11 +5018,16 @@ function renderPageTabs(iso){
     var lab=esc(it.hhmm||"")+" "+PAGE_LABEL[it.p||"day"].replace("·","\u200a·\u200a");
     return '<button type="button" class="ptab hist'+(on?' on':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-snap="'+esc(it.id)+'" data-snap-p="'+(it.p||"day")+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
   }).join("");
-  h+=ps.map(function(p){
-    var on=(!sp && p===cur);
-    var lab=(items.length?("✏️ "+PAGE_LABEL[p]):PAGE_LABEL[p]).replace("·","\u200a·\u200a");
-    return '<button type="button" class="ptab'+(on?' on':'')+(items.length?' live':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
-  }).join("");
+  if(sp){
+    /* 스냅샷(확정본)을 보는 중에는 편집 탭 하나만 — 누르면 그 시점의 실시간 편집 화면으로 */
+    h+='<button type="button" class="ptab live" role="tab" aria-selected="false" data-edit="1">✏️ 편집</button>';
+  }else{
+    h+=ps.map(function(p){
+      var on=(p===cur);
+      var lab=(items.length?("✏️ "+PAGE_LABEL[p]):PAGE_LABEL[p]).replace("·","\u200a·\u200a");
+      return '<button type="button" class="ptab'+(on?' on':'')+(items.length?' live':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
+    }).join("");
+  }
   host.innerHTML=h;
   host.classList.toggle("hasHist",items.length>0);
   if(row) row.hidden=false;
@@ -7651,6 +7656,8 @@ el.refreshBtn.addEventListener("click",function(){ sync(true); });
   var tabs=document.getElementById("pageTabs");
   if(!tabs) return;
   tabs.addEventListener("click",function(ev){
+    var ed=ev.target.closest("[data-edit]");
+    if(ed){ snapGoEdit(); return; }
     var hs=ev.target.closest("[data-snap]");
     if(hs){ var sid=hs.getAttribute("data-snap"); if(sid && !(viewSnap() && viewSnap().id===sid)) selectSnap(sid); return; }
     var b=ev.target.closest("[data-page]"); if(!b) return;
@@ -7659,16 +7666,18 @@ el.refreshBtn.addEventListener("click",function(){ sync(true); });
     setPage(p);
   });
 })();
-/* 스냅샷 배지의 [✏️ 편집] — 그 시점의 실시간 편집 화면으로 나가기 */
-document.addEventListener("click",function(ev){
-  var b=ev.target && ev.target.closest ? ev.target.closest("#snapEditBtn") : null;
-  if(!b) return;
+/* 스냅샷(확정본) → 그 시점의 실시간 편집 화면으로 나가기 (배지의 [✏️ 편집]·탭의 [✏️ 편집]) */
+function snapGoEdit(){
   var sp=viewSnap();
   if(sp && sp.p) L.page=sp.p;
   SNAP.sel="";
   saveLocal();
   render();
   try{ window.scrollTo({top:0,behavior:"auto"}); }catch(e){}
+}
+document.addEventListener("click",function(ev){
+  var b=ev.target && ev.target.closest ? ev.target.closest("#snapEditBtn") : null;
+  if(b) snapGoEdit();
 });
 
 /* 이 날 임시 보정 삭제 — 사람별 칩·주말 갱수 임시 지정·보정 지우기 동작은 없앴다 */
