@@ -2885,7 +2885,7 @@ function ictNightEndCalc(iso,useShift){
   var b1=ictBandGangs(w[0],true,2), b2=ictBandGangs(w[1],true,2);
   var g1=hasVessel?b1.g:0, g2=0;
   if(seg2) g2=b2.g>0?b2.g:(g1>0?g1:2);
-  return {iso:iso,hasVessel:hasVessel,vesselEnd:vesselEnd,schedEnd:schedEnd,estDoneMax:estDoneMax,estName:estName,
+  return {iso:iso,hasVessel:hasVessel,vesselEnd:vesselEnd,schedEnd:schedEnd,estDoneMax:estDoneMax,estName:estName,estTxt:ictHmTxt(estDoneMax),
     shiftCnt:shiftCnt,shiftAdd:shiftAdd,endTotal:endTotal,seg2:seg2,e:e,mid:mid,win:win,g1:g1,g2:g2,b1:b1,b2:b2,vessels:ev,
     endTxt:ictHmTxt(endTotal), vesselTxt:ictHmTxt(vesselEnd)};
 }
@@ -5731,7 +5731,7 @@ function ictEndBasisTxt(c){
       var ae=ictSunAutoEnds(iso), ne=ae&&ae.night;
       if(ne){
         if(!ne.hasVessel) return "📊 본선 작업현황·스케줄: 야간 본선 없음 → 야간 후반 없음(24시 전원 퇴근)";
-        return "📊 본선 종료 예상 "+ne.vesselTxt+(ne.estName?(" ("+ne.estName+" 작업현황)"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+":00 종료"):"24시 전원 퇴근(야간 후반 없음)");
+        return "📊 본선 종료 예상 "+ne.vesselTxt+(ne.estName?(" ("+ne.estName+" 작업현황 estDone "+ne.estTxt+")"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+":00 종료"):"24시 전원 퇴근(야간 후반 없음)");
       }
     }
     if(isHoliday(iso)){
@@ -6291,7 +6291,7 @@ function nightEndLineHtml(iso,info){
   if(!info || !info.end) return "";
   var ne=info.end;
   if(!ne.hasVessel) return '<div class="webasis ictend">📊 본선 작업현황·스케줄: 야간 본선 없음 → 24시 전원 퇴근(후반 없음)</div>';
-  var s="📊 본선 작업현황·스케줄 종료 예상 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ne.estName)+" 크레인 estDone)"):"");
+  var s="📊 본선 작업현황·스케줄 종료 예상 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ne.estName)+" 크레인 estDone "+esc(ne.estTxt)+" 반영)"):"");
   s+=" · 야드 이적 "+ne.shiftCnt+"개("+(ne.shiftAdd>0?("+"+ne.shiftAdd+"시간"):"0시간")+")";
   if(ne.shiftAdd>0) s+=" → "+esc(ne.endTxt);
   s+=ne.seg2?(" → 후반 "+p2(ne.e)+":00 종료"):" → 24시 전원 퇴근(후반 없음)";
@@ -6387,7 +6387,7 @@ function sunEndLineHtml(iso,si){
   }
   var s="📊 본선 작업현황·스케줄 종료 예상 — ";
   if(!ne || !ne.hasVessel) s+="야간 본선 없음 → 야간 후반 없음(24시 전원 퇴근)";
-  else s+="야간 본선 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ne.estName)+" 크레인 estDone)"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+":00 종료"):"야간 후반 없음(24시 전원 퇴근)");
+  else s+="야간 본선 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ne.estName)+" 크레인 estDone "+esc(ne.estTxt)+" 반영)"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+":00 종료"):"야간 후반 없음(24시 전원 퇴근)");
   if(bits.length) s+=" · 구간 끝나는 시간(자동) "+bits.join(" · ");
   return '<div class="webasis ictend">'+s+'</div>';
 }
