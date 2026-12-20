@@ -86,6 +86,7 @@
   .tag.gang{background:#ede9fe;color:#6d28d9}
   .tag.hol{background:#fff1f2;color:#be123c}
   .tag.edit{background:#ede9fe;color:#6d28d9}
+  .tag.preview{background:#fff8e1;color:#a06a00}
   .spacer{flex:1}
   .smallbtn{font-size:13.5px;font-weight:800;padding:8px 13px;border-radius:10px;background:#f3f5f9;color:#334155;white-space:nowrap}
 
@@ -480,6 +481,11 @@
   .s2none{font-size:12px;font-weight:800;color:#7c5fb3}
   .restday{margin:6px 0 2px;padding:16px 12px;border-radius:12px;background:#eef2f8;color:#2b3a55;font-size:13.5px;font-weight:800;text-align:center;line-height:1.55}
   .restday b{color:#1d4ed8}
+  /* 🔒 조원 화면 — 아직 열리지 않은 야간 배차 대기 카드 */
+  .nightlock{margin:8px 0 2px;padding:20px 14px 17px;border-radius:14px;background:#eef2f8;border:1px dashed #c3cfdf;text-align:center;line-height:1.55}
+  .nightlock .nl-t{font-size:17px;font-weight:900;color:#1d4ed8;letter-spacing:-.02em}
+  .nightlock .nl-s{font-size:13px;font-weight:800;color:#37455c;margin-top:6px}
+  .nightlock .nl-n{font-size:12px;font-weight:700;color:#66758c;margin-top:8px}
   .gbseg{margin:7px 0 4px;display:flex;align-items:center;gap:5px}
   .gbseg .gblab{font-size:11px;font-weight:900;color:#14532d;background:#dcfce7;border-radius:999px;padding:2px 7px}
   .gbrow.gb6{grid-template-columns:repeat(6,1fr);gap:3px}
@@ -702,6 +708,7 @@
     .tag.hol{background:#481a2a;color:#ff9db4}
     .tag.start{background:#3d2f12;color:#fcd34d}
     .tag.edit{background:#33235a;color:#d6c2ff}
+    .tag.preview{background:#5b4300;color:#ffe08a}
     .smallbtn,.leadbtn{background:#222e3f;color:#dbe6f5;border-color:#33435a}
     .syncrow{background:#182330;color:#b9c8dc}
     .syncrow.ok{background:#0f2f26;color:#6ee7b7}
@@ -711,6 +718,10 @@
     .card{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.4)}
     .restday{background:#1b2533;color:#c9d4e6}
     .restday b{color:#93c5fd}
+    .nightlock{background:#182334;border-color:#33445a}
+    .nightlock .nl-t{color:#93c5fd}
+    .nightlock .nl-s{color:#cbd5e1}
+    .nightlock .nl-n{color:#8ea0b8}
     .sechead{color:#dbe6f5}
     .memohead{background:linear-gradient(180deg,#18202c,#151c27)}
     .mh-row{border-top-color:#2a3646}
@@ -1088,7 +1099,7 @@
   <!-- 배차표 6줄(자리 1·2·3번) — 주 화면 -->
   <section class="card" id="boardCard">
     <div class="sechead boardhead">
-      <span class="bh-left"><span>배차표</span><span class="tag edit" id="editTag" hidden>반장 수정</span></span>
+      <span class="bh-left"><span>배차표</span><span class="tag edit" id="editTag" hidden>반장 수정</span><span class="tag preview" id="leadPrevTag" hidden>🔓 반장 미리보기</span></span>
       <span class="secsub" id="teamSub"></span>
     </div>
     <div class="teams" id="teams"></div>
@@ -1253,6 +1264,13 @@
           <div class="rulesstate" id="rulesState"></div>
           <div id="notice"></div>
           <div class="weinfo daybasis" id="dayBasis"></div>
+          <b class="hd">🔒 조원 화면 · 반장 화면 (야간 배차 공개 범위)</b>
+          <ul>
+            <li><b>조원 화면(🔒)</b>에서는 <b>주간 배차</b>는 연차달력 연동으로 <b>미래 날짜까지 모두</b> 볼 수 있어요.</li>
+            <li><b>야간 배차(야·전 · 야·후)</b>는 본선 스케줄이 바뀔 수 있어 <b>현재 시점 기준 바로 다음 배차까지만</b> 열립니다 — KST 07:00~13:59에는 오늘 <b>야·전</b>까지(야·후 잠금), <b>14:00</b>부터 오늘 <b>야·후</b>까지, 22:00~익일 06:59는 현재 야간 후반까지 열려요. 그 이후의 야간 시점·미래 야간 날짜는 <b>⏳ 야간 배차 대기 중 — 본선 확정 후 14시(전반)·22시(후반)에 열립니다</b> 안내만 보입니다(00:00~06:59는 전날 야간의 연장으로 봅니다).</li>
+            <li>이미 <b>발송된 확정본(알림 스냅샷 이력)</b>은 그 시점이 항상 열려 있고, 지난 날짜의 야간 배차도 그대로 볼 수 있어요. 잠긴 시점에서도 위의 <b>연차·휴무</b> 요약은 연차달력 기준으로 보여 줍니다.</li>
+            <li><b>반장 인증(🔓 1234)</b>을 켜면 이 제한 없이 <b>모든 미래 야간 배차를 미리 보고 수정</b>할 수 있고, 배차표 제목 옆에 <b>🔓 반장 미리보기</b> 배지가 붙습니다.</li>
+          </ul>
           <b class="hd">자동 편성 원칙 (공정 순환 · 카운터)</b>
           <p class="rulekey">🔄 배차표 아래 <b>배차 바꿈</b>은 <b>이 폰의 내 번호(기본 8 최동경)</b> 님이 <b>상대 한 사람</b>과만 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 8 최동경(5줄 2번) ↔ 3 김철종(3줄 2번)</b>처럼 <b>당사자 쌍만</b> 남습니다. <b>배차 바꿈은 그날만</b>이고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>. 반면 <b>반장 편집</b>으로 고친 배차는 <b>그날 실제 배차</b>로 <b>다음 날 순환·연간 카운터에 이어집니다</b>.</p>
           <ul>
@@ -4897,7 +4915,7 @@ function shortName(no){ return String(nameOf(no)).replace(/^반장/,""); }
 var el={};
 ["hdrDate","hdrSub","todayBtn","dateInput","prevDay","nextDay",
  "syncRow","syncTxt","refreshBtn","notice","rulesState","annK","memoAnnual","memoOff","meName","meBadge","sumCard","actionCard","actionBtns",
- "boardCard","teamSub","editTag","teams","extra","leadBtn","leadReset","leadSheet","leadGang","leadEditToggle","leadSheetClose",
+ "boardCard","teamSub","editTag","leadPrevTag","teams","extra","leadBtn","leadReset","leadSheet","leadGang","leadEditToggle","leadSheetClose",
  "yardCnt","yardAutoTag","yardEditTag","yardList","yardPrint","yardChg","yardCard","yardHeadTitle",
  "yardCardNight","yardCntNight","yardAutoTagNight","yardEditTagNight","yardListNight","yardPrintNight","yardChgNight","yardHeadTitleNight","boardChg",
  "yardSheet","yardTitle","yardSub","yardBody","yardClose","countYear","countFrom","countTo","countBody","countFoot",
@@ -4948,6 +4966,59 @@ function defaultPageFor(iso, isToday, h){
 function defaultPage(iso){
   iso=iso||view();
   return defaultPageFor(iso, iso===todayIso(), kstHourNow());
+}
+/* ================= 🔒 야간 배차 공개 범위 (조원 화면) =================
+ * 조원 화면(🔒 !LEAD.on)은 주간 배차는 연차달력 연동으로 미래 날짜까지 모두 열고,
+ * 야간 배차(야·전 n1 · 야·후 n2)는 '현재 시점 기준 바로 다음 배차'까지만 연다.
+ *   - 지난 근무일(iso < shiftDay): 이미 지난 날 → 열림
+ *   - 이미 발송된 확정본(hist 에 그 시점 스냅샷이 있음): → 열림
+ *   - 오늘 근무일(iso === shiftDay):
+ *       07:00~13:59 → n1 열림 · n2 잠금
+ *       14:00~21:59 → n1 · n2 열림 (n2 = 오늘 야간 후반, 바로 다음 배차)
+ *       22:00~익일 06:59 → n1 · n2 열림 (현재 야간 후반)
+ *   - 내일 이후(iso > shiftDay): → 잠금
+ * 현재 근무일(shiftDay): KST 00:00~06:59 는 전날 야간의 연장(prevDay), 07:00~23:59 는 오늘.
+ * 반장 인증(🔓 LEAD.on)이면 이 제한을 쓰지 않고 모든 미래 야간 배차를 미리 본다. */
+function kstNowParts(nowKst){
+  var d;
+  if(nowKst instanceof Date) d=nowKst;
+  else if(typeof nowKst==="number") d=new Date(nowKst);
+  else if(typeof nowKst==="string"){
+    var s=nowKst.trim();
+    if(/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(s)) d=new Date(s);
+    else{
+      var m=/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):?(\d{2})?)?/.exec(s);
+      if(m) d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],(m[4]?+m[4]:0)-9,(m[5]?+m[5]:0)));
+      else d=new Date(s);
+    }
+  }else d=new Date();
+  if(isNaN(d.getTime())) d=new Date();
+  var t=new Date(d.getTime()+9*3600000);
+  return {iso:isoOf(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()), h:t.getUTCHours(), m:t.getUTCMinutes()};
+}
+function histHasPage(hist, page){
+  var arr=Array.isArray(hist)?hist:((hist && Array.isArray(hist.items))?hist.items:[]);
+  for(var i=0;i<arr.length;i++){ if(arr[i] && arr[i].p===page) return true; }
+  return false;
+}
+function nightAccessFor(iso, page, nowKst, hist){
+  page=page||"day";
+  if(page!=="n1" && page!=="n2") return true;      /* 주간 페이지(주)는 언제나 열림 */
+  var kp=kstNowParts(nowKst);
+  var shiftDay=(kp.h<7)?addDays(kp.iso,-1):kp.iso;   /* 현재 근무일 */
+  var hEff=(kp.h<7)?(kp.h+24):kp.h;                  /* 00~06시는 전날 야간의 연장(24~30시) */
+  if(iso<shiftDay) return true;                      /* 지난 근무일 */
+  if(histHasPage(hist, page)) return true;          /* 이미 발송된 확정본 */
+  if(iso>shiftDay) return false;                     /* 내일 이후 야간은 잠금 */
+  if(page==="n1") return true;                      /* 오늘 야간 전반은 07:00부터 열림 */
+  return hEff>=14;                                   /* 오늘 야간 후반은 14:00부터 열림 */
+}
+function nightLockHtml(){
+  return '<div class="nightlock" id="nightLock" role="status">'+
+    '<div class="nl-t">⏳ 야간 배차 대기 중</div>'+
+    '<div class="nl-s">본선 확정 후 14시(전반)·22시(후반)에 열립니다</div>'+
+    '<div class="nl-n">야간 배차는 본선 스케줄에 따라 바뀔 수 있어 아직 공개하지 않아요. 주간 배차는 미래 날짜까지 미리 볼 수 있어요.</div>'+
+  '</div>';
 }
 /* ================= 🗂️ 발송 시점 스냅샷 이력 (hist:{iso}) =================
  * 알림이 나간 순간마다 그 시점의 배차표를 1페이지로 hist:{iso} 에 쌓는다(14:00 · 22:00 · 반장 수동).
@@ -5112,6 +5183,16 @@ function memoHead(c){
     else if(t.gt===ME) { mePos="gt"; meTeam=t.no; }
   });
   var kindTxt="",badgeCls="";
+  if(CUR_LOCKED){
+    /* 🔒 잠긴 야간 — 연차달력 기준 연차·휴무만 보여 주고, 출근·자리·후반 등 미확정 편성은 숨긴다 */
+    if(c.annual.indexOf(ME)>=0){ kindTxt="연차 · 쉬는 날"; badgeCls="ann"; }
+    else if(c.off.indexOf(ME)>=0){ kindTxt="휴무 · 쉬는 날"; badgeCls="off"; }
+    else{ kindTxt="⏳ 야간 배차 대기 중"; badgeCls=""; }
+    el.meName.textContent=ME+" "+shortName(ME)+" · 내 자리";
+    el.meBadge.className="badge "+badgeCls;
+    el.meBadge.textContent=kindTxt;
+    return;
+  }
   if(mePos){
     kindTxt=POSNUM[mePos]+" · "+POSSHORT[mePos];
     badgeCls="work";
@@ -5166,6 +5247,7 @@ function slotHtml(no,team,pos){
          '<span class="no">'+(empty?"":no)+'</span>'+inner+'</button>';
 }
 var CUR_TRACK="auto";
+var CUR_LOCKED=false;      /* true = 조원 화면에서 아직 열리지 않은 야간 배차(대기 카드만 표시) */
 /* 장비 호기 버튼 — key: 전반 "1a" · 21시 퇴근 줄 "x21_1a" · 후반 줄 "s2_1a" · ghost=빈 자리(장비 한 타임 빠짐) */
 function hostBtnHtml(key,pos,h,label,ghost){
   if(ghost) return '<span class="hostbtn ghost" aria-hidden="true">호기</span>';
@@ -5380,12 +5462,28 @@ function sunPageHasBand(sun, pg){
   }
   return false;
 }
+function syncLeadUi(){
+  /* 반장 전용 UI 노출 — 인증된 기기에서만 보인다 */
+  if(document.body) document.body.classList.toggle("islead",!!LEAD.on);
+  if(el.lockBtn){ el.lockBtn.textContent=LEAD.on?"🔓":"🔒"; el.lockBtn.className="lockbtn"+(LEAD.on?" on":""); el.lockBtn.setAttribute("aria-label",LEAD.on?"반장 인증됨 — 눌러서 해제":"반장 인증"); }
+  if(el.lockState){ el.lockState.textContent=LEAD.on?"인증됨":"조원 화면"; el.lockState.className="lockstate"+(LEAD.on?" on":""); }
+}
 function renderTeams(c){
   var h="",ed=EDIT.on;  CUR_TRACK=c.track;
   var host=c.host||{};
   CUR_ABSENT={};
   (c.absent||[]).forEach(function(e){ if(e.t&&e.p) CUR_ABSENT[e.t+"|"+e.p]=e; });
   var pg=viewPage(c.iso);
+  if(CUR_LOCKED){
+    /* 🔒 조원 화면 — 아직 열리지 않은 야간 배차: 미확정 자동 편성 줄 대신 대기 안내 카드만 보여 준다 */
+    el.teams.innerHTML=nightLockHtml();
+    el.extra.innerHTML="";
+    el.leadBtn.textContent="⚙️ 반장 설정";  el.leadBtn.className="leadbtn leadonly";
+    el.editTag.hidden=true;
+    el.boardCard.className="card";
+    syncLeadUi();
+    return;
+  }
   function rowHtmlT(t){
     var mine=(t.a===ME||t.b===ME||t.gt===ME);
     var ha=host[t.no+"a"], hb=host[t.no+"b"];
@@ -5459,10 +5557,7 @@ function renderTeams(c){
   el.leadBtn.textContent=EDIT.on?"✏️ 편집 끝내기":"⚙️ 반장 설정";  el.leadBtn.className="leadbtn leadonly"+(EDIT.on?" on":"");
   el.editTag.hidden=!c.edited;
   el.boardCard.className="card"+(c.edited?" editedcard":"");
-  /* 반장 전용 UI 노출 — 인증된 기기에서만 보인다 */
-  if(document.body) document.body.classList.toggle("islead",!!LEAD.on);
-  if(el.lockBtn){ el.lockBtn.textContent=LEAD.on?"🔓":"🔒"; el.lockBtn.className="lockbtn"+(LEAD.on?" on":""); el.lockBtn.setAttribute("aria-label",LEAD.on?"반장 인증됨 — 눌러서 해제":"반장 인증"); }
-  if(el.lockState){ el.lockState.textContent=LEAD.on?"인증됨":"조원 화면"; el.lockState.className="lockstate"+(LEAD.on?" on":""); }
+  syncLeadUi();
 }
 
 /* 상시(2·3조)로 인한 야드카 제외는 평일 주간(월~금, 공휴일 제외)에만 적용한다.
@@ -5988,6 +6083,13 @@ function renderYard(){
     var home=homeId?document.getElementById(homeId):null;
     if(home){ home.appendChild(cd); cd.classList.add("inboard"); }
     else moveBelowBoard(cd);
+  }
+  /* 🔒 잠긴 야간 배차(조원 화면) — 미확정 야드카는 숨긴다 */
+  if(CUR_LOCKED){
+    clearCard(cardD,{cnt:"yardCnt",list:"yardList",chg:"yardChg",print:"yardPrint"});
+    clearCard(cardN,{cnt:"yardCntNight",list:"yardListNight",chg:"yardChgNight",print:"yardPrintNight"});
+    moveBelowBoard(cardD); moveBelowBoard(cardN);
+    return;
   }
   /* 야간 근무 주 일요일 = 야간조 쉬는 날 — 야드카 카드 숨김(다음 날을 위해 자리도 되돌려 둔다) */
   if(isSunNightWeek(iso)){
@@ -7171,6 +7273,11 @@ function render(){
   el.hdrSub.textContent=parseIso(iso).y+"년 · "+(c.shift==="day"?"주간 근무 주":"야간 근무 주");
   el.dateInput.value=iso;
   renderPageTabs(iso);
+  /* 🔒 조원 화면(🔒)에서는 야간 배차를 '현재 시점 기준 바로 다음 배차'까지만 연다 — 반장 인증(🔓)은 제한 없음 */
+  var pg0=viewPage(iso);
+  var crewBlocked=!nightAccessFor(iso, pg0, new Date(), HIST[iso]);
+  var locked=!LEAD.on && crewBlocked;
+  CUR_LOCKED=locked;
   /* 날짜 밑 상태 칩은 없앴다 — 그 내용은 ℹ️ 앱 · 편성 설명 안 #rulesState 에만 둔다 */
   var stParts=[c.shift==="day"?"주간 근무 주":"야간 근무 주"];
   var modeTxt;
@@ -7208,7 +7315,9 @@ function render(){
   if(c.hol) stParts.push((c.holName||"공휴일")+" · 휴무일");
   var stg=startShiftInfo(iso);
   if(stg) stParts.push("⏰ 출근 "+stg.time);
-  if(el.rulesState) el.rulesState.textContent=stParts.join(" · ");
+  if(el.rulesState) el.rulesState.textContent=locked
+    ? (c.shift==="day"?"주간 근무 주":"야간 근무 주")+" · ⏳ 야간 배차 대기 중 — 본선 확정 후 14시(전반)·22시(후반)에 열립니다"
+    : stParts.join(" · ");
   el.todayBtn.style.display=(iso===todayIso())?"none":"";
 
   var notice="";
@@ -7224,13 +7333,21 @@ function render(){
   }else if(c.pool===17 && c.shift==="night"){
     notice='';
   }
+  if(locked) notice="";
   el.notice.innerHTML=notice;
 
   memoHead(c);
-  renderWeInfo(iso);
-  renderTodayBasis(c);
+  if(locked){
+    /* 미확정 야간 편성은 ℹ️ 앱 · 편성 설명의 근거·편성 안내에서도 숨긴다 */
+    LEAD_GANG_HTML="";
+    setDayBasis('<div class="webasis">⏳ 야간 배차 대기 중 — 본선 확정 후 14시(전반)·22시(후반)에 열립니다.</div>');
+    if(el.todayBasis) el.todayBasis.innerHTML='<div class="bt">📊 오늘 배차 근거 <span>'+shortDate(iso)+'</span></div><div class="bl">⏳ 야간 배차 대기 중 — 본선이 확정되면 공개됩니다.</div>';
+  }else{
+    renderWeInfo(iso);
+    renderTodayBasis(c);
+  }
   renderTeams(c);
-  renderBoardChg(c);
+  if(locked) el.boardChg.innerHTML=""; else renderBoardChg(c);
   renderSeqFix(c);
   if(el.leadSheet && !el.leadSheet.hidden) renderLeadSheet();
   pushRender();
@@ -7238,7 +7355,10 @@ function render(){
   renderCounters();
 
   /* 상단 부제목 — 현재 페이지(시점)에 보이는 배차의 출근 인원만 짧게 */
-  el.teamSub.textContent=pageSubTxt(c);
+  el.teamSub.textContent=locked ? "본선 확정 후 공개" : pageSubTxt(c);
+  /* 잠긴 페이지에서는 배차 바꿈(조원) 숨김 · 반장이 잠긴 야간을 미리 볼 때는 🔓 반장 미리보기 배지 */
+  if(el.actionCard) el.actionCard.hidden=locked;
+  if(el.leadPrevTag) el.leadPrevTag.hidden=!(LEAD.on && crewBlocked);
 
   saveLocal();
 }
@@ -7321,6 +7441,7 @@ function renderSnapPage(iso, rec){
   var sv=snapStateIn(rec);
   if(!sv){ SNAP.sel=""; return render(); }
   FROZEN=true;
+  CUR_LOCKED=false;                 /* 발송 확정본(스냅샷)은 이미 확정된 페이지 — 야간 잠금 대상이 아니다 */
   try{
     var c=compute(iso);
     RES_SHOW={};
@@ -7331,6 +7452,8 @@ function renderSnapPage(iso, rec){
     el.dateInput.value=iso;
     renderPageTabs(iso);
     if(document.body) document.body.classList.add("snapmode");
+    if(el.leadPrevTag) el.leadPrevTag.hidden=true;
+    if(el.actionCard) el.actionCard.hidden=false;
     var sbEl=document.getElementById("snapBar");
     if(sbEl){
       var pgTxt=(rec.p==="day")?"주간":(rec.p==="n1"?"야간 전반":"야간 후반");
@@ -9762,6 +9885,9 @@ window.DP={
   histLoad:histLoad, setSnap:selectSnap, viewSnap:function(iso){ var s=viewSnap(iso||view()); return s?{id:s.id,hhmm:s.hhmm,p:s.p,src:s.src}:null; },
   snapCtx:buildSnapCtx, snapSel:function(){ return SNAP.sel; },
   defaultPage:defaultPage, defaultPageFor:defaultPageFor, today:function(){ return todayIso(); }, sync:sync, render:render,
+  nightAccessFor:nightAccessFor, kstNowParts:kstNowParts, histHasPage:histHasPage,
+  locked:function(){ return !!CUR_LOCKED; },
+  crewBlocked:function(iso,pg){ iso=iso||view(); pg=pg||viewPage(iso); return !nightAccessFor(iso,pg,new Date(),HIST[iso]); },
   name:nameOf, shift:shiftOf, pool:poolOf, base:baseOf, nightGang:nightGangOf, nightInfo:nightGangInfo,
   startShift:startShiftInfo, nightSeg2:function(iso){ var c=compute(iso||view()); return c.seg2; },
   seg2mode:function(iso){ var c=compute(iso||view()); return c.seg2?{mode:c.seg2.mode,autoMode:c.seg2.autoMode,override:c.seg2.override,t2manual:!!c.seg2.t2manual}:null; },
