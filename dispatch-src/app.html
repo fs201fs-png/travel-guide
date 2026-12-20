@@ -60,11 +60,11 @@
   .ptab.on{background:#1f5eff;border-color:#1f5eff;color:#fff;box-shadow:0 1px 4px rgba(31,94,255,.28)}
   .ptab:active{transform:scale(.98)}
   /* 🗂️ 발송 시점 스냅샷 이력 탭 — [14:00 야·전] 발송 확정본 · [✏️야·전] 실시간 편집 탭 */
-  .ptabs.hasHist{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .ptabs.hasHist{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px}
   .ptabs.hasHist::-webkit-scrollbar{display:none}
-  .ptab.hist{flex:0 0 auto;min-width:0;padding:0 9px;font-size:13.5px;background:#e9f9f3;border-color:#8fdbc6;color:#0f6b58}
+  .ptab.hist{flex:0 0 auto;min-width:0;padding:0 7px;font-size:12.5px;background:#e9f9f3;border-color:#8fdbc6;color:#0f6b58}
   .ptab.hist.on{background:#0f766e;border-color:#0f766e;color:#fff;box-shadow:0 1px 4px rgba(15,118,110,.3)}
-  .ptab.live{flex:0 0 auto;min-width:0;padding:0 9px;font-size:13.5px;border-style:dashed}
+  .ptab.live{flex:0 0 auto;min-width:0;padding:0 7px;font-size:12.5px;border-style:dashed}
   .snapbar{display:flex;align-items:center;gap:8px;background:#e9f9f3;border:1px solid #8fdbc6;border-radius:13px;padding:9px 11px;margin-bottom:10px;font-size:13.5px;font-weight:900;color:#0f5f50}
   .snapbar .sb-txt{flex:1;min-width:0;line-height:1.35}
   .snapbar small{display:block;font-size:11.5px;font-weight:800;color:#3d7d70}
@@ -7332,7 +7332,7 @@ function renderSnapPage(iso, rec){
       var srcTxt=(rec.src==="auto1400"||rec.src==="auto2200")?"자동 알림":((rec.src==="manual")?"반장 알림":((rec.src==="saved")?"반장 저장":"발송"));
       var headTxt=(rec.src==="saved")?("📌 "+esc(rec.hhmm||"")+" 저장본"):("📌 "+esc(rec.hhmm||"")+" 발송 확정본");
       sbEl.innerHTML='<div class="sb-txt">'+headTxt+
-        '<small>'+esc(fmtDate(iso))+' · '+esc(pgTxt)+' · '+esc(srcTxt)+' 그대로 (읽기 전용) · 나중에 바뀌어도 이 화면은 그대로예요</small></div>'+
+        '<small>'+esc(fmtDate(iso))+' · '+esc(pgTxt)+' · '+esc(srcTxt)+' · 읽기 전용 — 나중에 바뀌어도 그대로</small></div>'+
         '<button type="button" class="sb-edit" id="snapEditBtn">✏️ 편집</button>';
       sbEl.hidden=false;
     }
