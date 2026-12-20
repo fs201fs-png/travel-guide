@@ -202,6 +202,13 @@ class Server(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
 
 
+def fixed_kst_ms(s):
+    """'YYYY-MM-DD HH:MM' (KST) → epoch ms"""
+    dt = datetime.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(
+        tzinfo=datetime.timezone(datetime.timedelta(hours=9)))
+    return int(dt.timestamp() * 1000)
+
+
 def load_fixtures():
     for k in ("board", "seq", "leave", "ict"):
         f = FIXDIR / (k + ".json")
@@ -257,12 +264,20 @@ def teams_sig(teams):
 class Session:
     """한 시나리오용 브라우저 컨텍스트."""
 
-    def __init__(self, browser, port, lead=True):
+    def __init__(self, browser, port, lead=True, now_kst=None):
         self.ict_bytes = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
         self.ctx = browser.new_context(
             viewport={"width": 390, "height": 844}, device_scale_factor=2,
-            locale="ko-KR", color_scheme="dark",
+            locale="ko-KR", timezone_id="Asia/Seoul", color_scheme="dark",
         )
+        if now_kst:
+            # now_kst="YYYY-MM-DD HH:MM" (KST) — 브라우저 시계를 그 시각으로 고정한다(야간 공개 범위 검사용)
+            fixed = fixed_kst_ms(now_kst)
+            self.ctx.add_init_script(
+                """(()=>{const F=%d; const R=Date;
+                  class FD extends R { constructor(...a){ if(a.length===0) super(F); else super(...a); } static now(){ return F; } }
+                  window.Date=FD; })();""" % fixed
+            )
         self.ctx.route(ICT_URL, lambda route: route.fulfill(
             status=200, body=self.ict_bytes, content_type="application/json",
             headers={"Access-Control-Allow-Origin": "*"},
@@ -1347,8 +1362,15 @@ def check_pages(chk, browser, port):
     # 6) ?d=...&p=... 딥링크 (새 컨텍스트 · 저장 없이)
     ict_bytes = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
 
-    def deep(q):
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", color_scheme="dark")
+    def deep(q, lead=False, now_kst=None):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR",
+                                  timezone_id="Asia/Seoul", color_scheme="dark")
+        if now_kst:
+            ctx.add_init_script("""(()=>{const F=%d; const R=Date;
+              class FD extends R { constructor(...a){ if(a.length===0) super(F); else super(...a); } static now(){ return F; } }
+              window.Date=FD; })();""" % fixed_kst_ms(now_kst))
+        if lead:
+            ctx.add_init_script("try{localStorage.setItem(%r, JSON.stringify({lead:true}));}catch(e){}" % APP_KEY)
         ctx.route(ICT_URL, lambda route: route.fulfill(status=200, body=ict_bytes, content_type="application/json",
                                                      headers={"Access-Control-Allow-Origin": "*"}))
         pg = ctx.new_page()
@@ -1368,23 +1390,25 @@ def check_pages(chk, browser, port):
         ctx.close()
         return info
 
-    cases = [("?d=2026-12-20&p=day", "2026-12-20", "day", "주간", "12월 20일 (일)"),
-             ("?d=2026-12-20&p=n1", "2026-12-20", "n1", "야간 전반", "12월 20일 (일)"),
-             ("?d=2026-12-20&p=n2", "2026-12-20", "n2", "야간 후반", "12월 20일 (일)"),
-             ("?d=2026-12-21&p=n2", "2026-12-21", "n2", "후반 배차", "12월 21일 (월)"),
-             ("?d=2026-12-21&p=n1", "2026-12-21", "n1", "전반 배차", "12월 21일 (월)"),
-             ("?d=2026-12-21", "2026-12-21", "n1", "전반 배차", "12월 21일 (월)"),
-             ("?d=2026-12-20&p=day&me=5", "2026-12-20", "day", "주간", "12월 20일 (일)")]
-    for q, iso, pg, kw, hdr in cases:
-        info = deep(q)
+    # 12/21 은 12/20 저녁 기준으로는 미래 야간이라 조원 화면(lead=False)에서는 잠금 카드가 뜬다 →
+    # 딥링크의 시점·내용 검사는 반장 인증(lead=True)으로 하고, 조원 잠금은 ⑮-2 에서 따로 검사한다.
+    cases = [("?d=2026-12-20&p=day", "2026-12-20", "day", "주간", "12월 20일 (일)", True),
+             ("?d=2026-12-20&p=n1", "2026-12-20", "n1", "야간 전반", "12월 20일 (일)", True),
+             ("?d=2026-12-20&p=n2", "2026-12-20", "n2", "야간 후반", "12월 20일 (일)", True),
+             ("?d=2026-12-21&p=n2", "2026-12-21", "n2", "후반 배차", "12월 21일 (월)", True),
+             ("?d=2026-12-21&p=n1", "2026-12-21", "n1", "전반 배차", "12월 21일 (월)", True),
+             ("?d=2026-12-21", "2026-12-21", "n1", "전반 배차", "12월 21일 (월)", True),
+             ("?d=2026-12-20&p=day&me=5", "2026-12-20", "day", "주간", "12월 20일 (일)", False)]
+    for q, iso, pg, kw, hdr, ld in cases:
+        info = deep(q, lead=ld)
         chk.add(info["view"] == iso and info["cur"] == pg and info["hdr"] == hdr and any(kw in h for h in info["heads"])
                 and ("p=" not in info["url"] and "d=" not in info["url"] and "me=" not in info["url"]), G,
                 f"딥링크 {q} → {iso} [{pg}] {kw} · 주소 파라미터 정리",
                 f"view={info['view']} cur={info['cur']} hdr={info['hdr']} heads={info['heads']} url={info['url']}")
         chk.add(not info["errs"], G, f"딥링크 {q} 화면 JS 오류 없음", "; ".join(info["errs"][:2]))
-    info = deep("?d=2026-12-21&p=day")
+    info = deep("?d=2026-12-21&p=day", lead=True)
     chk.add(info["cur"] == "n1" and "p=" not in info["url"], G, "딥링크 ?d=2026-12-21&p=day → 그날 없는 시점은 기본값(야·전)", str(info["cur"]) + " " + info["url"])
-    info = deep("?d=2026-12-20&p=zz")
+    info = deep("?d=2026-12-20&p=zz", lead=True)
     chk.add(info["cur"] in ("day", "n1", "n2") and "p=" not in info["url"], G, "딥링크 잘못된 p → 무시하고 기본값 · 주소에서 제거", str(info["cur"]) + " " + info["url"])
     # 날짜 이동(‹ ›) — 다음 날에도 같은 시점이 있으면 유지, 없으면 기본값
     s = Session(browser, port)
@@ -1717,6 +1741,271 @@ def check_snap_history(chk, browser, port):
             "이력 없는 날(?d=2026-12-22) → 기존 시점 탭 그대로", str(tab_labels(d4)))
     chk.add(not d1["errs"] and not d2["errs"] and not d3["errs"] and not d4["errs"], G,
             "스냅샷 딥링크 화면 JS 오류 없음", "; ".join((d1["errs"] + d2["errs"] + d3["errs"] + d4["errs"])[:3]))
+
+
+def lock_view(page):
+    """🔒 조원 화면 야간 잠금 상태 — 배차표 영역 대기 카드 · 야드카·버튼 숨김 · 요약 유지"""
+    return page.evaluate(
+        r"""()=>{
+          const txt=(e)=>(e&&((e.innerText!=null)?e.innerText:e.textContent)||'').replace(/\s+/g,' ').trim();
+          const teams=document.getElementById('teams');
+          const lock=document.getElementById('nightLock');
+          const yc=document.getElementById('yardCard'), ycn=document.getElementById('yardCardNight');
+          return {locked:DP.locked(), hasLock:!!lock, lockTxt:txt(lock),
+            teamsTxt:txt(teams), rows:teams?teams.querySelectorAll('.team').length:0,
+            hostBtns:teams?teams.querySelectorAll('[data-host]').length:0,
+            yHidden:!!yc.hidden, ynHidden:!!ycn.hidden,
+            ySlots:document.querySelectorAll('#yardList .yslot,#yardListNight .yslot').length,
+            actionHidden:!!document.getElementById('actionCard').hidden,
+            leadPrevHidden:!!document.getElementById('leadPrevTag').hidden,
+            leadPrevTxt:txt(document.getElementById('leadPrevTag')),
+            teamSub:txt(document.getElementById('teamSub')),
+            sumHidden:!!document.getElementById('sumCard').hidden,
+            annualTxt:txt(document.getElementById('memoAnnual')), offTxt:txt(document.getElementById('memoOff')),
+            rules:txt(document.getElementById('rulesState')), basis:txt(document.getElementById('todayBasis')),
+            dayBasis:txt(document.getElementById('dayBasis')), meBadge:txt(document.getElementById('meBadge')),
+            cur:DP.page(), view:DP.state().view,
+            heads:Array.from(document.querySelectorAll('#teams .seg1head,#teams .seg2head')).map(e=>txt(e))};
+        }"""
+    )
+
+
+def check_crew_night_lock(chk, browser, port):
+    """⑮-2 🔒 조원 화면 vs 🔓 반장 화면 — 야간 배차 공개 범위 (2026-12-20 19:45 KST 기준)
+    - 조원 화면: 주간은 미래 날짜(12/28~)까지 열림 · 야간은 바로 다음 배차까지만(12/20 야·전·야·후 열림, 12/21·12/22 잠금)
+    - 잠긴 페이지: ⏳ 야간 배차 대기 중 카드만 · 자동 편성 줄·야드카·배차 바꿈 숨김 · 연차·휴무 요약은 유지
+    - 반장 인증(🔓)이면 즉시 열림 · 🔓 반장 미리보기 배지 · 잠금 해제하면 다시 잠김
+    - 시각 경계: 07:00~13:59 n1 열림/n2 잠금 · 14:00부터 n2 열림 · 00:00~06:59는 전날 야간 연장
+    - 이미 발송된 스냅샷 이력(hist)이 있는 시점은 열림("""
+    G = "⑮-2 조원 화면 야간 배차 공개 범위 · 반장 미리보기"
+    scenario_state(None)
+
+    # 1) 판정 함수 nightAccessFor(iso, page, nowKst, hist) — 경계 시각 전수
+    s0 = Session(browser, port, lead=False, now_kst="2026-12-20 19:45")
+    js = r"""(cases)=>{
+      const nows={};
+      const histN=null, histN1=[{p:'day'},{p:'n1'}], histRec={rev:1,items:[{p:'n2'}]};
+      const out={};
+      for(const c of cases){
+        const now=(c.kind==='str')?c.now:(c.kind==='num'?Date.parse(c.now):new Date(c.now));
+        out[c.id]=DP.nightAccessFor(c.iso,c.pg,now,c.hist==='n1'?histN1:(c.hist==='rec'?histRec:histN));
+      }
+      out.plainDay=DP.nightAccessFor('2026-12-28','day',new Date('2026-12-20T10:45:00Z'),null);
+      out.noPage=DP.nightAccessFor('2026-12-21',null,new Date('2026-12-20T10:45:00Z'),null);
+      out.kst=DP.kstNowParts(new Date('2026-12-20T10:45:00Z'));
+      return out;
+    }"""
+    cases = []
+
+    def add(cid, iso, pg, now, kind="date", hist=None):
+        cases.append({"id": cid, "iso": iso, "pg": pg, "now": now, "kind": kind, "hist": hist})
+
+    # 2026-12-20 19:45 KST
+    n2045 = "2026-12-20T10:45:00Z"
+    add("2045_day_day", "2026-12-20", "day", n2045)
+    add("2045_day_n1", "2026-12-20", "n1", n2045)
+    add("2045_day_n2", "2026-12-20", "n2", n2045)
+    add("2045_fut_n1", "2026-12-21", "n1", n2045)
+    add("2045_fut_n2", "2026-12-21", "n2", n2045)
+    add("2045_fut22_n1", "2026-12-22", "n1", n2045)
+    add("2045_fut22_n2", "2026-12-22", "n2", n2045)
+    add("2045_past_n1", "2026-12-19", "n1", n2045)
+    add("2045_past_n2", "2026-12-19", "n2", n2045)
+    add("2045_hist_n1", "2026-12-21", "n1", n2045, hist="n1")
+    add("2045_hist_n2", "2026-12-21", "n2", n2045, hist="n1")
+    add("2045_histrec_n2", "2026-12-21", "n2", n2045, hist="rec")
+    add("2045_str_n2", "2026-12-20", "n2", "2026-12-20 19:45", kind="str")
+    add("2045_str_fut_n1", "2026-12-21", "n1", "2026-12-20 19:45", kind="str")
+    add("2045_num_fut_n1", "2026-12-21", "n1", n2045, kind="num")
+    # 2026-12-21 06:59 → 근무일은 전날(12/20)
+    add("2159_prev_n1", "2026-12-20", "n1", "2026-12-20T21:59:00Z")
+    add("2159_prev_n2", "2026-12-20", "n2", "2026-12-20T21:59:00Z")
+    add("0659_today_n1", "2026-12-21", "n1", "2026-12-20T21:59:00Z")
+    add("0659_today_n2", "2026-12-21", "n2", "2026-12-20T21:59:00Z")
+    # 2026-12-21 07:00 / 13:59 / 14:00 / 21:59 / 22:00
+    add("0700_n1", "2026-12-21", "n1", "2026-12-20T22:00:00Z")
+    add("0700_n2", "2026-12-21", "n2", "2026-12-20T22:00:00Z")
+    add("0700_fut_n1", "2026-12-22", "n1", "2026-12-20T22:00:00Z")
+    add("1359_n1", "2026-12-21", "n1", "2026-12-21T04:59:00Z")
+    add("1359_n2", "2026-12-21", "n2", "2026-12-21T04:59:00Z")
+    add("1400_n1", "2026-12-21", "n1", "2026-12-21T05:00:00Z")
+    add("1400_n2", "2026-12-21", "n2", "2026-12-21T05:00:00Z")
+    add("1400_fut_n1", "2026-12-22", "n1", "2026-12-21T05:00:00Z")
+    add("2159_n2", "2026-12-21", "n2", "2026-12-21T12:59:00Z")
+    add("2200_n2", "2026-12-21", "n2", "2026-12-21T13:00:00Z")
+    # 2026-12-22 00:30 / 06:59 / 07:00
+    add("0030_prev_n1", "2026-12-21", "n1", "2026-12-21T15:30:00Z")
+    add("0030_prev_n2", "2026-12-21", "n2", "2026-12-21T15:30:00Z")
+    add("0030_today_n1", "2026-12-22", "n1", "2026-12-21T15:30:00Z")
+    add("0030_today_n2", "2026-12-22", "n2", "2026-12-21T15:30:00Z")
+    add("0659b_today_n1", "2026-12-22", "n1", "2026-12-21T21:59:00Z")
+    add("0700b_n1", "2026-12-22", "n1", "2026-12-21T22:00:00Z")
+    add("0700b_n2", "2026-12-22", "n2", "2026-12-21T22:00:00Z")
+    add("0700b_fut_n1", "2026-12-23", "n1", "2026-12-21T22:00:00Z")
+    r = s0.page.evaluate(js, cases)
+    want_true = {"2045_day_day", "2045_day_n1", "2045_day_n2", "2045_past_n1", "2045_past_n2",
+                 "2045_hist_n1", "2045_histrec_n2", "2045_str_n2",
+                 "2159_prev_n1", "2159_prev_n2", "0700_n1", "1359_n1", "1400_n1", "1400_n2", "2159_n2", "2200_n2",
+                 "0030_prev_n1", "0030_prev_n2", "0700b_n1"}
+    bad = [c["id"] for c in cases if bool(r.get(c["id"])) != (c["id"] in want_true)]
+    chk.add(not bad, G, "nightAccessFor — 12/20 19:45·06:59·07:00·13:59·14:00·21:59·22:00·00:30 경계 전수", "실패=" + str(bad))
+    chk.add(r.get("plainDay") is True and r.get("noPage") is True, G, "nightAccessFor — 주간 페이지(day)·빈 page 는 항상 열림", str((r.get("plainDay"), r.get("noPage"))))
+    kp = r.get("kst") or {}
+    chk.add(kp.get("iso") == "2026-12-20" and kp.get("h") == 19 and kp.get("m") == 45, G, "kstNowParts — UTC 10:45 = KST 2026-12-20 19:45", str(kp))
+    s0.close()
+
+    # 2) 조원 화면(🔒) — 12/20 19:45 KST 고정
+    cs = Session(browser, port, lead=False, now_kst="2026-12-20 19:45")
+    chk.add(cs.page.evaluate("()=>DP.state().lead") is False, G, "조원 세션 — 반장 인증 꺼짐(LEAD=false)")
+    for iso, pg in (("2026-12-20", "n1"), ("2026-12-20", "n2")):
+        cs.view(iso, pg)
+        v = lock_view(cs.page)
+        chk.add((not v["locked"]) and (not v["hasLock"]) and v["rows"] > 0 and (not v["actionHidden"])
+                and v["leadPrevHidden"] and "출근" in v["teamSub"], G,
+                f"조원 12/20 [{pg}] 오늘 야간 — 열림 (배차 {v['rows']}줄 · 대기 카드 없음)",
+                f"locked={v['locked']} rows={v['rows']} hasLock={v['hasLock']} sub={v['teamSub']}")
+    for iso, pg in (("2026-12-21", "n1"), ("2026-12-21", "n2"), ("2026-12-22", "n1")):
+        cs.view(iso, pg)
+        v = lock_view(cs.page)
+        ok = (v["locked"] and v["hasLock"] and v["rows"] == 0 and v["hostBtns"] == 0 and v["yHidden"] and v["ynHidden"]
+              and v["ySlots"] == 0 and v["actionHidden"] and v["leadPrevHidden"] and v["teamSub"] == "본선 확정 후 공개"
+              and "⏳ 야간 배차 대기 중" in v["teamsTxt"] and "14시(전반)·22시(후반)" in v["teamsTxt"]
+              and len(v["heads"]) == 0 and (not v["sumHidden"])
+              and ("야간 전반" not in v["teamsTxt"] and "전반 배차" not in v["teamsTxt"] and "후반 배차" not in v["teamsTxt"]))
+        chk.add(ok, G, f"조원 {iso} [{pg}] 미래 야간 — ⏳ 야간 배차 대기 중 잠금(줄·호기·야드카·배차 바꿈 숨김)",
+                f"locked={v['locked']} rows={v['rows']} yHidden={v['yHidden']} actionHidden={v['actionHidden']} sub={v['teamSub']} txt={v['teamsTxt'][:90]}")
+        chk.add(v["sumHidden"] is False and (len(v["annualTxt"]) > 0 or len(v["offTxt"]) > 0), G,
+                f"조원 {iso} [{pg}] 잠금 시에도 상단 연차·휴무 요약은 연차달력 기준으로 표시",
+                f"annual={v['annualTxt'][:40]} off={v['offTxt'][:60]}")
+        chk.add("야간 배차 대기 중" in v["rules"] and "🚢" not in v["rules"] and "야간 배차 대기 중" in v["basis"]
+                and "전반" not in v["basis"] and "🚢" not in v["dayBasis"] and "대기 중" in v["meBadge"], G,
+                f"조원 {iso} [{pg}] 잠금 — 설명·근거·내 자리에도 미확정 편성 숨김",
+                f"rules={v['rules'][:70]} | basis={v['basis'][:60]} | badge={v['meBadge']}")
+    # 미래 주간(12/28~)은 조원 화면에서도 열림 (연차달력 연동)
+    for iso, pg in (("2026-12-28", "day"), ("2026-12-29", "day"), ("2027-01-02", "day")):
+        cs.view(iso, pg)
+        v = lock_view(cs.page)
+        chk.add((not v["locked"]) and (not v["hasLock"]) and v["rows"] > 0 and "출근" in v["teamSub"] and (not v["actionHidden"]),
+                G, f"조원 미래 주간 {iso} [{pg}] — 열림 (배차 {v['rows']}줄)",
+                f"locked={v['locked']} rows={v['rows']} sub={v['teamSub']} heads={v['heads'][:1]}")
+    # 딥링크: 조원이 12/21 야간으로 바로 들어오면 잠금 카드 · 12/28 주간은 열림
+    dcrew = None
+    ctxd = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR",
+                               timezone_id="Asia/Seoul", color_scheme="dark")
+    ict_b = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
+    ctxd.add_init_script("""(()=>{const F=%d; const R=Date;
+      class FD extends R { constructor(...a){ if(a.length===0) super(F); else super(...a); } static now(){ return F; } }
+      window.Date=FD; })();""" % fixed_kst_ms("2026-12-20 19:45"))
+    ctxd.route(ICT_URL, lambda route: route.fulfill(status=200, body=ict_b, content_type="application/json",
+                                                  headers={"Access-Control-Allow-Origin": "*"}))
+    pgd = ctxd.new_page()
+    pgd.goto(f"http://127.0.0.1:{port}/?d=2026-12-21&p=n2", wait_until="load")
+    try:
+        pgd.wait_for_function("()=>{try{const s=DP.state(); const i=DP.ict(); return s.SB && s.SB.rev>0 && i && i.data && i.data.schedule;}catch(e){return false;}}", timeout=20000)
+    except Exception:
+        pass
+    pgd.wait_for_timeout(500)
+    dcrew = lock_view(pgd)
+    chk.add(dcrew["view"] == "2026-12-21" and dcrew["cur"] == "n2" and dcrew["locked"] and dcrew["hasLock"] and dcrew["rows"] == 0,
+            G, "조원 딥링크 ?d=2026-12-21&p=n2 → 야·후 탭 선택 유지 · 대기 카드만", str({k: dcrew[k] for k in ("view", "cur", "locked", "rows")}))
+    ctxd.close()
+    # 시각 경계 DOM: 12/21 10:00 → 지난 12/20 야간 열림 · 12/21 n1 열림 · n2 잠금 · 12/22 잠금
+    cs2 = Session(browser, port, lead=False, now_kst="2026-12-21 10:00")
+    cs2.view("2026-12-20", "n2")
+    va = lock_view(cs2.page)
+    chk.add((not va["locked"]) and (not va["hasLock"]) and (va["rows"] > 0 or "24:00 전원 퇴근" in va["teamsTxt"]), G,
+            "조원 12/21 10:00 · 지난 12/20 야·후 — 열림", str({k: va[k] for k in ("locked", "rows")}))
+    cs2.view("2026-12-21", "n1")
+    vb = lock_view(cs2.page)
+    chk.add((not vb["locked"]) and (not vb["hasLock"]) and vb["rows"] > 0, G,
+            "조원 12/21 10:00(07~13:59) · 오늘 야·전 — 열림(바로 다음 배차)", str({k: vb[k] for k in ("locked", "rows")}))
+    cs2.view("2026-12-21", "n2")
+    vc = lock_view(cs2.page)
+    chk.add(vc["locked"] and vc["hasLock"] and vc["rows"] == 0, G,
+            "조원 12/21 10:00(07~13:59) · 오늘 야·후 — 14시 전이라 잠금", str({k: vc[k] for k in ("locked", "rows")}))
+    cs2.view("2026-12-22", "n1")
+    vd = lock_view(cs2.page)
+    chk.add(vd["locked"] and vd["hasLock"] and vd["rows"] == 0, G, "조원 12/21 10:00 · 내일(12/22) 야·전 — 잠금", str({k: vd[k] for k in ("locked", "rows")}))
+    chk.add(not cs.errs and not cs2.errs, G, "조원 잠금 화면 조작 중 JS 오류 없음", "; ".join((cs.errs + cs2.errs)[:3]))
+    cs.close(); cs2.close()
+    # 새벽 00:30 (12/22) → 근무일 12/21 야간 후반은 열림 · 12/22 야간은 잠금
+    cs3 = Session(browser, port, lead=False, now_kst="2026-12-22 00:30")
+    cs3.view("2026-12-21", "n2")
+    ve = lock_view(cs3.page)
+    chk.add((not ve["locked"]) and (not ve["hasLock"]) and (ve["rows"] > 0 or "24:00 전원 퇴근" in ve["teamsTxt"]), G,
+            "조원 12/22 00:30 · 전날(12/21) 야·후 — 현재 근무일이라 열림", str({k: ve[k] for k in ("locked", "rows")}))
+    cs3.view("2026-12-22", "n1")
+    vf = lock_view(cs3.page)
+    chk.add(vf["locked"] and vf["hasLock"] and vf["rows"] == 0, G,
+            "조원 12/22 00:30 · 오늘(12/22) 야·전 — 아직 다음 야간이라 잠금", str({k: vf[k] for k in ("locked", "rows")}))
+    cs3.close()
+
+    # 3) 반장 화면(🔓) — 같은 12/20 19:45 KST 에 12/21·12/22 야간이 모두 열리고 🔓 반장 미리보기 배지
+    ls = Session(browser, port, lead=True, now_kst="2026-12-20 19:45")
+    for iso, pg in (("2026-12-21", "n1"), ("2026-12-21", "n2"), ("2026-12-22", "n1")):
+        ls.view(iso, pg)
+        v = lock_view(ls.page)
+        chk.add((not v["locked"]) and (not v["hasLock"]) and v["rows"] > 0 and (not v["actionHidden"])
+                and (not v["leadPrevHidden"]) and "반장 미리보기" in v["leadPrevTxt"], G,
+                f"반장(🔓) {iso} [{pg}] — 열림(배차 {v['rows']}줄) · 🔓 반장 미리보기 배지",
+                f"locked={v['locked']} rows={v['rows']} prevHidden={v['leadPrevHidden']} prev={v['leadPrevTxt']} sub={v['teamSub']}")
+    ls.view("2026-12-20", "n2")
+    v = lock_view(ls.page)
+    chk.add((not v["locked"]) and v["leadPrevHidden"] and v["rows"] > 0, G,
+            "반장(🔓) 12/20 [야·후] — 오늘 열린 시점에는 미리보기 배지 없음", str({k: v[k] for k in ("locked", "leadPrevHidden", "rows")}))
+    # 잠금 해제 → 그 자리에서 바로 잠김 · 다시 PIN 인증 → 즉시 열림
+    ls.view("2026-12-21", "n1")
+    ls.page.evaluate("()=>document.getElementById('lockBtn').click()")
+    ls.page.wait_for_timeout(450)
+    v = lock_view(ls.page)
+    chk.add(v["locked"] and v["hasLock"] and v["rows"] == 0 and v["leadPrevHidden"], G,
+            "반장 인증 해제(🔒) → 12/21 야간이 그 자리에서 바로 대기 카드로 잠김",
+            str({k: v[k] for k in ("locked", "hasLock", "rows", "leadPrevHidden")}))
+    ls.page.evaluate("()=>document.getElementById('lockBtn').click()")
+    ls.page.wait_for_timeout(400)
+    ls.page.fill("#pinInput", "1234")
+    ls.page.evaluate("()=>document.getElementById('pinOk').click()")
+    ls.page.wait_for_timeout(500)
+    v = lock_view(ls.page)
+    chk.add((not v["locked"]) and (not v["hasLock"]) and v["rows"] > 0 and (not v["leadPrevHidden"])
+            and ls.page.evaluate("()=>DP.state().lead") is True, G,
+            "반장 PIN(1234) 인증 → 그 자리에서 즉시 12/21 야간이 열리고 🔓 반장 미리보기 배지",
+            f"locked={v['locked']} rows={v['rows']} prevHidden={v['leadPrevHidden']} lead={ls.page.evaluate('()=>DP.state().lead')}")
+    ls.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
+    chk.add(not ls.errs, G, "반장 미리보기·인증 전환 중 JS 오류 없음", "; ".join(ls.errs[:3]))
+    ls.close()
+
+    # 4) 이미 발송된 스냅샷 이력(hist)이 있는 시점은 조원 화면에서도 열림
+    #    반장 세션으로 12/21 야·전 ctx 를 만들어 hist:2026-12-21 첫 페이지(auto1400)로 심는다.
+    tmp = Session(browser, port, lead=True, now_kst="2026-12-20 19:45")
+    tmp.view("2026-12-21", "n1")
+    ctx1221 = tmp.page.evaluate("()=>DP.snapCtx('2026-12-21')")
+    tmp.close()
+    def seed_hist(h):
+        h["2026-12-21"] = {"rev": 1, "date": "2026-12-21", "items": [{
+            "id": "h1400x", "at": "2026-12-21T05:00:00.000Z", "hhmm": "14:00", "date": "2026-12-21",
+            "p": "n1", "src": "auto1400", "by": "자동", "title": "배차", "body": "", "sum": "", "ctx": ctx1221}]}
+    scenario_state(None, hist_mut=seed_hist)
+    hs = Session(browser, port, lead=False, now_kst="2026-12-20 19:45")
+    # 날짜만 고른 것처럼(??d=2026-12-21) 열면 이력이 있으므로 가장 최근 발송본이 먼저 열린다
+    hs.page.evaluate("()=>DP.setView('2026-12-21')")
+    hs.page.wait_for_timeout(1100)
+    v = lock_view(hs.page)
+    snap = hs.page.evaluate("()=>{const s=DP.viewSnap(); const b=document.getElementById('snapBar'); return {snap:s?{id:s.id,p:s.p}:null, badgeHidden:!!b.hidden, snapmode:document.body.classList.contains('snapmode'), rows:document.querySelectorAll('#teams .team').length};}")
+    chk.add(snap["snap"] and snap["snap"]["id"] == "h1400x" and snap["snapmode"] and snap["rows"] > 0 and (not v["hasLock"]), G,
+            "조원 12/21 [야·전] — 발송된 14:00 확정본(hist)이 있으면 열림(읽기 전용 확정본)", str(snap))
+    # ✏️ 편집 → 실시간 n1 도 hist 가 있어 열림 · n2 는 이력이 없어 잠금
+    hs.page.evaluate("()=>document.querySelector('#pageTabs [data-edit]').click()")
+    hs.page.wait_for_timeout(500)
+    v = lock_view(hs.page)
+    chk.add((not v["locked"]) and (not v["hasLock"]) and v["rows"] > 0, G,
+            "조원 12/21 [야·전] 실시간 편집 — 발송 이력이 있는 시점이라 열림", str({k: v[k] for k in ("locked", "rows")}))
+    hs.go("n2")
+    v = lock_view(hs.page)
+    chk.add(v["locked"] and v["hasLock"] and v["rows"] == 0, G,
+            "조원 12/21 [야·후] — 아직 발송 이력이 없고 14시 전이라 잠금", str({k: v[k] for k in ("locked", "rows")}))
+    chk.add(not hs.errs, G, "스냅샷 이력·잠금 전환 중 JS 오류 없음", "; ".join(hs.errs[:3]))
+    hs.close()
 
 
 def main():
@@ -3109,6 +3398,8 @@ def main():
             check_pages(chk, browser, port)
             # 알림 발송 스냅샷 이력 (hist · 발송 확정본 탭 · ?snap= 딥링크)
             check_snap_history(chk, browser, port)
+            # 조원 화면 야간 배차 공개 범위 (반장 미리보기 분리)
+            check_crew_night_lock(chk, browser, port)
 
             browser.close()
 
