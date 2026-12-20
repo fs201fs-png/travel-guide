@@ -20,8 +20,9 @@
 | 연동 API — 연차달력 | `https://my-leave-cal.201fs.workers.dev` | Worker 바인딩 `LEAVE_CAL`(서비스 `my-leave-cal`) 우선, 없으면 공개 API 직접 조회. `days·assign·names·holidays·holOff·nightGangs·startWd·startWe`를 읽고, 일부(`assign`·`nightGangs`)는 자동 기록 |
 
 - **GitHub 소유 계정**: `@fs201fs-png`
-- **소스 저장소(이 저장소)**: `https://github.com/fs201fs-png/my-dispatch` — `main` 브랜치가 소스 원본
-- **미리보기 배포 저장소**: `https://github.com/fs201fs-png/travel-guide` (`gh-pages` 브랜치 `dispatch/`)
+- **소스 위치(원본)**: `https://github.com/fs201fs-png/travel-guide` 의 **`main` 브랜치 `dispatch-src/`** 폴더 — 이 문서와 소스가 있는 곳
+- **미리보기 배포**: 같은 `travel-guide` 저장소의 **`gh-pages` 브랜치 `dispatch/`** — 정적 미리보기(`app.html`)만 올라감
+- **전용 `fs201fs-png/my-dispatch` 저장소는 아직 없다.** (GitHub 연결 앱에 저장소 생성 권한이 없어 만들지 못했다.) 필요하면 GitHub에서 새 저장소를 만든 뒤 `dispatch-src/` 폴더를 그대로 옮기고 이 문서의 주소만 바꾸면 된다.
 - 실서버 Worker 바인딩(이름): `BOARD_KV`(KV 네임스페이스) · `LEAVE_CAL`(서비스 `my-leave-cal`) · `ICT`(서비스 `my-ict`). `compatibility_date 2026-12-16`, `compatibility_flags ["nodejs_compat"]`.
 - **`wrangler.toml`은 없다.** 바인딩·Cron·compatibility는 Cloudflare 계정(대시보드/API)에 저장돼 있고, 배포는 Cloudflare API PUT으로 한다(§5).
 
@@ -49,7 +50,7 @@
 | `deploy-preview.sh` | `app.html`을 `travel-guide` `gh-pages` `/dispatch/`에 올린다 | 정적 미리보기 전용, 실서버 Worker 아님 |
 | `HANDOFF.md`·`README.md` | 이 인수인계 문서 / 저장소 안내 | 규칙·구조를 바꾸면 이 문서도 갱신 |
 
-> 이 저장소에는 **소스·검증·문서만** 있다. 화면 캡처(`live-*.png`), 배포 응답(`live-*.json`), 임시 스크립트(`shot_live_tabs.py`), `__pycache__` 등은 넣지 않았다. 비밀값(Cloudflare API 토큰, VAPID 비밀키, 계정 ID 등)도 저장소에 없다(§5).
+> `dispatch-src/` 폴더에는 **소스·검증·문서만** 있다. 화면 캡처(`live-*.png`), 배포 응답(`live-*.json`), 임시 스크립트(`shot_live_tabs.py`), `__pycache__` 등은 넣지 않았다. 비밀값(Cloudflare API 토큰, VAPID 비밀키, 계정 ID 등)도 저장소에 없다(§5).
 
 ---
 
@@ -234,7 +235,7 @@ Cloudflare 무료 계정 Cron 한도(5개)에 맞춰 **5개 Cron**으로 돈다(
 
 ## 5. 수정 · 검증 · 배포 순서
 
-> ⚠️ **시작 전에 GitHub 최신 `main`을 pull**하고, 작업 후에는 반드시 `build.py` → `verify_rules.py` 순서를 지킨다.
+> ⚠️ **시작 전에 `travel-guide` `main`(`dispatch-src/`) 최신본을 pull**하고, 작업 후에는 반드시 `build.py` → `verify_rules.py` 순서를 지킨다.
 
 ### ① 수정
 - 규칙·화면: `app.html` / 서버·알림·동기화: `worker.template.js`. **두 파일에 같은 규칙이 중복 구현**돼 있으므로 규칙을 바꾸면 양쪽 다 고친다.
@@ -297,7 +298,7 @@ python3 verify_rules.py        # 또는 -v
 
 ## 6. 다른 AI와 병행 작업 시 충돌 방지 규칙
 
-1. **시작 전 GitHub 최신본 pull**: `https://github.com/fs201fs-png/my-dispatch` 의 `main`을 `git pull`(또는 clone)한 뒤 최신 커밋 위에서 수정한다. "GitHub에서 최신 코드 받아서 수정해" / "깃허브 최신본 받아서 이어서 해"는 이 뜻이다.
+1. **시작 전 GitHub 최신본 pull**: `https://github.com/fs201fs-png/travel-guide` 의 `main` 브랜치 **`dispatch-src/`** 폴더를 `git pull`(또는 clone·sparse-checkout)한 뒤 최신 커밋 위에서 수정한다. "GitHub에서 최신 코드 받아서 수정해" / "깃허브 최신본 받아서 이어서 해"는 이 뜻이다.
 2. **한 번에 한쪽만 수정**: 같은 시간에 두 AI(또는 사람)가 `app.html`·`worker.template.js`를 동시에 고치지 않는다. 한쪽이 작업을 시작하면 끝내고 커밋·푸시한 뒤 다른 쪽이 pull 받아 이어간다. 작업 중인 동안 다른 쪽은 같은 앱을 수정하지 않는다.
 3. **작은 커밋·명확한 메시지**: 규칙 1개·화면 1개 단위로 커밋하고, 변경 요약(무엇을·왜)을 커밋 메시지에 적는다. 커밋 전 `python3 build.py` → `python3 verify_rules.py` 통과를 확인한다.
 4. **`worker.js`는 빌드 산출물**: 다른 곳에서 받은 `worker.js`를 그대로 손편집하지 말고, `app.html`·`worker.template.js`를 고친 뒤 `build.py`로 재생성한다. 커밋에는 소스와 `worker.js`를 함께 최신 상태로 맞춘다.

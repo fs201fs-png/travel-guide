@@ -3,6 +3,8 @@
 인천 PSA ICT B조 22명의 근무 배차를 6줄 × 3자리로 자동 편성·공유하는 배차표 PWA 소스입니다.
 Cloudflare Worker 하나가 화면(`app.html`)·API·Cron 알림·Web Push를 담당합니다.
 
+소스 원본 위치: `https://github.com/fs201fs-png/travel-guide` **`main` 브랜치 `dispatch-src/`** (전용 `my-dispatch` 저장소는 아직 없음)
+
 - 실서버: https://my-dispatch.201fs.workers.dev/
 - 정적 미리보기(GH Pages): https://fs201fs-png.github.io/travel-guide/dispatch/
 - 연동 API: `https://my-ict.201fs.workers.dev/api/ict`, `https://my-leave-cal.201fs.workers.dev`
