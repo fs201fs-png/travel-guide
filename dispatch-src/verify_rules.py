@@ -1599,9 +1599,9 @@ def check_snap_history(chk, browser, port):
             "반장 '조원에게 알림 보내기' → 서버에 새 스냅샷 페이지 1장 추가", str(len(items)))
     i1 = snap_page_info(s.page)
     lab1 = (items[0]["hhmm"] + " 야·전").replace(" ", "") if items else "?"
-    chk.add(tab_labels(i1) == [lab1, "✏️야·전", "✏️야·후"] and i1["tabs"][0]["hist"] and i1["tabs"][0]["on"]
-            and items and i1["tabs"][0]["id"] == items[0]["id"] and i1["tabs"][1]["live"] and i1["tabs"][2]["live"], G,
-            "발송 직후 탭 — [HH:MM 야·전] 이력(활성) + [✏️ 야·전][✏️ 야·후] 편집 탭", str(tab_labels(i1)))
+    chk.add(tab_labels(i1) == [lab1, "✏️편집"] and i1["tabs"][0]["hist"] and i1["tabs"][0]["on"]
+            and items and i1["tabs"][0]["id"] == items[0]["id"] and i1["tabs"][1]["live"] and not i1["tabs"][1]["hist"], G,
+            "발송 직후 탭 — [HH:MM 야·전] 이력(활성) + [✏️ 편집] 탭", str(tab_labels(i1)))
     chk.add(bool(items) and (("📌 " + items[0]["hhmm"] + " 발송 확정본") in i1["badge"]) and not i1["badgeHidden"] and i1["snapmode"]
             and i1["actionHidden"] and i1["pushLeadHidden"] and i1["setHidden"] and i1["hostPickBtns"] == 0, G,
             "발송 확정본 배지(📌 HH:MM 발송 확정본) · 읽기 전용(배차 바꾼/반장 설정/알림/설정 숨김 · 호기 버튼 없음)",
@@ -1629,7 +1629,7 @@ def check_snap_history(chk, browser, port):
             "나중 변경(ICT 3갱·반장 지정·야드카 9번·호기 10호) 뒤에도 1페이지 확정본은 그대로(호기 3호·야드카 4)",
             str(j1["hostChips"])[:60] + " | " + str(j1["yard"])[:60])
     # 실시간 편집 탭은 바뀐 내용
-    s2.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"n1\"]').click()")
+    s2.page.evaluate("()=>document.querySelector('#pageTabs [data-edit]').click()")
     s2.page.wait_for_timeout(500)
     l2 = snap_page_info(s2.page)
     chk.add(not l2["snapmode"] and any("10호" in h for h in l2["hostChips"]) and any("9 김희춘" in y for y in l2["yard"])
@@ -1646,6 +1646,11 @@ def check_snap_history(chk, browser, port):
     s3 = Session(browser, port)
     snap_show_latest(s3, "2026-12-21")
     chk.add(snap_content(snap_page_info(s3.page)) == snap_content(i2), G, "3번째 세션도 최근 발송본(2페이지)이 먼저 보임", str(snap_page_info(s3.page)["snap"]))
+    s3.page.evaluate("()=>document.querySelector('#pageTabs [data-edit]').click()")
+    s3.page.wait_for_timeout(500)
+    live1b = snap_page_info(s3.page)
+    chk.add(not live1b["snapmode"] and live1b["cur"] == "n1" and tab_labels(live1b) == [(items2[0]["hhmm"] + " 야·전").replace(" ", ""), (items2[1]["hhmm"] + " 야·전").replace(" ", ""), "✏️야·전", "✏️야·후"], G,
+            "[✏️ 편집] 탭 클릭 → 실시간 편집 화면(그 시점 n1) · 이력 탭 2개 + 편집 탭(야·전·야·후)", str(tab_labels(live1b)))
     s3.page.evaluate("()=>document.querySelector('#pageTabs [data-page=\"n2\"]').click()")
     s3.page.wait_for_timeout(500)
     live3 = snap_page_info(s3.page)
@@ -1657,9 +1662,9 @@ def check_snap_history(chk, browser, port):
             and snap_content(i3) == snap_content(live3) and ("야간 후반" in i3["badge"]), G,
             "야·후 페이지에서 보내기 → p=n2 페이지가 3번째로 추가 · 배지 '야간 후반'", str(items3[2]["p"]) + " | " + i3["badge"][:60])
     tabs3 = tab_labels(i3)
-    want3 = [(items3[0]["hhmm"] + " 야·전").replace(" ", ""), (items3[1]["hhmm"] + " 야·전").replace(" ", ""), (items3[2]["hhmm"] + " 야·후").replace(" ", ""), "✏️야·전", "✏️야·후"]
-    chk.add(tabs3 == want3 and [t["hist"] for t in i3["tabs"]] == [True, True, True, False, False]
-            and i3["tabs"][2]["on"], G, "이력 탭 3개가 발송 순서대로 + 편집 탭 2개", str(tabs3))
+    want3 = [(items3[0]["hhmm"] + " 야·전").replace(" ", ""), (items3[1]["hhmm"] + " 야·전").replace(" ", ""), (items3[2]["hhmm"] + " 야·후").replace(" ", ""), "✏️편집"]
+    chk.add(tabs3 == want3 and [t["hist"] for t in i3["tabs"]] == [True, True, True, False]
+            and i3["tabs"][2]["on"], G, "이력 탭 3개가 발송 순서대로 + 편집 탭", str(tabs3))
     # 각 이력 탭을 누르면 그 시점 그대로의 내용
     for k, (it, sig) in enumerate(((items3[0], i1), (items3[1], i2), (items3[2], i3))):
         s3.page.evaluate("(id)=>document.querySelector('#pageTabs [data-snap=\"'+id+'\"]').click()", it["id"])

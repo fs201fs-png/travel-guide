@@ -1,6 +1,6 @@
 # 배차표 (`my-dispatch`) — 다른 AI용 인수인계
 
-> **갱신 기준: 2026-12-20 19:15 KST** · 이 시점 소스로 `python3 verify_rules.py` → **PASS 631/631** · 실서버·GH Pages 배포 완료 상태
+> **갱신 기준: 2026-12-20 19:15 KST** · 이 시점 소스로 `python3 verify_rules.py` → **PASS 632/632** · 실서버·GH Pages 배포 완료 상태
 > (2026-12-20 19:10 배포: 알림 발송마다 1페이지 누적 스냅샷 이력 `hist:{iso}` · `?d=..&snap=id` 딥링크 · 12/20 장비 호기 반영)
 >
 > 이 문서는 다른 AI(또는 개발자)가 이 프로젝트를 이어받아 수정·검증·배포할 수 있도록 정리한 인수인계 요약이다.
@@ -43,7 +43,7 @@
 | `worker.template.js` | **Worker 템플릿(약 2,900줄).** 상단 주석에 전체 API·Cron 목록. `__HTML__` `__MANIFEST__` `__SW__` `__ICONS__` 자리표시자를 `build.py`가 채운다. API 라우트, `scheduled()` Cron 라우팅, Web Push(VAPID·aes128gcm), ICT/연차달력 연동, `dispatchCheck`/`dispatchPreCheck`, `leaveSyncRun`, `ictWatchRun`, **발송 스냅샷 이력(`histAdd`·`readHist`·`snapCtxServer`·`histPrune`, `GET/POST /api/hist`)** | 서버 쪽 규칙·알림·자동 동기화는 여기에 있다 |
 | `build.py` | `app.html` + `manifest.webmanifest` + `sw.js` + 아이콘 3장을 base64로 넣어 **`worker.js`** 를 만든다(플랫 구조, `src/` 없음) | `python3 build.py` |
 | `worker.js` | 빌드 산출물(약 805KB). Cloudflare에 PUT하는 파일 | **손으로 고치지 말 것.** 항상 `build.py`로 재생성 |
-| `verify_rules.py` | **Playwright 회귀 검증 631건(약 3,100줄).** `verify_fixtures/*.json` 고정 데이터로 로컬 HTTP 서버를 띄워 `app.html`을 390×844 다크로 열어 DOM 검사 + `worker.template.js`를 ES 모듈로 불러 서버 함수 직접 검사 | `python3 verify_rules.py [-v]` → `PASS — 631/631 검사 통과`. **실서버 KV는 건드리지 않는다**(검수 서버의 `POST /api/push/send` 는 메모리의 `STATE["hist"]` 에만 쌓는다) |
+| `verify_rules.py` | **Playwright 회귀 검증 632건(약 3,100줄).** `verify_fixtures/*.json` 고정 데이터로 로컬 HTTP 서버를 띄워 `app.html`을 390×844 다크로 열어 DOM 검사 + `worker.template.js`를 ES 모듈로 불러 서버 함수 직접 검사 | `python3 verify_rules.py [-v]` → `PASS — 632/632 검사 통과`. **실서버 KV는 건드리지 않는다**(검수 서버의 `POST /api/push/send` 는 메모리의 `STATE["hist"]` 에만 쌓는다) |
 | `verify_fixtures/board.json`·`ict.json`·`leave.json`·`seq.json` | 회귀 검증용 고정 데이터(2026-12-19 16:40 KST 실서버 스냅샷) | 실서버 데이터가 바뀌어도 항상 같은 시나리오를 반복 검증 |
 | `sw.js` | 오프라인 셸 서비스워커(문서만 네트워크 우선, `/api/`는 항상 네트워크) | `build.py`가 Worker에 포함 |
 | `manifest.webmanifest` | PWA 매니페스트(이름 `배차표 — 연차달력 연동`, standalone) | 〃 |
@@ -133,7 +133,7 @@
 알림이 나간 **그 순간의 배차표를 1페이지로 쌓아** 이력 탭으로 본다(2026-12-20 추가).
 
 - **쌓이는 순간** ① 자동 알림 `runSlot(1400)`·`runSlot(2200)` — 발송 직전 서버 데이터로 `ctx`(연차달력·ICT·반차배 전체·그날 board/yard/host·순번 `anch`)를 만들어 `hist:{target}` 에 새 페이지를 넣고 푸시 URL을 `/?d=<날짜>&snap=<id>` 로 보낸다. ② 반장 수동 `🔔 조원에게 알림 보내기` → `POST /api/push/send` 가 지금 보고 있는 시점(`p`)의 `snap:{p,sum,ctx}` 를 함께 받아 새 페이지를 넣고 같은 형식 URL로 보낸다. ③ (점검용) `POST /api/hist` (pin) — 알림 없이 지금 화면을 `src:'saved'` 저장본 페이지로 넣는다.
-- **탭 줄**: 그 날 이력이 있으면 날짜 아래에 `[HH:MM 시점]` 이력 탭이 발송 순서대로(예: `14:00 주`, `16:30 야·전`, `22:00 야·후`) 오고, 오른쪽에 `[✏️ 주]` `[✏️ 야·전]` `[✏️ 야·후]` **편집(실시간) 탭**이 붙는다(탭이 많으면 가로 스크롤). 이력이 없는 날은 기존 시점 탭 그대로(✏️ 없음).
+- **탭 줄**: 그 날 이력이 있으면 날짜 아래에 `[HH:MM 시점]` 이력 탭이 발송 순서대로(예: `14:00 주`, `16:30 야·전`, `22:00 야·후`) 오고, 맨 오른쪽에 **`[✏️ 편집]` 탭**이 붙는다 — 누르면 그 시점의 실시간 편집 화면(이때는 `[✏️ 주]` `[✏️ 야·전]` `[✏️ 야·후]` 시점 탭이 보인다). 탭이 많으면 가로 스크롤. 이력이 없는 날은 기존 시점 탭 그대로(✏️ 없음).
 - **확정본 페이지**: 이력 탭을 누르면 그 발송 순간의 `ctx` 를 잠시 갈아 끼워 화면을 그대로 다시 그린다. 상단에 `📌 HH:MM 발송 확정본` 배지(저장본은 `📌 HH:MM 저장본`) + `[✏️ 편집]` 버튼. **읽기 전용** — 배차 바꿈·반장 설정·알림·설정 숨김, 호기 숫자는 표시만(클릭 불가), `body.snapmode`. 나중의 ICT·배차·야드카·호기·연차 변경에 덮이지 않는다.
 - **기본 열림**: `?d=` 만 열거나 날짜를 옮기면 그 날 이력이 있을 때 **가장 최근 발송본**이 먼저 열린다. 편집 탭(또는 배지의 `✏️ 편집`)을 누르면 실시간 편집 화면. `?d=YYYY-MM-DD&snap=<id>` 로 들어오면 그 페이지가 바로 열린다(없는 id면 실시간으로).
 - 저장 구조: `hist:{iso}` = `{rev, date, items:[{id, at, hhmm, date, p, src('auto1400'|'auto2200'|'manual'|'saved'), by, title, body, sum, ctx}]}` — 발송 순서대로 append, 하루 최대 12페이지, 최근 30일 보관(`histPrune`). **기존 `board`·`yard`·`host`·`seq_anchors`·`pulse` 키는 건드리지 않는다.**
@@ -265,7 +265,7 @@ python3 build.py        # app.html + manifest + sw.js + 아이콘 → worker.js 
 ### ③ 검증 (배포 전 필수)
 ```bash
 python3 verify_rules.py        # 또는 -v
-# 기대: "PASS — 631/631 검사 통과" (검사를 추가했으면 그 수가 늘어난다)
+# 기대: "PASS — 632/632 검사 통과" (검사를 추가했으면 그 수가 늘어난다)
 ```
 - Playwright(chromium)를 로컬 HTTP 서버 + `verify_fixtures/*.json` 고정 데이터로 돌린다. **실서버 KV는 건드리지 않는다.** 실패가 하나라도 있으면 배포하지 않는다.
 
@@ -326,7 +326,7 @@ python3 verify_rules.py        # 또는 -v
 
 ## 7. 현재 상태와 알아 둘 것 (2026-12-20 19:15 KST)
 
-- **최신 배포**: Worker `my-dispatch` modified `2026-12-20T10:10:52Z`(알림 발송 스냅샷 이력 `hist` · `?d=&snap=` 딥링크 · 수동 발송 snap). 이 소스로 `verify_rules.py` **631/631 통과**. GH Pages `gh-pages` 도 같은 `app.html` 로 갱신.
+- **최신 배포**: Worker `my-dispatch` modified `2026-12-20T10:10:52Z`(알림 발송 스냅샷 이력 `hist` · `?d=&snap=` 딥링크 · 수동 발송 snap). 이 소스로 `verify_rules.py` **632/632 통과**. GH Pages `gh-pages` 도 같은 `app.html` 로 갱신.
 - **12/20(일) 실서버 KV 상태**(참고): 주간 3갱(08~18), 야간 20:00~익일 07:00 4갱, 수기 배차·야드카 7건(08·12·13·18·20·24·01시), 반장 지정 `g:"sa-a-4-4"`. **12/20 장비 호기**: `host['2026-12-20'].h = {1a:1(김진호), 1b:6(서경성), 2a:7(윤명한), 2b:9(김철종), 3a:11(이상초), 3b:12(유영훈), 4a:13(박병래), 4b:14(김범중)}` (최동경님 승인 8대 · 1번 자리는 호기 버튼 없음). `hist:2026-12-20` 에 저장본(`src:'saved'`) 2장(주·야·전)이 들어 있다 — 12/21 14:00·22:00 자동 알림부터 조원 푸시와 함께 실제 발송본이 쌓인다.
 - **앱 화면 구조 변경 이력(최근)**: **발송 스냅샷 이력 탭·발송 확정본 페이지(12/20 19:10)** · 하단 인쇄·카톡 복사 버튼 제거(12/20) · 설정 시트 통합 · 0갱 후반 배차 박스 미표시(12/20) · 야드카 주간/야간 카드 분리(12/20) · 반장 수동 갱수 지정 시 구간 시작부터 적용(12/20) · 출퇴근 `tc` phase별 자리·호기 활성(12/20) · 시점 탭 분리(12/20).
 - **규칙 확인이 명시적으로 안 된 부분**:
