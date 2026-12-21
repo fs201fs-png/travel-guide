@@ -252,6 +252,19 @@ function boardT2Val(v) {
   });
   return out.length ? out : null;
 }
+/* 🦅 독수리 배차 옆 메모 — 한 줄 문자열 80자까지 */
+function cleanMemo(v) {
+  return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+/* 메모만 저장(t 없음) — 기존 배차·지정 레코드를 그대로 두고 memo·at·by 만 바꾼 새 레코드를 돌려준다 */
+function memoRecOf(prev, body) {
+  const rec = Object.assign({}, prev || {});
+  const mv = cleanMemo(body && body.memo);
+  if (mv) rec.memo = mv; else delete rec.memo;
+  rec.at = (body && typeof body.at === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(body.at)) ? body.at : new Date().toISOString();
+  rec.by = (body && typeof body.by === 'string') ? body.by.trim().slice(0, 12) : '반장';
+  return { rec: rec, memo: mv };
+}
 function boardRec(v) {
   if (!v || typeof v !== 'object') return null;
   const hasG = Object.prototype.hasOwnProperty.call(v, 'g');
@@ -342,9 +355,11 @@ function boardRec(v) {
     if (v.t2 === null || v.t2 === '') t2 = null;
     else { t2 = boardT2Val(v); if (t2 === null) return null; }
   }
+  const hasMemo = Object.prototype.hasOwnProperty.call(v, 'memo');
+  const memoV = hasMemo ? cleanMemo(v.memo) : '';
   if (!Array.isArray(v.t)) {
     const onlyV = parseV(v.v, {});
-    if ((!hasG || g === null) && (!hasE || e === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && !onlyV.length) return null;
+    if ((!hasG || g === null) && (!hasE || e === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && !memoV && !onlyV.length) return null;
     const only = { at: at0, by: by0 };                 /* 갱수·종료 시각·끝나는 시간·출퇴근 지정·후발조 시각·후반 방식·자리 비움만 지정한 날 */
     if (hasG && g !== null) only.g = g;
     if (hasE && e !== null) only.e = e;
@@ -353,6 +368,7 @@ function boardRec(v) {
     if (hasLT && lt !== null) only.lt = lt;
     if (hasN2 && n2 !== null) only.n2 = n2;
     if (hasT2 && t2 !== null) only.t2 = t2;
+    if (memoV) only.memo = memoV;
     if (onlyV.length) only.v = onlyV;
     return only;
   }
@@ -396,6 +412,7 @@ function boardRec(v) {
   if (hasLT && lt !== null) rec.lt = lt;
   if (hasN2 && n2 !== null) rec.n2 = n2;
   if (hasT2 && t2 !== null) rec.t2 = t2;
+  if (memoV) rec.memo = memoV;
   const skipV = {}; x.forEach(function (n) { skipV[n] = 1; }); Object.keys(onBoard).forEach(function (k) { skipV[k] = 1; });
   const vv = parseV(v.v, skipV);
   if (vv.length) rec.v = vv;
@@ -2887,6 +2904,22 @@ export default {
         try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
         const date = body && body.date;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) return json({ ok: false, error: 'bad_date' }, 400);
+        /* 🦅 독수리 배차 메모만 저장(t 없음 · memo 있음) — 기존 배차·지정은 그대로 두고 memo 만 덮어쓴다 */
+        const hasTkey0 = Object.prototype.hasOwnProperty.call(body, 't');
+        const hasMemo0 = Object.prototype.hasOwnProperty.call(body, 'memo');
+        if (!hasTkey0 && hasMemo0) {
+          const prev0 = (st.board || {})[date] || null;
+          const mr0 = memoRecOf(prev0, body);
+          const mv0 = mr0.memo;
+          if (!mv0 && !prev0) return json({ ok: true, rev: st.rev, date: date, memo: '' });
+          const boardM = Object.assign({}, st.board);
+          boardM[date] = mr0.rec;
+          trimDates(boardM, BOARD_MAX_DATES);
+          const revM = st.rev + 1;
+          try { await writeBoard(env, revM, boardM, st.yard, st.host); }
+          catch (e) { return json({ ok: false, error: 'kv_write' }, 500); }
+          return json({ ok: true, rev: revM, date: date, memo: mv0 });
+        }
         const rec = boardRec(body);
         if (!rec) return json({ ok: false, error: 'bad_board' }, 400);
         /* 갱수(g)를 보내지 않은 배차 편집은 그 날 기존 갱수 지정을 이어받는다 */

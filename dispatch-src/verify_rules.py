@@ -31,12 +31,14 @@
      - 상단 야드카 카드를 주간(08·12·13·18시 — ☀️ 주간 배차 밑)과 야간(20·24·01시 — 🌙 야간 배차 밑) 두 카드로 분리 표시
      - 옛 KV lt=20 잔존 시에도 20시 시작 시각과 같으면 합류 취급 안 함 · 완전 자동도 19:00 0갱이면 20:00 출발·시작 슬롯 20시
   ⑥ 출퇴근 직접 지정(tc)이 실제 배차 줄에 반영 — 03시 8~12번 퇴근(12/20) · 03시 1~2번 퇴근(12/21 n2)
+     + 중간 퇴근(tc)은 '같이 퇴근하는 사람끼리 한 조(짝)' — 끝까지 남는 인원(stayList)이 위 조들(keepRows=Math.ceil(남은 인원/3)줄),
+       먼저 퇴근하는 인원(outList)은 🕒 구분선 아래 조들로 따로 짝짓는다(여러 번 나눠 퇴근하면 늦게 퇴근하는 그룹 → 먼저 퇴근하는 그룹 순).
+       — 12/20 야간 후반 05:00 11~16번 퇴근(sa-a-4-4): 위 2줄 = 1·2·17 / 3·5·4 (07:00까지 남는 6명) · 아래 2줄 = 14·15·16 / 13·12·11 (11~16번 6명)
+         · 호기 키는 줄 번호(1a·1b = 1호·6호 / 2a·2b = 7호·9호 / 3a·3b = 11호·12호 / 4a·4b = 13호·14호)로 새 줄에 그대로 매칭
+       — 12/20 04:00 11~13번 퇴근: 위 3줄 = 1·2·17 / 3·5·4 / 14·15·16 · 아래 1줄 = 13·12·11
+       — 연속 tc 2개(03:00 11~13번 → 05:00 11~16번): 1·2·17 / 3·5·4 → (05:00) 14·15·16 → (03:00) 13·12·11, 각자 남은 줄 위치에 밀리지 않게
      + 12/20 야간 후반 06시 8~10번 퇴근: 야간 후반 01:00~06:00 5줄 15명(8·9·10 포함) + 06:00 한 줄 설명
-       (🕒 06:00 8~10번 퇴근 · 남은 12명 07:00 종료, 남은 조 카드 중복 없음) · 기준 5줄에 1·2·3 자리·호기 버튼(기준 줄 번호 키) · 클릭·저장 검증
-     + 12/20 야간 후반 05시 11~16번 퇴근(sa-a-4-4): 위 4줄 + 🕒 05:00 설명 1줄 = 야간 5칸(빈 박스 0)
-     + 중간 퇴근 한 줄 설명(tcnote)은 남은 인원이 차지하는 줄 수 keepRows=Math.ceil(남은 인원/3) 뒤 카드 사이에
-       — 12/20 05:00 11~16번(남은 6명=2줄) → 2번 카드와 3번 카드 사이(index 2) / 04:00 11~13번(남은 9명=3줄) → 3번 카드와 4번 카드 사이(index 3)
-       / 연속 tc 2개(03:00 11~13번 → 05:00 11~16번)도 각자 남은 줄 위치에 밀리지 않게
+       (🕒 06:00 8~10번 퇴근 · 남은 12명 07:00 종료, 남은 조 카드 중복 없음) · 위 4줄 = 남는 12명 · 설명 뒤 5번째 카드 = 8·9·10번 3명 · 기준 5줄에 1·2·3 자리·호기 버튼(기준 줄 번호 키) · 클릭·저장 검증
      + 주간 후반(15시 1~2번) / 야간 전반(22시 8~10번) / 4구간 주간 전반(10시 2~3번) tc 분할 검증
   ⑦ 평일 야간 후반 스위치 [전반과 동일] ↔ [후반만 변경] (board[iso].n2 · 후반 자리 수동 수정 t2)
      - 12/23 변동 없음 = 기본 전반과 동일(전반 줄·자리 복사) · 12/21 기본 후반만 변경 · 스위치 클릭 · 후반 칸 편집/맞바꾸기/초기화
@@ -56,7 +58,12 @@
      13:50·21:50 사전 확인(반장 확인 알림·KV), Cron 라우팅(무료 5개 한도 — 50 4,12 묶음 포함)
   ⑪ 야간 주 공휴일·토요일 자동 휴무 (worker) — 발송 확정 지도(sent): 발송 전(hist 없음·점검용 saved 뿐)은 확정·기록 없음(hold),
      발송본(auto1400·auto2200·manual)이 있는 날만 확정 휴무 기록 · 확정된 날은 반장 지정 + 계산된 추가 휴무 합친 실제 휴무로 갱신 · leaveSyncRun payload 에 sent 포함
-  ⑲ 연차달력(my-leave-cal HTML) 순번 — '평일 쉬는 순번'·'휴일 순번 시작' 은 배차 발송 후에만 이동(발송 전 직전 확정 기준 · sent 없으면 예전 방식 하위 호환)
+  ⑲ 연차달력(my-leave-cal HTML) — 달력 칸의 예정 휴무는 발송 전에도 미리 보이고, '평일 쉬는 순번'·'휴일 순번 시작' 은 배차 발송 후에만 이동
+     (발송 전 12/21·12/22 칸에는 예정 휴무가 보이지만 하단 순번은 직전 확정 기준 3 · 발송 후 다음 번호 5로 이동 · sent 없으면 예전처럼 전체 확정)
+  ⑳ 🦅 독수리 배차 — 승무 시간 2시간 이내(교대자 없이 장비 파킹): 21시 퇴근(19:00~21:00) · 야간 후반 03:00 이하 종료(01:00~03:00) ·
+     일요일·공휴일 2시간 구간(예: 19:00~21:00) · tc 2시간 이내 퇴근조(03:00 퇴근)에 🦅 독수리 배지/태그 · 배차표 맨 아래 독수리 배차 카드(2시간 초과는 없음)
+  ㉑ 반장 편집 — 반원(빈 자리) 클릭 시트 = 전 반원 22명 한 목록(자리·21시·휴무·연차·대기 상태·지금 이 자리) · 탭 한 번으로 누구든 교체
+  ㉒ 🦅 독수리 배차 옆 메모 — 배차표 맨 아래 독수리 카드 옆 메모 입력칸(반장 입력·저장, board[iso].memo · t 없이 memo만 저장해 배차 유지 · 조원 화면에도 표시 · worker memo merge)
 
 원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
       Playwright(chromium, 390×844 다크)로 실제 화면 DOM 을 읽어 검사합니다. 실서버 KV 는 건드리지 않습니다.
@@ -103,7 +110,8 @@ def worker_test_source():
         src += ("\nexport { lsPlanRestOff, weAutoGangsNightS, lsNightRestWantS, leaveSyncOnce, leaveSyncRun, "
                 "ictNightEndCalc, ictBandGangsS, ictShiftAddH, ictSunAutoEndsS, nightInfoServer, sunInfoServer, nightRestGangsS, "
                 "pushMsgFor, pushTargets, runSlot, dispatchCheck, dispatchPreCheck, target1400S, resWorkdayS, ictPack, "
-                "weAutoGangsS, satInfoServer, cronRouteS, histAdd, readHist, snapCtxServer, cleanSnapCtx, snapViewOfUrl, histPrune };\n")
+                "weAutoGangsS, satInfoServer, cronRouteS, histAdd, readHist, snapCtxServer, cleanSnapCtx, snapViewOfUrl, histPrune, "
+                "boardRec, memoRecOf, cleanMemo };\n")
         WORKER_TEST_SRC = src
     return WORKER_TEST_SRC
 
@@ -2711,9 +2719,10 @@ def find_leavecal_html():
 
 
 def check_leavecal_sent(chk, browser):
-    """⑲ 연차달력(my-leave-cal) — '평일 쉬는 순번' · '휴일 순번 시작' · 그날 휴무는 배차 알림(발송본)이 실제로 나간 뒤에만 움직인다.
-    leave-cal state 의 sent 지도(과거 'past' · 발송된 날 HH:MM)로 판정한다.
-      · 발송 전(오늘 12/21 미확정): 직전 확정(12/18) 기준 순번 유지 — 평일 3번 · 휴일 11번 · 12/21·12/24 휴무 없음
+    """⑲ 연차달력(my-leave-cal) — 달력 칸에는 예정 휴무를 미리 보여 주고, 하단 '평일 쉬는 순번'·'휴일 순번 시작' 만
+    배차 알림(발송본)이 실제로 나간 뒤에 움직인다. leave-cal state 의 sent 지도(과거 'past' · 발송된 날 HH:MM)로 판정한다.
+      · 발송 전(오늘 12/21 미확정): 달력 12/21·12/22 칸에는 예정 휴무(4 유영훈 / 5·6·7)가 보이지만,
+        직전 확정(12/18) 기준 순번 유지 — 평일 3번 · 휴일 11번
       · 발송 후(sent[12/21]='14:00'): 오늘 휴무(4번) 확정 · 평일 쉬는 순번이 다음 번호(5번)로 이동
       · sent 가 없는 예전 데이터: 예전처럼 모든 날 확정으로 계산(하위 호환)"""
     G = "⑲ 연차달력 순번 — 배차 발송(확정) 후에만 이동"
@@ -2764,24 +2773,25 @@ def check_leavecal_sent(chk, browser):
         return page.evaluate(
             """()=>{const v=(id)=>{const e=document.getElementById(id); return e? e.value : null;};
               const cell=(iso)=>{const e=document.querySelector('.cell[data-iso="'+iso+'"]'); return e? (e.innerText||'').replace(/\\s+/g,' ').trim() : null;};
-              return {startWd:v('startWd'), startWe:v('startWe'), c20:cell('2026-12-20'), c21:cell('2026-12-21'),
+              return {startWd:v('startWd'), startWe:v('startWe'), c20:cell('2026-12-20'), c21:cell('2026-12-21'), c22:cell('2026-12-22'),
                       c24:cell('2026-12-24'), c25:cell('2026-12-25')};}"""
         )
 
-    # ① 발송 전(오늘 12/21 미확정) — 직전 확정 배차 기준 순번 유지
+    # ① 발송 전(오늘 12/21 미확정) — 달력 칸에는 예정 휴무가 미리 보이고, 하단 순번은 직전 확정 배차 기준 유지
     ctx, page, errs = open_state(st_before)
     b = read(page)
     chk.add(not errs, G, "발송 전 화면 JS 오류 없음", "; ".join(errs[:3]))
-    chk.add(b["startWd"] == "3", G, "발송 전 '평일 쉬는 순번' = 직전 확정(12/18) 기준 3 (미리 8로 넘어가지 않음)", str(b["startWd"]))
+    chk.add(b["startWd"] == "3", G, "발송 전 '평일 쉬는 순번' = 직전 확정(12/18) 기준 3 (미리 넘어가지 않음)", str(b["startWd"]))
     chk.add(b["startWe"] == "11", G, "발송 전 '휴일 순번 시작' = 12/20 확정 휴무(6~10) 다음 11번", str(b["startWe"]))
-    chk.add(("휴" not in (b["c21"] or "")) and "연" in (b["c21"] or ""), G,
-            "발송 전 12/21 칸: 연차(3·15)만 표시 — 아직 확정 전인 휴무는 넣지 않음", str(b["c21"])[:80])
-    chk.add("휴" not in (b["c24"] or ""), G, "발송 전 미래(12/24) 자동휴무도 표시하지 않음", str(b["c24"])[:80])
+    chk.add(("휴" in (b["c21"] or "")) and ("유영훈" in (b["c21"] or "")) and "연" in (b["c21"] or ""), G,
+            "발송 전에도 12/21 칸에는 예정 휴무(휴 4 유영훈)가 연차(3·15)와 함께 미리 표시", str(b["c21"])[:90])
+    chk.add(("휴" in (b["c22"] or "")) and ("이상초" in (b["c22"] or "")), G,
+            "발송 전에도 12/22 칸에는 예정 휴무(5·6·7번 — 이상초 포함)가 미리 표시", str(b["c22"])[:90])
     chk.add("지" in (b["c20"] or "") and "최동경" in (b["c20"] or ""), G,
             "12/20 칸은 확정 휴무 6~10번(윤교태·이용호·최동경·김희춘·정현기)으로 표시", str(b["c20"])[:80])
     ctx.close()
 
-    # ② 발송 후(sent[12/21]='14:00') — 오늘 휴무 확정 · 순번 이동
+    # ② 발송 후(sent[12/21]='14:00') — 오늘 휴무 확정 · 하단 순번이 다음 번호로 이동
     ctx, page, errs = open_state(st_after)
     a = read(page)
     chk.add(not errs, G, "발송 후 화면 JS 오류 없음", "; ".join(errs[:3]))
@@ -2794,9 +2804,186 @@ def check_leavecal_sent(chk, browser):
     # ③ sent 가 없는 예전 데이터 — 예전처럼 모든 날 확정(하위 호환)
     ctx, page, errs = open_state(st_nosent)
     n = read(page)
-    chk.add(n["startWd"] == "5" and "휴" in (n["c21"] or ""), G,
+    chk.add(n["startWd"] == "5" and "휴" in (n["c21"] or "") and "휴" in (n["c22"] or ""), G,
             "sent 지도가 없는 예전 데이터는 예전처럼 전체 확정으로 계산(하위 호환)", str(n["startWd"]) + " / " + str(n["c21"])[:60])
     ctx.close()
+
+
+def check_eagle_memo(chk, browser, port):
+    """⑳ 🦅 독수리 배차(2시간 이내 승무) · ㉑ 반장 편집: 전 반원 22명 교체 탭 · ㉒ 🦅 독수리 배차 옆 메모(저장·표시)"""
+    # ---------- ⑳ 12/21 야·전 — 21시 퇴근(19:00~21:00 = 2시간) 독수리 배차 ----------
+    G = "⑳ 🦅 독수리 배차 / 12-21 야·전 21시 퇴근(19:00~21:00)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    info = s.page.evaluate("""()=>{const cap=document.querySelector('#teams .r21grp .r21cap'); const box=document.getElementById('eagleBox');
+      return {cap:cap?(cap.innerText||'').replace(/\\s+/g,' ').trim():'',
+              eagleRows:document.querySelectorAll('#teams .r21team.eagle').length,
+              rows:document.querySelectorAll('#teams .r21team').length,
+              box:box?(box.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
+    chk.add("🦅 독수리" in info["cap"] and "21시" in info["cap"] and "8~9번" in info["cap"], G,
+            "21시 퇴근 줄 머리 = 🦅 독수리 · 🕘 21시 · 2명 8~9번 퇴근(19:00~21:00 · 2시간)", info["cap"])
+    chk.add(info["rows"] == 1 and info["eagleRows"] == 1, G, "21시 퇴근 줄 카드에 eagle 표시(1줄)", str(info["rows"]) + "/" + str(info["eagleRows"]))
+    chk.add("21시 퇴근 8~9번" in info["box"] and "19:00~21:00" in info["box"], G,
+            "맨 아래 🦅 독수리 배차 카드에 21시 퇴근 8~9번(19:00~21:00) 표시", info["box"][:140])
+    chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ⑳-2 12/21 야·후 03:00 종료(01:00~03:00 = 2시간) — 1인 1장비 단독 줄 독수리 ----------
+    G = "⑳ 🦅 독수리 배차 / 12-21 야·후 03:00 종료(01:00~03:00)"
+    scenario_state(lambda b: b["2026-12-21"].update({"e": 3}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    info = s.page.evaluate("""()=>{const h=document.querySelector('#teams .seg2head'), box=document.getElementById('eagleBox'),
+        rows=Array.from(document.querySelectorAll('#teams .seg2team.solo'));
+      return {head:h?(h.innerText||'').replace(/\\s+/g,' ').trim():'',
+              tags:rows.filter(r=>(r.innerText||'').includes('🦅 독수리')).length, rows:rows.length,
+              box:box?(box.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
+    chk.add("🦅 독수리" in info["head"] and "01:00~03:00" in info["head"], G,
+            "후반 배차 머리 = 🕛 후반 배차 (01:00~03:00) · 🦅 독수리", info["head"][:120])
+    chk.add(info["rows"] > 0 and info["tags"] == info["rows"], G, "01:00~03:00 단독 배차 줄 모두 카드 안에 🦅 독수리 태그", f"{info['tags']}/{info['rows']}")
+    chk.add("후반 01:00~03:00" in info["box"] and "2시간" in info["box"], G,
+            "맨 아래 독수리 배차 카드에 후반 01:00~03:00 · 2시간 표시", info["box"][:140])
+    chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ⑳-3 2시간 초과(12/21 야간 후반 01:00~07:00 = 6시간) — 독수리 아님 ----------
+    G = "⑳ 🦅 독수리 배차 / 2시간 초과(12-21 야·후 01:00~07:00)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    info = s.page.evaluate("""()=>{const h=document.querySelector('#teams .seg2head'), box=document.getElementById('eagleBox');
+      return {head:h?(h.innerText||'').replace(/\\s+/g,' ').trim():'',
+              box:box?(box.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
+    chk.add("01:00~07:00" in info["head"] and "독수리" not in info["head"], G,
+            "01:00~07:00(6시간)은 독수리 배지 없음", info["head"][:120])
+    chk.add("이 페이지엔 독수리 배차 없음" in info["box"], G, "맨 아래 독수리 배차 카드 = 이 페이지엔 독수리 배차 없음", info["box"][:140])
+    chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ⑳-4 tc 2시간 이내 퇴근(12/21 후반 03:00 1~2번 퇴근 = 01:00~03:00) → 한 줄 설명에 🦅 독수리 / 4시간(05:00 퇴근)은 아님 ----------
+    G = "⑳ 🦅 독수리 배차 / tc 03:00 퇴근(01:00~03:00) · 05:00 퇴근(4시간)은 아님"
+    def mut_n2e(b):
+        b["2026-12-21"] = {"g": "na-2", "at": "2026-12-19T08:14:15.375Z", "by": "반장",
+                           "tc": [{"k": "n2", "h": 3, "d": "out", "f": 1, "t": 2}]}
+    scenario_state(mut_n2e)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    sp = [x for x in tc_blocks(s.page) if x["t"] == "tcsplit" and "03:00" in x["s"]]
+    chk.add(bool(sp) and "🦅 독수리" in sp[0]["s"], G,
+            "01:00~03:00(2시간) 1~2번 퇴근 한 줄 설명에 🦅 독수리", sp[0]["s"] if sp else "없음")
+    s.close()
+    def mut_tc5b(b):
+        b["2026-12-20"] = {"t": [[1, 2, 14], [17, 3, 15], [5, 4, 16], [13, 12, 11]], "x": [], "o": [], "s": [],
+                           "g": "sa-a-4-4", "te": [None, None, None, 7], "lt": "20",
+                           "tc": [{"k": "3", "h": 5, "d": "out", "f": 11, "t": 16}],
+                           "at": "2026-12-20T13:38:00.000Z", "by": "반장"}
+    scenario_state(mut_tc5b)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-20", "n2")
+    nt = [x for x in tc_blocks(s.page) if x["t"] == "tcsplit" and "05:00" in x["s"]]
+    chk.add(bool(nt) and "독수리" not in nt[0]["s"], G,
+            "05:00 11~16번 퇴근(19:00~05:00 · 4시간 이상)은 독수리 배지 없음", nt[0]["s"] if nt else "없음")
+    s.close()
+
+    # ---------- ⑳-5 주말·휴일 2시간 구간 — 주간조 일요일 야간 전반 19:00~21:00(estDone 20:23) ----------
+    G = "⑳ 🦅 독수리 배차 / 주간조 일요일 야간 전반 19:00~21:00"
+    scenario_state(lambda b: b.pop("2026-12-20", None), ictf_mut=ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
+                                                                               est=["2026-12-20 17:02", "2026-12-20 18:09", "2026-12-20 20:23"], clear_from="2026-12-20 00:00"))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-20", "n1")
+    heads = dom_band_heads(s.page)
+    box = s.page.evaluate("()=>{const e=document.getElementById('eagleBox'); return e?(e.innerText||'').replace(/\\s+/g,' ').trim():'';}")
+    chk.add(any("19:00~21:00" in h and "🦅 독수리" in h for h in heads), G,
+            "[야·전] 19:00~21:00 구간 머리에 🦅 독수리(주말·공휴일 구분 없이 2시간 이내)", " | ".join(heads)[:160])
+    chk.add("19:00~21:00" in box and "2시간" in box, G, "맨 아래 독수리 카드에 19:00~21:00 · 2시간 승무 표시", box[:140])
+    chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㉑ 반장 편집 — 반원(빈 자리) 클릭 → 전 반원 22명 누구든 한 번에 교체 ----------
+    G = "㉑ 반장 편집 / 반원 클릭 → 전 반원 22명 교체 탭"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+    s.page.wait_for_timeout(250)
+    s.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
+    s.page.wait_for_timeout(350)
+    s.page.evaluate("()=>{const b=document.querySelector('#teams .team .nmslot[data-team=\"1\"][data-pos=\"a\"]'); if(b) b.click();}")
+    s.page.wait_for_timeout(300)
+    sl = s.page.evaluate("""()=>{const b=document.getElementById('slotBody');
+      const opts=Array.from(b.querySelectorAll('button.slotopt[data-put]'));
+      return {secs:Array.from(b.querySelectorAll('.slotsec')).map(e=>e.innerText.replace(/\\s+/g,' ').trim()),
+              n:opts.length, nos:opts.map(x=>+x.getAttribute('data-put')),
+              cur:opts.filter(x=>x.disabled).map(x=>x.innerText.replace(/\\s+/g,' ').trim()),
+              txt:opts.map(x=>x.innerText.replace(/\\s+/g,' ').trim()),
+              title:document.getElementById('slotTitle').textContent};}""")
+    chk.add(sl["n"] == 22 and sl["nos"] == list(range(1, 23)), G, "자리 시트에 전 반원 22명(1~22번)이 한 목록으로", f"n={sl['n']}")
+    chk.add(len(sl["secs"]) == 1 and "전 반원 22명" in sl["secs"][0], G, "교체 탭 하나 = '👥 전 반원 22명 — 누구든 눌러서 이 자리와 바꾸기'", str(sl["secs"]))
+    joined = " ".join(sl["txt"])
+    chk.add("연차" in joined and "휴무" in joined and "21시" in joined and "지금 이 자리" in joined and len(sl["cur"]) == 1,
+            G, "22명 각각 당일 상태(자리·21시·휴무·연차·대기) 표시 · 지금 이 자리는 비활성", joined[:200])
+    # 다른 줄에 있는 사람(예: 10 정현기)을 누르면 한 번에 맞바꿔진다
+    before = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
+    target = s.page.evaluate("""()=>{const b=document.querySelector('#slotBody button.slotopt[data-put]:not([disabled])');
+      const t=(b.innerText||'').replace(/\\s+/g,' ').trim(); const dd=b.getAttribute('data-put'); b.click(); return {no:+dd, t:t};}""")
+    s.page.wait_for_timeout(450)
+    after = s.page.evaluate("()=>({t:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt]), sheet:document.getElementById('slotSheet').hidden})")
+    chk.add(bool(target["no"]) and target["no"] in (after["t"][0] or []) and after["sheet"] is True, G,
+            "전 반원 목록에서 한 명(예: 연차·휴무·다른 줄 누구든) 탭 한 번 → 그 자리에 들어가고 시트 닫힘", f"{target} / 1줄={after['t'][0]}")
+    chk.add(before != after["t"], G, "바꾼 결과가 배차표에 바로 반영", f"{before[:1]} → {after['t'][:1]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㉒ 🦅 독수리 배차 옆 메모 — 반장 저장 · 조원 화면에도 표시 ----------
+    G = "㉒ 🦅 독수리 배차 옆 메모 — 반장 입력·저장 · 조원 표시"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    tg0 = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
+    chk.add(s.page.evaluate("()=>!!document.getElementById('eagleMemoIn') && !!document.getElementById('eagleMemoSave')") is True, G,
+            "반장 모드 — 맨 아래 🦅 독수리 배차 카드 옆에 메모 입력칸 + 저장 버튼", "없음")
+    s.page.fill("#eagleMemoIn", "21시 8번 먼저 파킹")
+    s.page.click("#eagleMemoSave")
+    s.page.wait_for_timeout(500)
+    m1 = s.page.evaluate("""()=>{const st=DP.state(); const b=document.getElementById('eagleBox');
+      return {memo:(st.L.board['2026-12-21']||{}).memo||'', inp:(document.getElementById('eagleMemoIn')||{}).value||'',
+              box:(b.innerText||'').replace(/\\s+/g,' ').trim(), tg:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])};}""")
+    chk.add(m1["memo"] == "21시 8번 먼저 파킹" and m1["inp"] == "21시 8번 먼저 파킹", G,
+            "메모 저장 → board[12/21].memo 저장 · 입력칸 값 유지", str(m1["memo"])[:60])
+    chk.add(m1["tg"] == tg0, G, "메모 저장은 배차 줄·자리를 건드리지 않음(t 없이 memo 만 저장)", str(m1["tg"][:1]))
+    # 새로고침해도 남는다(로컬 저장 + 서버 merge 경로)
+    s.page.reload(wait_until="load"); s._wait_loaded()
+    s.view("2026-12-21", "n1")
+    m2 = s.page.evaluate("()=>{const st=DP.state(); return {memo:(st.L.board['2026-12-21']||{}).memo||'', inp:(document.getElementById('eagleMemoIn')||{}).value||''};}")
+    chk.add(m2["memo"] == "21시 8번 먼저 파킹" and m2["inp"] == "21시 8번 먼저 파킹", G, "새로고침 뒤에도 메모 유지", str(m2)[:80])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+    # 조원 화면 — 메모가 옆에 보이고 입력칸은 없다 (서버에 저장된 memo 를 board 레코드로 받은 상태)
+    scenario_state(lambda b: b["2026-12-21"].update({"memo": "21시 8번 먼저 파킹"}))
+    s = Session(browser, port, lead=False)
+    s.view("2026-12-21", "n1")
+    cw = s.page.evaluate("""()=>{const b=document.getElementById('eagleBox');
+      return {box:b?(b.innerText||'').replace(/\\s+/g,' ').trim():'', hasIn:!!document.getElementById('eagleMemoIn'),
+              txt:(b&&b.querySelector('.eaglememoTxt'))?b.querySelector('.eaglememoTxt').textContent.trim():''};}""")
+    chk.add(cw["txt"] == "21시 8번 먼저 파킹" and cw["hasIn"] is False and "21시 8번 먼저 파킹" in cw["box"], G,
+            "조원 화면 — 🦅 독수리 배차 옆에 메모 그대로 표시(입력칸 없음)", cw["box"][:140])
+    chk.add(not s.errs, G, "조원 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # worker — memo 는 배차 레코드에 함께 저장되고, 메모만 저장할 때는 기존 배차(t·g)를 지우지 않는다
+    G = "㉒ worker / board memo 저장 · 메모만 저장 merge"
+    s = Session(browser, port, lead=True)
+    wr = s.page.evaluate("""async()=>{const m=await import('/__worker_test.mjs?'+Date.now());
+      const r1=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],memo:'  독수리  메모  '});
+      const r2=m.boardRec({memo:'메모만'});
+      const mr=m.memoRecOf({t:[[1,2,3]],x:[],o:[],s:[],g:'sa-a-4-4',memo:'옛'},{memo:'새 메모',at:'2026-12-21T05:00:00.000Z'});
+      const mr2=m.memoRecOf({t:[[1,2,3]],memo:'옛'},{memo:''});
+      return {r1:(r1&&r1.memo)||'', r2:(r2&&r2.memo)||'', tKept:Array.isArray(mr.rec.t)&&mr.rec.g==='sa-a-4-4'&&mr.rec.memo==='새 메모',
+              cleared:!(('memo') in mr2.rec)&&Array.isArray(mr2.rec.t)};}""")
+    chk.add(wr["r1"] == "독수리 메모" and wr["r2"] == "메모만", G, "boardRec — memo 공백 정리·80자 제한(배차 t 있는 날·memo 만 있는 날 모두)", str(wr)[:120])
+    chk.add(wr["tKept"] and wr["cleared"], G, "memoRecOf — 메모만 저장하면 기존 t·g 유지 · 빈 메모는 memo 삭제", str(wr)[:160])
+    s.close()
 
 
 def main():
@@ -3320,15 +3507,19 @@ def main():
                 after = [f for f in flow[ti[0] + 1:] if f["t"] == "row"]
                 allrows = [f for f in flow if f["t"] == "row"]
                 nums_all = sorted(n for f in allrows for n in f["nums"])
-                chk.add(len(after) == 1 and len(allrows) == 5, G,
-                        "03:00 이후 남은 조 카드를 또 그리지 않음(기준 카드 5줄뿐 · 설명 뒤 5번째 카드 1줄)", f"이후 줄={len(after)} 전체={len(allrows)}")
-                chk.add("남은 10명" in ts and "06:00 종료" in ts, G, "한 줄 설명에 남은 인원·종료 시각 = 남은 10명 06:00 종료", ts)
                 before = [f for f in flow[:ti[0]] if f["t"] == "row"]
-                chk.add(len(before) == 4 and set(range(8, 13)).issubset(set(nums_all)) and set(W5).issubset(set(nums_all)), G,
-                        "남은 10명 = 4줄 뒤(4번 카드와 5번 카드 사이)에 설명 · 기준 5줄 15명 전원 유지(01:00~03:00)", f"앞={len(before)} 인원={nums_all}")
+                stay_nums = sorted(n for f in before for n in f["nums"])
+                out_nums = sorted(n for f in after for n in f["nums"])
+                chk.add(len(before) == 4 and len(after) == 2 and len(allrows) == 6, G,
+                        "남은 10명=4줄(위) · 먼저 퇴근하는 8~12번 5명은 따로 2줄(아래) — 그룹별 짝짓기(03:00 5갱 15명)",
+                        f"위={len(before)} 아래={len(after)} 전체={len(allrows)}")
+                chk.add(set(stay_nums) == set([13, 14, 15, 16, 17, 1, 2, 3, 4, 5]) and set(out_nums) == set(range(8, 13)) and nums_all == sorted(W5), G,
+                        "구분선 위 = 끝까지 남는 10명(1~5·13~17) · 아래 = 03:00에 퇴근하는 8~12번만", f"위={stay_nums} 아래={out_nums}")
+                chk.add("남은 10명" in ts and "06:00 종료" in ts, G, "한 줄 설명에 남은 인원·종료 시각 = 남은 10명 06:00 종료", ts)
             fr = frame_counts(s.page)
-            chk.add(fr["teams"] == 5 and fr["note"] == 1 and fr["blank"] == 0, G,
-                    "고정 틀: 배차 5줄 + 한 줄 설명 1 = 5칸 → 빈 박스 0개", str(fr))
+            chk.add(fr["teams"] == 6 and fr["note"] == 1 and fr["blank"] == 0
+                    and fr["order"] == ["team", "team", "team", "team", "note", "team", "team"], G,
+                    "고정 틀: 남는 4줄 + 설명 1 + 먼저 퇴근하는 2줄 (빈 박스 0개, 설명 뒤에 퇴근조 2줄)", str(fr))
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
@@ -3347,18 +3538,20 @@ def main():
                 chk.add("1~2번" in ts2 and "남은 4명" in ts2 and "07:00 종료" in ts2, G,
                         "한 줄 설명 = 🕒 03:00 1~2번 퇴근 · 남은 4명 07:00 종료", ts2)
                 after2 = [f for f in flow[ti[0] + 1:] if f["t"] == "row"]
-                chk.add(len(after2) == 0, G, "03:00 이후 남은 조 카드 없음(중복 카드 제거)", f"이후 줄={len(after2)}")
+                chk.add(len(after2) == 1 and after2[0]["nums"] == [1, 2], G,
+                        "03:00에 퇴근하는 1~2번은 구분선 아래 따로 1줄(다른 사람과 섞이지 않음)", f"이후 줄={[f['nums'] for f in after2]}")
                 before2 = [f for f in flow[:ti[0]] if f["t"] == "row"]
                 nums_b2 = sorted(n for f in before2 for n in f["nums"])
-                chk.add(len(before2) == 2 and 1 in nums_b2 and 2 in nums_b2 and len(nums_b2) == 6, G,
-                        "03:00 전 기준 2줄 6명(1·2번 포함)만 위 카드로 렌더", f"줄={len(before2)} 인원={nums_b2}")
+                chk.add(len(before2) == 2 and nums_b2 == [5, 6, 7, 17], G,
+                        "03:00 전 위 2줄 = 끝까지 남는 4명(5·6·7·17)만", f"줄={len(before2)} 인원={nums_b2}")
             rows2 = dom_team_rows(s.page)
-            chk.add(len(rows2) == 2 and all(len(r["hosts"]) == 2 and r["ghosts"] == 0 for r in rows2), G,
-                    "기준 2줄 모두 호기 버튼 2개(s2_1a·1b / s2_2a·2b)", str([(r["nums"], r["hosts"]) for r in rows2]))
+            chk.add(len(rows2) == 3 and all(len(r["hosts"]) == 2 and r["ghosts"] == 0 for r in rows2)
+                    and [r["hosts"] for r in rows2] == [["s2_1a", "s2_1b"], ["s2_2a", "s2_2b"], ["s2_3a", "s2_3b"]], G,
+                    "위 2줄(남는 4명) + 아래 1줄(1~2번) 모두 호기 버튼 2개(줄 번호 s2_1a·1b … s2_3a·3b)", str([(r["nums"], r["hosts"]) for r in rows2]))
             fr2 = frame_counts(s.page)
-            chk.add(fr2["teams"] == 2 and fr2["note"] == 1 and fr2["blank"] == 2
-                    and fr2["order"] == ["team", "team", "note", "blank", "blank"], G,
-                    "고정 틀: 2줄 + 한 줄 설명 1 + 빈 줄 2 = 야간 5칸 (설명이 빈 칸을 대신 채움)", str(fr2))
+            chk.add(fr2["teams"] == 3 and fr2["note"] == 1 and fr2["blank"] == 1
+                    and fr2["order"] == ["team", "team", "note", "team", "blank"], G,
+                    "고정 틀: 남는 2줄 + 설명 1 + 퇴근조 1줄 + 빈 줄 1 = 야간 5칸", str(fr2))
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
@@ -3384,7 +3577,11 @@ def main():
                 rows = late["rows"] + (sp6["rows"] if sp6 else [])      # 설명 뒤에 이어지는 5번째 기준 카드까지 합쳐서 5줄
                 nums = sorted(n for r in rows for n in r["nums"])
                 chk.add(len(late["rows"]) == 4 and bool(sp6) and len(sp6["rows"]) == 1 and len(rows) == 5 and nums == sorted(W5_1220), G,
-                        "01:00~06:00 기준 카드 5줄 15명 (8·9·10번 포함) — 남은 12명 = 4줄 뒤 설명, 5번째 카드가 설명 뒤", f"앞={len(late['rows'])} 뒤={len(sp6['rows']) if sp6 else -1} 인원={nums}")
+                        "01:00~06:00 5줄 15명 (8·9·10번 포함) — 위 4줄 = 07:00까지 남는 12명, 설명 뒤 5번째 카드 = 06:00에 퇴근하는 8·9·10번", f"앞={len(late['rows'])} 뒤={len(sp6['rows']) if sp6 else -1} 인원={nums}")
+                chk.add(sorted(n for r in late["rows"] for n in r["nums"]) == sorted(set(W5_1220) - {8, 9, 10})
+                        and bool(sp6) and sp6["rows"][0]["nums"] == [10, 8, 9], G,
+                        "06:00 구분선 위 4줄은 8·9·10번을 뺀 12명끼리 · 구분선 아래 1줄은 퇴근하는 8·9·10번끼리",
+                        str([r["nums"] for r in late["rows"]]) + " | " + str(sp6["rows"][0]["nums"] if sp6 and sp6["rows"] else None))
                 chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 for r in rows), G,
                         "01:00~06:00 5줄 모두 호기 버튼 2개(클릭 가능한 버튼)",
                         str([(r["nums"], r["hosts"], r["ghosts"]) for r in rows]))
@@ -3405,25 +3602,25 @@ def main():
             fr6 = frame_counts(s.page)
             chk.add(fr6["teams"] == 5 and fr6["note"] == 1 and fr6["blank"] == 0, G,
                     "고정 틀: 5갱 5줄 + 한 줄 설명 → 빈 박스 0개", str(fr6))
-            # 실제 클릭·입력·저장 — 기준 5줄의 11 김현석 호기 버튼 → 5번째 줄 2번 자리 · 김현석 시트 → 7호 저장
+            # 실제 클릭·입력·저장 — 위 4줄(남는 12명)인 4번째 줄의 11 김현석 호기 버튼 → 4번째 줄 2번 자리 · 김현석 시트 → 7호 저장
             s.page.evaluate("""()=>{const rows=Array.from(document.querySelectorAll('#teams .team'));
-              const r=rows.find(x=>x.querySelector('.hostbtn[data-host="5a"]') && x.innerText.includes('김현석'));
-              r.querySelector('.hostbtn[data-host="5a"]').click();}""")
+              const r=rows.find(x=>x.querySelector('.hostbtn[data-host="4a"]') && x.innerText.includes('김현석'));
+              r.querySelector('.hostbtn[data-host="4a"]').click();}""")
             s.page.wait_for_timeout(300)
             ht = s.page.evaluate("()=>document.getElementById('hostTitle').textContent")
             hs = s.page.evaluate("()=>document.getElementById('hostSub').innerText.replace(/\\s+/g,' ').trim()")
-            chk.add("5번째 줄 2번 자리" in ht and "김현석" in hs, G,
-                    "5줄 11 김현석 호기 버튼 클릭 → '장비 호기 · 5번째 줄 2번 자리 · 김현석' 시트", ht + " / " + hs)
+            chk.add("4번째 줄 2번 자리" in ht and "김현석" in hs, G,
+                    "11·12·13번 줄(4번째 줄) 11 김현석 호기 버튼 클릭 → '장비 호기 · 4번째 줄 2번 자리 · 김현석' 시트", ht + " / " + hs)
             s.page.evaluate("""()=>{const b=document.querySelector('#hostBody [data-h="7"]'); if(b) b.click();}""")
             s.page.wait_for_timeout(400)
             hh = s.page.evaluate("()=>{const s=DP.state(); return (s.L.host&&s.L.host['2026-12-20']&&s.L.host['2026-12-20'].h)||{};}")
-            chk.add(hh.get("5a") == 7 and "4a" not in hh, G,
-                    "7호 선택 → L.host[12/20].h['5a']=7 저장(4a는 그대로 비어 있음)", str(hh))
-            shown = s.page.evaluate("""()=>({h5:Array.from(document.querySelectorAll('#teams .hostbtn[data-host="5a"]')).map(e=>e.textContent.trim()),
-                                          h4:Array.from(document.querySelectorAll('#teams .hostbtn[data-host="4a"]')).map(e=>e.textContent.trim())})""")
-            chk.add(len(shown["h5"]) == 1 and all(x == "7호" for x in shown["h5"])
-                    and len(shown["h4"]) == 1 and all(x == "호기" for x in shown["h4"]), G,
-                    "저장 뒤 5a 버튼은 '7호', 4a(10·8·9번 줄)는 '호기' 그대로", str(shown))
+            chk.add(hh.get("4a") == 7 and "5a" not in hh, G,
+                    "7호 선택 → L.host[12/20].h['4a']=7 저장(5a = 8·9·10번 줄은 비어 있음)", str(hh))
+            shown = s.page.evaluate("""()=>({h4:Array.from(document.querySelectorAll('#teams .hostbtn[data-host="4a"]')).map(e=>e.textContent.trim()),
+                                          h5:Array.from(document.querySelectorAll('#teams .hostbtn[data-host="5a"]')).map(e=>e.textContent.trim())})""")
+            chk.add(len(shown["h4"]) == 1 and all(x == "7호" for x in shown["h4"])
+                    and len(shown["h5"]) == 1 and all(x == "호기" for x in shown["h5"]), G,
+                    "저장 뒤 4a 버튼은 '7호', 5a(8·9·10번 줄)는 '호기' 그대로", str(shown))
             # 이름 눌러 1·2·3 자리 편집 → 저장 → 기준 줄에 반영
             s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
             s.page.wait_for_timeout(300)
@@ -3447,8 +3644,9 @@ def main():
             rows_after = (late2[0]["rows"] + sp62[0]["rows"]) if (late2 and sp62) else []
             ok_re = bool(late2) and bool(sp62) and len(late2[0]["rows"]) == 4 and len(sp62[0]["rows"]) == 1 \
                 and len(rows_after) == 5 \
-                and rows_after[0]["nums"] == [15, 11, 14] and rows_after[-1]["nums"] == [16, 12, 13]
-            chk.add(ok_re, G, "편집 뒤 기준 5줄에 바뀐 자리 반영(1줄 15·11·14 / 5줄 16·12·13) · 06:00 설명은 4줄 뒤 그대로",
+                and rows_after[0]["nums"] == [15, 11, 14] and rows_after[-1]["nums"] == [10, 8, 9] \
+                and rows_after[3]["nums"] == [16, 12, 13]
+            chk.add(ok_re, G, "편집 뒤 기준 5줄에 바뀐 자리 반영(1줄 15·11·14 / 4줄 16·12·13 / 5줄 8·9·10번) · 06:00 설명은 4줄 뒤 그대로",
                     (str(rows_after[0]["nums"]) + " / " + str(rows_after[-1]["nums"]) + " / note rows=" + str(len(sp62[0]["rows"]))) if rows_after else str(bl2)[:200])
             chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
             s.close()
@@ -3461,18 +3659,34 @@ def main():
                                    "tc": [{"k": "3", "h": 5, "d": "out", "f": 11, "t": 16}],
                                    "at": "2026-12-20T13:38:00.000Z", "by": "반장"}
             scenario_state(mut_tc5)
+            STATE["board"]["host"]["2026-12-20"] = {"h": {"1a": 1, "1b": 6, "2a": 7, "2b": 9, "3a": 11, "3b": 12, "4a": 13, "4b": 14},
+                                                "at": "2026-12-20T13:38:00.000Z", "by": "반장"}
             s = Session(browser, port); s.view("2026-12-20", "n2")
             flow5 = teams_flow(s.page)
             rows5 = [f for f in flow5 if f["t"] == "row"]
             chk.add(len(rows5) == 4 and sorted(n for f in rows5 for n in f["nums"]) == sorted([1, 2, 14, 17, 3, 15, 5, 4, 16, 13, 12, 11]), G,
-                    "05:00 전 위 카드 4줄 12명 그대로(1·2·14 / 17·3·15 / 5·4·16 / 13·12·11)",
+                    "05:00 구분선 앞뒤 4줄 12명 전원 유지",
                     str([f["nums"] for f in rows5]))
             nt5 = [f for f in flow5 if f["t"] == "tcsplit"]
+            ti5 = [i for i, f in enumerate(flow5) if f["t"] == "tcsplit"]
+            above5 = [f["nums"] for f in flow5[:ti5[0]] if f["t"] == "row"] if ti5 else []
+            below5 = [f["nums"] for f in flow5[ti5[0] + 1:] if f["t"] == "row"] if ti5 else []
+            chk.add(above5 == [[1, 2, 17], [3, 5, 4]], G,
+                    "05:00 구분선 위 2줄 = 07:00까지 남는 1·2·3·4·5·17번끼리 짝(1·2·17 / 3·5·4)", str(above5))
+            chk.add(below5 == [[14, 15, 16], [13, 12, 11]], G,
+                    "05:00 구분선 아래 2줄 = 05:00에 함께 퇴근하는 11~16번끼리 짝(14·15·16 / 13·12·11)", str(below5))
             chk.add(len(nt5) == 1 and "05:00" in nt5[0]["s"] and "11~16번" in nt5[0]["s"] and "남은 6명" in nt5[0]["s"]
                     and "07:00 종료" in nt5[0]["s"], G,
                     "한 줄 설명 = 🕒 05:00 · 11~16번 퇴근 · 남은 6명 07:00 종료", str([f["s"] for f in nt5]))
             chk.add(len([f for f in flow5 if f["t"] == "row"]) == 4, G, "05:00 이후 남은 조 카드 3줄(빈 자리 포함)을 또 그리지 않음",
                     f"전체 줄={len([f for f in flow5 if f['t'] == 'row'])}")
+            hr5 = dom_team_rows(s.page)
+            hosttxt5 = s.page.evaluate("""()=>Array.from(document.querySelectorAll('#teams .team')).map(e=>
+              Array.from(e.querySelectorAll('.hostbtn')).map(b=>b.textContent.trim()))""")
+            chk.add(hosttxt5 == [["1호", "6호"], ["7호", "9호"], ["11호", "12호"], ["13호", "14호"]], G,
+                    "위/아래 그룹 편성 뒤 저장된 호기도 새 줄에 그대로 매칭 — 1호·6호 / 7호·9호 / 11호·12호 / 13호·14호", str(hosttxt5))
+            chk.add([r["hosts"] for r in hr5] == [["1a", "1b"], ["2a", "2b"], ["3a", "3b"], ["4a", "4b"]], G,
+                    "호기 버튼 키도 줄 번호순(1a·1b / 2a·2b / 3a·3b / 4a·4b)으로 겹침 없음", str([r["hosts"] for r in hr5]))
             fr5 = frame_counts(s.page)
             chk.add(fr5["teams"] == 4 and fr5["note"] == 1 and fr5["blank"] == 0 and fr5["order"] == ["team", "team", "note", "team", "team"], G,
                     "고정 틀: 4줄 + 05:00 설명 1 = 야간 5칸 (빈 박스 0개)", str(fr5))
@@ -3492,8 +3706,15 @@ def main():
             s = Session(browser, port); s.view("2026-12-20", "n2")
             flow4 = teams_flow(s.page)
             rows4 = [f for f in flow4 if f["t"] == "row"]
+            ti4 = [i for i, f in enumerate(flow4) if f["t"] == "tcsplit"]
             chk.add(len(rows4) == 4 and sorted(n for f in rows4 for n in f["nums"]) == sorted([1, 2, 14, 17, 3, 15, 5, 4, 16, 13, 12, 11]), G,
-                    "04:00 전 기준 카드 4줄 12명 그대로(1·2·14 / 17·3·15 / 5·4·16 / 13·12·11)", str([f["nums"] for f in rows4]))
+                    "04:00 전 기준 카드 4줄 12명", str([f["nums"] for f in rows4]))
+            above4 = [f["nums"] for f in flow4[:ti4[0]] if f["t"] == "row"] if ti4 else []
+            below4 = [f["nums"] for f in flow4[ti4[0] + 1:] if f["t"] == "row"] if ti4 else []
+            chk.add(above4 == [[1, 2, 14], [17, 3, 15], [5, 4, 16]], G,
+                    "04:00 구분선 위 3줄 = 07:00까지 남는 9명끼리(1·2·14 / 17·3·15 / 5·4·16)", str(above4))
+            chk.add(below4 == [[13, 12, 11]], G,
+                    "04:00 구분선 아래 1줄 = 04:00에 퇴근하는 11~13번끼리 짝(13·12·11)", str(below4))
             nt4 = [f for f in flow4 if f["t"] == "tcsplit"]
             chk.add(len(nt4) == 1 and "04:00" in nt4[0]["s"] and "11~13번" in nt4[0]["s"] and "남은 9명" in nt4[0]["s"]
                     and "07:00 종료" in nt4[0]["s"], G,
@@ -3518,7 +3739,14 @@ def main():
             fr44 = frame_counts(s.page)
             chk.add(fr44["teams"] == 4 and fr44["note"] == 2 and fr44["blank"] == 0
                     and fr44["order"] == ["team", "team", "note", "team", "note", "team"], G,
-                    "연속 tc 2개: 기준 4줄 + 설명 2 = 각자 2줄 뒤(05:00)·3줄 뒤(03:00) 자리에 끼워지고 서로 밀지 않음", str(fr44))
+                    "연속 tc 2개: 남는 2줄 + (05:00) 퇴근조 1줄 + (03:00) 퇴근조 1줄 — 설명 2개가 각자 2줄 뒤·3줄 뒤 자리에", str(fr44))
+            flow44 = teams_flow(s.page)
+            seq44 = ([("row" if f["t"] == "row" else f["t"]) for f in flow44 if f["t"] != "head"])
+            chk.add(seq44 == ["row", "row", "tcsplit", "row", "tcsplit", "row"]
+                    and flow44[1]["nums"] == [1, 2, 17] and flow44[2]["nums"] == [3, 5, 4]
+                    and flow44[4]["nums"] == [14, 15, 16] and flow44[6]["nums"] == [13, 12, 11], G,
+                    "늦게 퇴근하는 그룹 → 먼저 퇴근하는 그룹 순: 위 1·2·17 / 3·5·4 · (05:00) 14·15·16 · (03:00) 13·12·11",
+                    str([(f["t"], f.get("nums")) for f in flow44]))
             nt44 = s.page.evaluate("()=>Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim())")
             chk.add(len(nt44) == 2 and "05:00" in nt44[0] and "남은 6명" in nt44[0] and "03:00" in nt44[1] and "남은 9명" in nt44[1], G,
                     "설명 순서 = 2줄 뒤 자리에 05:00(남은 6명 07:00 종료) · 3줄 뒤 자리에 03:00(남은 9명 · 05:00까지)", str(nt44))
@@ -3540,13 +3768,16 @@ def main():
             if sp22:
                 chk.add("8~10번" in sp22["s"] and "남은 12명" in sp22["s"] and "24:00 종료" in sp22["s"], G,
                         "한 줄 설명 문구 = 🕒 22:00 8~10번 퇴근 · 남은 12명 24:00 종료", sp22["s"])
-                chk.add(len(sp22["rows"]) == 1, G, "22:00 설명은 4줄 뒤(남은 12명=4줄 · 4번 카드와 5번 카드 사이) — 남은 조 카드 4줄을 또 그리지 않음", f"뒤 rows={len(sp22['rows'])}")
+                chk.add(len(sp22["rows"]) == 1 and sp22["rows"][0]["nums"] == [10, 8, 9], G,
+                        "22:00 설명 아래 1줄 = 먼저 퇴근하는 8~10번끼리(10·8·9) — 남는 12명끼리의 카드를 또 그리지 않음", f"뒤 rows={[r['nums'] for r in sp22['rows']]}")
                 idx = bl.index(sp22)
                 pre_rows = [r for x in bl[:idx] for r in x["rows"]]
                 all_rows22 = pre_rows + sp22["rows"]
                 pre_nums = sorted(n for r in all_rows22 for n in r["nums"])
                 chk.add(len(pre_rows) == 4 and len(all_rows22) == 5 and pre_nums == sorted(W5_1220), G,
-                        "19:00~22:00(21:00 출근 2줄 포함) 기준 카드 5줄 15명 전원 줄 유지 — 설명 뒤 5번째 카드까지", f"앞={len(pre_rows)} 전체={len(all_rows22)} 인원={pre_nums}")
+                        "19:00~22:00(21:00 출근 2줄 포함) 카드 5줄 15명 — 설명 위 4줄은 남는 12명", f"앞={len(pre_rows)} 전체={len(all_rows22)} 인원={pre_nums}")
+                chk.add(sorted(n for r in pre_rows for n in r["nums"]) == sorted(set(W5_1220) - {8, 9, 10}), G,
+                        "22:00 구분선 위 4줄 = 8·9·10번을 뺀 12명(15·16·14 / 1·2·17 / 5·4·3 / 11·12·13)", str([r["nums"] for r in pre_rows]))
                 chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in all_rows22), G,
                         "기준 5줄 모두 호기 버튼 2개 · 1·2·3 자리 버튼 3개",
                         str([(r["nums"], r["hosts"], r["slots"]) for r in all_rows22])[:240])
@@ -3576,11 +3807,11 @@ def main():
             chk.add(bool(af), G, "주간(08:00~18:00) 한 밴드에 tc가 있으면 주간 후반 구간 경계(tcseg) 생김",
                     " | ".join(x["s"] for x in bl if x["t"] == "tcseg"))
             if af:
-                chk.add("13:00~15:00" in af["s"] and "3줄 9명" in af["s"] and "3갱" in af["s"], G,
-                        "블록 머리 = ☀️ 주간 후반 13:00~15:00 · 3갱 · 3줄 9명", af["s"])
+                chk.add("13:00~15:00" in af["s"] and "4줄 9명" in af["s"] and "3갱" in af["s"], G,
+                        "블록 머리 = ☀️ 주간 후반 13:00~15:00 · 3갱 · 4줄 9명(남는 7명 3줄 + 퇴근하는 1·2번 1줄)", af["s"])
                 nums = sorted(n for r in af["rows"] for n in r["nums"])
-                chk.add(len(af["rows"]) == 3 and nums == sorted(W3_1220), G,
-                        "13:00~15:00 블록 = 3줄 9명(14~17·1~5번)", f"줄={len(af['rows'])} 인원={nums}")
+                chk.add(len(af["rows"]) == 3 and nums == [3, 4, 5, 14, 15, 16, 17], G,
+                        "주간 후반 구분선 위 3줄 = 18:00까지 남는 7명(15·16·14 / 17·5·4 / 3)", f"줄={len(af['rows'])} 인원={nums}")
                 chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in af["rows"]), G,
                         "주간 후반 3줄 모두 호기 버튼 2개 · 1·2·3 자리 버튼 3개",
                         str([(r["nums"], r["hosts"], r["slots"]) for r in af["rows"]]))
@@ -3589,7 +3820,8 @@ def main():
             chk.add(bool(sp15) and "1~2번" in sp15["s"] and "남은 7명" in sp15["s"] and "18:00 종료" in sp15["s"], G,
                     "한 줄 설명 = 🕒 15:00 1~2번 퇴근 · 남은 7명 18:00 종료", sp15["s"] if sp15 else "없음")
             if sp15:
-                chk.add(len(sp15["rows"]) == 0, G, "15:00 이후 남은 조 카드 3줄(빈 자리 포함)을 또 그리지 않음", f"rows={len(sp15['rows'])}")
+                chk.add(len(sp15["rows"]) == 1 and sp15["rows"][0]["nums"] == [1, 2], G,
+                        "15:00 설명 아래 1줄 = 먼저 퇴근하는 1~2번끼리 짝(1·2) — 남는 7명끼리의 카드를 또 그리지 않음", f"rows={[r['nums'] for r in sp15['rows']]}")
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
@@ -3611,14 +3843,15 @@ def main():
                 idx = bl.index(sp10)
                 pre = bl[idx - 1] if idx > 0 else None
                 chk.add(bool(pre) and pre["t"] == "div" and "주간 전반" in pre["s"] and len(pre["rows"]) == 2
-                        and sorted(n for r in pre["rows"] for n in r["nums"]) == sorted([1, 2, 4, 17, 3, 5]), G,
-                        "수정 전 주간 전반 2줄 6명(1·2·4 / 17·3·5)", (pre["s"][:40] + " " + str([r["nums"] for r in pre["rows"]])) if pre else "없음")
+                        and sorted(n for r in pre["rows"] for n in r["nums"]) == sorted([1, 4, 17, 5]), G,
+                        "수정 전 주간 전반 구분선 위 2줄 = 남는 4명(1·4·17 / 5)", (pre["s"][:40] + " " + str([r["nums"] for r in pre["rows"]])) if pre else "없음")
                 if pre:
                     chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in pre["rows"])
-                            and pre["rows"][0]["slots"] == ["1a", "1b", "3b"] and pre["rows"][1]["slots"] == ["2a", "2b", "3a"], G,
-                            "수정 전 2줄 — 1·2·3 자리가 기준 자리(4→3b · 5→3a)로 편집 연결 · 호기 2개씩",
+                            and pre["rows"][0]["slots"] == ["1a", "3b", "2a"] and pre["rows"][1]["slots"] == ["3a", "2b", "2gt"], G,
+                            "위 2줄 — 1·2·3 자리가 기준 자리(4→3b · 5→3a · 17→2a)로 편집 연결 · 호기 2개씩",
                             str([(r["hosts"], r["slots"]) for r in pre["rows"]]))
-                chk.add(len(sp10["rows"]) == 0, G, "10:00 이후 남은 조 카드 2줄을 또 그리지 않음", f"rows={len(sp10['rows'])}")
+                chk.add(len(sp10["rows"]) == 1 and sp10["rows"][0]["nums"] == [2, 3], G,
+                        "10:00 설명 아래 1줄 = 먼저 퇴근하는 2~3번끼리 짝(2·3) — 남는 4명끼리의 카드를 또 그리지 않음", f"rows={[r['nums'] for r in sp10['rows']]}")
                 # 수정 전 구간의 4 유영훈 자리 클릭 → 기준 3갱 3번 자리 시트
                 s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
                 s.page.wait_for_timeout(300)
@@ -3648,12 +3881,12 @@ def main():
             s2bl = [x for x in bl if x["t"] == "tcsplit" and "03:00" in x["s"]]
             if chk.add(bool(s2bl), G, "12/21 후반 03:00 한 줄 설명 블록 있음", " | ".join(x["s"] for x in bl if x["t"] == "tcsplit")):
                 chk.add("1~2번" in s2bl[0]["s"] and "남은 4명" in s2bl[0]["s"], G, "설명 = 🕒 03:00 1~2번 퇴근 남은 4명 07:00 종료", s2bl[0]["s"])
-                chk.add(len(s2bl[0]["rows"]) == 0, G, "03:00 이후 남은 조 카드 없음", f"rows={len(s2bl[0]['rows'])}")
+                chk.add(len(s2bl[0]["rows"]) == 1 and s2bl[0]["rows"][0]["nums"] == [1, 2], G, "03:00 설명 아래 1줄 = 퇴근하는 1~2번끼리", f"rows={[r['nums'] for r in s2bl[0]['rows']]}")
                 s2e = s.page.evaluate("""()=>Array.from(document.querySelectorAll('#teams .seg2team')).map(e=>({
                     nums:Array.from(e.querySelectorAll('.nmslot .no')).map(x=>x.textContent.trim()).filter(Boolean).map(Number),
                     s2:Array.from(e.querySelectorAll('button.nmslot[data-s2team]')).map(b=>b.getAttribute('data-s2team')+b.getAttribute('data-s2pos'))}))""")
-                chk.add(len(s2e) == 2 and all(len(x["s2"]) == 3 for x in s2e) and sorted(n for x in s2e for n in x["nums"]) == [1, 2, 5, 6, 7, 17], G,
-                        "편집 켜짐 — 위 기준 2줄(6명) 모두 후반 자리 버튼 3개", str(s2e))
+                chk.add(len(s2e) == 3 and all(len(x["s2"]) == 3 for x in s2e) and sorted(n for x in s2e for n in x["nums"]) == [1, 2, 5, 6, 7, 17], G,
+                        "편집 켜짐 — 남는 2줄(4명) + 퇴근조 1줄(1·2번) 모두 후반 자리 버튼 3개", str(s2e))
                 s.page.evaluate("""()=>{const bs=Array.from(document.querySelectorAll('#teams button.nmslot[data-s2team="2"][data-s2pos="a"]')); bs[bs.length-1].click();}""")
                 s.page.wait_for_timeout(300)
                 st = s.page.evaluate("()=>document.getElementById('slotTitle').textContent")
@@ -3738,7 +3971,7 @@ def main():
             chk.add(5 in r["retire"] and 14 not in r["retire"], G, "후반에서 빠진 5번은 24시 퇴근 · 넣은 14번은 후반 잔류", str(r["retire"]))
             s.page.evaluate("()=>document.querySelector('#teams .seg2team .nmslot[data-s2team=\"2\"][data-s2pos=\"b\"]').click()")
             s.page.wait_for_timeout(300)
-            s.page.evaluate("()=>document.querySelector('#slotBody [data-s2swap=\"1:b\"]').click()")
+            s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const b=c.seg2.teams[0].b; const btn=document.querySelector('#slotBody [data-s2put="'+b+'"]'); if(btn) btn.click();}""")
             s.page.wait_for_timeout(400)
             r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), next:DP.earlyInfo('2026-12-21').next};}""")
             chk.add(r["s2"][0][2] == 1 and r["s2"][1][2] == 17, G, "후반 자리끼리 맞바꾸기(1줄 b ↔ 2줄 b) 반영", str(r["s2"]))
@@ -4254,6 +4487,8 @@ def main():
             check_solo03(chk, browser, port)
             # 연차달력 순번 — 배차 발송(확정) 후에만 이동 (my-leave-cal HTML 이 있으면)
             check_leavecal_sent(chk, browser)
+            # 🦅 독수리 배차(2시간 이내) · 반원 22명 교체 탭 · 🦅 독수리 배차 옆 메모
+            check_eagle_memo(chk, browser, port)
 
             browser.close()
 

@@ -17,7 +17,7 @@ Cloudflare Worker 하나가 화면(`app.html`)·API·Cron 알림·Web Push를 �
 
 ```bash
 python3 build.py          # app.html + manifest + sw.js + 아이콘 → worker.js
-python3 verify_rules.py   # 회귀 검증 (현재 813/813)
+python3 verify_rules.py   # 회귀 검증 (현재 853/853)
 ./deploy-preview.sh       # GH Pages 정적 미리보기만 갱신 (실서버 Worker 아님)
 ```
 
