@@ -34,6 +34,9 @@
      + 12/20 야간 후반 06시 8~10번 퇴근: 야간 후반 01:00~06:00 5줄 15명(8·9·10 포함) + 06:00 한 줄 설명
        (🕒 06:00 8~10번 퇴근 · 남은 12명 07:00 종료, 남은 조 카드 중복 없음) · 기준 5줄에 1·2·3 자리·호기 버튼(기준 줄 번호 키) · 클릭·저장 검증
      + 12/20 야간 후반 05시 11~16번 퇴근(sa-a-4-4): 위 4줄 + 🕒 05:00 설명 1줄 = 야간 5칸(빈 박스 0)
+     + 중간 퇴근 한 줄 설명(tcnote)은 남은 인원이 차지하는 줄 수 keepRows=Math.ceil(남은 인원/3) 뒤 카드 사이에
+       — 12/20 05:00 11~16번(남은 6명=2줄) → 2번 카드와 3번 카드 사이(index 2) / 04:00 11~13번(남은 9명=3줄) → 3번 카드와 4번 카드 사이(index 3)
+       / 연속 tc 2개(03:00 11~13번 → 05:00 11~16번)도 각자 남은 줄 위치에 밀리지 않게
      + 주간 후반(15시 1~2번) / 야간 전반(22시 8~10번) / 4구간 주간 전반(10시 2~3번) tc 분할 검증
   ⑦ 평일 야간 후반 스위치 [전반과 동일] ↔ [후반만 변경] (board[iso].n2 · 후반 자리 수동 수정 t2)
      - 12/23 변동 없음 = 기본 전반과 동일(전반 줄·자리 복사) · 12/21 기본 후반만 변경 · 스위치 클릭 · 후반 칸 편집/맞바꾸기/초기화
@@ -3315,12 +3318,14 @@ def main():
                 ts = flow[ti[0]]["s"]
                 chk.add("03:00" in ts and "8~12번" in ts and "퇴근" in ts, G, "구분선 문구 = 🕒 03:00 8~12번 퇴근", ts)
                 after = [f for f in flow[ti[0] + 1:] if f["t"] == "row"]
-                chk.add(len(after) == 0, G, "03:00 이후 남은 조 카드를 또 그리지 않음(중복 카드 없음)", f"이후 줄={len(after)}")
+                allrows = [f for f in flow if f["t"] == "row"]
+                nums_all = sorted(n for f in allrows for n in f["nums"])
+                chk.add(len(after) == 1 and len(allrows) == 5, G,
+                        "03:00 이후 남은 조 카드를 또 그리지 않음(기준 카드 5줄뿐 · 설명 뒤 5번째 카드 1줄)", f"이후 줄={len(after)} 전체={len(allrows)}")
                 chk.add("남은 10명" in ts and "06:00 종료" in ts, G, "한 줄 설명에 남은 인원·종료 시각 = 남은 10명 06:00 종료", ts)
                 before = [f for f in flow[:ti[0]] if f["t"] == "row"]
-                nums_before = sorted(n for f in before for n in f["nums"])
-                chk.add(len(before) == 5 and set(range(8, 13)).issubset(set(nums_before)) and set(W5).issubset(set(nums_before)), G,
-                        "03:00 전에는 5갱 15명 전원이 위 카드 줄에 있음(01:00~03:00)", str(nums_before))
+                chk.add(len(before) == 4 and set(range(8, 13)).issubset(set(nums_all)) and set(W5).issubset(set(nums_all)), G,
+                        "남은 10명 = 4줄 뒤(4번 카드와 5번 카드 사이)에 설명 · 기준 5줄 15명 전원 유지(01:00~03:00)", f"앞={len(before)} 인원={nums_all}")
             fr = frame_counts(s.page)
             chk.add(fr["teams"] == 5 and fr["note"] == 1 and fr["blank"] == 0, G,
                     "고정 틀: 배차 5줄 + 한 줄 설명 1 = 5칸 → 빈 박스 0개", str(fr))
@@ -3369,15 +3374,17 @@ def main():
             bl = tc_blocks(s.page)
             late = [x for x in bl if x["t"] == "div" and "야간 후반" in x["s"]]
             late = late[0] if late else None
+            sp6 = [x for x in bl if x["t"] == "tcsplit" and "06:00" in x["s"]]
+            sp6 = sp6[0] if sp6 else None
             chk.add(bool(late), G, "[야·후] 야간 후반 헤더 아래 01:00~06:00 5갱 블록 생김",
                     " | ".join(x["s"] for x in bl))
             if late:
                 chk.add("🕛 야간 후반 (01:00~07:00) · 5갱" in late["s"] and "06시 8~10번 퇴근" in late["s"], G,
                         "[야·후] 블록 머리 = 🕛 야간 후반 (01:00~07:00) · 5갱 · 06시 8~10번 퇴근", late["s"])
-                rows = late["rows"]
+                rows = late["rows"] + (sp6["rows"] if sp6 else [])      # 설명 뒤에 이어지는 5번째 기준 카드까지 합쳐서 5줄
                 nums = sorted(n for r in rows for n in r["nums"])
-                chk.add(len(rows) == 5 and nums == sorted(W5_1220), G,
-                        "01:00~06:00 블록 = 5줄 15명 (8·9·10번 포함)", f"줄={len(rows)} 인원={nums}")
+                chk.add(len(late["rows"]) == 4 and bool(sp6) and len(sp6["rows"]) == 1 and len(rows) == 5 and nums == sorted(W5_1220), G,
+                        "01:00~06:00 기준 카드 5줄 15명 (8·9·10번 포함) — 남은 12명 = 4줄 뒤 설명, 5번째 카드가 설명 뒤", f"앞={len(late['rows'])} 뒤={len(sp6['rows']) if sp6 else -1} 인원={nums}")
                 chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 for r in rows), G,
                         "01:00~06:00 5줄 모두 호기 버튼 2개(클릭 가능한 버튼)",
                         str([(r["nums"], r["hosts"], r["ghosts"]) for r in rows]))
@@ -3385,17 +3392,16 @@ def main():
                         "01:00~06:00 5줄 모두 1·2·3 자리 편집 버튼 3개", str([r["slots"] for r in rows]))
                 chk.add([r["hosts"] for r in rows] == [["1a", "1b"], ["2a", "2b"], ["3a", "3b"], ["4a", "4b"], ["5a", "5b"]], G,
                         "01:00~06:00 줄 호기 키 = 1a·1b … 5a·5b (기준 줄 번호 그대로)", str([r["hosts"] for r in rows]))
-            sp6 = [x for x in bl if x["t"] == "tcsplit" and "06:00" in x["s"]]
-            sp6 = sp6[0] if sp6 else None
             chk.add(bool(sp6), G, "06:00 8~10번 퇴근 자리에 한 줄 설명(tcsplit · tcnote) 생김",
                     " | ".join(x["s"] for x in bl if x["t"] == "tcsplit"))
             if sp6:
                 chk.add("8~10번" in sp6["s"] and "남은 12명" in sp6["s"] and "07:00 종료" in sp6["s"], G,
                         "한 줄 설명 문구 = 🕒 06:00 8~10번 퇴근 · 남은 12명 07:00 종료", sp6["s"])
-                chk.add(len(sp6["rows"]) == 0, G, "06:00 이후 남은 조 카드 4줄을 또 그리지 않음", f"rows={len(sp6['rows'])}")
-                idx6 = bl.index(sp6)
-                chk.add(all(x["t"] == "tcsplit" for x in bl[idx6 + 1:]), G, "06:00 설명 뒤 추가 배차 블록 없음",
-                        str([x["t"] for x in bl[idx6 + 1:]]))
+                chk.add(bool(late) and len(late["rows"]) == 4 and len(sp6["rows"]) == 1, G,
+                        "06:00 설명은 4줄 뒤(4번 카드와 5번 카드 사이 · 남은 12명=4줄) — 남은 조 카드 4줄을 또 그리지 않음",
+                        f"앞={len(late['rows']) if late else -1} 뒤={len(sp6['rows'])}")
+                chk.add(bl.index(sp6) == len(bl) - 1 and len(sp6["rows"]) == 1, G, "06:00 설명 뒤 추가 배차 블록 없음 — 5번째 기준 카드 1줄만 이어짐",
+                        str([x["t"] for x in bl[bl.index(sp6) + 1:]]))
             fr6 = frame_counts(s.page)
             chk.add(fr6["teams"] == 5 and fr6["note"] == 1 and fr6["blank"] == 0, G,
                     "고정 틀: 5갱 5줄 + 한 줄 설명 → 빈 박스 0개", str(fr6))
@@ -3438,10 +3444,12 @@ def main():
             bl2 = tc_blocks(s.page)
             late2 = [x for x in bl2 if x["t"] == "div" and "야간 후반" in x["s"]]
             sp62 = [x for x in bl2 if x["t"] == "tcsplit" and "06:00" in x["s"]]
-            ok_re = bool(late2) and bool(sp62) and len(sp62[0]["rows"]) == 0 \
-                and late2[0]["rows"][0]["nums"] == [15, 11, 14] and late2[0]["rows"][-1]["nums"] == [16, 12, 13]
-            chk.add(ok_re, G, "편집 뒤 기준 5줄에 바뀐 자리 반영(1줄 15·11·14 / 5줄 16·12·13) · 06:00 설명은 그대로",
-                    (str(late2[0]["rows"][0]["nums"]) + " / " + str(late2[0]["rows"][-1]["nums"]) + " / note rows=" + str(len(sp62[0]["rows"]))) if (late2 and sp62) else str(bl2)[:200])
+            rows_after = (late2[0]["rows"] + sp62[0]["rows"]) if (late2 and sp62) else []
+            ok_re = bool(late2) and bool(sp62) and len(late2[0]["rows"]) == 4 and len(sp62[0]["rows"]) == 1 \
+                and len(rows_after) == 5 \
+                and rows_after[0]["nums"] == [15, 11, 14] and rows_after[-1]["nums"] == [16, 12, 13]
+            chk.add(ok_re, G, "편집 뒤 기준 5줄에 바뀐 자리 반영(1줄 15·11·14 / 5줄 16·12·13) · 06:00 설명은 4줄 뒤 그대로",
+                    (str(rows_after[0]["nums"]) + " / " + str(rows_after[-1]["nums"]) + " / note rows=" + str(len(sp62[0]["rows"]))) if rows_after else str(bl2)[:200])
             chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
             s.close()
 
@@ -3466,8 +3474,54 @@ def main():
             chk.add(len([f for f in flow5 if f["t"] == "row"]) == 4, G, "05:00 이후 남은 조 카드 3줄(빈 자리 포함)을 또 그리지 않음",
                     f"전체 줄={len([f for f in flow5 if f['t'] == 'row'])}")
             fr5 = frame_counts(s.page)
-            chk.add(fr5["teams"] == 4 and fr5["note"] == 1 and fr5["blank"] == 0 and fr5["order"] == ["team", "team", "team", "team", "note"], G,
+            chk.add(fr5["teams"] == 4 and fr5["note"] == 1 and fr5["blank"] == 0 and fr5["order"] == ["team", "team", "note", "team", "team"], G,
                     "고정 틀: 4줄 + 05:00 설명 1 = 야간 5칸 (빈 박스 0개)", str(fr5))
+            chk.add(fr5["order"].index("note") == 2 if "note" in fr5["order"] else False, G,
+                    "12/20 05:00 11~16번 퇴근(남은 6명=2줄) → tcnote가 2번 카드와 3번 카드 사이(index 2)", str(fr5["order"]))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H-3c: 12/20 야간 후반 04시 11~13번 퇴근 — 남은 9명 = 3줄 뒤(3번 카드와 4번 카드 사이, index 3) ----------
+            G = "⑥ 출퇴근 지정 tc / 12-20 야간 후반 04시 11~13번 퇴근 (tcnote 카드 사이 · index 3)"
+            def mut_tc4(b):
+                b["2026-12-20"] = {"t": [[1, 2, 14], [17, 3, 15], [5, 4, 16], [13, 12, 11]], "x": [], "o": [], "s": [],
+                                   "g": "sa-a-4-4", "te": [None, None, None, 7], "lt": "20",
+                                   "tc": [{"k": "3", "h": 4, "d": "out", "f": 11, "t": 13}],
+                                   "at": "2026-12-20T13:38:00.000Z", "by": "반장"}
+            scenario_state(mut_tc4)
+            s = Session(browser, port); s.view("2026-12-20", "n2")
+            flow4 = teams_flow(s.page)
+            rows4 = [f for f in flow4 if f["t"] == "row"]
+            chk.add(len(rows4) == 4 and sorted(n for f in rows4 for n in f["nums"]) == sorted([1, 2, 14, 17, 3, 15, 5, 4, 16, 13, 12, 11]), G,
+                    "04:00 전 기준 카드 4줄 12명 그대로(1·2·14 / 17·3·15 / 5·4·16 / 13·12·11)", str([f["nums"] for f in rows4]))
+            nt4 = [f for f in flow4 if f["t"] == "tcsplit"]
+            chk.add(len(nt4) == 1 and "04:00" in nt4[0]["s"] and "11~13번" in nt4[0]["s"] and "남은 9명" in nt4[0]["s"]
+                    and "07:00 종료" in nt4[0]["s"], G,
+                    "한 줄 설명 = 🕒 04:00 · 11~13번 퇴근 · 남은 9명 07:00 종료", str([f["s"] for f in nt4]))
+            fr4 = frame_counts(s.page)
+            chk.add(fr4["teams"] == 4 and fr4["note"] == 1 and fr4["blank"] == 0 and fr4["order"] == ["team", "team", "team", "note", "team"], G,
+                    "고정 틀: 4줄 + 04:00 설명 1 = 야간 5칸 (빈 박스 0개)", str(fr4))
+            chk.add(fr4["order"].index("note") == 3 if "note" in fr4["order"] else False, G,
+                    "12/20 04:00 11~13번 퇴근(남은 9명=3줄) → tcnote가 3번 카드와 4번 카드 사이(index 3)", str(fr4["order"]))
+            chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+            s.close()
+
+            # ---------- 시나리오 H-3d: 연속 중간 퇴근 2개(03:00 11~13번 → 05:00 11~16번) — 각자 남은 줄 위치(3줄 뒤 · 2줄 뒤)에 순서대로, 밀리지 않음 ----------
+            G = "⑥ 출퇴근 지정 tc / 12-20 야간 후반 연속 중간 퇴근 2개 (tcnote 위치 밀림 없음)"
+            def mut_tc44(b):
+                b["2026-12-20"] = {"t": [[1, 2, 14], [17, 3, 15], [5, 4, 16], [13, 12, 11]], "x": [], "o": [], "s": [],
+                                   "g": "sa-a-4-4", "te": [None, None, None, 7], "lt": "20",
+                                   "tc": [{"k": "3", "h": 3, "d": "out", "f": 11, "t": 13}, {"k": "3", "h": 5, "d": "out", "f": 11, "t": 16}],
+                                   "at": "2026-12-20T13:38:00.000Z", "by": "반장"}
+            scenario_state(mut_tc44)
+            s = Session(browser, port); s.view("2026-12-20", "n2")
+            fr44 = frame_counts(s.page)
+            chk.add(fr44["teams"] == 4 and fr44["note"] == 2 and fr44["blank"] == 0
+                    and fr44["order"] == ["team", "team", "note", "team", "note", "team"], G,
+                    "연속 tc 2개: 기준 4줄 + 설명 2 = 각자 2줄 뒤(05:00)·3줄 뒤(03:00) 자리에 끼워지고 서로 밀지 않음", str(fr44))
+            nt44 = s.page.evaluate("()=>Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim())")
+            chk.add(len(nt44) == 2 and "05:00" in nt44[0] and "남은 6명" in nt44[0] and "03:00" in nt44[1] and "남은 9명" in nt44[1], G,
+                    "설명 순서 = 2줄 뒤 자리에 05:00(남은 6명 07:00 종료) · 3줄 뒤 자리에 03:00(남은 9명 · 05:00까지)", str(nt44))
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
@@ -3486,15 +3540,16 @@ def main():
             if sp22:
                 chk.add("8~10번" in sp22["s"] and "남은 12명" in sp22["s"] and "24:00 종료" in sp22["s"], G,
                         "한 줄 설명 문구 = 🕒 22:00 8~10번 퇴근 · 남은 12명 24:00 종료", sp22["s"])
-                chk.add(len(sp22["rows"]) == 0, G, "22:00 이후 남은 조 카드 4줄을 또 그리지 않음", f"rows={len(sp22['rows'])}")
+                chk.add(len(sp22["rows"]) == 1, G, "22:00 설명은 4줄 뒤(남은 12명=4줄 · 4번 카드와 5번 카드 사이) — 남은 조 카드 4줄을 또 그리지 않음", f"뒤 rows={len(sp22['rows'])}")
                 idx = bl.index(sp22)
                 pre_rows = [r for x in bl[:idx] for r in x["rows"]]
-                pre_nums = sorted(n for r in pre_rows for n in r["nums"])
-                chk.add(len(pre_rows) == 5 and pre_nums == sorted(W5_1220), G,
-                        "19:00~22:00(21:00 출근 2줄 포함) 5줄 15명 전원 줄 유지", f"줄={len(pre_rows)} 인원={pre_nums}")
-                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in pre_rows), G,
-                        "22:00 전 5줄 모두 호기 버튼 2개 · 1·2·3 자리 버튼 3개",
-                        str([(r["nums"], r["hosts"], r["slots"]) for r in pre_rows])[:240])
+                all_rows22 = pre_rows + sp22["rows"]
+                pre_nums = sorted(n for r in all_rows22 for n in r["nums"])
+                chk.add(len(pre_rows) == 4 and len(all_rows22) == 5 and pre_nums == sorted(W5_1220), G,
+                        "19:00~22:00(21:00 출근 2줄 포함) 기준 카드 5줄 15명 전원 줄 유지 — 설명 뒤 5번째 카드까지", f"앞={len(pre_rows)} 전체={len(all_rows22)} 인원={pre_nums}")
+                chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 and len(r["slots"]) == 3 for r in all_rows22), G,
+                        "기준 5줄 모두 호기 버튼 2개 · 1·2·3 자리 버튼 3개",
+                        str([(r["nums"], r["hosts"], r["slots"]) for r in all_rows22])[:240])
             s.go("n2")
             bl2 = tc_blocks(s.page)
             lt2 = [x for x in bl2 if x["t"] == "div" and "야간 후반" in x["s"]]
