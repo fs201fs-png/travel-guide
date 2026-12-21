@@ -70,13 +70,10 @@
   .pmenu .ptab.hist.on{background:#0f766e;border-color:#0f766e;color:#fff}
   .pmenu .ptab.live{color:#5b21b6;border-style:dashed;border-color:#d7c7fb}
   .pmenu .ptab.live.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
-  body.snapmode #pushLeadBox,body.snapmode .setwrap{display:none!important}
-  body.snapmode:not(.leadSnap) #actionCard{display:none!important}
+  /* 저장본(스냅샷) 화면에서도 하단 [🔄 배차 바꿈]·[⚙️ 설정]은 그대로 보인다 — 조원은 이름·호기·야드카를 누를 수 없다 */
   body.snapmode:not(.leadSnap) #teams .nmslot,body.snapmode:not(.leadSnap) #teams .hostbtn,body.snapmode:not(.leadSnap) #yardList .yslot,body.snapmode:not(.leadSnap) #yardListNight .yslot{pointer-events:none}
   /* 반장 인증으로 발송 저장본(스냅샷)을 볼 때 — 누르면 실시간 편집으로 바로 전환 */
   body.snapmode.leadSnap #teams .nmslot,body.snapmode.leadSnap #teams .hostbtn,body.snapmode.leadSnap #yardList .yslot,body.snapmode.leadSnap #yardListNight .yslot,body.snapmode.leadSnap .smbtn{cursor:pointer}
-  .snapleadnote{margin:0 0 8px;padding:6px 9px;border-radius:10px;background:#fff7e6;border:1px solid #fbd38d;font-size:11.5px;font-weight:800;color:#7c4a03;line-height:1.45;word-break:keep-all}
-  .snapleadnote[hidden]{display:none}
   .dt{flex:0 1 auto;min-width:0;text-align:center;position:relative;overflow:hidden;border-radius:12px;padding:2px 0}
   .dt:active{background:#f3f5f9}
   .dt-main{font-size:21px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
@@ -122,9 +119,11 @@
   .sechead .sp{flex:1}
   .secsub{font-size:14px;font-weight:800;color:var(--brand);margin:-5px 0 9px}
   /* 배차표 제목 + 출근 인원 부제 — 한 줄(왼쪽: 배차표·반장 수정 칩, 오른쪽: 부제) */
-  .sechead.boardhead{align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-  .sechead.boardhead .bh-left{display:flex;align-items:center;gap:6px;min-width:0;flex:0 0 auto;white-space:nowrap}
-  .boardhead .secsub{margin:0;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sechead.boardhead{align-items:center;justify-content:space-between;gap:5px;margin-bottom:10px}
+  .sechead.boardhead .bh-left{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden}
+  .sechead.boardhead .bh-left>span:first-child{flex:0 0 auto;font-size:16px;letter-spacing:-.03em}
+  .boardhead .tag{flex:0 0 auto;font-size:10.5px;padding:2px 6px;letter-spacing:-.03em}
+  .boardhead .secsub{margin:0;text-align:right;min-width:0;flex:0 0 auto;overflow:visible;text-overflow:clip;white-space:nowrap;font-size:12.5px;letter-spacing:-.03em}
   .hint{font-size:12px;color:var(--sub);line-height:1.5}
   .warnbox{background:#fff7e0;border:1px solid #f5c451;border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:#6b4e00;margin-bottom:9px}
   .warnbox.edit{background:#f7f3ff;border-color:#c4b5fd;color:#5b21b6}
@@ -364,7 +363,7 @@
   .leadscroll details.card[open]>.body{flex:0 0 auto;height:auto;overflow:visible}
   .leadscroll .gangbox{margin-top:0;padding-top:0;border-top:0}
   .leadscroll .gangbox:empty{display:none}
-  .leadrow2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .leadrow2{display:grid;grid-template-columns:1fr;gap:7px}
   .leadrow2 .bigbtn{min-height:46px;font-size:12.5px;border-radius:11px;padding:4px 5px;letter-spacing:-.03em}
   #leadEditToggle.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
   .leadscroll details.card{margin:0;box-shadow:none;border:1px solid #e1e7f0;border-radius:12px}
@@ -385,6 +384,14 @@
   .setleadrow .lockstate.on{color:#0b7a3b}
   .setleadrow .lockbtn{margin-left:auto;width:auto;min-width:52px;height:38px;padding:0 12px;border-radius:10px;border:1.5px solid #d7e0ee;background:#fff;color:#334155;font-size:16px;font-weight:900}
   .setleadrow .lockbtn.on{border-color:#f0b429;background:#fff8e1;color:#a06a00}
+  /* 반장 화면 ↔ 반원 화면 전환 버튼 (설정 시트 안) */
+  .setmoderow{display:flex;gap:7px;margin-top:9px}
+  .setmoderow .modebtn{flex:1 1 0;min-width:0;min-height:44px;padding:4px 6px;border-radius:10px;border:1.5px solid #cfd9e8;background:#f6f8fc;color:#334155;font-size:12.5px;font-weight:900;letter-spacing:-.03em;line-height:1.25;white-space:normal;word-break:keep-all}
+  .setmoderow .modebtn:active{background:#e9eef7}
+  .setmoderow .modebtn.lock{border-color:#f5c2bd;background:#fff6f6;color:#9f1239}
+  .setleadrow .lockbtn[hidden]{display:none!important}
+  #leadSetCard .settitle{font-size:13px;font-weight:900;color:#5b21b6;margin-bottom:7px}
+  #leadSheet>.leadscroll{gap:9px}
   .setscroll details.card>summary{padding:14px 13px;font-size:15px}
   .setscroll details.card>.body{padding:0 13px 13px}
   .weinfo .wehead{font-size:13.5px;font-weight:900}
@@ -1117,6 +1124,9 @@
     .pushnote b{color:#e5e9f0}
     .pusherr{background:#2a1517;border-color:#6b2b2b;color:#ffb4ab}
     .lockbtn{border-color:#26303f;color:#5b6879}
+    .setmoderow .modebtn{background:#152238;border-color:#2f4670;color:#c7d5f2}
+    .setmoderow .modebtn.lock{background:#2a1517;border-color:#6b2b2b;color:#ffb4ab}
+    #leadSetCard .settitle{color:#d6c2ff}
   }
 
   @media print{
@@ -1201,7 +1211,7 @@
   <!-- 배차표 6줄(자리 1·2·3번) — 주 화면 -->
   <section class="card" id="boardCard">
     <div class="sechead boardhead">
-      <span class="bh-left"><span>배차표</span><span class="tag edit" id="editTag" hidden>반장 수정</span><span class="tag preview" id="leadPrevTag" hidden>🔓 반장 미리보기</span></span>
+      <span class="bh-left"><span>배차표</span><span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><span class="tag preview leadonly" id="leadPrevTag" hidden>🔓 반장 미리보기</span></span>
       <span class="secsub" id="teamSub"></span>
     </div>
     <div id="editQuickBar" class="qbar" role="group" aria-label="갱수 빠른 지정" hidden></div>
@@ -1235,10 +1245,10 @@
 
   <!-- 🔄 배차 바꿈 · ⚙️ 반장 설정 — 배차표·야드카 아래 -->
   <section class="card actioncard" id="actionCard">
-    <div id="snapLeadNote" class="snapleadnote" hidden></div>
     <div class="topbtns" id="actionBtns">
       <button type="button" class="swapbtn" id="swapBtn">🔄 배차 바꿈</button>
-      <button type="button" class="leadbtn leadonly" id="leadBtn">⚙️ 반장 설정</button>
+      <!-- 예전 ⚙️ 반장 설정 버튼 자리 — 지금은 ⚙️ 설정 하나로 합쳤다(호환용 숨김 요소, 화면에 보이지 않음) -->
+      <button type="button" class="leadbtn leadonly" id="leadBtn" hidden aria-hidden="true" tabindex="-1">⚙️ 설정</button>
     </div>
   </section>
 
@@ -1320,6 +1330,77 @@
           <span class="lockstate" id="lockState">조원 화면</span>
           <button type="button" class="lockbtn" id="lockBtn" aria-label="반장 인증">🔒</button>
         </div>
+        <!-- 반장 화면(인증됨) — 반원 화면 미리보기 · 반장 모드 나가기(잠금) -->
+        <div class="setmoderow leadonly" id="leadModeRow">
+          <button type="button" class="modebtn" id="crewViewBtn">👀 반원 화면으로 보기</button>
+          <button type="button" class="modebtn lock" id="leadExitBtn">🔒 반장 모드 나가기(잠금)</button>
+        </div>
+        <!-- 반원 화면 미리보기 중 — 반장 화면으로 복귀 -->
+        <div class="setmoderow" id="previewModeRow" hidden>
+          <button type="button" class="modebtn" id="leadBackBtn">🔙 반장 화면으로 돌아가기</button>
+          <button type="button" class="modebtn lock" id="leadExitPreviewBtn">🔒 반장 모드 나가기(잠금)</button>
+        </div>
+      </section>
+
+      <!-- 🔧 반장 설정 (반장 인증 기기에서만) — 이 날 배차 초기화 · 🔢 순번 수정 · 🔧 갱수 지정 -->
+      <section class="card setcard leadonly" id="leadSetCard">
+        <div class="settitle">🔧 반장 설정</div>
+        <div id="leadSheet">
+          <div class="leadscroll">
+            <!-- 반장 편집 · 초기화 · 순번 수정을 맨 위로 (🔧 갱수 지정 위) -->
+            <div class="leadrow2" id="leadTopRow">
+              <button type="button" class="bigbtn" id="leadEditToggle" hidden aria-hidden="true" tabindex="-1">✏️ 이름 눌러 배차 편집</button>
+              <button type="button" class="bigbtn" id="leadReset">이 날 배차 초기화(자동)</button>
+            </div>
+            <!-- 🔢 순번 수정 (반장 전용 · 고른 날부터 이어짐 · 다른 조원 폰에도 같이 반영) -->
+            <details class="card leadonly" id="seqWrap">
+              <summary>🔢 순번 수정 <span class="cnt" id="seqCnt"></span><span id="seqBaseTxt" hidden></span></summary>
+              <div class="body">
+                <div class="seq3" data-kind="auto">
+                  <div class="seq3h"><span class="dl">상시 <em>2·3조 · 평일 주간</em></span><span class="nowpill">지금 <b id="anchAutoNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchAutoNext">—</b>번</span></div>
+                  <div class="seq3b">
+                    <button type="button" class="stp" data-astp="-1" data-kind="auto" aria-label="상시 시작 번호 줄이기">−</button>
+                    <input id="anchAuto" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="상시 시작 번호">
+                    <button type="button" class="stp" data-astp="1" data-kind="auto" aria-label="상시 시작 번호 늘리기">+</button>
+                    <button type="button" class="smallbtn seqsave" data-asave="auto">저장</button>
+                    <button type="button" class="smallbtn ghost" data-aauto="auto">자동</button>
+                  </div>
+                  <div class="daynote" id="anchAutoNote"></div>
+                </div>
+                <div class="seq3" data-kind="sat">
+                  <div class="seq3h"><span class="dl">토요일 3번 자리 <em>주간 · 왼쪽 아래</em></span><span class="nowpill">지금 <b id="anchSatNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchSatNext">—</b>번</span></div>
+                  <div class="seq3b">
+                    <button type="button" class="stp" data-astp="-1" data-kind="sat" aria-label="토요일 3번 자리 순번 줄이기">−</button>
+                    <input id="anchSat" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="토요일 3번 자리 시작 번호">
+                    <button type="button" class="stp" data-astp="1" data-kind="sat" aria-label="토요일 3번 자리 순번 늘리기">+</button>
+                    <button type="button" class="smallbtn seqsave" data-asave="sat">저장</button>
+                    <button type="button" class="smallbtn ghost" data-aauto="sat">자동</button>
+                  </div>
+                  <div class="daynote" id="anchSatNote"></div>
+                </div>
+                <div class="seq3" data-kind="night">
+                  <div class="seq3h"><span class="dl">21시 순번 <em>야간 평일 · 21시 퇴근</em></span><span class="nowpill">지금 <b id="anchNightNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchNightNext">—</b>번</span></div>
+                  <div class="seq3b">
+                    <button type="button" class="stp" data-astp="-1" data-kind="night" aria-label="21시 순번 줄이기">−</button>
+                    <input id="anchNight" class="anchin" type="number" inputmode="numeric" min="1" max="17" step="1" aria-label="21시 퇴근 시작 순번">
+                    <button type="button" class="stp" data-astp="1" data-kind="night" aria-label="21시 순번 늘리기">+</button>
+                    <button type="button" class="smallbtn seqsave" data-asave="night">저장</button>
+                    <button type="button" class="smallbtn ghost" data-aauto="night">자동</button>
+                  </div>
+                  <div class="daynote" id="anchNightNote"></div>
+                </div>
+                <div class="seq3" data-kind="we">
+                  <div class="seq3h"><span class="dl">휴일 휴무 <em>주말·공휴일 · 연차달력</em></span><span class="nowpill">지금 <b id="anchWeNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchWeNext">—</b>번</span></div>
+                  <div class="daynote" id="anchWeNote"></div>
+                </div>
+                <button class="offreset" id="seqResetAll">순번 초기화 — 세 가지 모두 자동으로</button>
+              </div>
+            </details>
+            <div id="leadGang"></div>
+          </div>
+          <div class="leadsavenote" id="leadSaveNote">✅ 고른 내용은 누르는 즉시 배차표에 반영·저장되고 조원 폰에도 같이 보여요</div>
+          <button type="button" class="bigbtn primary" id="leadSheetClose" hidden aria-hidden="true" tabindex="-1">닫기</button>
+        </div>
       </section>
 
       <!-- 🔔 앱 알림 (맨 아래) -->
@@ -1383,7 +1464,7 @@
             <li><b>조원 화면(🔒)</b>에서는 <b>주간 배차</b>는 연차달력 연동으로 <b>미래 날짜까지 모두</b> 볼 수 있어요.</li>
             <li><b>야간 배차(야·전 · 야·후)</b>는 본선 스케줄이 바뀔 수 있어 <b>현재 시점 기준 바로 다음 배차까지만</b> 열립니다 — KST 07:00~13:59에는 오늘 <b>야·전</b>까지(야·후 잠금), <b>14:00</b>부터 오늘 <b>야·후</b>까지, 22:00~익일 06:59는 현재 야간 후반까지 열려요. 그 이후의 야간 시점·미래 야간 날짜는 <b>⏳ 야간 배차 대기 중 — 본선 확정 후 14시(전반)·22시(후반)에 열립니다</b> 안내만 보입니다(00:00~06:59는 전날 야간의 연장으로 봅니다).</li>
             <li>이미 <b>발송된 확정본(알림 스냅샷 이력)</b>은 그 시점이 항상 열려 있고, 지난 날짜의 야간 배차도 그대로 볼 수 있어요. 잠긴 시점에서도 위의 <b>연차·휴무</b> 요약은 연차달력 기준으로 보여 줍니다.</li>
-            <li><b>반장 인증(🔓 1234)</b>을 켜면 이 제한 없이 <b>모든 미래 야간 배차를 미리 보고 수정</b>할 수 있고, 배차표 제목 옆에 <b>🔓 반장 미리보기</b> 배지가 붙습니다.</li>
+            <li><b>반장 인증(🔓 1234)</b>을 마치면 이 제한 없이 <b>모든 미래 야간 배차를 미리 보고 수정</b>할 수 있고, <b>바로 편집 화면</b>으로 들어가요(배차표 제목 옆 <b>🔓 반장 미리보기</b> 배지).</li>
           </ul>
           <b class="hd">자동 편성 원칙 (공정 순환 · 카운터)</b>
           <p class="rulekey">🔄 배차표 아래 <b>배차 바꿈</b>은 <b>이 폰의 내 번호(기본 8 최동경)</b> 님이 <b>상대 한 사람</b>과만 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 8 최동경(5줄 2번) ↔ 3 김철종(3줄 2번)</b>처럼 <b>당사자 쌍만</b> 남습니다. <b>배차 바꿈은 그날만</b>이고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>. 반면 <b>반장 편집</b>으로 고친 배차는 <b>그날 실제 배차</b>로 <b>다음 날 순환·연간 카운터에 이어집니다</b>.</p>
@@ -1412,15 +1493,16 @@
             <li>여러 건 바꿀 수 있고, <b>배차표 밑 🔄 배차 바꿈 박스</b>의 각 항목 옆 <b>취소</b> 버튼(본인 <b>내 번호</b>가 포함된 바꿈 또는 <b>반장 편집</b> 모드)이나 <b>배차 바꿈</b> 시트 안 <b>지금까지 배차 바꿈</b>의 <b>되돌리기</b>로 원하는 건만 되돌릴 수 있습니다.</li>
             <li>바꾼 것은 <b>그날만</b>입니다. <b>다음 날 자리 순환(1→2→3→1)·상시 번호 순번·휴무 순번·연간 횟수 카운터</b>에는 <b>영향이 없습니다</b>(반장 배차·편집 기준 그대로).</li>
           </ul>
-          <b class="hd">⚙️ 반장 설정 · 반장 편집</b>
+          <b class="hd">🔒 반원 화면 · 🔧 반장 화면(인증 즉시 편집)</b>
           <ul>
-            <li><b>반장 인증</b>은 <b>⚙️ 설정</b>의 <b>🔒 자물쇠</b>를 누르고 코드(<b>1234</b>)를 넣으면 됩니다. 한 번 인증한 기기는 기억해서, 그 기기에는 <b>⚙️ 반장 설정</b>·<b>🔔 알림 보내기</b>·호기·야드카 수정이 보입니다. <b>조원 화면에는 이 버튼들이 보이지 않습니다</b>(인증을 풀려면 ⚙️ 설정의 🔓를 누릅니다).</li>
-            <li>배차표 아래 <b>⚙️ 반장 설정</b>을 누르면 맨 위에 <b>✏️ 이름 눌러 배차 편집 ON/OFF · 이 날 배차 초기화(자동) · 🔢 순번 수정</b>, 그 아래에 <b>갱수 지정(주말·야간·일요일) · 후반 종료 시각 · 출퇴근 지정</b>이 열립니다.</li>
-            <li><b>이름 눌러 배차 편집</b>을 켜면 이름을 눌러 그 자리를 <b>맞바꾸기 / 다른 사람 넣기 / 비우기</b> 할 수 있어요. 주간·야간·주말·공휴일 모든 자리가 됩니다. <b>이름을 길게 누르면(약 0.3초)</b> 그 이름이 집혀 <b>반투명하게 흐려지고</b>, <b>손가락을 따라다니는 이름 칩</b>이 다른 이름·빈 자리 위로 가면 그 자리가 파랗게 표시돼요. 그 자리에서 <b>손을 떼면 시트 없이 바로 두 자리가 맞바꿔져요</b>(같은 자리·빈 곳에서 놓거나 [취소]·Esc로 취소). 짧게 탭하면 기존처럼 전 반원 22명 교체 시트가 열리고, 교대자 없는 단독 줄(21시 퇴근·1인 1장비 단독) 이름 오른쪽의 <b>메모</b> 칸을 누르면 그 자리 메모를 바로 입력·저장할 수 있고, 조원 화면에는 메모가 있는 자리만 표시돼요. (끝내려면 배차표 아래 <b>✏️ 편집 끝내기</b>)</li>
-            <li><b>갱수 빠른 지정 바</b> — ✏️ 편집을 켜면 배차표 상단에 지금 보고 있는 페이지(주 · 야·전 · 야·후)에 맞는 <b>[본선없음(0)] [2갱] [3갱] [4갱] [5갱]</b>(주간은 6갱까지) 버튼이 한 줄로 나와요. 버튼을 누르면 기존 수동 자리 배치를 비우고 <b>새 갱수 기준으로 순번 규칙을 그대로 살려 자동 배차를 다시 짠 뒤 바로 저장</b>되어, 그 상태에서 이름을 눌러/드래그해서 고치면 돼요(⚙️ 반장 설정의 갱수 지정과 같은 저장 경로). 주간 평일은 갱수 지정이 없어 표시되지 않아요.</li>
-            <li><b>녹색 바 종료 시각 · 분리 종료</b> — ✏️ 편집을 켜면 배차표 녹색 바(🌙 전반 배차 · 🕛 후반 배차 · 일요일·공휴일 구간) 오른쪽에 <b>종료 시각 칩</b>이 생겨 바로 고를 수 있어요(전반 <b>20~24시</b>(기본 24:00) · 후반 <b>01~07시</b>(기본 07:00) · 일요일·공휴일은 구간 끝나는 시간 — 전반 종료 시각은 표시만 바꾸고 조 편성·21시 퇴근·후반 규칙은 그대로예요). 배차표 아래 <b>[✂ 분리 종료]</b> 탭에서는 <b>시각 · ○번~○번 · 출근/퇴근</b> 분리 지정을 바로 열어 추가·삭제할 수 있어요(⚙️ 반장 설정의 출퇴근 지정과 같은 저장).</li>
-            <li><b>발송 저장본에서 편집</b> — 날짜 옆 배지에 <code>14:00 야·전</code>처럼 발송 저장본이 열려 있을 때는 읽기 전용이에요. 반장 인증 기기에서는 저장본 아래 <b>⚙️ 반장 설정 · 🔄 배차 바꿈</b> 버튼이 보이고, 이를 누르거나 <b>이름·호기·배지 메뉴 [✏️ 편집]</b>을 누르면 <b>실시간 편집 화면으로 바로 전환</b>되어 그 자리에서 수정할 수 있어요.</li>
-            <li><b>단독 칸 추가</b> — ✏️ 편집을 켜면 배차표 아래 <b>[＋ 단독 칸 추가]</b> 버튼으로 교대자(&gt;) 없는 <b>1명짜리 단독 칸</b>을 최대 6칸까지 늘릴 수 있어요. 빈 칸을 누르면 전 반원 22명 중에서 넣을 사람을 고르고, 이름 오른쪽 <b>메모</b> 칸에 메모를 쓸 수 있어요. 비어 있는 추가 칸은 <b>✕</b>로 뺄 수 있어요.</li>
+            <li><b>반원 화면(기본)</b>은 날짜·시점 배지 → 연차·휴무 → 배차표(호기·야드카) → <b>[🔄 배차 바꿈]</b>·<b>[⚙️ 설정]</b>만 있는 깔끔한 보기 화면이에요. 편집 버튼·갱수 바·종료 시각 칩·알림 보내기·저장본 안내 줄은 보이지 않아요.</li>
+            <li><b>반장 인증</b>은 <b>⚙️ 설정</b>의 <b>🔒 자물쇠</b>를 누르고 코드(<b>1234</b>)를 넣으면 됩니다. 인증을 마치는 즉시 <b>바로 편집 화면</b>(갱수 바·종료 시각 칩·이름/호기/야드카 편집·＋ 단독 칸·✂ 분리 종료)으로 들어가고, 하단에 <b>[🔄 배차 바꿈] · [🔔 조원에게 알림 보내기] · [⚙️ 설정]</b>이 나와요. 한 번 인증한 기기는 기억합니다. <b>⚙️ 설정</b>에서 <b>👀 반원 화면으로 보기</b>·<b>🔒 반장 모드 나가기(잠금)</b>를 고를 수 있어요.</li>
+            <li><b>⚙️ 설정</b>에는 내 번호·알림·기간별 횟수 카운터·앱·편성 설명과 함께, 반장 화면이면 <b>🔧 반장 설정</b>(이 날 배차 초기화(자동) · 🔢 순번 수정 · 🔧 갱수 지정 · 후반 종료 시각 · 출퇴근 지정 · 후반 스위치)과 <b>👀 반원 화면으로 보기</b> · <b>🔒 반장 모드 나가기(잠금)</b>이 들어 있어요.</li>
+            <li><b>반장 화면</b>에서는 이름을 눌러 그 자리를 <b>맞바꾸기 / 다른 사람 넣기 / 비우기</b> 할 수 있어요. 주간·야간·주말·공휴일 모든 자리가 됩니다. <b>이름을 길게 누르면(약 0.3초)</b> 그 이름이 집혀 <b>반투명하게 흐려지고</b>, <b>손가락을 따라다니는 이름 칩</b>이 다른 이름·빈 자리 위로 가면 그 자리가 파랗게 표시돼요. 그 자리에서 <b>손을 떼면 시트 없이 바로 두 자리가 맞바꿔져요</b>(같은 자리·빈 곳에서 놓거나 [취소]·Esc로 취소). 짧게 탭하면 기존처럼 전 반원 22명 교체 시트가 열리고, 교대자 없는 단독 줄(21시 퇴근·1인 1장비 단독) 이름 오른쪽의 <b>메모</b> 칸을 누르면 그 자리 메모를 바로 입력·저장할 수 있고, 조원 화면에는 메모가 있는 자리만 표시돼요.</li>
+            <li><b>갱수 빠른 지정 바</b> — 반장 화면이면 배차표 상단에 지금 보고 있는 페이지(주 · 야·전 · 야·후)에 맞는 <b>[본선없음(0)] [2갱] [3갱] [4갱] [5갱]</b>(주간은 6갱까지) 버튼이 한 줄로 나와요. 버튼을 누르면 기존 수동 자리 배치를 비우고 <b>새 갱수 기준으로 순번 규칙을 그대로 살려 자동 배차를 다시 짠 뒤 바로 저장</b>되어, 그 상태에서 이름을 눌러/드래그해서 고치면 돼요(⚙️ 반장 설정의 갱수 지정과 같은 저장 경로). 주간 평일은 갱수 지정이 없어 표시되지 않아요.</li>
+            <li><b>녹색 바 종료 시각 · 분리 종료</b> — 반장 화면이면 배차표 녹색 바(🌙 전반 배차 · 🕛 후반 배차 · 일요일·공휴일 구간) 오른쪽에 <b>종료 시각 칩</b>이 생겨 바로 고를 수 있어요(전반 <b>20~24시</b>(기본 24:00) · 후반 <b>01~07시</b>(기본 07:00) · 일요일·공휴일은 구간 끝나는 시간 — 전반 종료 시각은 표시만 바꾸고 조 편성·21시 퇴근·후반 규칙은 그대로예요). 배차표 아래 <b>[✂ 분리 종료]</b> 탭에서는 <b>시각 · ○번~○번 · 출근/퇴근</b> 분리 지정을 바로 열어 추가·삭제할 수 있어요(⚙️ 반장 설정의 출퇴근 지정과 같은 저장).</li>
+            <li><b>발송 저장본(보기 전용)에서 편집으로</b> — 날짜 옆 배지에 <code>14:00 야·전</code>처럼 발송 저장본이 열려 있을 때는 읽기 전용이에요(안내 박스 없이 깔끔하게). 반장 화면에서는 <b>이름·호기·야드카·배지 메뉴 [✏️ 편집]·🔄 배차 바꿈·⚙️ 설정</b>을 누르면 <b>실시간 편집 화면으로 바로 전환</b>되어 그 자리에서 수정할 수 있어요. 반원 화면에서는 배지 메뉴의 <b>[🕒 실시간 보기]</b>로 실시간 화면을 봅니다.</li>
+            <li><b>단독 칸 추가</b> — 반장 화면이면 배차표 아래 <b>[＋ 단독 칸 추가]</b> 버튼으로 교대자(&gt;) 없는 <b>1명짜리 단독 칸</b>을 최대 6칸까지 늘릴 수 있어요. 빈 칸을 누르면 전 반원 22명 중에서 넣을 사람을 고르고, 이름 오른쪽 <b>메모</b> 칸에 메모를 쓸 수 있어요. 비어 있는 추가 칸은 <b>✕</b>로 뺄 수 있어요.</li>
             <li>고친 배차는 <b>그날 실제 배차</b>로 날짜별로 저장됩니다. 반장이 고친 내역은 반장이 이미 알고 있고 <b>화면에 따로 표시하지 않습니다</b>. <b>다음 날 순환·연간 카운터</b>도 이 고친 배차에서 이어집니다.</li>
             <li><b>이 날 배차 초기화(자동)</b>을 누르면 자동 편성으로 돌아갑니다.</li>
             <li>서버에 저장되므로 다른 반원이 같은 주소로 열면 고친 배차를 같이 봅니다(고친 날에는 <b>반장 수정</b> 표시가 붙습니다).</li>
@@ -1524,67 +1606,6 @@
     <div class="pushnote" id="pushSheetNote"></div>
     <button class="bigbtn primary" id="pushSendGo">보내기</button>
     <button class="bigbtn" id="pushSheetClose">닫기</button>
-  </div>
-</div>
-
-<!-- ⚙️ 반장 설정 -->
-<div class="sheet" id="leadSheet" hidden>
-  <div class="sheetinner">
-    <h3>⚙️ 반장 설정</h3>
-    <div class="leadscroll">
-      <!-- 반장 편집 · 초기화 · 순번 수정을 맨 위로 (🔧 갱수 지정 위) -->
-      <div class="leadrow2" id="leadTopRow">
-        <button type="button" class="bigbtn" id="leadEditToggle">✏️ 이름 눌러 배차 편집</button>
-        <button type="button" class="bigbtn" id="leadReset">이 날 배차 초기화(자동)</button>
-      </div>
-      <!-- 🔢 순번 수정 (반장 전용 · 고른 날부터 이어짐 · 다른 조원 폰에도 같이 반영) -->
-      <details class="card leadonly" id="seqWrap">
-        <summary>🔢 순번 수정 <span class="cnt" id="seqCnt"></span><span id="seqBaseTxt" hidden></span></summary>
-        <div class="body">
-          <div class="seq3" data-kind="auto">
-            <div class="seq3h"><span class="dl">상시 <em>2·3조 · 평일 주간</em></span><span class="nowpill">지금 <b id="anchAutoNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchAutoNext">—</b>번</span></div>
-            <div class="seq3b">
-              <button type="button" class="stp" data-astp="-1" data-kind="auto" aria-label="상시 시작 번호 줄이기">−</button>
-              <input id="anchAuto" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="상시 시작 번호">
-              <button type="button" class="stp" data-astp="1" data-kind="auto" aria-label="상시 시작 번호 늘리기">+</button>
-              <button type="button" class="smallbtn seqsave" data-asave="auto">저장</button>
-              <button type="button" class="smallbtn ghost" data-aauto="auto">자동</button>
-            </div>
-            <div class="daynote" id="anchAutoNote"></div>
-          </div>
-          <div class="seq3" data-kind="sat">
-            <div class="seq3h"><span class="dl">토요일 3번 자리 <em>주간 · 왼쪽 아래</em></span><span class="nowpill">지금 <b id="anchSatNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchSatNext">—</b>번</span></div>
-            <div class="seq3b">
-              <button type="button" class="stp" data-astp="-1" data-kind="sat" aria-label="토요일 3번 자리 순번 줄이기">−</button>
-              <input id="anchSat" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="토요일 3번 자리 시작 번호">
-              <button type="button" class="stp" data-astp="1" data-kind="sat" aria-label="토요일 3번 자리 순번 늘리기">+</button>
-              <button type="button" class="smallbtn seqsave" data-asave="sat">저장</button>
-              <button type="button" class="smallbtn ghost" data-aauto="sat">자동</button>
-            </div>
-            <div class="daynote" id="anchSatNote"></div>
-          </div>
-          <div class="seq3" data-kind="night">
-            <div class="seq3h"><span class="dl">21시 순번 <em>야간 평일 · 21시 퇴근</em></span><span class="nowpill">지금 <b id="anchNightNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchNightNext">—</b>번</span></div>
-            <div class="seq3b">
-              <button type="button" class="stp" data-astp="-1" data-kind="night" aria-label="21시 순번 줄이기">−</button>
-              <input id="anchNight" class="anchin" type="number" inputmode="numeric" min="1" max="17" step="1" aria-label="21시 퇴근 시작 순번">
-              <button type="button" class="stp" data-astp="1" data-kind="night" aria-label="21시 순번 늘리기">+</button>
-              <button type="button" class="smallbtn seqsave" data-asave="night">저장</button>
-              <button type="button" class="smallbtn ghost" data-aauto="night">자동</button>
-            </div>
-            <div class="daynote" id="anchNightNote"></div>
-          </div>
-          <div class="seq3" data-kind="we">
-            <div class="seq3h"><span class="dl">휴일 휴무 <em>주말·공휴일 · 연차달력</em></span><span class="nowpill">지금 <b id="anchWeNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchWeNext">—</b>번</span></div>
-            <div class="daynote" id="anchWeNote"></div>
-          </div>
-          <button class="offreset" id="seqResetAll">순번 초기화 — 세 가지 모두 자동으로</button>
-        </div>
-      </details>
-      <div id="leadGang"></div>
-    </div>
-    <div class="leadsavenote" id="leadSaveNote">✅ 고른 내용은 누르는 즉시 배차표에 반영·저장되고 조원 폰에도 같이 보여요</div>
-    <button class="bigbtn primary" id="leadSheetClose">적용하고 닫기</button>
   </div>
 </div>
 
@@ -2811,7 +2832,7 @@ function renderSxBar(c){
   }
 }
 function addSxSlot(iso){
-  if(!(LEAD.on && EDIT.on)){ toast("✏️ 편집을 켜면 단독 칸을 추가할 수 있어요"); return; }
+  if(!(LEAD.on && EDIT.on)){ toast("반장 화면에서만 단독 칸을 추가할 수 있어요"); return; }
   iso=iso||view();
   var c=compute(iso), s=snapOf(c);
   var arr=normSxArr(s.sx);
@@ -5531,7 +5552,8 @@ var el={};
  "pushBanner","pushBannerGo","pushBannerX","pushCard","pushCnt","pushState","pushToggle","pushNote",
  "pushLeadBox","pushSendBtn","pushSheet","pushSheetSub","pushTitleIn","pushBodyIn","pushTargetBox","pushSheetNote","pushSendGo","pushSheetClose","lockBtn",
  "pushNoWarn","pushNoPick","pushErr",
- "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","editQuickBar","sxBar","sxAddBtn","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","snapLeadNote"
+ "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","editQuickBar","sxBar","sxAddBtn","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","snapLeadNote",
+ "leadModeRow","previewModeRow","leadSetCard","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn"
 ].forEach(function(id){ el[id]=document.getElementById(id); });
 
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -5722,16 +5744,16 @@ function renderPageTabs(iso){
     }).join("");
   }
   if(sp){
-    /* 스냅샷(확정본)을 보는 중에는 편집 항목 하나만 — 누르면 그 시점의 실시간 편집 화면으로 */
+    /* 스냅샷(확정본)을 보는 중에는 항목 하나만 — 누르면 그 시점의 실시간 화면(반장은 편집 화면)으로 */
     if(items.length) h+='<div class="pmsep"></div>';
-    h+='<div class="pmgroup">실시간 편집</div>';
-    h+='<button type="button" class="ptab live" role="menuitem" aria-selected="false" data-edit="1">✏️ 편집</button>';
+    h+='<div class="pmgroup">'+(leadUiOn()?'실시간 편집':'실시간 보기')+'</div>';
+    h+='<button type="button" class="ptab live" role="menuitem" aria-selected="false" data-edit="1">'+(leadUiOn()?'✏️ 편집':'🕒 실시간 보기')+'</button>';
   }else{
-    if(items.length) h+='<div class="pmsep"></div><div class="pmgroup">✏️ 실시간 편집</div>';
+    if(items.length) h+='<div class="pmsep"></div><div class="pmgroup">'+(leadUiOn()?'✏️ 실시간 편집':'실시간 보기')+'</div>';
     else if(ps.length>1) h+='<div class="pmgroup">시점</div>';
     h+=ps.map(function(p){
       var on=(p===cur);
-      var lab=(items.length?("✏️ "+PAGE_LABEL[p]):PAGE_LABEL[p]).replace("·","\u200a·\u200a");
+      var lab=((items.length&&leadUiOn())?("✏️ "+PAGE_LABEL[p]):PAGE_LABEL[p]).replace("·","\u200a·\u200a");
       return '<button type="button" class="ptab'+(on?' on':'')+(items.length?' live':'')+'" role="menuitemradio" aria-checked="'+(on?'true':'false')+'" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
     }).join("");
   }
@@ -6176,11 +6198,30 @@ function sunPageHasBand(sun, pg){
   }
   return false;
 }
+/* 지금 화면이 반장 화면인가 — 저장본(스냅샷)을 그리는 동안에는 LEAD.on 이 잠시 꺼지므로 body 클래스로 판단한다 */
+function leadUiOn(){
+  if(document.body && document.body.classList.contains("snapmode")) return document.body.classList.contains("leadSnap");
+  return !!LEAD.on;
+}
 function syncLeadUi(){
-  /* 반장 전용 UI 노출 — 인증된 기기에서만 보인다 */
-  if(document.body) document.body.classList.toggle("islead",!!LEAD.on);
-  if(el.lockBtn){ el.lockBtn.textContent=LEAD.on?"🔓":"🔒"; el.lockBtn.className="lockbtn"+(LEAD.on?" on":""); el.lockBtn.setAttribute("aria-label",LEAD.on?"반장 인증됨 — 눌러서 해제":"반장 인증"); }
-  if(el.lockState){ el.lockState.textContent=LEAD.on?"인증됨":"조원 화면"; el.lockState.className="lockstate"+(LEAD.on?" on":""); }
+  /* 반장 전용 UI 노출 — 반장 화면(인증됨 · LEAD.on)에서만 보인다. LEAD.preview = 인증은 유지한 채 반원 화면 미리보기 */
+  var lu=leadUiOn();
+  if(document.body){
+    document.body.classList.toggle("islead",lu);
+    document.body.classList.toggle("crewpreview",!document.body.classList.contains("snapmode") && !!LEAD.preview);
+  }
+  if(el.lockBtn){
+    el.lockBtn.hidden=!!(LEAD.on||LEAD.preview);
+    el.lockBtn.textContent=LEAD.on?"🔓":"🔒";
+    el.lockBtn.className="lockbtn"+(LEAD.on?" on":"");
+    el.lockBtn.setAttribute("aria-label",LEAD.on?"반장 인증됨 — 눌러서 해제":(LEAD.preview?"반원 화면 미리보기 중":"반장 인증"));
+  }
+  if(el.lockState){
+    el.lockState.textContent=LEAD.on?"반장 인증됨":(LEAD.preview?"반원 화면 미리보기":"조원 화면");
+    el.lockState.className="lockstate"+(LEAD.on?" on":"");
+  }
+  if(el.leadModeRow) el.leadModeRow.hidden=!LEAD.on;
+  if(el.previewModeRow) el.previewModeRow.hidden=!LEAD.preview;
 }
 /* ================= 수기 노트형 고정 틀 — 주간 6줄(12대) · 야간 5줄(10대) =================
  * 갱수가 4·3·2갱 등으로 달라져도 배차표 틀(줄 수·높이·야드카 위치)은 그대로 둔다.
@@ -8132,17 +8173,17 @@ function renderLeadSheet(){
   }
 }
 function openLeadSheet(){
+  /* ⚙️ 반장 설정은 이제 ⚙️ 설정 시트 안에 있다 */
   if(!LEAD.on){ openPinSheet(function(){ openLeadSheet(); }); return; }
-  renderLeadSheet();
-  el.leadSheet.hidden=false;
+  openSettings();
 }
-function closeLeadSheet(){ if(el.leadSheet) el.leadSheet.hidden=true; }
+function closeLeadSheet(){ closeSettings(); }
 function render(){
   clearLpSel(true);                /* 화면이 다시 그려지면 길게 눌러 선택한 자리 상태는 해제 */
   if(document.body){ document.body.classList.remove("snapmode"); document.body.classList.remove("leadSnap"); }
-  if(el.snapLeadNote) el.snapLeadNote.hidden=true;   /* 실시간 화면에서는 저장본 안내 줄 숨김 */
   var iso=view(), sp=viewSnap(iso);
   if(sp && sp.ctx){ renderSnapPage(iso, sp); return; }
+  EDIT.on=!!LEAD.on;               /* 반장 화면 = 바로 편집 화면(토글 없음) · 반원 화면 = 보기 전용 */
   var c=compute(iso);
   RES_SHOW={};
   var weM=(c.dd&&c.dd.we)?c.dd.we:null;
@@ -8228,7 +8269,7 @@ function render(){
   renderTeams(c);
   if(locked) el.boardChg.innerHTML=""; else renderBoardChg(c);
   renderSeqFix(c);
-  if(el.leadSheet && !el.leadSheet.hidden) renderLeadSheet();
+  renderLeadSheet();               /* 설정 시트 안 반장 설정(갱수 지정·후반 스위치 등) 내용 갱신 */
   pushRender();
   renderYard();
   renderCounters();
@@ -8331,18 +8372,10 @@ function renderSnapPage(iso, rec){
     el.hdrDate.textContent=fmtDate(iso);
     el.hdrSub.textContent=parseIso(iso).y+"년 · "+(c.shift==="day"?"주간 근무 주":"야간 근무 주");
     el.dateInput.value=iso;
-    renderPageTabs(iso);
     if(document.body){ document.body.classList.add("snapmode"); document.body.classList.toggle("leadSnap",!!wasLead); }
+    renderPageTabs(iso);
     if(el.leadPrevTag) el.leadPrevTag.hidden=true;
     if(el.actionCard) el.actionCard.hidden=false;
-    /* 반장 인증(LEAD.on) 상태로 발송 저장본을 볼 때 — 버튼은 실시간 편집으로 전환하는 입구로 동작한다 */
-    if(el.snapLeadNote){
-      el.snapLeadNote.hidden=!wasLead;
-      if(wasLead){
-        var kind0=(rec.src==="saved")?"저장본":"발송 저장본";
-        el.snapLeadNote.innerHTML="📌 "+esc(rec.hhmm||"")+" "+kind0+" (읽기 전용) — <b>⚙️ 반장 설정 · 🔄 배차 바꿈 · 이름 · 호기</b>를 누르면 실시간 편집으로 바로 전환돼요";
-      }
-    }
     var pgTxt=(rec.p==="day")?"주간":(rec.p==="n1"?"야간 전반":"야간 후반");
     if(el.rulesState) el.rulesState.textContent=(rec.src==="saved"?"📌 "+rec.hhmm+" 저장본 · ":"📌 "+rec.hhmm+" 발송 확정본 · ")+fmtDate(iso)+" "+pgTxt;
     el.todayBtn.style.display=(iso===todayIso())?"none":"";
@@ -8937,7 +8970,7 @@ if(el.leadSheet) el.leadSheet.addEventListener("click",function(ev){
 if(el.segEndPanel) el.segEndPanel.addEventListener("click",function(ev){ leadControlClick(ev); });
 
 /* ================= 반장 편집 ================= */
-var LEAD={on:false};             /* 반장 PIN 인증된 기기 */
+var LEAD={on:false,preview:false};  /* on = 반장 PIN 인증된 반장 화면 · preview = 인증 유지한 채 반원 화면 미리보기 */
 var EDIT={on:false};             /* ✏️ 이름 눌러 배차 편집 모드 */
 var LEAD_PIN="1234";
 var SLOT={team:0,pos:""};
@@ -10105,7 +10138,7 @@ function undoBoardSwap(idx){
   renderSwapSheet();
 }
 el.swapBtn.addEventListener("click",function(){
-  if(viewSnap() && LEAD.on) snapGoEdit();   /* 발송 저장본을 보고 있었으면 실시간 편집 화면으로 전환하고 열기 */
+  if(viewSnap()) snapGoEdit(!!LEAD.on);   /* 발송 저장본을 보고 있었으면 실시간 화면으로 전환하고 열기(반장은 편집 화면) */
   SWAP={a:ME,b:null};   /* ① 바꿀 사람은 항상 이 폰의 내 번호 고정 */
   renderSwapSheet();
   el.swapSheet.hidden=false;
@@ -10172,14 +10205,20 @@ if(el.myNoSheet) el.myNoSheet.addEventListener("click",function(ev){
 function openSettings(){
   if(!el.settingsSheet) return;
   render();                       /* 현재 날짜 기준 내 자리 배지·잠금 상태 갱신 */
+  syncLeadUi();
   if(el.settingsScroll) el.settingsScroll.scrollTop=0;
   el.settingsSheet.hidden=false;
   pushRender();
 }
 function closeSettings(){ if(el.settingsSheet) el.settingsSheet.hidden=true; }
-if(el.settingsBtn) el.settingsBtn.addEventListener("click",openSettings);
+/* ⚙️ 설정 — 반장 화면에서 저장본을 보고 있었다면 실시간 편집 화면으로 전환하고 설정을 연다 */
+function openSettingsFromButton(){
+  if(viewSnap() && LEAD.on) snapGoEdit(true);
+  openSettings();
+}
+if(el.settingsBtn) el.settingsBtn.addEventListener("click",openSettingsFromButton);
 if(el.settingsSheet) el.settingsSheet.addEventListener("click",function(ev){
-  if(ev.target===el.settingsSheet||ev.target.id==="settingsClose"||ev.target.id==="settingsX") closeSettings();
+  if(ev.target===el.settingsSheet||ev.target.id==="settingsClose"||ev.target.id==="settingsX"||ev.target.id==="leadSheetClose") closeSettings();
 });
 if(el.settingsClose) el.settingsClose.addEventListener("click",closeSettings);
 if(el.settingsX) el.settingsX.addEventListener("click",closeSettings);
@@ -10319,19 +10358,17 @@ function openSlot2(team,pos){
   el.slotSheet.hidden=false;
 }
 
+/* 예전 ⚙️ 반장 설정 버튼(호환용 숨김) — 지금은 ⚙️ 설정 하나로 합쳤다 */
 el.leadBtn.addEventListener("click",function(){
-  /* 반장이 발송 저장본을 보던 중 ⚙️ 반장 설정을 누르면 → 실시간 편집으로 전환하고 설정을 연다 */
-  if(viewSnap() && LEAD.on){ snapGoEdit(true); openLeadSheet(); return; }
   if(!LEAD.on){ openPinSheet(null); return; }
-  if(EDIT.on){ EDIT.on=false; render(); toast("편집 끝—— 이름을 누르는 편집을 껐어요"); return; }
-  openLeadSheet();
+  openSettingsFromButton();
 });
 if(el.leadEditToggle) el.leadEditToggle.addEventListener("click",function(){
+  /* 예전 ✏️ 편집 토글(호환용 숨김) — 반장 화면은 이제 항상 편집 화면이다 */
   if(!LEAD.on){ openPinSheet(null); return; }
-  EDIT.on=!EDIT.on;
+  EDIT.on=true;
+  closeSettings();
   render();
-  if(EDIT.on) closeLeadSheet();
-  toast(EDIT.on?"편집 켜짐 — 이름을 눌러 자리를 바꿔요":"편집 꺼짐 — 보기 모드로 돌아왔어요");
 });
 if(el.sxAddBtn) el.sxAddBtn.addEventListener("click",function(){ addSxSlot(view()); });
 if(el.segEndTab) el.segEndTab.addEventListener("click",function(){ SEGEN.open=!SEGEN.open; render(); });
@@ -10405,7 +10442,7 @@ el.teams.addEventListener("click",function(ev){
   }
   var x21=ev.target.closest("[data-xswap]");
   if(x21){
-    if(!EDIT.on){ toast("⚙️ 반장 설정에서 이름 눌러 배차 편집을 켜면 자리를 바꿀 수 있어요"); return; }
+    if(!EDIT.on){ toast("반장 화면에서만 자리를 바꿀 수 있어요"); return; }
     openExtraSwap(+x21.getAttribute("data-xswap"));
     return;
   }
@@ -10550,13 +10587,13 @@ function openExtraSwap(no){
 if(el.extra) el.extra.addEventListener("click",function(ev){
   var arb=ev.target.closest("[data-absrest]");
   if(arb){
-    if(!EDIT.on){ toast("⚙️ 반장 설정에서 이름 눌러 배차 편집을 켜면 되돌릴 수 있어요"); return; }
+    if(!EDIT.on){ toast("반장 화면에서만 되돌릴 수 있어요"); return; }
     doRestoreAbsent(view(),+arb.getAttribute("data-absrest"));
     return;
   }
   var b=ev.target.closest("[data-xswap]");
   if(!b) return;
-  if(!EDIT.on){ toast("⚙️ 반장 설정에서 이름 눌러 배차 편집을 켜면 자리를 바꿀 수 있어요"); return; }
+  if(!EDIT.on){ toast("반장 화면에서만 자리를 바꿀 수 있어요"); return; }
   openExtraSwap(+b.getAttribute("data-xswap"));
 });
 if(el.xBody) el.xBody.addEventListener("click",function(ev){
@@ -10613,13 +10650,18 @@ el.pinCancel.addEventListener("click",function(){ PENDING=null; el.pinSheet.hidd
 el.pinOk.addEventListener("click",function(){
   var v=(el.pinInput.value||"").trim();
   if(v===LEAD_PIN){
-    L.lead=true; LEAD.on=true; EDIT.on=false;
+    /* 반장 인증 → 바로 편집 화면(✏️ 편집 토글 없음). 설정 시트는 닫고 배차표가 보이게 한다.
+     * 발송 저장본(보기 전용)을 보고 있었어도 그 시점의 실시간 편집 화면으로 바로 들어간다 */
+    var spP=viewSnap();
+    if(spP){ if(spP.p) L.page=spP.p; SNAP.sel=""; }
+    L.lead=true; LEAD.on=true; LEAD.preview=false; EDIT.on=true;
     saveLocal();
     el.pinSheet.hidden=true;
+    closeSettings();
     render();
     var f=PENDING; PENDING=null;
     if(f){ f(); }
-    else { openLeadSheet(); toast("반장 인증 — ⚙️ 반장 설정이 열렸어요"); }
+    else { toast("반장 인증 — 바로 편집 화면이에요"); }
   }else{
     el.pinInput.value="";
     try{ el.pinInput.focus(); }catch(e){}
@@ -10933,7 +10975,7 @@ if(el.pushToggle) el.pushToggle.addEventListener("click",function(){ if(PUSH.on 
 if(el.pushBannerGo) el.pushBannerGo.addEventListener("click",function(){ pushOn(); });
 if(el.pushBannerX) el.pushBannerX.addEventListener("click",function(){ pushHide(true); pushRender(); toast("알림 안내를 숨겼어요 — 아래 🔔 앱 알림에서 켜면 돼요"); });
 if(el.pushNoPick) el.pushNoPick.addEventListener("click",function(ev){ ev.preventDefault(); renderMyNoSheet(); el.myNoSheet.hidden=false; });
-if(el.pushSendBtn) el.pushSendBtn.addEventListener("click",function(){ openPushSend(); });
+if(el.pushSendBtn) el.pushSendBtn.addEventListener("click",function(){ if(viewSnap() && LEAD.on){ snapGoEdit(true); render(); } openPushSend(); });
 if(el.pushSendGo) el.pushSendGo.addEventListener("click",function(){ pushSendNow(); });
 if(el.pushSheetClose) el.pushSheetClose.addEventListener("click",function(){ if(el.pushSheet) el.pushSheet.hidden=true; });
 if(el.pushSheet) el.pushSheet.addEventListener("click",function(ev){ if(ev.target===el.pushSheet) el.pushSheet.hidden=true; });
@@ -10942,10 +10984,32 @@ if(el.pushTargetBox) el.pushTargetBox.addEventListener("change",function(ev){
   if(l) setPushTarget(l.getAttribute("data-pt"));
 });
 /* 🔒 작은 자물쇠 — 반장으로 들어가는 자리(조원 화면에는 눈에 띄지 않게) */
+function exitLeadMode(){
+  L.lead=false; LEAD.on=false; LEAD.preview=false; EDIT.on=false;
+  closeSettings(); saveLocal(); render(); toast("반장 모드에서 나왔어요 — 반원 화면이에요");
+}
+function exitCrewPreview(){
+  LEAD.preview=false; LEAD.on=true; EDIT.on=true;
+  closeSettings(); render(); toast("반장 화면으로 돌아왔어요");
+}
 if(el.lockBtn) el.lockBtn.addEventListener("click",function(){
-  if(LEAD.on){ L.lead=false; LEAD.on=false; EDIT.on=false; closeLeadSheet(); saveLocal(); render(); toast("반장 인증을 풀었어요"); return; }
-  openPinSheet(function(){ render(); toast("반장 인증됐어요 — 반장 설정이 보입니다"); });
+  if(LEAD.on){ exitLeadMode(); return; }
+  if(LEAD.preview){ exitCrewPreview(); return; }
+  openPinSheet(function(){ render(); toast("반장 인증 — 바로 편집 화면이에요"); });
 });
+/* 👀 반원 화면으로 보기 — 반장 인증은 유지한 채 조원 화면 그대로 미리 보기(새로고침하면 반장 화면) */
+if(el.crewViewBtn) el.crewViewBtn.addEventListener("click",function(){
+  if(!LEAD.on) return;
+  LEAD.preview=true; LEAD.on=false; EDIT.on=false;
+  closeSettings(); render();
+  toast("반원 화면으로 보고 있어요 — ⚙️ 설정에서 반장 화면으로 돌아갈 수 있어요");
+});
+if(el.leadBackBtn) el.leadBackBtn.addEventListener("click",function(){
+  if(!LEAD.preview) return;
+  exitCrewPreview();
+});
+if(el.leadExitBtn) el.leadExitBtn.addEventListener("click",exitLeadMode);
+if(el.leadExitPreviewBtn) el.leadExitPreviewBtn.addEventListener("click",exitLeadMode);
 
 /* ================= 장비 호기 선택 (공용 시트) ================= */
 var HPICK=null;
@@ -11226,7 +11290,7 @@ if("serviceWorker" in navigator && !STATIC){
   if(L.page && pageListOf(L.view).indexOf(L.page)<0) L.page=null;
   SNAP.sel=sn||null;                  /* ?snap=id — 그 발송 스냅샷 페이지로 바로 열기 */
   stripDateParam();
-  if(L.lead){ LEAD.on=true; EDIT.on=false; }   /* 한 번 인증한 기기는 반장 인증을 기억(기본은 보기 모드) */
+  if(L.lead){ LEAD.on=true; EDIT.on=true; }    /* 한 번 인증한 기기는 반장 화면(바로 편집 화면)으로 연다 */
   var c=loadCache();
   if(c){ LS=normalize(c.data); META={rev:(c.meta&&c.meta.rev)||0,savedAt:(c.meta&&c.meta.savedAt)||null,fetchedAt:(c.meta&&c.meta.fetchedAt)||null}; }
   loadIctCache();
