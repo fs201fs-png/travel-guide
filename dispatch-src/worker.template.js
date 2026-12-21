@@ -1595,6 +1595,48 @@ async function postLeaveState(env, payload) {
   if (!res.ok || !j || !j.ok) return { ok: false, error: 'post_failed', status: res.status };
   return { ok: true, rev: j.rev || null, savedAt: j.savedAt || null };
 }
+/* ===== 🗓️ 배차 발송(확정) 지도 — 알림 스냅샷이 실제로 나간 날만 '확정' =====
+ * 연차달력(my-leave-cal)의 '평일 쉬는 순번' · '휴일 순번 시작' 과 그 날 휴무 반영은 그 날 배차 알림이
+ * 실제로 나간 뒤에만 움직여야 한다(현장 확인: "2시에 배차가 나간 다음에 바뀌는 거야. 주간도 똑같아").
+ *   - 과거(오늘 전) 날짜는 이미 지나갔으므로 전부 확정('past').
+ *   - 오늘~+14일은 KV hist:{날짜} 에 실제 발송본(auto1400 · auto2200 · manual)이 있는 날만 확정(hhmm).
+ *     점검용 저장본(src:'saved')은 발송이 아니라서 빼고 본다.
+ * 이 지도는 leave-cal state 의 sent 필드로 함께 넘어가서 앱이 순번을 계산할 때 쓴다. */
+function lsHasSentItemS(x) { return !!(x && x.src && x.src !== 'saved'); }
+const LS_SENT_BACK = 7;      /* 지난 날 발송본도 실제 휴무 역산에 쓰려고 오늘-7일까지 hist 를 본다 */
+async function lsSentInfoS(env, today) {
+  const map = {}, items = {};
+  for (let d = LS_ANCHOR; d < today; d = addDaysS(d, 1)) map[d] = 'past';
+  for (let i = -LS_SENT_BACK; i <= LEAVE_SYNC_DAYS; i++) {
+    const iso = addDaysS(today, i);
+    const h = await readHist(env, iso);
+    const sent = (h.items || []).filter(lsHasSentItemS);
+    if (sent.length) { const last = sent[sent.length - 1]; items[iso] = last; map[iso] = last.hhmm || map[iso] || 'sent'; }
+  }
+  return { map: map, items: items };
+}
+function lsSameSentS(a, b) {
+  const ak = Object.keys(a || {}), bk = Object.keys(b || {});
+  if (ak.length !== bk.length) return false;
+  for (let i = 0; i < ak.length; i++) {
+    const k = ak[i];
+    if (!(b && Object.prototype.hasOwnProperty.call(b, k)) || String(a[k]) !== String(b[k])) return false;
+  }
+  return true;
+}
+/* 순번 커서 p 에서 시작하는 순환 순서로 번호 목록 정렬 (leave-cal assign 배열과 같은 순서) */
+function lsOrderByCursor(list, p) {
+  const pb = lsWrapN(p, LS_POOL);
+  return (list || []).slice().sort(function (a, c) {
+    return ((lsWrapN(a, LS_POOL) - pb + LS_POOL) % LS_POOL) - ((lsWrapN(c, LS_POOL) - pb + LS_POOL) % LS_POOL);
+  });
+}
+/* 두 번호 목록을 합쳐(중복 제거) 커서 순서로 — 반장 지정(assign)과 계산된 추가 휴무(offB)를 합친 실제 휴무 */
+function lsUnionOrderS(a, b, p) {
+  const seen = {}, all = [];
+  (a || []).concat(b || []).forEach(function (n) { n = Math.round(+n); if (n >= 1 && n <= LS_POOL && !seen[n]) { seen[n] = 1; all.push(n); } });
+  return lsOrderByCursor(all, p);
+}
 async function leaveSyncOnce(env, dry) {
   const ls = await fetchLeaveStateRaw(env);
   if (!ls || !ls.data) return { ok: false, error: 'leave_state_unreachable' };
@@ -1619,7 +1661,7 @@ async function leaveSyncOnce(env, dry) {
   const assign = Object.assign({}, objOf(state.assign));
   const nightG = Object.assign({}, objOf(state.nightGangs));
   const changes = { assign: [], night: [] };
-  const kept = { assign: [], manual: [], skip: [] };
+  const kept = { assign: [], manual: [], skip: [], hold: [] };
   const protectedNow = { assign: [], night: [] };
 
   /* ① 우리가 자동으로 쓴 기록 점검 — 그 사이 값이 달라진 날(반장이 손댄 날)은 기록을 지우고 다시 안 쓴다 */
@@ -1636,6 +1678,11 @@ async function leaveSyncOnce(env, dry) {
   Object.keys(rec.skip).forEach(function (iso) { if (iso < pruneBefore) delete rec.skip[iso]; });
   Object.keys(rec.skipN).forEach(function (iso) { if (iso < pruneBefore) delete rec.skipN[iso]; });
 
+  /* ②-0 발송 확정 지도 — 과거는 모두 확정, 오늘~+14일은 실제 발송본(hist)이 있는 날만 확정 */
+  const sentInfo = await lsSentInfoS(env, today);
+  const sent = sentInfo.map;
+  const sentChanged = !lsSameSentS(objOf(state.sent), sent);
+
   /* ② 휴일 순번 커서 — startWe/startWeFrom 부터 오늘+14일까지 차례대로 (앱 ensureWeChain 과 같은 순서) */
   let p = lsWrapN(Math.round(+state.startWe) || 1, LS_POOL);
   let cur = (typeof state.startWeFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(state.startWeFrom)) ? state.startWeFrom : today;
@@ -1646,33 +1693,56 @@ async function leaveSyncOnce(env, dry) {
       const curA = lsAssignOf(state, cur);
       const ours = !!rec.assign[cur] && lsSameList(curA, rec.assign[cur]);
       const past = cur < today;
-      const skipIt = !!rec.skip[cur];
-      let manual = curA;
-      if (ours) manual = [];
-      else if (skipIt) manual = curA;
+      const confirmed = past || !!sent[cur];
+      const sentIt = sentInfo.items[cur] || null;
+      let manual = ours ? [] : curA;
       const plan = await lsPlanRestOff(env, cur, p, state, ict, boardMap, manual);
       let outList = curA, advOff = plan.offB, advAsg = curA;
-      if (past) {
+      if (!confirmed) {
+        /* 배차 알림이 아직 안 나간 날 — 확정 전이다. 우리가 미리 써 둔 자동값은 지우고(반장 직접 지정은 그대로),
+         * 순번 커서는 예정 편성대로 넘겨 다음 날 계산이 어긋나지 않게 한다 */
+        if (ours) {
+          delete assign[cur]; delete rec.assign[cur];
+          changes.assign.push({ iso: cur, from: curA, to: [], kind: 'hold' });
+          outList = []; advOff = []; advAsg = plan.offB;
+        } else {
+          outList = assign[cur] || [];
+          advOff = plan.offB; advAsg = curA;
+        }
+        kept.hold.push(cur);
+      } else if (ours) {
+        /* 이미 확정·기록된 날 — 발송본대로 굳은 값이므로 다시 덮지 않는다 */
+        outList = curA; advOff = []; advAsg = curA;
+        kept.assign.push(cur);
+      } else if (past && !sentIt) {
+        /* 지난 날(발송본 기록 이전) — 이미 지나간 값은 그대로, 비어 있을 때만 계산값으로 채운다 */
         outList = curA.length ? curA : plan.offB;
-        if (curA.length) { advOff = plan.offB; advAsg = curA; }
-        else { advOff = plan.offB; advAsg = []; }
-      } else if (skipIt) {
-        outList = curA; advOff = plan.offB; advAsg = curA;
-        kept.skip.push(cur);
-      } else if (ours || !curA.length) {
-        /* 우리가 쓴 날(갱신) 또는 아직 미지정인 날(자동 기록) */
+        if (!curA.length && outList.length) {
+          assign[cur] = outList.slice();
+          changes.assign.push({ iso: cur, from: curA, to: outList.slice(), kind: 'past' });
+          rec.assign[cur] = outList.slice();
+          kept.assign.push(cur);
+        } else if (curA.length) kept.manual.push(cur);
+        advOff = plan.offB; advAsg = curA;
+      } else if (!curA.length) {
+        /* 확정된 날 — 아직 휴무가 비어 있으면 계산값(휴일 순번 휴무)을 확정 기록 */
         outList = plan.offB;
         if (!lsSameList(outList, curA)) {
           if (outList.length) assign[cur] = outList.slice(); else delete assign[cur];
-          changes.assign.push({ iso: cur, from: curA, to: outList.slice(), kind: (ours ? 'update' : 'new') });
+          changes.assign.push({ iso: cur, from: curA, to: outList.slice(), kind: 'new' });
         }
         if (outList.length) { rec.assign[cur] = outList.slice(); kept.assign.push(cur); }
         else delete rec.assign[cur];
-        advOff = []; advAsg = outList;          /* 연차달력 assign 으로 자리 잡은 뒤의 앱 계산과 같게 */
+        advOff = []; advAsg = outList;
       } else {
-        /* 반장이 연차달력에서 직접 지정한 날 — 보호 */
-        outList = curA; advOff = plan.offB; advAsg = curA;
-        kept.manual.push(cur);
+        /* 확정된 날 — 반장 지정(assign)이 일부만 있어도 계산된 추가 휴무(offB)까지 합친 실제 휴무로 갱신 */
+        outList = lsUnionOrderS(curA, plan.offB, p);
+        if (!lsSameList(outList, curA)) {
+          changes.assign.push({ iso: cur, from: curA, to: outList.slice(), kind: 'actual' });
+        }
+        if (outList.length) { assign[cur] = outList.slice(); rec.assign[cur] = outList.slice(); kept.assign.push(cur); }
+        else { delete assign[cur]; delete rec.assign[cur]; }
+        advOff = []; advAsg = outList;
       }
       p = lsAdvanceHolidayP(p, advOff, advAsg);
     }
@@ -1702,7 +1772,8 @@ async function leaveSyncOnce(env, dry) {
 
   return {
     ok: true, dry: !!dry, today: today, windowTo: toIso, rev: rev0,
-    changed: !!(changes.assign.length || changes.night.length),
+    changed: !!(changes.assign.length || changes.night.length || sentChanged),
+    sentChanged: sentChanged, sent: sent,
     assignChanges: changes.assign, nightChanges: changes.night,
     protectedNow: protectedNow, kept: kept, assign: assign, nightGangs: nightG, state: state, rec: rec
   };
@@ -1717,12 +1788,13 @@ async function leaveSyncRun(env, opts) {
     last = r;
     if (opts.dry) {
       return { ok: true, dry: true, today: r.today, windowTo: r.windowTo, rev: r.rev,
-        changed: r.changed, assignChanges: r.assignChanges, nightChanges: r.nightChanges,
+        changed: r.changed, sentChanged: r.sentChanged, sent: r.sent,
+        assignChanges: r.assignChanges, nightChanges: r.nightChanges,
         protectedNow: r.protectedNow, kept: r.kept, record: r.rec };
     }
     let pr = { ok: true, rev: r.rev };
     if (r.changed) {
-      const payload = { data: Object.assign({}, r.state, { assign: r.assign, nightGangs: r.nightGangs }), baseRev: r.rev };
+      const payload = { data: Object.assign({}, r.state, { assign: r.assign, nightGangs: r.nightGangs, sent: r.sent }), baseRev: r.rev };
       pr = await postLeaveState(env, payload);
       if (pr.conflict) continue;                    /* 그 사이 누가 저장 — 최신 상태로 한 번 더 계산 */
     }
@@ -1738,7 +1810,7 @@ async function leaveSyncRun(env, opts) {
       }));
     } catch (e) {}
     return { ok: true, dry: false, today: r.today, windowTo: r.windowTo, rev: r.rev, writtenRev: pr.rev,
-      changed: r.changed, assignChanges: r.assignChanges, nightChanges: r.nightChanges, kept: r.kept };
+      changed: r.changed, sentChanged: r.sentChanged, assignChanges: r.assignChanges, nightChanges: r.nightChanges, kept: r.kept };
   }
   return { ok: false, error: 'conflict_retry', today: last && last.today };
 }
@@ -2014,10 +2086,15 @@ async function runSlot(env, slot, opts) {
   const keys = Object.keys(sent).sort();
   if (keys.length > 60) keys.slice(0, keys.length - 60).forEach(function (k) { delete sent[k]; });
   try { await env.BOARD_KV.put(PUSH_SENT_KEY, JSON.stringify(sent)); } catch (e) {}
+  /* 🗓️ 발송 완료 → 이 날 배차가 실제로 나갔다(확정). 연차달력에 확정 휴무·발송 확정(sent)을 바로 반영한다.
+   * (반영이 실패해도 알림 발송 결과에는 영향 없음) */
+  let lsync = null;
+  try { lsync = await leaveSyncRun(env, { src: 'push-' + slotN }); } catch (e) { lsync = null; }
   return {
     ok: true, slot: slotN, date: today, target: target, title: msg.title, body: msg.body, url: msg.url,
     subs: t.list.length, excluded: t.excluded, residents_excluded: t.res, snap: snap ? snap.id : null,
-    sent: r.sent, failed: r.failed, removed: r.removed, errors: r.errors
+    sent: r.sent, failed: r.failed, removed: r.removed, errors: r.errors,
+    leaveSync: lsync ? { ok: !!lsync.ok, changed: !!lsync.changed, error: lsync.error || null } : null
   };
 }
 
@@ -2680,6 +2757,8 @@ export default {
       const t = await pushTargets(env, 'manual', durl, target);
       if (!t.list.length) return json({ ok: true, sent: 0, subs: 0, excluded: t.excluded, note: 'no_subscribers', snap: snap, snapError: snapErr });
       const r = await pushRound(env, t.list, msg);
+      /* 🗓️ 반장 수동 알림 발송 완료 → 그 날 배차 확정. 연차달력에 확정 휴무·발송 확정(sent)을 바로 반영 */
+      try { await leaveSyncRun(env, { src: 'manual' }); } catch (e) {}
       return json({ ok: true, title: title, body: text, target: target, url: msg.url, snap: snap, snapError: snapErr, subs: t.list.length, excluded: t.excluded, residents_excluded: t.res, sent: r.sent, failed: r.failed, removed: r.removed, errors: r.errors });
     }
 
