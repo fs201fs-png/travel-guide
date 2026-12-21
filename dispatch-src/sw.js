@@ -60,6 +60,7 @@ self.addEventListener('fetch', function (e) {
 /* ================= 앱 알림 (Web Push) =================
  *  배차표 알림을 받으면 그대로 띄우고, 누르면 배차표 화면으로 연다.
  *  서버(Worker)가 보내는 본문: { title, body, url, tag, urgency }
+ *  알림 tag 는 항상 'dispatch' 하나(2026-12-21) — 새 알림이 이전 배차 알림을 덮어써 알림창에 최신 1개만 남는다.
  */
 self.addEventListener('push', function (e) {
   var d = {};
@@ -74,7 +75,7 @@ self.addEventListener('push', function (e) {
     body: d.body || '눌러서 배차표를 확인하세요.',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
-    tag: d.tag || 'dispatch',
+    tag: 'dispatch',   /* 서버가 보내는 tag 와 무관하게 단일 고정값 — 이전 배차 알림을 덮어쓴다 */
     renotify: true,
     vibrate: [120, 60, 120],
     data: { url: d.url || '/' },

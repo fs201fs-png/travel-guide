@@ -124,7 +124,7 @@ def worker_test_source():
                 "ictNightEndCalc, ictBandGangsS, ictShiftAddH, ictSunAutoEndsS, nightInfoServer, sunInfoServer, nightRestGangsS, "
                 "pushMsgFor, pushTargets, runSlot, dispatchCheck, dispatchPreCheck, target1400S, resWorkdayS, ictPack, "
                 "weAutoGangsS, satInfoServer, cronRouteS, histAdd, readHist, snapCtxServer, cleanSnapCtx, snapViewOfUrl, histPrune, "
-                "boardRec, memoRecOf, cleanMemo, cleanSM, cleanSX };\n")
+                "boardRec, memoRecOf, cleanMemo, cleanSM, cleanSX, ictWatchRun, pushManualMsg, PUSH_TAG, ICT_PUSH_ENABLED, PRECHECK_PUSH_ENABLED };\n")
         WORKER_TEST_SRC = src
     return WORKER_TEST_SRC
 
@@ -1419,6 +1419,194 @@ def check_worker_dispatch_check(chk, browser, port):
     chk.add(sp14.get("has14") is True and sp14.get("has22") is False and sp14.get("slot") == "14", G,
             "scheduled('50 4,12 * * *', 13:50) → 13:50 사전 확인 실행 · KV dispatch_check.slot14 기록", str(sp14))
     page.close()
+
+
+PUSH_TAG_WORKER_JS = r"""async ({fix, preBoard, preIct})=>{
+  const m = await import('/__worker_test.mjs?' + Date.now());
+  let pushHits = 0;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function(u, o){
+    const s = String((u && u.url) || u || '');
+    if (s.indexOf('https://push.example.net') === 0) { pushHits++; return Promise.reject(new Error('verify abort push')); }
+    return origFetch(u, o);
+  };
+  const leadSub = { e:'https://push.example.net/lead',
+    s:{ endpoint:'https://push.example.net/lead', expirationTime:null,
+        keys:{ p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth:'BTBZMqHH6r4Tts7J_aSIgg' } },
+    me:5, role:'lead' };
+  const mkEnv2 = (ictObj, subs0, kv0)=>{
+    const kv = kv0 || {};
+    if (subs0) kv.push_subs = JSON.stringify(subs0);
+    let curIct = ictObj;
+    const env = {
+      BOARD_KV: { get: async k => (k in kv)? kv[k] : null, put: async (k,v)=>{ kv[k]=v; } },
+      LEAVE_CAL: { fetch: async (req)=>{ if(req.method==='POST'){ return new Response(JSON.stringify({ok:true, rev:999}), {status:200}); } return new Response(JSON.stringify(fix.leave), {status:200}); } },
+      ICT: { fetch: async ()=> new Response(JSON.stringify(curIct), {status:200}) }
+    };
+    return { env, kv, setIct: j=>{ curIct = j; } };
+  };
+  const mkApiEnv = (ictObj, kv0)=>{
+    let curIct = ictObj;
+    const kv = kv0;
+    const env = {
+      BOARD_KV: { get: async k => (k in kv)? kv[k] : null, put: async (k,v)=>{ kv[k]=v; } },
+      LEAVE_CAL: { fetch: async ()=> new Response(JSON.stringify(fix.leave), {status:200}) },
+      ICT: { fetch: async ()=> new Response(JSON.stringify(curIct), {status:200}) }
+    };
+    return { env, kv };
+  };
+  const out = {};
+  out.tag = m.PUSH_TAG;
+  out.flags = { ict: m.ICT_PUSH_ENABLED, pre: m.PRECHECK_PUSH_ENABLED };
+  out.m1400 = {}; out.m2200 = {};
+  for (const iso of ['2026-12-16','2026-12-18','2026-12-19','2026-12-20','2026-12-21','2026-12-25','2026-12-27']) {
+    const e = mkEnv2(fix.ict, null, { board: JSON.stringify(fix.board) });
+    const msg = await m.pushMsgFor(e.env, '1400', iso, iso);
+    out.m1400[iso] = msg ? { tag: msg.tag || null, skip: msg.skip || null } : null;
+  }
+  for (const iso of ['2026-12-17','2026-12-21','2026-12-22','2026-12-20','2026-12-25','2026-12-27']) {
+    const e = mkEnv2(fix.ict, null, { board: JSON.stringify(fix.board) });
+    const msg = await m.pushMsgFor(e.env, '2200', iso, iso);
+    out.m2200[iso] = msg ? { tag: msg.tag || null, skip: msg.skip || null } : null;
+  }
+  out.dc = {};
+  for (const iso of ['2026-12-16','2026-12-20','2026-12-21']) {
+    const e = mkEnv2(fix.ict, null, { board: JSON.stringify(fix.board) });
+    const c = await m.dispatchCheck(e.env, '14', { iso });
+    out.dc[iso] = c && c.message ? (c.message.tag || null) : null;
+  }
+  out.manual = m.pushManualMsg('제목','내용','/?d=2026-12-21').tag;
+  const iA = JSON.parse(JSON.stringify(fix.ict));
+  const iB = JSON.parse(JSON.stringify(fix.ict));
+  let idx = -1;
+  for (let i=0;i<iB.schedule.list.length;i++){ const tb=String(iB.schedule.list[i].tb||''); if (/^2026-12-(19|20)/.test(tb)) { idx=i; break; } }
+  if (idx >= 0) {
+    const tb0 = String(iB.schedule.list[idx].tb);
+    const mm = /(\d{1,2}):(\d{2})/.exec(tb0);
+    const hh = ('0' + ((+mm[1] + 1) % 24)).slice(-2);
+    iB.schedule.list[idx].tb = tb0.replace(/(\d{1,2}):(\d{2})/, hh + ':' + mm[2]);
+  }
+  const eI = mkEnv2(iA, [leadSub], {});
+  const base = await m.ictWatchRun(eI.env, { iso:'2026-12-19', src:'verify' });
+  const baseWatch = eI.kv.ict_watch;
+  const sig1 = JSON.parse(baseWatch || '{}').sig;
+  const hits0 = pushHits;
+  eI.setIct(iB);
+  const chg = await m.ictWatchRun(eI.env, { iso:'2026-12-19', src:'verify' });
+  const w2 = JSON.parse(eI.kv.ict_watch || '{}');
+  const ps2 = JSON.parse(eI.kv.push_sent || '{}');
+  out.ict = { idx: idx, base: { baseline: !!base.baseline, changed: !!base.changed, sent: base.sent },
+    chg: { changed: !!chg.changed, sent: chg.sent, note: chg.note || null, push: chg.push, diffs: (chg.diffs || []).length, msgTag: chg.message ? (chg.message.tag || null) : null },
+    hits: pushHits - hits0, watchUpdated: !!w2.sig && w2.sig !== sig1, lastNote: w2.last ? w2.last.note : null,
+    lastSent: w2.last ? w2.last.sent : -1, ictKeys: Object.keys(ps2).filter(k=>k.indexOf('ict:')===0).length };
+  const hitsCron0 = pushHits;
+  eI.setIct(iA);
+  const psCron = [];
+  await m.default.scheduled({ cron: '0,30 6-13 * * *', scheduledTime: Date.UTC(2026,11,21,6,0) }, eI.env, { waitUntil: p => { psCron.push(p); } });
+  await Promise.all(psCron);
+  const w3 = JSON.parse(eI.kv.ict_watch || '{}');
+  out.cronIct = { hits: pushHits - hitsCron0, watchUpdated: !!w3.sig && w3.sig !== w2.sig, lastNote: w3.last ? w3.last.note : null };
+  const a0 = mkApiEnv(iB, { ict_watch: baseWatch, push_subs: JSON.stringify([leadSub]) });
+  const hitsA0 = pushHits;
+  const res0 = await (await m.default.fetch(new Request('https://w.test/api/push/ict-check?pin=1234', { method: 'GET' }), a0.env)).json();
+  out.api0 = { ok: !!res0.ok, changed: !!res0.changed, sent: res0.sent, note: res0.note || null, push: res0.push,
+    hits: pushHits - hitsA0, ictKeys: Object.keys(JSON.parse(a0.kv.push_sent || '{}')).filter(k=>k.indexOf('ict:')===0).length };
+  const a1 = mkApiEnv(iB, { ict_watch: baseWatch, push_subs: JSON.stringify([leadSub]) });
+  const hitsA1 = pushHits;
+  const res1 = await (await m.default.fetch(new Request('https://w.test/api/push/ict-check?pin=1234&send=1', { method: 'GET' }), a1.env)).json();
+  out.api1 = { ok: !!res1.ok, changed: !!res1.changed, sent: res1.sent, failed: res1.failed, push: res1.push,
+    hits: pushHits - hitsA1, ictKeys: Object.keys(JSON.parse(a1.kv.push_sent || '{}')).filter(k=>k.indexOf('ict:')===0).length };
+  const ePre = mkEnv2(preIct, [leadSub], { board: JSON.stringify(preBoard) });
+  const hitsPre0 = pushHits;
+  const pre = await m.dispatchPreCheck(ePre.env, '14', { iso: '2026-12-21', src: 'verify' });
+  const kvPre = JSON.parse(ePre.kv.dispatch_check || '{}');
+  out.pre = { ok: !!pre.ok, ambiguous: (pre.ambiguous || []).length, hasNotice: !!pre.notice, tag: pre.notice ? (pre.notice.tag || null) : null,
+    noticePush: pre.noticePush, noticeSent: pre.noticeSent, hits: pushHits - hitsPre0,
+    hasKv: !!kvPre.slot14, ambKv: kvPre.slot14 ? (kvPre.slot14.ambiguous || []).length : -1,
+    sentKeys: Object.keys(JSON.parse(ePre.kv.push_sent || '{}')).filter(k=>k.indexOf('check14:')===0).length };
+  const ePre2 = mkEnv2(preIct, [leadSub], { board: JSON.stringify(preBoard) });
+  const hitsPre1 = pushHits;
+  const pre2 = await (await m.default.fetch(new Request('https://w.test/api/dispatch-precheck?slot=14&pin=1234&send=1&date=2026-12-21', { method: 'GET' }), ePre2.env)).json();
+  out.preSend = { ok: !!pre2.ok, noticePush: pre2.noticePush, noticeSent: pre2.noticeSent, noticeFailed: pre2.noticeFailed, hits: pushHits - hitsPre1 };
+  return out;
+}"""
+
+
+def check_push_tag_ict_off(chk, browser, port):
+    G = "㉞ 알림 tag 통일(dispatch) · ICT·사전 확인 푸시 끄기 (worker · sw)"
+    src = (HERE / "worker.template.js").read_text(encoding="utf-8")
+    sw = (HERE / "sw.js").read_text(encoding="utf-8")
+    old_tags = [t for t in ("'dispatch-1400'", "'dispatch-night'", "'dispatch-manual'", "'dispatch-ict'", "'dispatch-check'") if t in src]
+    chk.add("const PUSH_TAG = 'dispatch';" in src and old_tags == [], G,
+            "worker.template.js — 알림 tag 는 PUSH_TAG='dispatch' 하나로 통일 (옛 dispatch-1400·night·manual·ict·check 0개)",
+            str(old_tags))
+    chk.add("const ICT_PUSH_ENABLED = false;" in src and "const PRECHECK_PUSH_ENABLED = false;" in src, G,
+            "worker.template.js — ICT 본선 변동 푸시 · 13:50·21:50 사전 확인 푸시 상수 false (꺼짐)",
+            f"ICT={'const ICT_PUSH_ENABLED = false;' in src} PRE={'const PRECHECK_PUSH_ENABLED = false;' in src}")
+    chk.add("tag: 'dispatch'" in sw and "renotify: true" in sw and "d.tag" not in sw, G,
+            "sw.js showNotification — tag 고정 'dispatch' (서버가 보낸 tag 무시) · renotify: true 유지",
+            "tag='dispatch' " + str("tag: 'dispatch'" in sw) + " · renotify " + str("renotify: true" in sw) + " · d.tag " + str("d.tag" in sw))
+    wjs = (HERE / "worker.js").read_text(encoding="utf-8")
+    chk.add("tag: 'dispatch'" in wjs and "renotify: true" in wjs, G,
+            "worker.js(빌드 산출물)에 바뀐 sw.js(tag 고정 · renotify) 포함", "")
+
+    fix = {"board": copy.deepcopy(ORIG_BOARD), "leave": copy.deepcopy(ORIG_LEAVE), "ict": copy.deepcopy(ORIG_ICT)}
+    preBoard = copy.deepcopy(ORIG_BOARD)
+    preBoard["board"]["2026-12-21"].pop("g", None)
+    preIct = copy.deepcopy(ORIG_ICT)
+    ict_case("2026-12-21", "2026-12-21 23:20", shift=30)(preIct)
+    page = browser.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto(f"http://127.0.0.1:{port}/__worker_blank")
+    try:
+        r = page.evaluate(PUSH_TAG_WORKER_JS, {"fix": fix, "preBoard": preBoard, "preIct": preIct})
+    except Exception as e:
+        chk.add(False, G, "worker 모듈 push tag · ICT 푸시 끄기 검사 실행", str(e)[:300])
+        page.close()
+        return
+    page.close()
+    chk.add(not errs, G, "worker 검사 중 페이지 JS 오류 없음", "; ".join(errs[:3]))
+    chk.add(r["tag"] == "dispatch" and r["flags"] == {"ict": False, "pre": False}, G,
+            "PUSH_TAG='dispatch' · ICT_PUSH_ENABLED=false · PRECHECK_PUSH_ENABLED=false", str(r["tag"]) + " " + str(r["flags"]))
+    m14 = {k: v for k, v in r["m1400"].items() if v and not v.get("skip")}
+    m22 = {k: v for k, v in r["m2200"].items() if v and not v.get("skip")}
+    chk.add(len(m14) >= 3 and all(v.get("tag") == "dispatch" for v in m14.values()), G,
+            "14:00 정기 알림 메시지 — 모든 날짜/분기 tag='dispatch'", str({k: v.get("tag") for k, v in r["m1400"].items()}))
+    chk.add(len(m22) >= 3 and all(v.get("tag") == "dispatch" for v in m22.values()), G,
+            "22:00 정기 알림 메시지 — 모든 날짜/분기 tag='dispatch'", str({k: v.get("tag") for k, v in r["m2200"].items()}))
+    chk.add(r["dc"] and all(v == "dispatch" for v in r["dc"].values()), G,
+            "dispatch-check 메시지 tag='dispatch'", str(r["dc"]))
+    chk.add(r["manual"] == "dispatch", G, "반장 수동 발송 메시지(/api/push/send) tag='dispatch'", str(r["manual"]))
+    it = r["ict"]
+    chk.add(it["base"]["baseline"] is True and it["base"]["sent"] == 0, G,
+            "ICT 감시 첫 실행 = 기준선(ict_watch) 저장만 · 푸시 0", str(it["base"]))
+    chk.add(it["idx"] >= 0 and it["chg"]["changed"] is True and it["chg"]["push"] is False
+            and it["chg"]["sent"] == 0 and it["chg"]["note"] == "push_disabled", G,
+            "ICT 변동 감지 → ictWatchRun 푸시 꺼짐(push_disabled · sent 0)", str(it["chg"]))
+    chk.add(it["hits"] == 0 and it["watchUpdated"] is True and it["lastNote"] == "push_disabled"
+            and it["lastSent"] == 0 and it["ictKeys"] == 0, G,
+            "ICT 변동 시 푸시 요청 0회 · ict_watch 스냅샷은 최신으로 갱신(동기화 유지) · push_sent 에 ict 기록 없음", str(it))
+    chk.add(it["chg"]["msgTag"] == "dispatch", G, "ICT 메시지(명시 시) tag='dispatch'", str(it["chg"]["msgTag"]))
+    ci = r["cronIct"]
+    chk.add(ci["hits"] == 0 and ci["watchUpdated"] is True and ci["lastNote"] == "push_disabled", G,
+            "Cloudflare Cron 0,30 6-13(ICT 감시) — 푸시 0회 · ict_watch 만 갱신", str(ci))
+    a0 = r["api0"]
+    chk.add(a0["ok"] and a0["changed"] and a0["push"] is False and a0["sent"] == 0 and a0["note"] == "push_disabled"
+            and a0["hits"] == 0 and a0["ictKeys"] == 0, G,
+            "GET /api/push/ict-check (send 없음) → 푸시 0회 · 기록만 (push_disabled)", str(a0))
+    a1 = r["api1"]
+    chk.add(a1["ok"] and a1["push"] is True and a1["hits"] == 1 and a1["failed"] == 1, G,
+            "GET /api/push/ict-check?send=1 → 명시적일 때만 푸시 시도(1회)", str(a1))
+    pr = r["pre"]
+    chk.add(pr["ok"] and pr["ambiguous"] > 0 and pr["hasNotice"] and pr["tag"] == "dispatch"
+            and pr["noticePush"] is False and pr["noticeSent"] == 0 and pr["hits"] == 0, G,
+            "13:50 사전 확인(애매함) — notice 준비·tag='dispatch' · 푸시 0회(사전 확인 푸시 끔)", str(pr))
+    chk.add(pr["hasKv"] and pr["ambKv"] > 0 and pr["sentKeys"] == 0, G,
+            "사전 확인 결과 dispatch_check KV 기록은 유지 · push_sent 에 check14 기록 없음", str(pr))
+    ps = r["preSend"]
+    chk.add(ps["ok"] and ps["noticePush"] is True and ps["hits"] == 1 and ps["noticeFailed"] == 1, G,
+            "GET /api/dispatch-precheck?...&send=1 → 명시적일 때만 반장 확인 푸시 시도(1회)", str(ps))
 
 
 def check_pages(chk, browser, port):
@@ -5586,6 +5774,8 @@ def main():
             check_worker_night_rest(chk, browser, port)
             # worker(14:00·22:00 알림 분기 · dispatch-check 애매함)
             check_worker_dispatch_check(chk, browser, port)
+            # worker(알림 tag 통일 · ICT·사전 확인 푸시 끄기)
+            check_push_tag_ict_off(chk, browser, port)
             # 시점 페이지(주 · 야·전 · 야·후) 탭 · 격리 · 딥링크 (앱)
             check_pages(chk, browser, port)
             # 알림 발송 스냅샷 이력 (hist · 발송 확정본 탭 · ?snap= 딥링크)

@@ -34,13 +34,14 @@
  *  발송 시점 스냅샷 이력(hist:{iso}) — 자동 14:00·22:00(runSlot)·반장 수동 발송 직전에 그 순간의 입력(연차달력·ICT·반차배·야드카·호기·순번)을
  *  한 페이지로 저장한다. 기존 board·yard·host·seq_anchors·pulse 키는 건드리지 않는다(별도 키 hist:{iso}).
  *   GET  /api/push/cron?slot=1400|2200&pin=1234   정기 알림 즉시 실행(중복 방지 · force=1 로 무시 · 옛 1430 별칭)
- *   GET  /api/push/ict-check?pin=1234[&dry=1][&sim=1]  ICT 본선 변동 감시 즉시 실행(변동 시 반장 기기에만 푸시)
+ *   GET  /api/push/ict-check?pin=1234[&dry=1][&sim=1][&send=1]  ICT 본선 변동 감시 즉시 실행(기본은 ict_watch 기록만 · send=1 일 때만 반장 기기에 푸시 · 2026-12-21 푸시 끔)
  *   GET  /api/dispatch-check?slot=14|22[&date=]   13:50·21:50 사전 확인 — 요약 + 애매한 조건(ambiguous[])
- *   GET  /api/dispatch-precheck?slot=14|22&pin=1234[&dry=1]  사전 확인 크론 즉시 실행(애매하면 반장 기기에만 확인 알림)
+ *   GET  /api/dispatch-precheck?slot=14|22&pin=1234[&dry=1][&send=1]  사전 확인 크론 즉시 실행(기록만 · send=1 일 때만 반장 기기에 푸시 · 2026-12-21 푸시 끔)
+ *  🔔 알림 tag 는 모두 PUSH_TAG='dispatch' 하나 — 새 알림이 이전 배차 알림을 덮어써 알림창에 최신 1개만 남는다.
  *   Cloudflare Cron(triggers) → scheduled():
  *     0 5 * * *  = 14:00 KST 자동 배차 알림        (0 13 * * *  = 22:00 KST 야간 후반/24시 퇴근 알림)
  *     50 4,12 * * * = 13:50 KST 사전 확인(14) · 21:50 KST 사전 확인(22)  — Workers 무료 Cron 5개 한도라 한 줄로 묶음
- *     0,30 6-13 * * * = 15:00~22:30 KST ICT 본선 변동 감시 · 0 0,4 * * * = 09:00·13:00 KST 연차달력 동기화
+ *     0,30 6-13 * * * = 15:00~22:30 KST ICT 본선 변동 감시(ict_watch 동기화만 · 푸시 끔) · 0 0,4 * * * = 09:00·13:00 KST 연차달력 동기화
  *     (계정 Cron 5개: 0 0,4 · 50 4,12 · 0,30 6-13 · 0 5 · 0 13. 옛 30 5(14:30) · 50 4 · 50 12 · 0 0/0 4 도 같은 뜻으로 받아 준다)
  *
  *  연차달력 조회는 서비스 바인딩(env.LEAVE_CAL) 우선, 없으면 공개 API 직접 조회.
@@ -788,6 +789,15 @@ const PUSH_SENT_KEY = 'push_sent';
 const PUSH_MAX_SUBS = 300;
 const PUSH_SUBJECT = 'mailto:201fs@naver.com';
 const PUSH_TTL = 86400;
+/* 🔔 알림 tag 통일(2026-12-21) — 자동(14:00·22:00)·반장 수동·사전 확인 모두 같은 tag 라
+ * 새 알림이 이전 알림을 덮어써서 안드로이드 알림창에 항상 최신 1개만 남는다(renotify 로 다시 울림). */
+const PUSH_TAG = 'dispatch';
+/* 2026-12-21 최동경님 요청 — 알림이 여러 개 쌓이고 자주 울리는 문제 해결:
+ * 30분마다 오던 본선 변동(ICT) 푸시와 13:50·21:50 사전 확인 푸시는 끈다.
+ * 푸시로 나가는 것은 14:00·22:00 정기 배차 알림(runSlot)과 반장 수동 발송(🔔 조원에게 알림 보내기)만.
+ * ICT 감시(ict_watch 스냅샷 갱신)와 사전 확인(dispatch_check 기록)은 그대로 유지한다. */
+const ICT_PUSH_ENABLED = false;
+const PRECHECK_PUSH_ENABLED = false;
 /* 주간 상주(18~22번) — 야간 근무 주 평일에는 야간 알림에서 뺀다 */
 const RES_NOS = [18, 19, 20, 21, 22];
 const WEEK_ANCHOR = '2026-11-16';          /* 이 주가 주간 근무 주 (앱과 같은 기준) */
@@ -2004,14 +2014,14 @@ async function pushMsg2200(env, today) {
         title: '\u{1F319} 야간 후반 배차 있어요',
         body: (dateTxt + '01:00~' + p2s(eh) + ':00 야간 후반 배차 — ' + desc + '.' +
           (note ? (' (' + note + ')') : '') + ' 눌러서 후반 줄을 확인하세요.').slice(0, 230),
-        url: '/?d=' + today + '&p=n2', tag: 'dispatch-night', urgency: 'high'
+        url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'high'
       };
     }
     return {
       title: '\u{1F319} 24:00 전원 퇴근',
       body: (dateTxt + '야간 후반 배차 없음 — 전반 ' + nightSegLabelS(ni.g1, false) + '만 편성 · 24:00 전원 퇴근.' +
         (note ? (' (' + note + ')') : '') + ' 눌러서 확인하세요.').slice(0, 230),
-      url: '/?d=' + today + '&p=n2', tag: 'dispatch-night', urgency: 'normal'
+      url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'normal'
     };
   }
   const ict = await ictData(env);
@@ -2029,13 +2039,13 @@ async function pushMsg2200(env, today) {
         title: '\u{1F319} 야간 후반 배차 있어요',
         body: (dateTxt + '01:00~' + p2s(eh) + ':00 야간 후반 배차 — ' + desc + '.' +
           (note ? (' (' + note + ')') : '') + ' 눌러서 후반 줄을 확인하세요.').slice(0, 230),
-        url: '/?d=' + today + '&p=n2', tag: 'dispatch-night', urgency: 'high'
+        url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'high'
       };
     }
     return {
       title: '\u{1F319} 24:00 전원 퇴근',
       body: (dateTxt + '야간 후반 배차 없음 — 24:00 전원 퇴근.' + (note ? (' (' + note + ')') : '') + ' 눌러서 확인하세요.').slice(0, 230),
-      url: '/?d=' + today + '&p=n2', tag: 'dispatch-night', urgency: 'normal'
+      url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'normal'
     };
   }
   const si = await sunInfoServer(env, today);
@@ -2051,13 +2061,13 @@ async function pushMsg2200(env, today) {
       return {
         title: '\u{1F319} 야간 후반 배차 있어요',
         body: (dateTxt + '01:00~' + p2s(eh) + ':00 야간 후반 배차 — ' + desc + '. 눌러서 후반 줄을 확인하세요.').slice(0, 230),
-        url: '/?d=' + today + '&p=n2', tag: 'dispatch-night', urgency: 'high'
+        url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'high'
       };
     }
     return {
       title: '\u{1F319} 24:00 전원 퇴근',
       body: (dateTxt + '야간 후반 배차 없음 — 야간 전반 ' + sunBandNumTxtS(n1) + '만 편성 · 24:00 전원 퇴근. 눌러서 확인하세요.').slice(0, 230),
-      url: '/?d=' + today + '&p=n2', tag: 'dispatch-night', urgency: 'normal'
+      url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'normal'
     };
   }
   return { skip: 'no_night_shift' };                                 /* 주간 근무 주 월~토 — 22:00 야간 알림 없음 */
@@ -2079,7 +2089,7 @@ async function pushMsg1400(env, today, target) {
     body = dateTxt + '야간 배차 — ' + nightSegsTxtS(ni.g1, ni.g2, eh, ni.solo) + '. ' + (note ? (note + '. ') : '') + '눌러서 확인하세요.';
     if (!isTomorrow) title = '\u{1F4CB} 오늘 야간 배차표 확인';
     else title = '\u{1F4CB} 내일 야간 배차표 확인';
-    return { title: title, body: body.slice(0, 240), url: '/?d=' + target + '&p=n1', tag: 'dispatch-1400', urgency: 'normal' };
+    return { title: title, body: body.slice(0, 240), url: '/?d=' + target + '&p=n1', tag: PUSH_TAG, urgency: 'normal' };
   }
   const ict = await ictData(env);
   const ls = await fetchLeaveStateRaw(env);
@@ -2093,7 +2103,7 @@ async function pushMsg1400(env, today, target) {
     return {
       title: isTomorrow ? '\u{1F4CB} 내일 야간 배차표 확인' : '\u{1F4CB} 오늘 야간 배차표 확인',
       body: (dateTxt + '야간 배차(야간조 출근일) — ' + nightSegsTxtS(nr.g1, nr.g2, eh, nrSolo) + '. ' + (note ? (note + '. ') : '') + '눌러서 확인하세요.').slice(0, 240),
-      url: '/?d=' + target + '&p=n1', tag: 'dispatch-1400', urgency: 'normal'
+      url: '/?d=' + target + '&p=n1', tag: PUSH_TAG, urgency: 'normal'
     };
   }
   if (shiftOfS(target) === 'night' && dowOfS(target) !== 0 && (dowOfS(target) === 6 || isHolS(target, state))) {
@@ -2117,15 +2127,15 @@ async function pushMsg1400(env, today, target) {
       else nt = ' · ' + nTag + '전반 ' + sunBandNumTxtS(n1) + ' · 야간 후반 ' + (n2 > 0 ? ((nightSoloRuleS(target, end3, false) ? nightSeg2SoloTxtS(n2, end3) : sunBandNumTxtS(n2) + ' · ' + p2s(end3) + '시 종료')) : '0갱(24시 전원 퇴근)');
     }
     body = dateTxt + '주간조 일요일 배차 — ' + dt + nt + '. 눌러서 확인하세요.';
-    return { title: title, body: body.slice(0, 240), url: '/?d=' + target + '&p=n1', tag: 'dispatch-1400', urgency: 'normal' };
+    return { title: title, body: body.slice(0, 240), url: '/?d=' + target + '&p=n1', tag: PUSH_TAG, urgency: 'normal' };
   }
   const sa = await satInfoServer(env, target);
   if (sa) {
     body = dateTxt + '토요일 배차표 — ' + sa.g + '갱 · ' + (sa.g * 3) + '명 출근. 눌러서 확인하세요.';
-    return { title: title, body: body.slice(0, 240), url: '/?d=' + target + '&p=day', tag: 'dispatch-1400', urgency: 'normal' };
+    return { title: title, body: body.slice(0, 240), url: '/?d=' + target + '&p=day', tag: PUSH_TAG, urgency: 'normal' };
   }
   if (resWorkdayS(target)) body = dateTxt + '주간 배차표가 확정됐어요(주간 상주 포함). 눌러서 자리·야드카를 확인하세요.';
-  return { title: title, body: body, url: '/?d=' + target + '&p=day', tag: 'dispatch-1400', urgency: 'normal' };
+  return { title: title, body: body, url: '/?d=' + target + '&p=day', tag: PUSH_TAG, urgency: 'normal' };
 }
 async function pushMsgFor(env, slot, today, target) {
   today = today || kstToday();
@@ -2133,6 +2143,10 @@ async function pushMsgFor(env, slot, today, target) {
   const slotN = (slot === '1400' || slot === '1430') ? '1400' : String(slot);
   if (slotN === '2200') return await pushMsg2200(env, today);
   return await pushMsg1400(env, today, target);
+}
+/* 반장 수동 발송(/api/push/send) 메시지 — 자동 알림과 같은 tag(PUSH_TAG)라 이전 알림을 덮어쓴다 */
+function pushManualMsg(title, text, url) {
+  return { title: title, body: text, url: url, tag: PUSH_TAG, urgency: 'high' };
 }
 /* 대상 고르기 — 14:00: 알림이 가리키는 날이 주간 상주 근무일(주간 주 월~토)이면 상주 포함, 아니면 제외.
  * 22:00: 야간 알림이라 상주 제외 */
@@ -2413,7 +2427,9 @@ async function dispatchCheck(env, slot, opts) {
   out.message = null;
   return out;
 }
-/* 13:50 · 21:50 사전 확인 크론 — 결과를 KV 'dispatch_check' 에 남기고, 애매한 조건이 있으면 반장 기기에만 확인 알림 */
+/* 13:50 · 21:50 사전 확인 크론 — 결과를 KV 'dispatch_check' 에 남기고, 애매한 조건이 있으면 notice 를 만든다.
+ * 2026-12-21 부터 사전 확인 푸시는 끈다(PRECHECK_PUSH_ENABLED=false) — 푸시는 14:00·22:00 정기와 반장 수동만.
+ * opts.allowPush(=GET /api/dispatch-precheck?...&send=1) 를 주면 명시적으로만 반장 기기에 보낸다. */
 async function dispatchPreCheck(env, slot, opts) {
   opts = opts || {};
   const out = await dispatchCheck(env, slot, opts);
@@ -2432,10 +2448,13 @@ async function dispatchPreCheck(env, slot, opts) {
     const msg = {
       title: '\u{1F914} 배차 확인이 필요해요 (' + slot + ':00 알림 전)',
       body: (dateTxtS(out.target || out.today) + ' · ' + out.ambiguous.slice(0, 2).join(' / ')).slice(0, 230),
-      url: '/?d=' + (out.target || out.today), tag: 'dispatch-check', urgency: 'high'
+      url: '/?d=' + (out.target || out.today), tag: PUSH_TAG, urgency: 'high'
     };
     out.notice = msg;
-    if (lead.length && !opts.dry) {
+    out.leadSubs = lead.length;
+    const pushOn = PRECHECK_PUSH_ENABLED || opts.allowPush === true;
+    out.noticePush = pushOn;
+    if (pushOn && lead.length && !opts.dry) {
       try {
         const r = await pushRound(env, lead, msg);
         out.noticeSent = r.sent; out.noticeFailed = r.failed;
@@ -2448,16 +2467,18 @@ async function dispatchPreCheck(env, slot, opts) {
           await env.BOARD_KV.put(PUSH_SENT_KEY, JSON.stringify(sent));
         } catch (e) {}
       } catch (e) { out.noticeError = String((e && e.message) || e); }
-    } else { out.noticeSent = 0; out.leadSubs = lead.length; }
+    } else { out.noticeSent = 0; }
   }
   return out;
 }
 
-/* ================= ICT 본선 변동 자동 감시 → 반장 폰으로만 푸시 =================
+/* ================= ICT 본선 변동 자동 감시 (2026-12-21 부터 푸시 끔 · ict_watch 스냅샷만 갱신) =================
  *  Cloudflare Cron "0,30 6-13 * * *"(KST 15:00~22:30, 30분 간격)마다 my-ict /api/ict 를 조회해
  *  오늘·내일 주요 본선의 입항 시각(tb)·출항(td)·갱수(qcQty) 스냅샷을 BOARD_KV 'ict_watch' 와 비교한다.
- *  변동이 감지된 경우에만 role='lead'(반장) 구독 기기에만 Web Push 를 보내고, 없으면 ict_watch 만 최신으로 둔다.
- *  (일반 조원에게는 보내지 않는다 · Cloudflare Cron/KV 무료 한도 안에서 동작 — 비용 0원) */
+ *  변동이 감지되면 ict_watch 에 latest(diffs) 를 기록만 하고, 반장 기기로 가던 Web Push 는 보내지 않는다
+ *  (ICT_PUSH_ENABLED=false — 2026-12-21 최동경님 요청: 30분마다 오는 본선 변동 푸시 끄기).
+ *  푸시는 14:00·22:00 정기 배차 알림(runSlot)과 반장 수동 발송(/api/push/send)만 나간다.
+ *  명시적 opts.allowPush(=GET /api/push/ict-check?...&send=1) 일 때만 반장 기기에 보낸다. */
 const ICT_WATCH_KEY = 'ict_watch';
 function ictWatchKeyOf(v) { return String((v && v.vslvvd) || (v && v.name) || ''); }
 function ictWatchItemOf(v) {
@@ -2557,14 +2578,25 @@ async function ictWatchRun(env, opts) {
   const changed = sigChanged || !!opts.sim;
   const leadSubs = (await readSubs(env)).filter(function (r) { return r.role === 'lead'; });
   const detail = diffs.length ? diffs.join(' / ') : '본선 입항 일정이 바뀌었어요';
-  const msg = { title: '\u{1F6A2} 본선 변동', body: ('\u{1F6A2} 본선 변동: ' + detail + ' (출근 확인 필요)').slice(0, 200), url: '/?d=' + today, tag: 'dispatch-ict', urgency: 'high' };
-  const out = { ok: true, changed: changed, diffs: diffs, lead_subs: leadSubs.length, count: snap.count, today: today, message: changed ? msg : null };
+  const msg = { title: '\u{1F6A2} 본선 변동', body: ('\u{1F6A2} 본선 변동: ' + detail + ' (출근 확인 필요)').slice(0, 200), url: '/?d=' + today, tag: PUSH_TAG, urgency: 'high' };
+  const pushOn = ICT_PUSH_ENABLED || opts.allowPush === true;
+  const out = { ok: true, changed: changed, diffs: diffs, lead_subs: leadSubs.length, count: snap.count, today: today, message: changed ? msg : null, push: pushOn };
   if (opts.dry || !changed) {
     if (!opts.dry) {
       try { await env.BOARD_KV.put(ICT_WATCH_KEY, JSON.stringify({ sig: snap.sig, items: snap.items, all: snap.all, at: now, last: prev.last || null })); } catch (e) {}
     }
     out.sent = 0;
     out.saved = !opts.dry;
+    return out;
+  }
+  if (!pushOn) {
+    /* 본선 변동 푸시 끔 — ict_watch 스냅샷만 최신으로 두고(동기화 유지) 반장 기기로 보내지 않는다 */
+    if (!opts.dry) {
+      try { await env.BOARD_KV.put(ICT_WATCH_KEY, JSON.stringify({ sig: snap.sig, items: snap.items, all: snap.all, at: now, last: { at: now, diffs: diffs, msg: msg.body, sent: 0, note: 'push_disabled' } })); } catch (e) {}
+    }
+    out.sent = 0;
+    out.saved = !opts.dry;
+    out.note = 'push_disabled';
     return out;
   }
   if (!leadSubs.length) {
@@ -2851,7 +2883,7 @@ export default {
           if (!snap) snapErr = 'hist_write';
         }
       }
-      const msg = { title: title, body: text, url: snap ? ('/?d=' + durl + '&snap=' + snap.id) : ('/?d=' + durl), tag: 'dispatch-manual', urgency: 'high' };
+      const msg = pushManualMsg(title, text, snap ? ('/?d=' + durl + '&snap=' + snap.id) : ('/?d=' + durl));
       const t = await pushTargets(env, 'manual', durl, target);
       if (!t.list.length) return json({ ok: true, sent: 0, subs: 0, excluded: t.excluded, note: 'no_subscribers', snap: snap, snapError: snapErr });
       const r = await pushRound(env, t.list, msg);
@@ -2926,10 +2958,11 @@ export default {
       if (pin !== BOARD_PIN) return json({ ok: false, error: 'pin' }, 403);
       const dry = url.searchParams.get('dry') === '1';
       const sim = url.searchParams.get('sim') === '1';
+      const send = url.searchParams.get('send') === '1';   /* 명시적 send=1 일 때만 푸시 — 기본은 ict_watch 기록만 */
       const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(url.searchParams.get('date') || '')) ? url.searchParams.get('date') : undefined;
       let watch = null;
       try { if (env && env.BOARD_KV) { const rawW = await env.BOARD_KV.get(ICT_WATCH_KEY); if (rawW) { const jw = JSON.parse(rawW); watch = { at: jw.at || null, sigLen: String(jw.sig || '').length, count: jw.items ? Object.keys(jw.items).length : 0, last: jw.last || null }; } } } catch (e) { watch = null; }
-      const out = await ictWatchRun(env, { dry: dry, sim: sim, iso: iso, src: 'endpoint' });
+      const out = await ictWatchRun(env, { dry: dry, sim: sim, iso: iso, src: 'endpoint', allowPush: send });
       out.watch = watch;
       return json(out, out.ok ? 200 : 500);
     }
@@ -2960,8 +2993,9 @@ export default {
       if (pin !== BOARD_PIN) return json({ ok: false, error: 'pin' }, 403);
       const slot = String(url.searchParams.get('slot') || '14');
       const dry = url.searchParams.get('dry') === '1';
+      const send = url.searchParams.get('send') === '1';   /* 명시적 send=1 일 때만 푸시 — 기본은 dispatch_check 기록만 */
       const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(url.searchParams.get('date') || '')) ? url.searchParams.get('date') : undefined;
-      const out = await dispatchPreCheck(env, slot, { dry: dry, iso: iso, src: 'endpoint' });
+      const out = await dispatchPreCheck(env, slot, { dry: dry, iso: iso, src: 'endpoint', allowPush: send });
       return json(out, out.ok ? 200 : 500);
     }
 
