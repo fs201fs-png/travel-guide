@@ -195,6 +195,14 @@ function boardEndVal(v){
   const n = Math.round(+raw);
   return (isFinite(n) && n >= 1 && n <= 7) ? n : null;
 }
+/* 야간 평일 전반(19:00~24:00) 종료 시각 — 20~23시(없으면 24:00 기본). 전반 녹색 바 표시용 */
+function boardE1Val(v){
+  if (!v || typeof v !== 'object') return null;
+  const raw = v.e1;
+  if (raw === undefined || raw === null || raw === '') return null;
+  const n = Math.round(+raw);
+  return (isFinite(n) && n >= 20 && n <= 23) ? n : null;
+}
 /* 일요일·공휴일 퇴근(끝나는) 시각 — [전반, 후반, 야간전반, 야간후반] (1~24시) 또는 null */
 function boardTEVal(v){
   if (!v || typeof v !== 'object') return null;
@@ -332,6 +340,16 @@ function boardRec(v) {
       e = n;
     }
   }
+  const hasE1 = Object.prototype.hasOwnProperty.call(v, 'e1');
+  let e1 = null;
+  if (hasE1) {
+    if (v.e1 === null || v.e1 === '') e1 = null;       /* 지정 해제 → 기본 24:00 */
+    else {
+      const n = Math.round(+v.e1);
+      if (!(isFinite(n) && n >= 20 && n <= 24)) return null;
+      e1 = (n < 24) ? n : null;                        /* 24시 = 기본값(저장 안 함) */
+    }
+  }
   const at0 = (typeof v.at === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v.at)) ? v.at : new Date().toISOString();
   const by0 = (typeof v.by === 'string') ? v.by.trim().slice(0, 12) : '반장';
   /* 자리 비움(반차·조퇴) 목록 */
@@ -415,10 +433,11 @@ function boardRec(v) {
   }
   if (!Array.isArray(v.t)) {
     const onlyV = parseV(v.v, {});
-    if ((!hasG || g === null) && (!hasE || e === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && (!hasSX || sxV === null) && !memoV && !Object.keys(smV).length && !onlyV.length) return null;
+    if ((!hasG || g === null) && (!hasE || e === null) && (!hasE1 || e1 === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && (!hasSX || sxV === null) && !memoV && !Object.keys(smV).length && !onlyV.length) return null;
     const only = { at: at0, by: by0 };                 /* 갱수·종료 시각·끝나는 시간·출퇴근 지정·후발조 시각·후반 방식·자리 비움·추가 단독 칸만 지정한 날 */
     if (hasG && g !== null) only.g = g;
     if (hasE && e !== null) only.e = e;
+    if (hasE1 && e1 !== null) only.e1 = e1;
     if (hasTE && te !== null) only.te = te;
     if (hasTC && tc !== null) only.tc = tc;
     if (hasLT && lt !== null) only.lt = lt;
@@ -466,6 +485,7 @@ function boardRec(v) {
   const rec = { t: t, x: x, at: at, by: by, o: o, s: s };
   if (hasG && g !== null) rec.g = g;
   if (hasE && e !== null) rec.e = e;
+  if (hasE1 && e1 !== null) rec.e1 = e1;
   if (hasTE && te !== null) rec.te = te;
   if (hasTC && tc !== null) rec.tc = tc;
   if (hasLT && lt !== null) rec.lt = lt;
@@ -2995,6 +3015,11 @@ export default {
         if (!hasEkey && rec.e === undefined) {
           const prevE = boardEndVal((st.board || {})[date]);
           if (prevE !== null) rec.e = prevE;
+        }
+        const hasE1key = Object.prototype.hasOwnProperty.call(body, 'e1');
+        if (!hasE1key && rec.e1 === undefined) {
+          const prevE1 = boardE1Val((st.board || {})[date]);
+          if (prevE1 !== null) rec.e1 = prevE1;
         }
         const hasTEkey = Object.prototype.hasOwnProperty.call(body, 'te');
         if (!hasTEkey && rec.te === undefined) {
