@@ -8140,6 +8140,7 @@ function closeLeadSheet(){ if(el.leadSheet) el.leadSheet.hidden=true; }
 function render(){
   clearLpSel(true);                /* 화면이 다시 그려지면 길게 눌러 선택한 자리 상태는 해제 */
   if(document.body){ document.body.classList.remove("snapmode"); document.body.classList.remove("leadSnap"); }
+  if(el.snapLeadNote) el.snapLeadNote.hidden=true;   /* 실시간 화면에서는 저장본 안내 줄 숨김 */
   var iso=view(), sp=viewSnap(iso);
   if(sp && sp.ctx){ renderSnapPage(iso, sp); return; }
   var c=compute(iso);
