@@ -66,9 +66,17 @@
   ㉒ 단독 줄 개별 메모 — 교대자 없는 줄(21시 퇴근 줄 x21_1a·x21_1b · 1인 1장비 단독 줄 s2_1a) 이름 바로 오른쪽에 자리별 메모 칸:
      반장 모드 = 점선 메모 버튼(비어 있으면 '메모'·메모 있으면 그 글, 탭하면 바로 입력칸·저장) · 조원·스냅샷 화면 = 메모 있는 자리만 글 표시
      · board[iso].sm {키: 메모(60자)} 에 저장(t 없이 sm 만 POST 하면 worker memoRecOf 가 기존 t·g 보존 병합 · 일반 배차 저장·초기화에도 보존 · hist 스냅샷 반영)
-  ㉓ 반장 롱프레스 자리 맞바꾸기 — 반장 인증+편집 ON 에서 이름/빈 자리를 약 380ms 길게 누르면 선택(노란·파란 테두리 + 상단 안내 배너
-     "○번 ○○○ 선택됨 — 옮길/바꿀 자리를 누르세요 (다시 누르면 취소)") → 다른 이름/빈 자리를 짧게 탭하면 시트 없이 즉시 맞바꿈(조·21시 퇴근·후반 단독 줄,
-     doPut/doS2Put 저장 경로) · 같은 자리·빈 곳·[취소]·Esc 로 선택 취소 · 짧게 탭은 기존 22명 교체 시트 · 롱프레스 뒤 릴리즈 클릭 중복 발동 가드
+  ㉓ 반장 롱프레스 드래그 자리 맞바꾸기 — 반장 인증+편집 ON 에서 이름/빈 자리를 약 320ms 길게 누르면 드래그 시작:
+     원래 자리 흐리게(opacity .35 · 점선 lpdrag) · 손가락을 따라다니는 플로팅 고스트 칩(#lpGhost — position:fixed · pointer-events:none · z-index 9999)
+     · elementFromPoint 로 다른 자리 위에서 drop-over 하이라이트 → 손을 떼면 시트 없이 즉시 맞바꿈(조·21시 퇴근·후반 단독 줄, doPut/doS2Put 저장 경로)
+     · 같은 자리·빈 곳에서 놓기·[취소]·Esc·pointercancel 로 취소 · 짧게 탭은 기존 22명 교체 시트 · 드래그 뒤 클릭 중복 발동 가드
+  ㉔ ⚙️ 반장 설정 간결화 — 상단 '🚢 본선 현황 지금 맞추기' 버튼(#ictSyncBtn)·'마지막 본선현황 … · 정기 반영 09:00 · 13:00' 안내 줄(#ictSyncNote)·.ictsyncbox 없음
+     (설명 문구에도 없음) · 백그라운드 자동 ICT 조회/새로고침(DP.sync · DP.ictRefresh · DP.autoSlotTick · DP.ictFromPulse)은 그대로 유지
+  ㉕ ✏️ 편집 ON 배차표 상단 인라인 갱수 빠른 지정 바 — [자동] 버튼 없이 현재 페이지(주·야·전·야·후) 구간의 [본선없음][2갱][3갱][4갱][5갱](주간 6갱까지)
+     · 누르면 그날 수동 자리 덮어쓰기(t·x·o·s·v·t2·n2)를 비우고 새 갱수 기준 자동 배차(순번 규칙 전체)를 즉시 재계산·저장 (메모 sm·단독 칸 sx·e/te/tc/lt 유지)
+  ㉖ ✏️ 편집 ON [+ 단독 칸 추가] — 교대자 없는 1명 단독 칸(board[iso].sx, 최대 6칸, 빈 칸 null 유지) + 이름 오른쪽 개별 메모(sx_1a…) · 빈 칸은 ✕로 제거 ·
+     조원 화면 읽기 전용 · worker boardRec/cleanSX/memoRecOf sx 보존 · 화면에 '독수리' 글자 없음
+  참고: ㉕㉖ 묶음은 `python3 verify_rules.py --only-quickbar` / 생략은 `--skip-quickbar` 로도 돌릴 수 있다(기본 실행은 전부 포함).
 
 원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
       Playwright(chromium, 390×844 다크)로 실제 화면 DOM 을 읽어 검사합니다. 실서버 KV 는 건드리지 않습니다.
@@ -116,7 +124,7 @@ def worker_test_source():
                 "ictNightEndCalc, ictBandGangsS, ictShiftAddH, ictSunAutoEndsS, nightInfoServer, sunInfoServer, nightRestGangsS, "
                 "pushMsgFor, pushTargets, runSlot, dispatchCheck, dispatchPreCheck, target1400S, resWorkdayS, ictPack, "
                 "weAutoGangsS, satInfoServer, cronRouteS, histAdd, readHist, snapCtxServer, cleanSnapCtx, snapViewOfUrl, histPrune, "
-                "boardRec, memoRecOf, cleanMemo, cleanSM };\n")
+                "boardRec, memoRecOf, cleanMemo, cleanSM, cleanSX };\n")
         WORKER_TEST_SRC = src
     return WORKER_TEST_SRC
 
@@ -3049,148 +3057,563 @@ def check_eagle_memo(chk, browser, port):
             "cleanSM — 공백 정리 · 키 패턴(영소문자·숫자·_) · 60자 제한", str(wr["cl"])[:120])
     s.close()
 
-    # ---------- ㉓ 반장 편집 — 이름 길게 눌러 자리 선택 → 다른 자리 짧게 탭해 즉시 맞바꾸기 ----------
-    G = "㉓ 반장 롱프레스 자리 맞바꾸기 / 12-21 야·전"
+    # ---------- ㉓ 반장 편집 — 길게 눌러 집어 올린 이름이 손가락을 따라다니고, 다른 자리 위에서 놓으면 즉시 맞바꾸기 ----------
+    G = "㉓ 반장 롱프레스 드래그 자리 맞바꾸기 / 12-21 야·전"
     def lp_open_edit(sess):
         sess.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
         sess.page.wait_for_timeout(250)
         sess.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
         sess.page.wait_for_timeout(350)
 
-    def lp_longpress(page, selector):
-        loc = page.locator(selector).first
-        loc.scroll_into_view_if_needed()
-        box = loc.bounding_box()
-        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-        page.mouse.down()
-        page.wait_for_timeout(430)
-        page.mouse.up()
-        page.wait_for_timeout(220)
+    def lp_fit(page, sel_src, sel_tgt=None):
+        """드래그 전에 출발·도착 자리가 한 화면에 함께 보이도록 스크롤(드래그 중 스크롤 없음)."""
+        page.evaluate("""(a)=>{
+          const s=document.querySelector(a.src); if(!s) return;
+          const t=a.tgt?document.querySelector(a.tgt):null;
+          if(!t){ s.scrollIntoView({block:'center'}); return; }
+          const rs=s.getBoundingClientRect(), rt=t.getBoundingClientRect();
+          const top=Math.min(rs.top,rt.top), bottom=Math.max(rs.bottom,rt.bottom);
+          window.scrollBy(0, (top+bottom)/2 - window.innerHeight/2);
+        }""", {"src": sel_src, "tgt": sel_tgt})
+        page.wait_for_timeout(140)
 
+    def lp_center(page, selector):
+        box = page.locator(selector).first.bounding_box()
+        return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+    def lp_hold(page, selector, hold_ms=420):
+        x, y = lp_center(page, selector)
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.wait_for_timeout(hold_ms)
+        page.wait_for_timeout(60)
+        return x, y
+
+    LP_STATE_JS = """()=>{const k=e=>e?(e.getAttribute('data-xswap')?('x:'+e.getAttribute('data-xswap')):(e.hasAttribute('data-s2team')?('s2:'+e.getAttribute('data-s2team')+':'+e.getAttribute('data-s2pos')):('main:'+e.getAttribute('data-team')+':'+e.getAttribute('data-pos')))):'';
+      const g=document.getElementById('lpGhost'); const gr=g?g.getBoundingClientRect():null; const cs=g?getComputedStyle(g):null;
+      const sel=document.querySelector('#teams .nmslot.lpsel'); const ov=document.querySelector('#teams .nmslot.drop-over');
+      return {ghost:!!g, ghostOn:!!(g&&g.classList.contains('on')), ghostTxt:g?(g.textContent||''):'',
+        gLeft:g?(parseFloat(g.style.left)||0):null, gTop:g?(parseFloat(g.style.top)||0):null,
+        gcx:gr?(gr.left+gr.width/2):null, gBottom:gr?gr.bottom:null, gtop:gr?gr.top:null,
+        position:cs?cs.position:'', pointerEvents:cs?cs.pointerEvents:'', zIndex:cs?cs.zIndex:'',
+        sel:!!sel, selOpacity:sel?parseFloat(getComputedStyle(sel).opacity):null, selDrag:!!(sel&&sel.classList.contains('lpdrag')),
+        selKey:k(sel), over:!!ov, overKey:k(ov), overCount:document.querySelectorAll('#teams .nmslot.drop-over').length,
+        bodyDrag:document.body.classList.contains('lpdragging'),
+        touchAction:getComputedStyle(document.getElementById('teams')).touchAction,
+        bar:!document.getElementById('lpBar').hidden, txt:(document.getElementById('lpTxt')||{}).textContent||'',
+        slotHidden:document.getElementById('slotSheet').hidden, xHidden:(document.getElementById('xSheet')||{hidden:true}).hidden,
+        toast:(document.getElementById('toast')||{}).textContent||''};}"""
     def lp_state(page):
-        return page.evaluate("""()=>{const b=document.getElementById('lpBar');
-          return {bar:b?!b.hidden:false, txt:(document.getElementById('lpTxt')||{}).textContent||'',
-                  sel:document.querySelectorAll('#teams .nmslot.lpsel').length,
-                  selKey:(()=>{const e=document.querySelector('#teams .nmslot.lpsel'); if(!e) return '';
-                    return e.getAttribute('data-xswap')||(e.getAttribute('data-team')||'')+':'+(e.getAttribute('data-pos')||'')+':'+(e.getAttribute('data-s2team')||'');})(),
-                  slotSheet:document.getElementById('slotSheet').hidden, xSheet:(document.getElementById('xSheet')||{hidden:true}).hidden,
-                  toast:(document.getElementById('toast')||{}).textContent||''};}""")
+        return page.evaluate(LP_STATE_JS)
 
     scenario_state(None)
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n1")
-    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="8"]')
+    lp_fit(s.page, '#teams .r21team .nmslot[data-xswap="8"]')
+    # 반장 인증만(편집 OFF) — 길게 눌러도 드래그·고스트 없음
+    lp_hold(s.page, '#teams .r21team .nmslot[data-xswap="8"]')
     st0 = lp_state(s.page)
-    chk.add(st0["bar"] is False and st0["sel"] == 0, G, "반장 인증만으로는(편집 OFF) 길게 눌러도 선택되지 않음", str(st0))
+    s.page.mouse.up()
+    s.page.wait_for_timeout(250)
+    st0b = lp_state(s.page)
+    chk.add((not st0["ghost"]) and (not st0["sel"]) and (not st0b["ghost"]) and st0b["slotHidden"] is True, G,
+            "반장 인증만으로는(편집 OFF) 길게 눌러도 드래그 고스트가 생기지 않음", str(st0)[:160])
+
     lp_open_edit(s)
-    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="8"]')
+    s.view("2026-12-21", "n1")
+    lp_fit(s.page, '#teams .r21team .nmslot[data-xswap="8"]', '#teams .r21team .nmslot[data-xswap="9"]')
+    # ① 길게 누름 → 즉시 드래그 모드: 고스트 생성 · 원래 자리 흐리게 · 안내 배너 · 스크롤 차단
+    sx, sy = lp_hold(s.page, '#teams .r21team .nmslot[data-xswap="8"]')
     st1 = lp_state(s.page)
-    chk.add(st1["bar"] and st1["txt"] == "8번 최동경 선택됨 — 옮길/바꿀 자리를 누르세요 (다시 누르면 취소)", G,
-            "이름을 길게 누르면 선택 + 상단 안내 배너 문구", st1["txt"])
-    chk.add(st1["sel"] == 1 and st1["selKey"] == "8", G, "선택한 자리 노란/파란 테두리 하이라이트(lpsel 클래스)", str(st1["selKey"]))
-    chk.add(st1["slotSheet"] is True and st1["xSheet"] is True, G, "롱프레스 뒤 릴리즈 클릭이 중복 발동하지 않음(교체 시트 안 열림)", str(st1))
-    s.page.click('#teams .r21team .nmslot[data-xswap="9"]')
-    s.page.wait_for_timeout(500)
+    chk.add(st1["ghost"] and st1["ghostOn"] and "8번 최동경" in st1["ghostTxt"], G,
+            "롱프레스(약 320ms)면 플로팅 고스트 칩(#lpGhost) 생성 · '8번 최동경' 글", str(st1["ghostTxt"]))
+    chk.add(st1["position"] == "fixed" and st1["pointerEvents"] == "none" and st1["zIndex"] == "9999", G,
+            "고스트 칩은 position:fixed · pointer-events:none · z-index:9999", f"{st1['position']} / {st1['pointerEvents']} / {st1['zIndex']}")
+    chk.add(st1["sel"] and st1["selDrag"] and st1["selKey"] == "x:8" and st1["selOpacity"] is not None and abs(st1["selOpacity"] - 0.35) < 0.05, G,
+            "원래 자리(8 최동경)는 반투명(opacity .35) · 점선(lpdrag) · lpsel 표시", f"opacity={st1['selOpacity']} key={st1['selKey']}")
+    chk.add(st1["bar"] and "옮기는 중" in st1["txt"] and st1["bodyDrag"] and st1["touchAction"] == "none", G,
+            "드래그 중 안내 배너 · body.lpdragging · #teams touch-action:none(스크롤 차단)", f"{st1['txt']} / {st1['touchAction']}")
+    chk.add(st1["slotHidden"] is True and st1["xHidden"] is True, G,
+            "드래그 중에는 22명 교체 시트가 열리지 않음", f"slotHidden={st1['slotHidden']} xHidden={st1['xHidden']}")
+    chk.add(st1["gLeft"] is not None and abs(st1["gLeft"] - sx) <= 2 and abs(st1["gTop"] - sy) <= 2, G,
+            "처음 생성된 고스트 칩이 누른 손가락 위치에서 출발", f"g=({st1['gLeft']},{st1['gTop']}) touch=({sx:.1f},{sy:.1f})")
+
+    # ② 손가락(커서)을 따라 이동 · 다른 자리(9 김희춘) 위에서 drop-over 하이라이트
+    tx, ty = lp_center(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.mouse.move(tx, ty, steps=6)
+    s.page.wait_for_timeout(120)
+    st2 = lp_state(s.page)
+    chk.add(st2["gLeft"] is not None and abs(st2["gLeft"] - tx) <= 2 and abs(st2["gTop"] - ty) <= 2 and st2["gLeft"] != st1["gLeft"], G,
+            "고스트 칩이 손가락/커서 위치(clientX·clientY)를 따라 이동", f"{st1['gLeft']},{st1['gTop']} → {st2['gLeft']},{st2['gTop']} (target {tx:.1f},{ty:.1f})")
+    chk.add(st2["gcx"] is not None and abs(st2["gcx"] - tx) <= 24 and st2["gBottom"] <= ty + 2 and st2["gBottom"] >= ty - 40, G,
+            "고스트 칩은 손가락 위치 살짝 위(가로 중앙 정렬)에 떠서 손가락에 가리지 않음", f"cx={st2['gcx']} bottom={st2['gBottom']} finger={ty:.1f}")
+    chk.add(st2["over"] and st2["overKey"] == "x:9" and st2["overCount"] == 1, G,
+            "elementFromPoint 로 다른 자리(9 김희춘) 위 감지 → drop-over 하이라이트 1곳", f"overKey={st2['overKey']} count={st2['overCount']}")
+
+    # ③ 손을 떼는 순간 → 시트 없이 즉시 맞바꿈 · 저장 · 시각효과 정리
+    s.page.mouse.up()
+    s.page.wait_for_timeout(550)
     sw = s.page.evaluate("""()=>({x:(DP.state().L.board['2026-12-21']||{}).x||[],
       nums:Array.from(document.querySelectorAll('#teams .r21team .nmslot[data-xswap]')).map(e=>e.getAttribute('data-xswap')),
-      extra:DP.compute('2026-12-21').extra.slice(), sel:document.querySelectorAll('#teams .nmslot.lpsel').length,
+      extra:DP.compute('2026-12-21').extra.slice(), ghost:!!document.getElementById('lpGhost'),
+      sel:document.querySelectorAll('#teams .nmslot.lpsel').length, over:document.querySelectorAll('#teams .nmslot.drop-over').length,
       bar:!document.getElementById('lpBar').hidden, slotHidden:document.getElementById('slotSheet').hidden,
+      xHidden:(document.getElementById('xSheet')||{hidden:true}).hidden, bodyDrag:document.body.classList.contains('lpdragging'),
       toast:(document.getElementById('toast')||{}).textContent||''})""")
     chk.add(sw["x"] == [9, 8] and sw["nums"] == ["9", "8"], G,
-            "선택 상태에서 다른 이름(9 김희춘) 짧게 탭 → 시트 없이 바로 두 자리가 맞바꿔짐(board.x [8,9]→[9,8])", str(sw["x"]) + " / " + str(sw["nums"]))
-    chk.add(sw["bar"] is False and sw["sel"] == 0 and sw["slotHidden"] is True, G,
-            "맞바꾼 뒤 선택 해제(배너·하이라이트 사라짐) · 시트 안 열림", str({k: sw[k] for k in ("bar", "sel", "slotHidden")}))
+            "다른 자리(9 김희춘) 위에서 손을 뗌 → 시트 없이 즉시 두 자리 맞바꿈(board.x [8,9]→[9,8])", str(sw["x"]) + " / " + str(sw["nums"]))
+    chk.add((not sw["ghost"]) and sw["sel"] == 0 and sw["over"] == 0 and (not sw["bar"]) and (not sw["bodyDrag"]), G,
+            "드롭 뒤 고스트 칩·하이라이트·배너 정리(원래대로)", str({k: sw[k] for k in ("ghost", "sel", "over", "bar", "bodyDrag")}))
+    chk.add(sw["slotHidden"] is True and sw["xHidden"] is True, G,
+            "드래그 드롭 뒤 따라오는 클릭으로 교체 시트가 열리지 않음(클릭 중복 가드)", str({k: sw[k] for k in ("slotHidden", "xHidden")}))
 
-    # 같은 자리 다시 탭 → 선택 취소 · 바뀐 배차 그대로
-    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
-    s.page.click('#teams .r21team .nmslot[data-xswap="9"]')
+    # ④ 같은 자리 위에서 놓기 → 아무 변경 없이 원복
+    s.page.wait_for_timeout(200)
+    x_before = s.page.evaluate("()=>((DP.state().L.board['2026-12-21']||{}).x||[]).slice()")
+    lp_hold(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.mouse.up()
     s.page.wait_for_timeout(300)
-    st2 = lp_state(s.page)
-    chk.add(st2["bar"] is False and st2["sel"] == 0 and st2["slotSheet"] is True, G, "같은 자리를 다시 탭 → 선택 취소(시트 안 열림)", str(st2))
+    st_same = s.page.evaluate("""()=>({x:(DP.state().L.board['2026-12-21']||{}).x||[], ghost:!!document.getElementById('lpGhost'),
+      sel:document.querySelectorAll('#teams .nmslot.lpsel').length, bar:!document.getElementById('lpBar').hidden,
+      slotHidden:document.getElementById('slotSheet').hidden})""")
+    chk.add(st_same["x"] == x_before and (not st_same["ghost"]) and st_same["sel"] == 0 and (not st_same["bar"]) and st_same["slotHidden"] is True, G,
+            "같은 자리 위에서 손을 떼면 변경 없이 원복(고스트·하이라이트 사라짐 · 시트 안 열림)", str(st_same))
 
-    # 빈 곳 탭 → 선택 취소
-    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
-    s.page.evaluate("()=>document.getElementById('teamSub').click()")
-    s.page.wait_for_timeout(250)
-    st3 = lp_state(s.page)
-    chk.add(st3["bar"] is False and st3["sel"] == 0, G, "빈 곳을 탭하면 선택 취소", str(st3))
-
-    # [취소] 버튼 → 선택 취소
-    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
-    s.page.click('#lpBar [data-lpcancel]')
-    s.page.wait_for_timeout(250)
-    st4 = lp_state(s.page)
-    chk.add(st4["bar"] is False and st4["sel"] == 0, G, "[취소] 버튼 → 선택 취소", str(st4))
-
-    # 짧게 탭은 기존처럼 전 반원 22명 교체 시트
-    s.page.click('#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]')
+    # ⑤ 빈 곳(배차표 밖) 위에서 놓기 → 원복
+    lp_hold(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    ex, ey = lp_center(s.page, '#teamSub')
+    s.page.mouse.move(ex, ey, steps=5)
+    s.page.wait_for_timeout(90)
+    st_empty = lp_state(s.page)
+    s.page.mouse.up()
     s.page.wait_for_timeout(300)
-    sh = s.page.evaluate("()=>({hidden:document.getElementById('slotSheet').hidden, title:document.getElementById('slotTitle').textContent, n:document.querySelectorAll('#slotBody [data-put]').length})")
-    chk.add(sh["hidden"] is False and "1번째 줄" in sh["title"] and sh["n"] == 22, G,
-            "선택 없이 짧게 탭은 기존대로 전 반원 22명 교체 시트 열림", f"{sh['title']} n={sh['n']}")
+    st_empty2 = s.page.evaluate("""()=>({x:(DP.state().L.board['2026-12-21']||{}).x||[], ghost:!!document.getElementById('lpGhost'),
+      sel:document.querySelectorAll('#teams .nmslot.lpsel').length, slotHidden:document.getElementById('slotSheet').hidden})""")
+    chk.add(st_empty["over"] is False and st_empty2["x"] == x_before and (not st_empty2["ghost"]) and st_empty2["sel"] == 0 and st_empty2["slotHidden"] is True, G,
+            "빈 곳 위에서 손을 떼면 드롭 대상 없음 → 변경 없이 원복", str(st_empty2))
+
+    # ⑥ Esc 취소 — 드래그 중 Esc → 고스트 사라지고 놓아도 변경 없음
+    lp_hold(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.mouse.move(tx, ty, steps=4)
+    s.page.wait_for_timeout(80)
+    st_esc0 = lp_state(s.page)
+    s.page.keyboard.press("Escape")
+    s.page.wait_for_timeout(120)
+    st_esc = lp_state(s.page)
+    s.page.mouse.up()
+    s.page.wait_for_timeout(300)
+    st_esc1 = s.page.evaluate("()=>({x:(DP.state().L.board['2026-12-21']||{}).x||[], ghost:!!document.getElementById('lpGhost'), sel:document.querySelectorAll('#teams .nmslot.lpsel').length, slotHidden:document.getElementById('slotSheet').hidden})")
+    chk.add(st_esc0["over"] is True and (not st_esc["ghost"]) and st_esc["sel"] is False and st_esc["bar"] is False and st_esc1["x"] == x_before and (not st_esc1["ghost"]) and st_esc1["sel"] == 0 and st_esc1["slotHidden"] is True, G,
+            "드래그 중 Esc → 즉시 취소(고스트·하이라이트 제거) · 놓아도 변경 없음", str(st_esc1))
+
+    # ⑦ pointercancel 취소 — 드래그 중 pointercancel → 취소
+    lp_hold(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.mouse.move(tx, ty, steps=4)
+    s.page.wait_for_timeout(80)
+    s.page.evaluate("()=>document.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true}))")
+    s.page.wait_for_timeout(120)
+    st_pc = lp_state(s.page)
+    s.page.mouse.up()
+    s.page.wait_for_timeout(300)
+    st_pc1 = s.page.evaluate("()=>({x:(DP.state().L.board['2026-12-21']||{}).x||[], ghost:!!document.getElementById('lpGhost'), sel:document.querySelectorAll('#teams .nmslot.lpsel').length, over:document.querySelectorAll('#teams .nmslot.drop-over').length, bodyDrag:document.body.classList.contains('lpdragging'), slotHidden:document.getElementById('slotSheet').hidden})")
+    chk.add((not st_pc["ghost"]) and st_pc["sel"] is False and st_pc["over"] is False and (not st_pc["bodyDrag"]) and st_pc1["x"] == x_before and (not st_pc1["ghost"]) and st_pc1["sel"] == 0 and st_pc1["over"] == 0 and st_pc1["slotHidden"] is True, G,
+            "드래그 중 pointercancel → 깔끔히 취소(고스트·하이라이트·body 클래스 정리) · 변경 없음", str(st_pc1))
+
+    # ⑧ 짧게 탭 → 기존처럼 전 반원 22명 교체 시트 (드래그 취소 뒤 클릭 가드가 풀릴 때까지 잠깐 대기)
+    s.page.wait_for_timeout(500)
+    t1a_sel = '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]'
+    s.page.click(t1a_sel)
+    s.page.wait_for_timeout(350)
+    sh = s.page.evaluate("()=>({hidden:document.getElementById('slotSheet').hidden, title:document.getElementById('slotTitle').textContent, n:document.querySelectorAll('#slotBody [data-put]').length, ghost:!!document.getElementById('lpGhost')})")
+    chk.add(sh["hidden"] is False and "1번째 줄" in sh["title"] and sh["n"] == 22 and (not sh["ghost"]), G,
+            "짧게 탭하면 기존대로 전 반원 22명 교체 시트가 열림(드래그 고스트 없음)", f"{sh['title']} n={sh['n']}")
     s.page.evaluate("()=>document.getElementById('slotClose').click()")
     s.page.wait_for_timeout(200)
 
-    # 조 자리끼리 롱프레스 → 탭 맞바꾸기
+    # ⑨ 조 자리끼리 드래그 드롭 → 즉시 맞바꿈 · board.t 저장
+    t1a_sel = '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]'
+    t1b_sel = '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="b"]'
     tgb = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
-    lp_longpress(s.page, '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]')
+    lp_fit(s.page, t1a_sel, t1b_sel)
+    lp_hold(s.page, t1a_sel)
     st5 = lp_state(s.page)
-    chk.add(st5["bar"] and "번" in st5["txt"] and "선택됨" in st5["txt"], G, "조 자리 이름 롱프레스 → 안내 배너", st5["txt"])
-    s.page.click('#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="b"]')
-    s.page.wait_for_timeout(500)
-    tga = s.page.evaluate("()=>({t:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt]), b:(DP.state().L.board['2026-12-21']||{}).t||null, bar:!document.getElementById('lpBar').hidden})")
-    chk.add(tga["t"][0][0] == tgb[0][1] and tga["t"][0][1] == tgb[0][0] and tga["bar"] is False and bool(tga["b"]), G,
-            "선택 후 같은 줄 다른 자리 탭 → 두 사람 자리 즉시 맞바꿈 · board.t 저장", f"{tgb[0]} → {tga['t'][0]}")
+    chk.add(st5["ghost"] and st5["sel"] and st5["selKey"] == "main:1:a", G, "조 자리(1줄 2번 자리) 이름 롱프레스 → 드래그 시작", f"key={st5['selKey']}")
+    bx, by = lp_center(s.page, t1b_sel)
+    s.page.mouse.move(bx, by, steps=5)
+    s.page.wait_for_timeout(90)
+    st5b = lp_state(s.page)
+    s.page.mouse.up()
+    s.page.wait_for_timeout(550)
+    tga = s.page.evaluate("()=>({t:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt]), b:(DP.state().L.board['2026-12-21']||{}).t||null, ghost:!!document.getElementById('lpGhost')})")
+    chk.add(st5b["over"] and st5b["overKey"] == "main:1:b" and tga["t"][0][0] == tgb[0][1] and tga["t"][0][1] == tgb[0][0] and bool(tga["b"]) and (not tga["ghost"]), G,
+            "같은 줄 다른 자리 위에 드롭 → 두 사람 자리 즉시 맞바꿈 · board.t 저장", f"{tgb[0]} → {tga['t'][0]}")
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
     s.close()
 
-    # 롱프레스 — 21시 퇴근(단독) ↔ 조 자리 맞바꾸기(자리 순서 유지)
-    G = "㉓ 반장 롱프레스 자리 맞바꾸기 / 21시 퇴근 ↔ 조 자리"
+    # 드래그 — 21시 퇴근(단독) ↔ 조 자리 맞바꾸기(자리 순서 유지)
+    G = "㉓ 반장 롱프레스 드래그 자리 맞바꾸기 / 21시 퇴근 ↔ 조 자리"
     scenario_state(None)
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n1")
     lp_open_edit(s)
+    s.view("2026-12-21", "n1")
     tgA = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
     xA = s.page.evaluate("()=>DP.compute('2026-12-21').extra.slice()")
-    lp_longpress(s.page, '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]')
-    s.page.click('#teams .r21team .nmslot[data-xswap="8"]')
-    s.page.wait_for_timeout(500)
+    src_x = '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]'
+    tgt_x = '#teams .r21team .nmslot[data-xswap="8"]'
+    lp_fit(s.page, src_x, tgt_x)
+    lp_hold(s.page, src_x)
+    dx, dy = lp_center(s.page, tgt_x)
+    s.page.mouse.move(dx, dy, steps=5)
+    s.page.wait_for_timeout(90)
+    stm = lp_state(s.page)
+    s.page.mouse.up()
+    s.page.wait_for_timeout(550)
     mx = s.page.evaluate("""()=>({t:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt]),
       x:(DP.state().L.board['2026-12-21']||{}).x||[], extra:DP.compute('2026-12-21').extra.slice(),
-      bar:!document.getElementById('lpBar').hidden})""")
-    chk.add(mx["t"][0][0] == 8 and mx["x"] == [tgA[0][0], xA[1]] and mx["bar"] is False, G,
-            "조 자리 사람 ↔ 21시 퇴근 8번 맞바꿈 — 조 자리에 8번 · 21시 줄에는 원래 조 자리 사람(순서 유지)",
+      bar:!document.getElementById('lpBar').hidden, ghost:!!document.getElementById('lpGhost')})""")
+    chk.add(stm["over"] and stm["overKey"] == "x:8" and mx["t"][0][0] == 8 and mx["x"] == [tgA[0][0], xA[1]] and (not mx["bar"]) and (not mx["ghost"]), G,
+            "조 자리 사람을 21시 퇴근 8번 위에 드롭 → 조 자리에 8번 · 21시 줄에는 원래 조 자리 사람(순서 유지)",
             f"t1a={mx['t'][0][0]} x={mx['x']} (원래 t1a={tgA[0][0]}, x={xA})")
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # 롱프레스 — 1인 1장비 단독 줄끼리 맞바꾸기(12/21 야·후 03:00 종료)
-    G = "㉓ 반장 롱프레스 자리 맞바꾸기 / 12-21 야·후 1인 1장비 단독 줄"
+    # 드래그 — 1인 1장비 단독 줄끼리 맞바꾸기(12/21 야·후 03:00 종료)
+    G = "㉓ 반장 롱프레스 드래그 자리 맞바꾸기 / 12-21 야·후 1인 1장비 단독 줄"
     scenario_state(lambda b: b["2026-12-21"].update({"e": 3}))
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n2")
     lp_open_edit(s)
+    s.view("2026-12-21", "n2")
     s2b = s.page.evaluate("()=>DP.compute('2026-12-21').seg2.teams.map(t=>t.a)")
-    lp_longpress(s.page, '#teams .seg2team.solo .nmslot[data-s2team="1"][data-s2pos="a"]')
+    s2src = '#teams .seg2team.solo .nmslot[data-s2team="1"][data-s2pos="a"]'
+    s2tgt = '#teams .seg2team.solo .nmslot[data-s2team="2"][data-s2pos="a"]'
+    lp_fit(s.page, s2src, s2tgt)
+    lp_hold(s.page, s2src)
     st6 = lp_state(s.page)
-    chk.add(st6["bar"] and "선택됨" in st6["txt"], G, "단독 줄 이름 롱프레스 → 선택", st6["txt"])
-    s.page.click('#teams .seg2team.solo .nmslot[data-s2team="2"][data-s2pos="a"]')
-    s.page.wait_for_timeout(550)
+    chk.add(st6["ghost"] and st6["sel"] and st6["selKey"] == "s2:1:a", G, "단독 줄 이름 롱프레스 → 드래그 시작", f"key={st6['selKey']} ghost={st6['ghostTxt']}")
+    ux, uy = lp_center(s.page, s2tgt)
+    s.page.mouse.move(ux, uy, steps=5)
+    s.page.wait_for_timeout(90)
+    st6b = lp_state(s.page)
+    s.page.mouse.up()
+    s.page.wait_for_timeout(600)
     s2a = s.page.evaluate("""()=>({a:DP.compute('2026-12-21').seg2.teams.map(t=>t.a),
       t2:(DP.state().L.board['2026-12-21']||{}).t2||null, solo:!!(DP.compute('2026-12-21').seg2||{}).solo,
-      bar:!document.getElementById('lpBar').hidden})""")
-    chk.add(len(s2b) >= 2 and s2a["a"][0] == s2b[1] and s2a["a"][1] == s2b[0] and s2a["solo"] and bool(s2a["t2"]) and s2a["bar"] is False, G,
-            "단독 줄 1번 ↔ 2번 탭 → 두 사람 자리 즉시 맞바꿈 · board.t2 저장", f"{s2b[:3]} → {s2a['a'][:3]}")
+      bar:!document.getElementById('lpBar').hidden, ghost:!!document.getElementById('lpGhost')})""")
+    chk.add(st6b["over"] and st6b["overKey"] == "s2:2:a" and len(s2b) >= 2 and s2a["a"][0] == s2b[1] and s2a["a"][1] == s2b[0] and s2a["solo"] and bool(s2a["t2"]) and (not s2a["bar"]) and (not s2a["ghost"]), G,
+            "단독 줄 1번 → 2번 위에 드롭 → 두 사람 자리 즉시 맞바꿈 · board.t2 저장", f"{s2b[:3]} → {s2a['a'][:3]}")
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
     s.close()
 
+    # ---------- ㉔ ⚙️ 반장 설정 간결화 — 🚢 본선 현황 지금 맞추기 버튼·안내 줄 제거 ----------
+    G = "㉔ 반장 설정 간결화 / 🚢 본선 현황 지금 맞추기 제거"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+    s.page.wait_for_timeout(300)
+    ls = s.page.evaluate("""()=>{const sh=document.getElementById('leadSheet'); const sc=sh?sh.querySelector('.leadscroll'):null;
+      return {open:!!(sh&&!sh.hidden), hasBtn:!!document.getElementById('ictSyncBtn'), hasNote:!!document.getElementById('ictSyncNote'),
+        ictEls:document.querySelectorAll('#leadSheet .ictsyncbox,#leadSheet .ictsyncbtn,#leadSheet .ictsyncnote,#ictSyncBtn,#ictSyncNote').length,
+        txt:sh?(sh.innerText||'').replace(/\\s+/g,' ').trim():'', firstChild:sc&&sc.firstElementChild?sc.firstElementChild.id:'',
+        gang:document.getElementById('leadGang')?document.getElementById('leadGang').children.length:0,
+        editBtn:!!document.getElementById('leadEditToggle'), resetBtn:!!document.getElementById('leadReset')};}""")
+    chk.add(ls["open"] and (not ls["hasBtn"]) and (not ls["hasNote"]) and ls["ictEls"] == 0, G,
+            "⚙️ 반장 설정에서 #ictSyncBtn 버튼·#ictSyncNote 안내 줄·.ictsyncbox 없음", str({k: ls[k] for k in ("open", "hasBtn", "hasNote", "ictEls")}))
+    chk.add("본선 현황 지금 맞추기" not in ls["txt"] and "마지막 본선현황" not in ls["txt"] and "정기 반영 09:00" not in ls["txt"], G,
+            "반장 설정 화면 문구에 '본선 현황 지금 맞추기'·'마지막 본선현황 … · 정기 반영 09:00·13:00' 없음", ls["txt"][:140])
+    chk.add(ls["firstChild"] == "leadGang" and ls["gang"] > 0 and ls["editBtn"] and ls["resetBtn"], G,
+            "설정 시트 첫 내용이 바로 갱수 지정(#leadGang)이고 편집·초기화 버튼은 그대로", f"first={ls['firstChild']} gang={ls['gang']}")
+    s.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
+    s.page.wait_for_timeout(200)
+    desc = s.page.evaluate("()=>{const all=document.body.innerText||''; const rw=document.getElementById('rulesWrap'); const rtxt=rw?(rw.textContent||''):''; return {mentions:all.includes('본선 현황 지금 맞추기')||rtxt.includes('본선 현황 지금 맞추기'), rlen:rtxt.length};}")
+    chk.add(desc["mentions"] is False and desc["rlen"] > 1000, G, "앱·편성 설명(규칙 문구)에도 '본선 현황 지금 맞추기' 버튼 문구가 없음", str(desc))
+    bg = s.page.evaluate("""async()=>{const f1=typeof DP.sync, f2=typeof DP.ictRefresh, f3=typeof DP.autoSlotTick, f4=typeof DP.ictFromPulse;
+      let ok=false; try{ ok=await DP.ictRefresh(true); }catch(e){ ok='err:'+e; }
+      const i=DP.ict(); return {f1:f1,f2:f2,f3:f3,f4:f4, ok:ok, at:!!(i&&i.at), n:(i&&i.data&&i.data.schedule)?i.data.schedule.length:0};}""")
+    chk.add(bg["f1"] == "function" and bg["f2"] == "function" and bg["f3"] == "function" and bg["f4"] == "function" and bg["ok"] is True and bg["at"] and bg["n"] > 0, G,
+            "백그라운드 자동 ICT 조회·새로고침(sync · ictRefresh · autoSlotTick · ictFromPulse)은 그대로 동작", str(bg))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+
+def check_quickbar_sx(chk, browser, port):
+    """㉕ 인라인 갱수 빠른 지정 바 · ㉖ 단독 칸 추가/제거"""
+    def lp_open_edit(sess):
+        sess.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+        sess.page.wait_for_timeout(250)
+        sess.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
+        sess.page.wait_for_timeout(350)
+    # ---------- ㉕ ✏️ 편집 ON — 배차표 상단 인라인 갱수 빠른 지정 바 ----------
+    G = "㉕ 인라인 갱수 바 / 야·전 · 야·후 (12-21)"
+    def qbar_state(page):
+        return page.evaluate("""()=>{const b=document.getElementById('editQuickBar');
+          return {hidden:!b||b.hidden, lbl:(b&&b.querySelector('.qbl')||{}).textContent||'',
+            btns:Array.from(b?b.querySelectorAll('.qbtn'):[]).map(x=>({v:x.getAttribute('data-qg'),t:(x.textContent||'').trim(),on:x.classList.contains('on'),k:x.getAttribute('data-qkind'),seg:x.getAttribute('data-qseg')})),
+            txt:b?(b.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
+
+    # 기준: 12/21 g=n3-2 (수동 자리 없음) 자동 배차
+    scenario_state(lambda b: b.__setitem__("2026-12-21", {"g": "n3-2", "e": 7}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    base_n1 = s.page.evaluate("()=>{const c=DP.compute('2026-12-21'); const ni=DP.nightInfo('2026-12-21'); return {teams:c.teams.map(t=>[t.a,t.b,t.gt]), extra:c.extra.slice(), working:c.working.slice(), g1:ni.g1, g2:ni.g2, rows:c.teams.length};}")
+    s.close()
+    scenario_state(lambda b: b.__setitem__("2026-12-21", {"at": "2026-12-19T01:03:44.407Z", "by": "반장", "g": "n2-2", "e": 7, "t": [[1, 2, 3], [4, 5, 6], [7, 8, 9]], "x": [10, 11], "o": [], "s": []}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    qb0 = qbar_state(s.page)
+    chk.add(qb0["hidden"] is True, G, "평소(편집 OFF)에는 인라인 갱수 바가 숨겨짐", str(qb0)[:100])
+    lp_open_edit(s)
+    s.view("2026-12-21", "n1")
+    qb1 = qbar_state(s.page)
+    chk.add((not qb1["hidden"]) and qb1["lbl"] == "전반" and [x["v"] for x in qb1["btns"]] == ["0", "2", "3", "4"]
+            and [x["t"] for x in qb1["btns"]] == ["본선없음", "2갱", "3갱", "4~5갱"]
+            and all(x["k"] == "night" and x["seg"] == "1" for x in qb1["btns"]), G,
+            "야·전 편집 ON — 상단 갱수 바에 전반 [본선없음][2갱][3갱][4~5갱] (자동 버튼 없음)", str(qb1["btns"]))
+    chk.add(all(x["t"] != "자동" for x in qb1["btns"]) and all(x["v"] != "" for x in qb1["btns"]), G,
+            "인라인 갱수 바에는 [자동] 버튼이 없음(갱수를 바꾸면 수동 자리 비우고 자동 배차 재계산)", str([x["t"] for x in qb1["btns"]]))
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qg=\"3\"]').click()")
+    s.page.wait_for_timeout(650)
+    after1 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{}; const c=DP.compute('2026-12-21'); const ni=DP.nightInfo('2026-12-21');
+      return {g:b.g, t:b.t, x:b.x, o:b.o, s:b.s, v:b.v, teams:c.teams.map(t=>[t.a,t.b,t.gt]), extra:c.extra.slice(), working:c.working.slice(),
+        g1:ni.g1, g2:ni.g2, rows:c.teams.length, toast:(document.getElementById('toast')||{}).textContent||''};}""")
+    chk.add(after1["g"] == "n3-2" and after1["g1"] == 3 and after1["rows"] == 4, G,
+            "야·전 [3갱] 탭 → board.g 'n2-2'→'n3-2' · 전반 3갱(4줄) 즉시 저장", f"g={after1['g']} g1={after1['g1']} rows={after1['rows']}")
+    chk.add(after1["t"] is None and not after1["x"], G,
+            "갱수를 바꾸면 기존 수동 자리 배치(t)·21시 명단(x)을 비우고 새 갱수로 자동 배차를 다시 짠다", str({k: after1[k] for k in ("t", "x")}))
+    chk.add(after1["teams"] == base_n1["teams"] and after1["extra"] == base_n1["extra"] and after1["working"] == base_n1["working"], G,
+            "새 갱수 자동 배차가 수동 없던 기준 자동 편성과 완전히 같음(순번 규칙 그대로 재계산)", f"teams={after1['teams'][:2]} extra={after1['extra']} vs base extra={base_n1['extra']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 야·후 탭 — 후반 갱수 [본선없음][2갱][3갱][4갱][5갱] · t2/n2 비우고 새 갱수 자동 재계산
+    scenario_state(lambda b: b.__setitem__("2026-12-21", {"g": "n2-3", "e": 7}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    base_n2 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const sg=c.seg2||{}; return {mode:sg.mode, teams:(sg.teams||[]).map(t=>[t.a,t.b,t.gt]), retire:(sg.retire||[]).slice()};}""")
+    s.close()
+    scenario_state(lambda b: b.__setitem__("2026-12-21", {"at": "2026-12-19T01:03:44.407Z", "by": "반장", "g": "n2-2", "e": 7, "n2": "chg",
+                                                           "t2": [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]]}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    lp_open_edit(s)
+    s.view("2026-12-21", "n2")
+    qb2 = qbar_state(s.page)
+    chk.add((not qb2["hidden"]) and qb2["lbl"] == "후반" and [x["v"] for x in qb2["btns"]] == ["0", "2", "3", "4", "5"]
+            and qb2["btns"][0]["t"] == "본선없음" and qb2["btns"][1]["t"] == "2갱" and qb2["btns"][4]["t"] == "5갱"
+            and all(x["k"] == "night" and x["seg"] == "2" for x in qb2["btns"]), G + " / 야·후",
+            "야·후 편집 ON — 상단 갱수 바에 후반 [본선없음][2갱][3갱][4갱][5갱]", str(qb2["btns"]))
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qg=\"3\"]').click()")
+    s.page.wait_for_timeout(650)
+    after2 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{}; const c=DP.compute('2026-12-21'); const sg=c.seg2||{};
+      return {g:b.g, t2:b.t2, n2:b.n2, g2:DP.nightInfo('2026-12-21').g2, mode:sg.mode, teams:(sg.teams||[]).map(t=>[t.a,t.b,t.gt]), retire:(sg.retire||[]).slice()};}""")
+    chk.add(after2["g"] == "n2-3" and after2["g2"] == 3 and after2["t2"] is None and after2["n2"] is None, G + " / 야·후",
+            "야·후 [3갱] 탭 → board.g 'n2-2'→'n2-3' · 수동 후반 자리(t2)·방식(n2)을 비우고 자동 후반 재계산", str({k: after2[k] for k in ("g", "g2", "t2", "n2")}))
+    chk.add(after2["mode"] == base_n2["mode"] and after2["teams"] == base_n2["teams"] and after2["retire"] == base_n2["retire"], G + " / 야·후",
+            "새 후반 갱수 자동 배차가 수동 없던 기준 자동 편성과 같음(21시/후반 순번 그대로)", f"mode={after2['mode']} teams={after2['teams'][:2]} vs {base_n2['teams'][:2]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G + " / 야·후", "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 주간(토요일) — [본선없음][2갱]...[6갱] · 수동 자리(t·o·s) 비우고 자동 재계산
+    G = "㉕ 인라인 갱수 바 / 주말 주간 (12-19 토)"
+    scenario_state(lambda b: b.__setitem__("2026-12-19", {"g": 4}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-19", "day")
+    base_sat = s.page.evaluate("()=>{const c=DP.compute('2026-12-19'); return {teams:c.teams.map(t=>[t.a,t.b,t.gt]), working:c.working.slice(), rows:c.teams.length};}")
+    s.close()
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-19", "day")
+    lp_open_edit(s)
+    s.view("2026-12-19", "day")
+    qb3 = qbar_state(s.page)
+    chk.add((not qb3["hidden"]) and qb3["lbl"] == "주간" and [x["v"] for x in qb3["btns"]] == ["0", "2", "3", "4", "5", "6"]
+            and qb3["btns"][-1]["t"] == "6갱" and all(x["k"] == "rest" for x in qb3["btns"]), G,
+            "토요일 주간 편집 ON — [본선없음][2갱][3갱][4갱][5갱][6갱](주간 6갱까지 · 자동 없음)", str(qb3["btns"]))
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qg=\"4\"]').click()")
+    s.page.wait_for_timeout(650)
+    after3 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-19']||{}; const c=DP.compute('2026-12-19'); const w=DP.we('2026-12-19');
+      return {g:b.g, t:b.t, o:b.o, s:b.s, manual:w.plan.manual, gangs:w.plan.gangs, teams:c.teams.map(t=>[t.a,t.b,t.gt]), working:c.working.slice(), rows:c.teams.length};}""")
+    chk.add(after3["g"] == 4 and after3["manual"] == 4 and after3["gangs"] == 4 and after3["rows"] == 4 and after3["t"] is None and not after3["o"] and after3["s"] is None, G,
+            "토요일 [4갱] 탭 → board.g 4 · 기존 수동 자리(t)·휴무(o)·배차 바꿈(s) 비우고 4줄 자동 재계산", str({k: after3[k] for k in ("g", "manual", "gangs", "rows", "t", "o", "s")}))
+    chk.add(after3["teams"] == base_sat["teams"] and after3["working"] == base_sat["working"], G,
+            "새 4갱 자동 배차가 수동 없던 기준 자동 편성과 같음(휴일 순번·상시 순번 그대로)", f"{after3['teams'][:1]} vs {base_sat['teams'][:1]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 주간 평일 — 갱수 지정 없음 → 인라인 갱수 바 숨김
+    G = "㉕ 인라인 갱수 바 / 주간 평일 숨김 (12-18 금)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-18", "day")
+    lp_open_edit(s)
+    s.view("2026-12-18", "day")
+    qb4 = qbar_state(s.page)
+    chk.add(qb4["hidden"] is True, G, "주간 평일(갱수 지정 없음)에는 편집 ON 이어도 인라인 갱수 바가 표시되지 않음", str(qb4)[:80])
+    s.close()
+
+    # 주간조 일요일 — 페이지별 구간(주간 전·후반 / 야간 전반 / 야간 후반)과 수동 t 비우기
+    G = "㉕ 인라인 갱수 바 / 주간조 일요일 (12-20)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-20", "n1")
+    lp_open_edit(s)
+    s.view("2026-12-20", "n1")
+    qb5 = qbar_state(s.page)
+    chk.add((not qb5["hidden"]) and qb5["lbl"] == "야전" and [x["v"] for x in qb5["btns"]] == ["0", "2", "3", "4", "5"]
+            and all(x["k"] == "sun" for x in qb5["btns"]), G,
+            "일요일 야·전 — 야간 전반 구간 갱수 [본선없음][2갱]...[5갱]", str(qb5["btns"]))
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qg=\"3\"]').click()")
+    s.page.wait_for_timeout(650)
+    sun1 = s.page.evaluate("()=>{const si=DP.sunInfo('2026-12-20'); const b=DP.state().L.board['2026-12-20']||{}; return {code:si.code, g2:si.segs[2].g, t:b.t, g:b.g};}")
+    chk.add(sun1["g2"] == 3 and sun1["code"] == "s2-3-3-5" and sun1["t"] is None, G,
+            "일요일 야·전 [3갱] → 야간 전반 구간만 3갱(s2-3-3-5) · 수동 자리(t) 비움", str(sun1))
+    s.go("day")
+    qb6 = qbar_state(s.page)
+    chk.add((not qb6["hidden"]) and qb6["lbl"] == "주간" and qb6["btns"][-1]["v"] == "6" and qb6["btns"][-1]["t"] == "6갱", G,
+            "일요일 주 — 주간 갱수에 6갱까지 표시", str(qb6["btns"]))
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qg=\"4\"]').click()")
+    s.page.wait_for_timeout(650)
+    sun2 = s.page.evaluate("()=>{const si=DP.sunInfo('2026-12-20'); return {code:si.code, g0:si.segs[0].g, g1:si.segs[1].g};}")
+    chk.add(sun2["code"] == "s4-4-3-5" and sun2["g0"] == 4 and sun2["g1"] == 4, G,
+            "일요일 주 [4갱] → 주간 전반·후반 구간 모두 4갱(s4-4-3-5)", str(sun2))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㉖ ✏️ 편집 ON — 단독 칸(교대자 없음 + 옆 메모) 추가/제거 ----------
+    G = "㉖ 단독 칸 추가·제거 / board[iso].sx · 추가 단독 줄 + 메모"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    lp_open_edit(s)
+    s.view("2026-12-21", "n1")
+    sb0 = s.page.evaluate("()=>({barHidden:document.getElementById('sxBar').hidden, txt:(document.getElementById('sxAddBtn')||{}).textContent||'', rows:document.querySelectorAll('#teams .sxteam').length})")
+    chk.add(sb0["barHidden"] is False and "단독 칸 추가" in sb0["txt"] and sb0["rows"] == 0, G,
+            "편집 ON 이면 배차표 아래 [+ 단독 칸 추가] 버튼 표시", str(sb0))
+    s.page.evaluate("()=>document.getElementById('sxAddBtn').click()")
+    s.page.wait_for_timeout(500)
+    sx1 = s.page.evaluate("""()=>({sx:(DP.state().L.board['2026-12-21']||{}).sx||null,
+      rows:Array.from(document.querySelectorAll('#teams .sxteam')).map(e=>({no:((e.querySelector('.nmslot .nm')||{}).textContent||'').trim(),
+        empty:e.querySelector('.nmslot.empty')!==null, sxbtn:e.querySelector('.nmslot[data-sx]')?e.querySelector('.nmslot[data-sx]').getAttribute('data-sx'):null,
+        xdel:!!e.querySelector('[data-sxdel]'), edit:e.classList.contains('editing')})),
+      doku:document.body.innerText.includes('독수리')})""")
+    chk.add(sx1["sx"] == [None] and len(sx1["rows"]) == 1 and sx1["rows"][0]["empty"] and sx1["rows"][0]["sxbtn"] == "1"
+            and sx1["rows"][0]["xdel"] and sx1["rows"][0]["edit"] and (not sx1["doku"]), G,
+            "[+ 단독 칸 추가] → 1명짜리 단독 칸 1개(빈 자리 + ✕ 버튼) · board.sx [null] · '독수리' 글자 없음", str(sx1["rows"]))
+    s.page.click('#teams .sxteam .nmslot[data-sx="1"]')
+    s.page.wait_for_timeout(300)
+    sxsh = s.page.evaluate("()=>({hidden:document.getElementById('slotSheet').hidden, title:document.getElementById('slotTitle').textContent, n:document.querySelectorAll('#slotBody [data-sxput]').length, clear:document.querySelectorAll('#slotBody [data-sxclear]').length})")
+    chk.add(sxsh["hidden"] is False and "단독 칸 1" in sxsh["title"] and sxsh["n"] == 22 and sxsh["clear"] == 1, G,
+            "빈 단독 칸을 누르면 전 반원 22명 교체 시트가 열림", str(sxsh))
+    s.page.click('#slotBody [data-sxput="18"]')
+    s.page.wait_for_timeout(500)
+    sx2 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{}; const e=document.querySelector('#teams .sxteam');
+      const c=DP.compute('2026-12-21'); const tx=c.teams.map(t=>[t.a,t.b,t.gt]);
+      return {sx:b.sx, name:(e.querySelector('.nmslot .nm')||{}).textContent||'', memo:!!e.querySelector('.smcell[data-smcell="sx_1a"]'),
+        inTeams:tx.some(r=>r.indexOf(18)>=0), xdel:!!e.querySelector('[data-sxdel]'), sheetHidden:document.getElementById('slotSheet').hidden};}""")
+    chk.add(sx2["sx"] == [18] and sx2["name"] == "이종준" and sx2["memo"] and (not sx2["inTeams"]) and (not sx2["xdel"]) and sx2["sheetHidden"] is True, G,
+            "시트에서 18 이성기 선택 → 단독 칸에 들어가고 오른쪽 메모 칸(sx_1a) 생김 · 사람이 있으면 ✕ 없음", str(sx2))
+    s.page.click('#teams .smcell[data-smcell="sx_1a"] [data-smopen]')
+    s.page.wait_for_timeout(200)
+    s.page.fill('#teams .smcell[data-smcell="sx_1a"] .smin', "단독 칸 확인 메모")
+    s.page.click('#teams .smcell[data-smcell="sx_1a"] .smsave')
+    s.page.wait_for_timeout(450)
+    sx3 = s.page.evaluate("()=>({sm:(DP.state().L.board['2026-12-21']||{}).sm||{}, chip:(document.querySelector('#teams .sxteam .smcell .smbtn')||{}).textContent||''})")
+    chk.add(sx3["sm"].get("sx_1a") == "단독 칸 확인 메모" and sx3["chip"] == "단독 칸 확인 메모", G,
+            "단독 칸 이름 오른쪽 메모 저장 → board.sm.sx_1a · 메모 표시", str(sx3))
+    s.page.evaluate("()=>document.getElementById('sxAddBtn').click()")
+    s.page.wait_for_timeout(500)
+    sx4 = s.page.evaluate("()=>({sx:(DP.state().L.board['2026-12-21']||{}).sx||[], rows:document.querySelectorAll('#teams .sxteam').length, dels:Array.from(document.querySelectorAll('#teams [data-sxdel]')).map(b=>b.getAttribute('data-sxdel'))})")
+    chk.add(sx4["sx"] == [18, None] and sx4["rows"] == 2 and sx4["dels"] == ["2"], G,
+            "단독 칸 두 번째 추가 → 빈 칸(2번)에만 ✕ 제거 버튼", str(sx4))
+    s.page.evaluate("()=>document.querySelector('#teams [data-sxdel=\"2\"]').click()")
+    s.page.wait_for_timeout(500)
+    sx5 = s.page.evaluate("()=>({sx:(DP.state().L.board['2026-12-21']||{}).sx||[], rows:document.querySelectorAll('#teams .sxteam').length, sm:(DP.state().L.board['2026-12-21']||{}).sm||{}})")
+    chk.add(sx5["sx"] == [18] and sx5["rows"] == 1 and sx5["sm"].get("sx_1a") == "단독 칸 확인 메모", G,
+            "빈 단독 칸의 ✕ → 그 칸만 제거(board.sx [18]) · 메모 유지", str(sx5))
+    s.page.click('#teams .sxteam .nmslot[data-sx="1"]')
+    s.page.wait_for_timeout(300)
+    s.page.click('#slotBody [data-sxclear="1"]')
+    s.page.wait_for_timeout(500)
+    sx6 = s.page.evaluate("()=>({sx:(DP.state().L.board['2026-12-21']||{}).sx||[], xdel:!!document.querySelector('#teams [data-sxdel=\"1\"]'), rows:document.querySelectorAll('#teams .sxteam').length})")
+    chk.add(sx6["sx"] == [None] and sx6["xdel"] is True and sx6["rows"] == 1, G,
+            "단독 칸 시트 [이 단독 칸 비우기] → 빈 칸([null])이 되고 ✕ 표시", str(sx6))
+    s.page.evaluate("()=>document.querySelector('#teams [data-sxdel=\"1\"]').click()")
+    s.page.wait_for_timeout(500)
+    sx7 = s.page.evaluate("()=>({sx:(DP.state().L.board['2026-12-21']||{}).sx, rows:document.querySelectorAll('#teams .sxteam').length, sm:(DP.state().L.board['2026-12-21']||{}).sm||{}})")
+    chk.add(sx7["sx"] is None and sx7["rows"] == 0 and sx7["sm"].get("sx_1a") == "단독 칸 확인 메모", G,
+            "빈 칸 ✕ → 단독 줄 모두 제거(board.sx 없음) · 메모는 남음", str(sx7))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 조원 화면 — 추가 단독 칸·메모는 보이되 수정 버튼 없음
+    G = "㉖ 단독 칸 추가·제거 / 조원 화면 표시"
+    scenario_state(lambda b: b["2026-12-21"].update({"sx": [18, None], "sm": {"sx_1a": "단독 칸 확인 메모"}}))
+    s = Session(browser, port, lead=False)
+    s.view("2026-12-21", "n1")
+    cv = s.page.evaluate("""()=>({barHidden:document.getElementById('sxBar').hidden, qHidden:document.getElementById('editQuickBar').hidden,
+      rows:Array.from(document.querySelectorAll('#teams .sxteam')).map(e=>({txt:(e.innerText||'').replace(/\\s+/g,' ').trim(), btn:!!e.querySelector('button[data-sx]'), del:!!e.querySelector('[data-sxdel]')}))})""")
+    chk.add(cv["barHidden"] is True and cv["qHidden"] is True and len(cv["rows"]) == 2
+            and "18 이종준" in cv["rows"][0]["txt"] and "단독 칸 확인 메모" in cv["rows"][0]["txt"] and (not cv["rows"][0]["btn"]) and (not cv["rows"][0]["del"])
+            and "빈 자리" in cv["rows"][1]["txt"], G,
+            "조원 화면 — 추가 단독 칸·메모는 읽기 전용으로 보이고 추가/제거 버튼은 없음", str(cv["rows"]))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # worker — boardRec sx 저장·병합 보존·cleanSX 검증
+    G = "㉖ worker / board sx 저장 · memoRecOf 보존 · cleanSX"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    wr2 = s.page.evaluate("""async()=>{const m=await import('/__worker_test.mjs?'+Date.now());
+      const r1=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],sx:[18,null,4,0,23,'x']});
+      const r2=m.boardRec({g:'n3-2',sx:[5,null]});
+      const r3=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],sx:[]});
+      const r4=m.boardRec({sx:'bad'});
+      const r5=m.boardRec({t:[[1,2,3]],x:[],o:[9],s:[],sx:[9,null]});
+      const mr=m.memoRecOf({t:[[1,2,3]],g:'n2-2',sx:[7,null],sm:{}},{sm:{sx_1a:'메모'}});
+      const cx=m.cleanSX([18,null,4,0,23,'x',7,8]);
+      return {r1:r1?r1.sx:null, r2:r2?{g:r2.g,sx:r2.sx}:null, r3:r3?('sx' in r3):null, r4:r4, r5:r5?{sx:r5.sx,o:r5.o}:null,
+              mrSx:mr.rec.sx||null, mrKept:Array.isArray(mr.rec.t)&&mr.rec.g==='n2-2', cx:cx};}""")
+    chk.add(wr2["r1"] == [18, None, 4, None, None, None] and wr2["r2"] == {"g": "n3-2", "sx": [5, None]} and wr2["r3"] is False, G,
+            "boardRec — sx 정리(1~22 외 null · 최대 6칸) · 배차 없이 g+sx 만 있는 날도 저장 · 빈 [] 는 없음", str(wr2)[:260])
+    chk.add(wr2["r4"] is None and wr2["r5"] == {"sx": [9, None], "o": []}, G,
+            "boardRec — sx 잘못된 형식은 null · sx 에 선 사람은 휴무(o) 목록에서 빠짐", str(wr2["r5"]))
+    chk.add(wr2["mrSx"] == [7, None] and wr2["mrKept"] and wr2["cx"] == [18, None, 4, None, None, None], G,
+            "memoRecOf — sm 만 저장해도 기존 sx·t·g 유지 · cleanSX 최대 6칸", str(wr2["cx"]))
+    s.close()
+
+def run_only_quickbar(args):
+    global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ
+    load_fixtures()
+    ORIG_BOARD = copy.deepcopy(STATE["board"])
+    ORIG_LEAVE = copy.deepcopy(STATE["leave"])
+    ORIG_ICT = copy.deepcopy(STATE["ict"])
+    ORIG_SEQ = copy.deepcopy(STATE["seq"])
+    chk = Checker(verbose=args.verbose)
+    srv, port = start_server()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(env=dict(os.environ), args=["--no-sandbox"])
+            check_quickbar_sx(chk, browser, port)
+            browser.close()
+    finally:
+        try:
+            srv.shutdown()
+        except Exception:
+            pass
+    return chk.summary()
 
 
 def main():
     global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ
     ap = argparse.ArgumentParser(description="배차표 회귀 검증 (호기 버튼 · 전날 휴무자 우선 · 야드카 후보)")
     ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("--skip-quickbar", action="store_true", help="㉕㉖ 새 검사(인라인 갱수 바·단독 칸) 생략")
+    ap.add_argument("--only-quickbar", action="store_true", help="㉕㉖ 새 검사만 실행")
     args = ap.parse_args()
+    if args.only_quickbar:
+        return run_only_quickbar(args)
 
     load_fixtures()
     ORIG_BOARD = copy.deepcopy(STATE["board"])
@@ -4689,6 +5112,9 @@ def main():
             check_leavecal_sent(chk, browser)
             # 독수리 표시 제거 · 반원 22명 교체 탭 · 단독 줄 개별 메모 · 반장 롱프레스 자리 맞바꾸기
             check_eagle_memo(chk, browser, port)
+            # 인라인 갱수 빠른 지정 바 · 추가 단독 칸(㉕㉖) — --skip-quickbar 로 생략 가능
+            if not args.skip_quickbar:
+                check_quickbar_sx(chk, browser, port)
 
             browser.close()
 

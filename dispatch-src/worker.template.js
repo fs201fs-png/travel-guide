@@ -272,6 +272,17 @@ function cleanSM(v) {
   });
   return out;
 }
+/* 추가 단독 칸(board[iso].sx) — 사람 번호(1~22) 또는 null(빈 칸) 최대 6칸. 빈 칸도 자리로 유지한다. */
+function cleanSX(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  v.slice(0, 6).forEach(function (x) {
+    if (x === null || x === undefined || x === '') { out.push(null); return; }
+    const n = Math.round(+x);
+    out.push((isFinite(n) && n >= 1 && n <= 22) ? n : null);
+  });
+  return out;
+}
 function recHasFields(rec) {
   if (!rec || typeof rec !== 'object') return false;
   return Object.keys(rec).some(function (k) { return k !== 'at' && k !== 'by' && rec[k] !== undefined && rec[k] !== null; });
@@ -395,10 +406,17 @@ function boardRec(v) {
     else if (typeof v.sm !== 'object' || Array.isArray(v.sm)) return null;
     else smV = cleanSM(v.sm);
   }
+  const hasSX = Object.prototype.hasOwnProperty.call(v, 'sx');
+  let sxV = null;
+  if (hasSX) {
+    if (v.sx === null || v.sx === '') sxV = null;
+    else if (!Array.isArray(v.sx)) return null;
+    else { const sxA = cleanSX(v.sx); sxV = sxA.length ? sxA : null; }
+  }
   if (!Array.isArray(v.t)) {
     const onlyV = parseV(v.v, {});
-    if ((!hasG || g === null) && (!hasE || e === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && !memoV && !Object.keys(smV).length && !onlyV.length) return null;
-    const only = { at: at0, by: by0 };                 /* 갱수·종료 시각·끝나는 시간·출퇴근 지정·후발조 시각·후반 방식·자리 비움만 지정한 날 */
+    if ((!hasG || g === null) && (!hasE || e === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && (!hasSX || sxV === null) && !memoV && !Object.keys(smV).length && !onlyV.length) return null;
+    const only = { at: at0, by: by0 };                 /* 갱수·종료 시각·끝나는 시간·출퇴근 지정·후발조 시각·후반 방식·자리 비움·추가 단독 칸만 지정한 날 */
     if (hasG && g !== null) only.g = g;
     if (hasE && e !== null) only.e = e;
     if (hasTE && te !== null) only.te = te;
@@ -408,6 +426,7 @@ function boardRec(v) {
     if (hasT2 && t2 !== null) only.t2 = t2;
     if (memoV) only.memo = memoV;
     if (hasSM && Object.keys(smV).length) only.sm = smV;
+    if (hasSX && sxV !== null) only.sx = sxV;
     if (onlyV.length) only.v = onlyV;
     return only;
   }
@@ -426,6 +445,7 @@ function boardRec(v) {
   const onBoard = {};
   t.forEach(function (row) { (row || []).forEach(function (n) { if (n) onBoard[n] = 1; }); });
   x.forEach(function (n) { onBoard[n] = 1; });
+  if (sxV) sxV.forEach(function (n) { if (n) onBoard[n] = 1; });
   /* o = 배차 바꿈으로 휴무(교대)가 된 사람 */
   const o = Array.isArray(v.o) ? v.o.map(function (n) {
     const y = Math.round(+n);
@@ -453,6 +473,7 @@ function boardRec(v) {
   if (hasT2 && t2 !== null) rec.t2 = t2;
   if (memoV) rec.memo = memoV;
   if (hasSM && Object.keys(smV).length) rec.sm = smV;
+  if (hasSX && sxV !== null) rec.sx = sxV;
   const skipV = {}; x.forEach(function (n) { skipV[n] = 1; }); Object.keys(onBoard).forEach(function (k) { skipV[k] = 1; });
   const vv = parseV(v.v, skipV);
   if (vv.length) rec.v = vv;
@@ -3004,6 +3025,11 @@ export default {
         if (!hasSmKey && rec.sm === undefined) {
           const prevSm = cleanSM(((st.board || {})[date] || {}).sm);
           if (Object.keys(prevSm).length) rec.sm = prevSm;
+        }
+        const hasSxKey = Object.prototype.hasOwnProperty.call(body, 'sx');
+        if (!hasSxKey && rec.sx === undefined) {
+          const prevSx = cleanSX(((st.board || {})[date] || {}).sx);
+          if (prevSx.length) rec.sx = prevSx;
         }
 
         const board = Object.assign({}, st.board);
