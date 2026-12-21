@@ -142,7 +142,7 @@ function pickState(d) {
 }
 
 /* ---------- 반장 수동 편집본 (KV) ----------
- *  board[iso] = { t, x, o, s, at, by }  ← 반장이 고친 그날 배차(선택)
+ *  board[iso] = { t, x, o, s, sm, at, by }  ← 반장이 고친 그날 배차(선택) · sm = 단독 줄 자리별 개별 메모 {키: 글}
  *  board[iso].g = 0~6                  ← 주말·휴일 반장 갱수 지정(선택, 0 = 전원 휴무)
  *  board[iso].g = "n0"|"n2"|"n3"|"n4"  ← 야간 평일 반장 갱수 지정(전·후반 같은 값)
  *  board[iso].g = "na-2"|"n0-3"|"n4-a"…  ← 야간 전반-후반 갱수를 따로 지정(a = 그 구간 자동(ICT))
@@ -252,18 +252,49 @@ function boardT2Val(v) {
   });
   return out.length ? out : null;
 }
-/* 🦅 독수리 배차 옆 메모 — 한 줄 문자열 80자까지 */
+/* 한 줄 메모 80자까지(옛 board[iso].memo 필드 호환) */
 function cleanMemo(v) {
   return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 80);
 }
-/* 메모만 저장(t 없음) — 기존 배차·지정 레코드를 그대로 두고 memo·at·by 만 바꾼 새 레코드를 돌려준다 */
+/* 단독 배차 줄 자리별 개별 메모(board[iso].sm {키: 메모}) — 키는 자리 기준(x21_1a · s2_1a 등) · 글 60자 · 최대 30칸 */
+function cleanSlotMemo(v) {
+  return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+function cleanSM(v) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  let n = 0;
+  Object.keys(v).forEach(function (k) {
+    if (n >= 30) return;
+    if (!/^[a-z0-9_]{1,16}$/.test(k)) return;
+    const mv = cleanSlotMemo(v[k]);
+    if (mv) { out[k] = mv; n++; }
+  });
+  return out;
+}
+function recHasFields(rec) {
+  if (!rec || typeof rec !== 'object') return false;
+  return Object.keys(rec).some(function (k) { return k !== 'at' && k !== 'by' && rec[k] !== undefined && rec[k] !== null; });
+}
+/* 메모만 저장(t 없음) — 기존 배차·지정 레코드를 그대로 두고 memo·sm·at·by 만 바꾼 새 레코드를 돌려준다.
+ * body 에 memo 만 있으면 sm 유지, sm 만 있으면 memo 유지(둘 다 오면 둘 다 반영). */
 function memoRecOf(prev, body) {
   const rec = Object.assign({}, prev || {});
-  const mv = cleanMemo(body && body.memo);
-  if (mv) rec.memo = mv; else delete rec.memo;
+  if (body && Object.prototype.hasOwnProperty.call(body, 'memo')) {
+    const mv = cleanMemo(body.memo);
+    if (mv) rec.memo = mv; else delete rec.memo;
+  }
+  let smOut = null;
+  if (body && Object.prototype.hasOwnProperty.call(body, 'sm')) {
+    smOut = cleanSM(body.sm);
+    if (Object.keys(smOut).length) rec.sm = smOut; else delete rec.sm;
+  } else if (rec.sm !== undefined) {
+    const smKeep = cleanSM(rec.sm);
+    if (Object.keys(smKeep).length) rec.sm = smKeep; else delete rec.sm;
+  }
   rec.at = (body && typeof body.at === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(body.at)) ? body.at : new Date().toISOString();
   rec.by = (body && typeof body.by === 'string') ? body.by.trim().slice(0, 12) : '반장';
-  return { rec: rec, memo: mv };
+  return { rec: rec, memo: (typeof rec.memo === 'string') ? rec.memo : '', sm: smOut !== null ? smOut : (rec.sm || {}) };
 }
 function boardRec(v) {
   if (!v || typeof v !== 'object') return null;
@@ -357,9 +388,16 @@ function boardRec(v) {
   }
   const hasMemo = Object.prototype.hasOwnProperty.call(v, 'memo');
   const memoV = hasMemo ? cleanMemo(v.memo) : '';
+  const hasSM = Object.prototype.hasOwnProperty.call(v, 'sm');
+  let smV = {};
+  if (hasSM) {
+    if (v.sm === null || v.sm === '') smV = {};
+    else if (typeof v.sm !== 'object' || Array.isArray(v.sm)) return null;
+    else smV = cleanSM(v.sm);
+  }
   if (!Array.isArray(v.t)) {
     const onlyV = parseV(v.v, {});
-    if ((!hasG || g === null) && (!hasE || e === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && !memoV && !onlyV.length) return null;
+    if ((!hasG || g === null) && (!hasE || e === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && !memoV && !Object.keys(smV).length && !onlyV.length) return null;
     const only = { at: at0, by: by0 };                 /* 갱수·종료 시각·끝나는 시간·출퇴근 지정·후발조 시각·후반 방식·자리 비움만 지정한 날 */
     if (hasG && g !== null) only.g = g;
     if (hasE && e !== null) only.e = e;
@@ -369,6 +407,7 @@ function boardRec(v) {
     if (hasN2 && n2 !== null) only.n2 = n2;
     if (hasT2 && t2 !== null) only.t2 = t2;
     if (memoV) only.memo = memoV;
+    if (hasSM && Object.keys(smV).length) only.sm = smV;
     if (onlyV.length) only.v = onlyV;
     return only;
   }
@@ -413,6 +452,7 @@ function boardRec(v) {
   if (hasN2 && n2 !== null) rec.n2 = n2;
   if (hasT2 && t2 !== null) rec.t2 = t2;
   if (memoV) rec.memo = memoV;
+  if (hasSM && Object.keys(smV).length) rec.sm = smV;
   const skipV = {}; x.forEach(function (n) { skipV[n] = 1; }); Object.keys(onBoard).forEach(function (k) { skipV[k] = 1; });
   const vv = parseV(v.v, skipV);
   if (vv.length) rec.v = vv;
@@ -2904,21 +2944,23 @@ export default {
         try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
         const date = body && body.date;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) return json({ ok: false, error: 'bad_date' }, 400);
-        /* 🦅 독수리 배차 메모만 저장(t 없음 · memo 있음) — 기존 배차·지정은 그대로 두고 memo 만 덮어쓴다 */
+        /* 메모만 저장(t 없음 · memo 또는 sm 있음) — 기존 배차·지정은 그대로 두고 메모만 덮어쓴다 */
         const hasTkey0 = Object.prototype.hasOwnProperty.call(body, 't');
         const hasMemo0 = Object.prototype.hasOwnProperty.call(body, 'memo');
-        if (!hasTkey0 && hasMemo0) {
+        const hasSm0 = Object.prototype.hasOwnProperty.call(body, 'sm');
+        if (!hasTkey0 && (hasMemo0 || hasSm0)) {
           const prev0 = (st.board || {})[date] || null;
           const mr0 = memoRecOf(prev0, body);
           const mv0 = mr0.memo;
-          if (!mv0 && !prev0) return json({ ok: true, rev: st.rev, date: date, memo: '' });
+          const msm0 = mr0.sm || {};
+          if (!prev0 && !mv0 && !Object.keys(msm0).length) return json({ ok: true, rev: st.rev, date: date, memo: '', sm: {} });
           const boardM = Object.assign({}, st.board);
-          boardM[date] = mr0.rec;
+          if (recHasFields(mr0.rec)) boardM[date] = mr0.rec; else delete boardM[date];
           trimDates(boardM, BOARD_MAX_DATES);
           const revM = st.rev + 1;
           try { await writeBoard(env, revM, boardM, st.yard, st.host); }
           catch (e) { return json({ ok: false, error: 'kv_write' }, 500); }
-          return json({ ok: true, rev: revM, date: date, memo: mv0 });
+          return json({ ok: true, rev: revM, date: date, memo: mv0, sm: msm0 });
         }
         const rec = boardRec(body);
         if (!rec) return json({ ok: false, error: 'bad_board' }, 400);
@@ -2957,6 +2999,11 @@ export default {
         if (!hasT2key && rec.t2 === undefined) {
           const prevT2 = boardT2Val((st.board || {})[date]);
           if (prevT2 !== null) rec.t2 = prevT2;
+        }
+        const hasSmKey = Object.prototype.hasOwnProperty.call(body, 'sm');
+        if (!hasSmKey && rec.sm === undefined) {
+          const prevSm = cleanSM(((st.board || {})[date] || {}).sm);
+          if (Object.keys(prevSm).length) rec.sm = prevSm;
         }
 
         const board = Object.assign({}, st.board);

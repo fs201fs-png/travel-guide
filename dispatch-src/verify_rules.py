@@ -60,10 +60,15 @@
      발송본(auto1400·auto2200·manual)이 있는 날만 확정 휴무 기록 · 확정된 날은 반장 지정 + 계산된 추가 휴무 합친 실제 휴무로 갱신 · leaveSyncRun payload 에 sent 포함
   ⑲ 연차달력(my-leave-cal HTML) — 달력 칸의 예정 휴무는 발송 전에도 미리 보이고, '평일 쉬는 순번'·'휴일 순번 시작' 은 배차 발송 후에만 이동
      (발송 전 12/21·12/22 칸에는 예정 휴무가 보이지만 하단 순번은 직전 확정 기준 3 · 발송 후 다음 번호 5로 이동 · sent 없으면 예전처럼 전체 확정)
-  ⑳ 🦅 독수리 배차 — 승무 시간 2시간 이내(교대자 없이 장비 파킹): 21시 퇴근(19:00~21:00) · 야간 후반 03:00 이하 종료(01:00~03:00) ·
-     일요일·공휴일 2시간 구간(예: 19:00~21:00) · tc 2시간 이내 퇴근조(03:00 퇴근)에 🦅 독수리 배지/태그 · 배차표 맨 아래 독수리 배차 카드(2시간 초과는 없음)
+  ⑳ 독수리 표시 제거 — 화면 어디에도 '🦅 독수리' 배지·태그·#eagleBox 카드 없음(21시 퇴근·야간 후반 03:00 이하 1인 1장비 단독 줄·tc 한 줄 설명·
+     주간조 일요일 2시간 구간 머리 모두) · 교대자 없는 단독 배차 구조(21시 퇴근 1줄·1인 1장비 호기 1개+이름 1명)는 그대로 유지
   ㉑ 반장 편집 — 반원(빈 자리) 클릭 시트 = 전 반원 22명 한 목록(자리·21시·휴무·연차·대기 상태·지금 이 자리) · 탭 한 번으로 누구든 교체
-  ㉒ 🦅 독수리 배차 옆 메모 — 배차표 맨 아래 독수리 카드 옆 메모 입력칸(반장 입력·저장, board[iso].memo · t 없이 memo만 저장해 배차 유지 · 조원 화면에도 표시 · worker memo merge)
+  ㉒ 단독 줄 개별 메모 — 교대자 없는 줄(21시 퇴근 줄 x21_1a·x21_1b · 1인 1장비 단독 줄 s2_1a) 이름 바로 오른쪽에 자리별 메모 칸:
+     반장 모드 = 점선 메모 버튼(비어 있으면 '메모'·메모 있으면 그 글, 탭하면 바로 입력칸·저장) · 조원·스냅샷 화면 = 메모 있는 자리만 글 표시
+     · board[iso].sm {키: 메모(60자)} 에 저장(t 없이 sm 만 POST 하면 worker memoRecOf 가 기존 t·g 보존 병합 · 일반 배차 저장·초기화에도 보존 · hist 스냅샷 반영)
+  ㉓ 반장 롱프레스 자리 맞바꾸기 — 반장 인증+편집 ON 에서 이름/빈 자리를 약 380ms 길게 누르면 선택(노란·파란 테두리 + 상단 안내 배너
+     "○번 ○○○ 선택됨 — 옮길/바꿀 자리를 누르세요 (다시 누르면 취소)") → 다른 이름/빈 자리를 짧게 탭하면 시트 없이 즉시 맞바꿈(조·21시 퇴근·후반 단독 줄,
+     doPut/doS2Put 저장 경로) · 같은 자리·빈 곳·[취소]·Esc 로 선택 취소 · 짧게 탭은 기존 22명 교체 시트 · 롱프레스 뒤 릴리즈 클릭 중복 발동 가드
 
 원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
       Playwright(chromium, 390×844 다크)로 실제 화면 DOM 을 읽어 검사합니다. 실서버 KV 는 건드리지 않습니다.
@@ -111,7 +116,7 @@ def worker_test_source():
                 "ictNightEndCalc, ictBandGangsS, ictShiftAddH, ictSunAutoEndsS, nightInfoServer, sunInfoServer, nightRestGangsS, "
                 "pushMsgFor, pushTargets, runSlot, dispatchCheck, dispatchPreCheck, target1400S, resWorkdayS, ictPack, "
                 "weAutoGangsS, satInfoServer, cronRouteS, histAdd, readHist, snapCtxServer, cleanSnapCtx, snapViewOfUrl, histPrune, "
-                "boardRec, memoRecOf, cleanMemo };\n")
+                "boardRec, memoRecOf, cleanMemo, cleanSM };\n")
         WORKER_TEST_SRC = src
     return WORKER_TEST_SRC
 
@@ -1649,7 +1654,7 @@ def snap_page_info(page):
             badgeHidden: !bwx||!!bwx.hidden||!bg||!!bg.hidden,
             snapmode: document.body.classList.contains('snapmode'),
             hdr: txt(document.getElementById('hdrDate')), sub: txt(document.getElementById('teamSub')),
-            teams: Array.from(document.querySelectorAll('#teams .team')).map(e=>txt(e)),
+            teams: Array.from(document.querySelectorAll('#teams .team')).map(e=>{const c=e.cloneNode(true); c.querySelectorAll('.smbtn:not(.has)').forEach(x=>x.remove()); return txt(c);}),
             heads: Array.from(document.querySelectorAll('#teams .seg1head,#teams .seg2head')).map(e=>txt(e)),
             yard: Array.from(document.querySelectorAll('#yardCard .yslot,#yardCardNight .yslot'))
               .filter(e=>e.offsetParent!==null && !(e.closest('#yardCard')||{}).hidden)
@@ -2560,7 +2565,7 @@ def check_solo03(chk, browser, port):
     lg = lead_gang_html(s.page)
     chk.add("1인 1장비 단독 배차" in lg and "data-n2mode" not in lg, G,
             "⚙️ 반장 설정 후반 배차 방식 = '1인 1장비 단독 배차' 안내 ([전반과 동일]↔[후반만 변경] 스위치 숨김)",
-            ("단독" in lg, "data-n2mode" in lg))
+            str(("단독" in lg, "data-n2mode" in lg)))
     # 호기 버튼으로 장비 번호 고르기 — 4호를 고르면 '4호' 표시 (수기 메모 '4호 동경' 형태)
     s.page.evaluate("()=>{const b=document.querySelector('#teams .hostbtn[data-host=\"s2_1a\"]'); if(b) b.click();}")
     s.page.wait_for_timeout(350)
@@ -2810,59 +2815,50 @@ def check_leavecal_sent(chk, browser):
 
 
 def check_eagle_memo(chk, browser, port):
-    """⑳ 🦅 독수리 배차(2시간 이내 승무) · ㉑ 반장 편집: 전 반원 22명 교체 탭 · ㉒ 🦅 독수리 배차 옆 메모(저장·표시)"""
-    # ---------- ⑳ 12/21 야·전 — 21시 퇴근(19:00~21:00 = 2시간) 독수리 배차 ----------
-    G = "⑳ 🦅 독수리 배차 / 12-21 야·전 21시 퇴근(19:00~21:00)"
+    """⑳ 독수리 표시·#eagleBox 제거(단독 배차 구조는 유지) · ㉑ 반원 22명 교체 탭 ·
+    ㉒ 단독 줄 이름 옆 개별 메모(반장 입력·조원 표시·스냅샷) · ㉓ 반장 롱프레스 자리 선택 → 다른 자리 탭 즉시 맞바꾸기"""
+    # ---------- ⑳ 독수리 표시 제거 — 12/21 야·전(21시 퇴근 단독 줄) ----------
+    G = "⑳ 독수리 표시 제거 / 12-21 야·전 21시 퇴근 단독 줄"
     scenario_state(None)
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n1")
-    info = s.page.evaluate("""()=>{const cap=document.querySelector('#teams .r21grp .r21cap'); const box=document.getElementById('eagleBox');
-      return {cap:cap?(cap.innerText||'').replace(/\\s+/g,' ').trim():'',
-              eagleRows:document.querySelectorAll('#teams .r21team.eagle').length,
-              rows:document.querySelectorAll('#teams .r21team').length,
-              box:box?(box.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
-    chk.add("🦅 독수리" in info["cap"] and "21시" in info["cap"] and "8~9번" in info["cap"], G,
-            "21시 퇴근 줄 머리 = 🦅 독수리 · 🕘 21시 · 2명 8~9번 퇴근(19:00~21:00 · 2시간)", info["cap"])
-    chk.add(info["rows"] == 1 and info["eagleRows"] == 1, G, "21시 퇴근 줄 카드에 eagle 표시(1줄)", str(info["rows"]) + "/" + str(info["eagleRows"]))
-    chk.add("21시 퇴근 8~9번" in info["box"] and "19:00~21:00" in info["box"], G,
-            "맨 아래 🦅 독수리 배차 카드에 21시 퇴근 8~9번(19:00~21:00) 표시", info["box"][:140])
+    info = s.page.evaluate("""()=>{const t=document.getElementById('teams'); const body=document.body.innerText||'';
+      const cap=t.querySelector('.r21grp .r21cap');
+      return {hasEagle:(body.includes('독수리')||body.includes('🦅')),
+              eagleBox:!!document.getElementById('eagleBox'),
+              eagleEls:document.querySelectorAll('.eagleb,.eagletag,.eaglebox').length,
+              cap:cap?(cap.innerText||'').replace(/\\s+/g,' ').trim():'',
+              r21Rows:document.querySelectorAll('#teams .r21team').length,
+              r21Nums:Array.from(document.querySelectorAll('#teams .r21team .nmslot[data-xswap]')).map(x=>x.getAttribute('data-xswap'))};}""")
+    chk.add(info["hasEagle"] is False and info["eagleBox"] is False and info["eagleEls"] == 0, G,
+            "화면 어디에도 '🦅 독수리' 표시·배지·태그·#eagleBox 카드 없음", str(info)[:180])
+    chk.add("21시" in info["cap"] and "8~9번" in info["cap"] and info["r21Rows"] == 1 and info["r21Nums"] == ["8", "9"], G,
+            "21시 퇴근 단독 배차 1줄(8~9번 2명) 구조 그대로 유지", info["cap"] + " | " + str(info["r21Nums"]))
     chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # ---------- ⑳-2 12/21 야·후 03:00 종료(01:00~03:00 = 2시간) — 1인 1장비 단독 줄 독수리 ----------
-    G = "⑳ 🦅 독수리 배차 / 12-21 야·후 03:00 종료(01:00~03:00)"
+    # 12/21 야·후 03:00 종료 — 1인 1장비 단독 줄 구조 유지 · 독수리 표시 없음
+    G = "⑳ 독수리 표시 제거 / 12-21 야·후 03:00 종료 단독 배차"
     scenario_state(lambda b: b["2026-12-21"].update({"e": 3}))
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n2")
-    info = s.page.evaluate("""()=>{const h=document.querySelector('#teams .seg2head'), box=document.getElementById('eagleBox'),
-        rows=Array.from(document.querySelectorAll('#teams .seg2team.solo'));
-      return {head:h?(h.innerText||'').replace(/\\s+/g,' ').trim():'',
-              tags:rows.filter(r=>(r.innerText||'').includes('🦅 독수리')).length, rows:rows.length,
-              box:box?(box.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
-    chk.add("🦅 독수리" in info["head"] and "01:00~03:00" in info["head"], G,
-            "후반 배차 머리 = 🕛 후반 배차 (01:00~03:00) · 🦅 독수리", info["head"][:120])
-    chk.add(info["rows"] > 0 and info["tags"] == info["rows"], G, "01:00~03:00 단독 배차 줄 모두 카드 안에 🦅 독수리 태그", f"{info['tags']}/{info['rows']}")
-    chk.add("후반 01:00~03:00" in info["box"] and "2시간" in info["box"], G,
-            "맨 아래 독수리 배차 카드에 후반 01:00~03:00 · 2시간 표시", info["box"][:140])
+    info = s.page.evaluate("""()=>{const body=document.body.innerText||''; const head=document.querySelector('#teams .seg2head');
+      const rows=Array.from(document.querySelectorAll('#teams .seg2team.solo'));
+      return {hasEagle:(body.includes('독수리')||body.includes('🦅')),
+              eagleBox:!!document.getElementById('eagleBox'),
+              head:head?(head.innerText||'').replace(/\\s+/g,' ').trim():'',
+              rows:rows.length, tags:rows.filter(r=>(r.innerText||'').includes('독수리')).length,
+              noArrow:rows.every(r=>!r.querySelector('.arrow')&&!r.querySelector('.tgt')),
+              hosts:rows.every(r=>r.querySelectorAll('.hostbtn').length===1)};}""")
+    chk.add(info["hasEagle"] is False and info["eagleBox"] is False and info["tags"] == 0, G,
+            "후반 단독 배차 머리·줄에 🦅 독수리 표시·#eagleBox 없음", info["head"][:120])
+    chk.add("01:00~03:00" in info["head"] and info["rows"] >= 4 and info["noArrow"] and info["hosts"], G,
+            "01:00~03:00 1인 1장비 단독 줄(호기 1개·이름 1명·화살표 없음) 구조는 그대로", f"rows={info['rows']}")
     chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # ---------- ⑳-3 2시간 초과(12/21 야간 후반 01:00~07:00 = 6시간) — 독수리 아님 ----------
-    G = "⑳ 🦅 독수리 배차 / 2시간 초과(12-21 야·후 01:00~07:00)"
-    scenario_state(None)
-    s = Session(browser, port, lead=True)
-    s.view("2026-12-21", "n2")
-    info = s.page.evaluate("""()=>{const h=document.querySelector('#teams .seg2head'), box=document.getElementById('eagleBox');
-      return {head:h?(h.innerText||'').replace(/\\s+/g,' ').trim():'',
-              box:box?(box.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
-    chk.add("01:00~07:00" in info["head"] and "독수리" not in info["head"], G,
-            "01:00~07:00(6시간)은 독수리 배지 없음", info["head"][:120])
-    chk.add("이 페이지엔 독수리 배차 없음" in info["box"], G, "맨 아래 독수리 배차 카드 = 이 페이지엔 독수리 배차 없음", info["box"][:140])
-    chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
-    s.close()
-
-    # ---------- ⑳-4 tc 2시간 이내 퇴근(12/21 후반 03:00 1~2번 퇴근 = 01:00~03:00) → 한 줄 설명에 🦅 독수리 / 4시간(05:00 퇴근)은 아님 ----------
-    G = "⑳ 🦅 독수리 배차 / tc 03:00 퇴근(01:00~03:00) · 05:00 퇴근(4시간)은 아님"
+    # tc 03:00 1~2번 퇴근 한 줄 설명 — 독수리 표시 없음
+    G = "⑳ 독수리 표시 제거 / tc 03:00 퇴근 한 줄 설명"
     def mut_n2e(b):
         b["2026-12-21"] = {"g": "na-2", "at": "2026-12-19T08:14:15.375Z", "by": "반장",
                            "tc": [{"k": "n2", "h": 3, "d": "out", "f": 1, "t": 2}]}
@@ -2870,33 +2866,21 @@ def check_eagle_memo(chk, browser, port):
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n2")
     sp = [x for x in tc_blocks(s.page) if x["t"] == "tcsplit" and "03:00" in x["s"]]
-    chk.add(bool(sp) and "🦅 독수리" in sp[0]["s"], G,
-            "01:00~03:00(2시간) 1~2번 퇴근 한 줄 설명에 🦅 독수리", sp[0]["s"] if sp else "없음")
-    s.close()
-    def mut_tc5b(b):
-        b["2026-12-20"] = {"t": [[1, 2, 14], [17, 3, 15], [5, 4, 16], [13, 12, 11]], "x": [], "o": [], "s": [],
-                           "g": "sa-a-4-4", "te": [None, None, None, 7], "lt": "20",
-                           "tc": [{"k": "3", "h": 5, "d": "out", "f": 11, "t": 16}],
-                           "at": "2026-12-20T13:38:00.000Z", "by": "반장"}
-    scenario_state(mut_tc5b)
-    s = Session(browser, port, lead=True)
-    s.view("2026-12-20", "n2")
-    nt = [x for x in tc_blocks(s.page) if x["t"] == "tcsplit" and "05:00" in x["s"]]
-    chk.add(bool(nt) and "독수리" not in nt[0]["s"], G,
-            "05:00 11~16번 퇴근(19:00~05:00 · 4시간 이상)은 독수리 배지 없음", nt[0]["s"] if nt else "없음")
+    eagleCls = s.page.evaluate("()=>document.querySelectorAll('#teams .tcsplit.eagle').length")
+    chk.add(bool(sp) and "독수리" not in sp[0]["s"] and "🦅" not in sp[0]["s"] and eagleCls == 0, G,
+            "01:00~03:00 1~2번 퇴근 한 줄 설명에 독수리 배지·eagle 클래스 없음", sp[0]["s"] if sp else "없음")
     s.close()
 
-    # ---------- ⑳-5 주말·휴일 2시간 구간 — 주간조 일요일 야간 전반 19:00~21:00(estDone 20:23) ----------
-    G = "⑳ 🦅 독수리 배차 / 주간조 일요일 야간 전반 19:00~21:00"
+    # 주간조 일요일 야간 전반 19:00~21:00 — 구간 머리에 독수리 없음
+    G = "⑳ 독수리 표시 제거 / 주간조 일요일 야간 전반 19:00~21:00"
     scenario_state(lambda b: b.pop("2026-12-20", None), ictf_mut=ict_case("2026-12-20", "2026-12-20 18:00", qc="3/", tb="2026-12-20 08:00",
                                                                                est=["2026-12-20 17:02", "2026-12-20 18:09", "2026-12-20 20:23"], clear_from="2026-12-20 00:00"))
     s = Session(browser, port, lead=True)
     s.view("2026-12-20", "n1")
     heads = dom_band_heads(s.page)
-    box = s.page.evaluate("()=>{const e=document.getElementById('eagleBox'); return e?(e.innerText||'').replace(/\\s+/g,' ').trim():'';}")
-    chk.add(any("19:00~21:00" in h and "🦅 독수리" in h for h in heads), G,
-            "[야·전] 19:00~21:00 구간 머리에 🦅 독수리(주말·공휴일 구분 없이 2시간 이내)", " | ".join(heads)[:160])
-    chk.add("19:00~21:00" in box and "2시간" in box, G, "맨 아래 독수리 카드에 19:00~21:00 · 2시간 승무 표시", box[:140])
+    box = s.page.evaluate("()=>({box:!!document.getElementById('eagleBox'), body:(document.body.innerText||'').includes('독수리')})")
+    chk.add(any("19:00~21:00" in h for h in heads) and not any("독수리" in h or "🦅" in h for h in heads) and box["box"] is False and box["body"] is False, G,
+            "[야·전] 19:00~21:00 구간 머리에 독수리 표시 없음 · #eagleBox 없음", " | ".join(heads)[:140])
     chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -2909,7 +2893,7 @@ def check_eagle_memo(chk, browser, port):
     s.page.wait_for_timeout(250)
     s.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
     s.page.wait_for_timeout(350)
-    s.page.evaluate("()=>{const b=document.querySelector('#teams .team .nmslot[data-team=\"1\"][data-pos=\"a\"]'); if(b) b.click();}")
+    s.page.evaluate("()=>{const b=document.querySelector('#teams .team .nmslot[data-team=\\\"1\\\"][data-pos=\\\"a\\\"]'); if(b) b.click();}")
     s.page.wait_for_timeout(300)
     sl = s.page.evaluate("""()=>{const b=document.getElementById('slotBody');
       const opts=Array.from(b.querySelectorAll('button.slotopt[data-put]'));
@@ -2923,7 +2907,6 @@ def check_eagle_memo(chk, browser, port):
     joined = " ".join(sl["txt"])
     chk.add("연차" in joined and "휴무" in joined and "21시" in joined and "지금 이 자리" in joined and len(sl["cur"]) == 1,
             G, "22명 각각 당일 상태(자리·21시·휴무·연차·대기) 표시 · 지금 이 자리는 비활성", joined[:200])
-    # 다른 줄에 있는 사람(예: 10 정현기)을 누르면 한 번에 맞바꿔진다
     before = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
     target = s.page.evaluate("""()=>{const b=document.querySelector('#slotBody button.slotopt[data-put]:not([disabled])');
       const t=(b.innerText||'').replace(/\\s+/g,' ').trim(); const dd=b.getAttribute('data-put'); b.click(); return {no:+dd, t:t};}""")
@@ -2935,55 +2918,272 @@ def check_eagle_memo(chk, browser, port):
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
     s.close()
 
-    # ---------- ㉒ 🦅 독수리 배차 옆 메모 — 반장 저장 · 조원 화면에도 표시 ----------
-    G = "㉒ 🦅 독수리 배차 옆 메모 — 반장 입력·저장 · 조원 표시"
+    # ---------- ㉒ 단독 줄 이름 옆 개별 메모 — 반장 입력·저장 · 조원 표시 · 스냅샷 ----------
+    G = "㉒ 단독 줄 개별 메모 / 12-21 야·전 21시 퇴근 줄 이름 옆"
     scenario_state(None)
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n1")
     tg0 = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
-    chk.add(s.page.evaluate("()=>!!document.getElementById('eagleMemoIn') && !!document.getElementById('eagleMemoSave')") is True, G,
-            "반장 모드 — 맨 아래 🦅 독수리 배차 카드 옆에 메모 입력칸 + 저장 버튼", "없음")
-    s.page.fill("#eagleMemoIn", "21시 8번 먼저 파킹")
-    s.page.click("#eagleMemoSave")
-    s.page.wait_for_timeout(500)
+    m0 = s.page.evaluate("""()=>Array.from(document.querySelectorAll('#teams .r21team .nmline')).map(l=>{
+      const n=l.querySelector('.nmslot'); const c=l.querySelector('.smcell'); const b=l.querySelector('.smbtn');
+      return {pno:n?n.getAttribute('data-pno'):null, name:n?((n.querySelector('.nm')||{}).textContent||'').trim():'',
+              smkey:c?c.getAttribute('data-smcell'):null, btn:b?((b.textContent||'').trim()):null,
+              btnAttr:b?b.getAttribute('data-smopen'):null, afterName:!!(n&&c&&n.nextElementSibling===c&&n.parentNode===c.parentNode)};})""")
+    chk.add(len(m0) == 2 and [x["pno"] for x in m0] == ["8", "9"] and [x["smkey"] for x in m0] == ["x21_1a", "x21_1b"]
+            and all(x["afterName"] and x["btn"] == "메모" for x in m0), G,
+            "21시 퇴근 줄 8·9번 이름 바로 오른쪽에 개별 메모 버튼(플레이스홀더 '메모') 2칸", str(m0)[:220])
+    s.page.click('#teams .smcell[data-smcell="x21_1a"] [data-smopen]')
+    s.page.wait_for_timeout(250)
+    ed0 = s.page.evaluate("""()=>{const c=document.querySelector('#teams .smcell[data-smcell="x21_1a"]');
+      return {inp:!!c.querySelector('.smin'), save:!!c.querySelector('.smsave'), cancel:!!c.querySelector('.smcancel'), focus:document.activeElement&&document.activeElement.classList.contains('smin')};}""")
+    chk.add(ed0["inp"] and ed0["save"] and ed0["cancel"] and ed0["focus"], G,
+            "메모 버튼 탭 → 그 자리에서 바로 입력칸·저장·취소(자동 포커스)", str(ed0))
+    s.page.fill('#teams .smcell[data-smcell="x21_1a"] .smin', "21시 8번 먼저 파킹")
+    s.page.press('#teams .smcell[data-smcell="x21_1a"] .smin', "Enter")
+    s.page.wait_for_timeout(450)
     m1 = s.page.evaluate("""()=>{const st=DP.state(); const b=document.getElementById('eagleBox');
-      return {memo:(st.L.board['2026-12-21']||{}).memo||'', inp:(document.getElementById('eagleMemoIn')||{}).value||'',
-              box:(b.innerText||'').replace(/\\s+/g,' ').trim(), tg:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])};}""")
-    chk.add(m1["memo"] == "21시 8번 먼저 파킹" and m1["inp"] == "21시 8번 먼저 파킹", G,
-            "메모 저장 → board[12/21].memo 저장 · 입력칸 값 유지", str(m1["memo"])[:60])
-    chk.add(m1["tg"] == tg0, G, "메모 저장은 배차 줄·자리를 건드리지 않음(t 없이 memo 만 저장)", str(m1["tg"][:1]))
-    # 새로고침해도 남는다(로컬 저장 + 서버 merge 경로)
-    s.page.reload(wait_until="load"); s._wait_loaded()
-    s.view("2026-12-21", "n1")
-    m2 = s.page.evaluate("()=>{const st=DP.state(); return {memo:(st.L.board['2026-12-21']||{}).memo||'', inp:(document.getElementById('eagleMemoIn')||{}).value||''};}")
-    chk.add(m2["memo"] == "21시 8번 먼저 파킹" and m2["inp"] == "21시 8번 먼저 파킹", G, "새로고침 뒤에도 메모 유지", str(m2)[:80])
+      const row=document.querySelector('#teams .r21team');
+      return {sm:(st.L.board['2026-12-21']||{}).sm||{}, hasEagleBox:!!b,
+              rowTxt:row?(row.innerText||'').replace(/\\s+/g,' ').trim():'',
+              btns:Array.from(document.querySelectorAll('#teams .r21team .smbtn')).map(x=>(x.textContent||'').trim()),
+              tg:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])};}""")
+    chk.add(m1["sm"].get("x21_1a") == "21시 8번 먼저 파킹" and "x21_1b" not in m1["sm"], G,
+            "메모 저장 → board[12/21].sm.x21_1a 에 저장(9번 자리 칸은 비어 있음)", str(m1["sm"]))
+    chk.add(m1["tg"] == tg0 and m1["btns"] == ["21시 8번 먼저 파킹", "메모"] and m1["hasEagleBox"] is False, G,
+            "저장 후 그 자리 버튼 글 = 메모 내용 · 다른 자리는 '메모' 유지 · 배차 자리(t)는 그대로", str(m1["btns"]))
+    chk.add("21시 8번 먼저 파킹" in m1["rowTxt"], G, "배차 줄 이름 오른쪽에 저장한 메모가 그대로 보임", m1["rowTxt"][:120])
+    s.page.reload(wait_until="load"); s._wait_loaded(); s.view("2026-12-21", "n1")
+    m2 = s.page.evaluate("""()=>{const st=DP.state(); return {sm:(st.L.board['2026-12-21']||{}).sm||{},
+      btns:Array.from(document.querySelectorAll('#teams .r21team .smbtn')).map(x=>(x.textContent||'').trim())};}""")
+    chk.add(m2["sm"].get("x21_1a") == "21시 8번 먼저 파킹" and m2["btns"] == ["21시 8번 먼저 파킹", "메모"], G,
+            "새로고침 뒤에도 메모 유지", str(m2["btns"]))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
     s.close()
-    # 조원 화면 — 메모가 옆에 보이고 입력칸은 없다 (서버에 저장된 memo 를 board 레코드로 받은 상태)
-    scenario_state(lambda b: b["2026-12-21"].update({"memo": "21시 8번 먼저 파킹"}))
-    s = Session(browser, port, lead=False)
+
+    # 조원 화면 — 저장된 메모가 있는 자리만 오른쪽에 표시(입력칸 없음), 빈 자리는 아무것도 안 띄움
+    G = "㉒ 단독 줄 개별 메모 / 조원 화면 표시(있는 자리만)"
+    scenario_state(lambda b: b["2026-12-21"].update({"sm": {"x21_1a": "21시 8번 먼저 파킹"}}))
+    s = Session(browser, port, lead=False, now_kst="2026-12-21 10:00")
     s.view("2026-12-21", "n1")
-    cw = s.page.evaluate("""()=>{const b=document.getElementById('eagleBox');
-      return {box:b?(b.innerText||'').replace(/\\s+/g,' ').trim():'', hasIn:!!document.getElementById('eagleMemoIn'),
-              txt:(b&&b.querySelector('.eaglememoTxt'))?b.querySelector('.eaglememoTxt').textContent.trim():''};}""")
-    chk.add(cw["txt"] == "21시 8번 먼저 파킹" and cw["hasIn"] is False and "21시 8번 먼저 파킹" in cw["box"], G,
-            "조원 화면 — 🦅 독수리 배차 옆에 메모 그대로 표시(입력칸 없음)", cw["box"][:140])
+    cw = s.page.evaluate("""()=>{const row=document.querySelector('#teams .r21team');
+      const lines=Array.from(row.querySelectorAll('.nmline')).map(l=>({pno:(l.querySelector('.nmslot')||{}).getAttribute('data-pno'),
+        chip:(l.querySelector('.smchip')||{}).textContent||'', cells:l.querySelectorAll('.smcell').length,
+        btns:l.querySelectorAll('.smbtn,.smin').length}));
+      return {lines:lines, locked:DP.locked(), txt:row?(row.innerText||'').replace(/\\s+/g,' ').trim():''};}""")
+    chk.add(cw["locked"] is False and len(cw["lines"]) == 2 and cw["lines"][0]["chip"] == "21시 8번 먼저 파킹"
+            and cw["lines"][0]["btns"] == 0 and cw["lines"][1]["cells"] == 0 and cw["lines"][1]["btns"] == 0, G,
+            "조원 화면 — 8번 오른쪽에 메모 글만 표시(입력칸 없음) · 메모 없는 9번 오른쪽은 아무것도 없음", str(cw["lines"]))
     chk.add(not s.errs, G, "조원 화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # worker — memo 는 배차 레코드에 함께 저장되고, 메모만 저장할 때는 기존 배차(t·g)를 지우지 않는다
-    G = "㉒ worker / board memo 저장 · 메모만 저장 merge"
+    # 스냅샷(hist) — 발송 확정본에도 자리 메모 그대로 표시
+    G = "㉒ 단독 줄 개별 메모 / 발송 확정본(hist) 스냅샷 반영"
+    scenario_state(lambda b: b["2026-12-21"].update({"sm": {"x21_1a": "21시 8번 먼저 파킹"}}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    ctxsm = s.page.evaluate("()=>{const c=DP.snapCtx('2026-12-21'); return (c&&c.board&&c.board.sm)||{};}")
+    chk.add(ctxsm.get("x21_1a") == "21시 8번 먼저 파킹", G, "발송 스냅샷 ctx.board.sm 에 자리 메모 포함", str(ctxsm))
+    s.page.evaluate("()=>document.getElementById('pushSendBtn').click()")
+    s.page.wait_for_timeout(350)
+    s.page.evaluate("()=>document.getElementById('pushSendGo').click()")
+    s.page.wait_for_timeout(1300)
+    sn = s.page.evaluate("""()=>{const row=document.querySelector('#teams .r21team');
+      return {snapmode:document.body.classList.contains('snapmode'),
+              lines:Array.from(row.querySelectorAll('.nmline')).map(l=>({chip:(l.querySelector('.smchip')||{}).textContent||'',
+                cells:l.querySelectorAll('.smcell').length, btns:l.querySelectorAll('.smbtn,.smin').length})),
+              lpBar:document.getElementById('lpBar').hidden};}""")
+    chk.add(sn["snapmode"] is True and sn["lines"][0]["chip"] == "21시 8번 먼저 파킹" and sn["lines"][0]["btns"] == 0
+            and sn["lines"][1]["cells"] == 0, G,
+            "발송 확정본 화면에서도 8번 오른쪽에 메모 글 표시(읽기 전용) · 빈 자리는 표시 없음", str(sn["lines"]))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "스냅샷 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 1인 1장비 단독 줄(12/21 야·후 03:00 종료) — 이름 옆 개별 메모
+    G = "㉒ 단독 줄 개별 메모 / 12-21 야·후 03:00 종료 1인 1장비 단독 줄"
+    scenario_state(lambda b: b["2026-12-21"].update({"e": 3}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    sm0 = s.page.evaluate("""()=>Array.from(document.querySelectorAll('#teams .seg2team.solo')).map(r=>{
+      const n=r.querySelector('.nmslot'); const c=r.querySelector('.smcell'); const b=r.querySelector('.smbtn');
+      return {key:c?c.getAttribute('data-smcell'):null, btn:b?((b.textContent||'').trim()):null,
+              afterName:!!(n&&c&&n.nextElementSibling===c&&n.parentNode===c.parentNode)};})""")
+    chk.add(len(sm0) >= 4 and all(x["key"] and x["key"].startswith("s2_") and x["key"].endswith("a") and x["btn"] == "메모" and x["afterName"] for x in sm0), G,
+            "단독 줄마다(호기+이름 오른쪽) 개별 메모 버튼", str(sm0)[:200])
+    s.page.click('#teams .smcell[data-smcell="s2_1a"] [data-smopen]')
+    s.page.wait_for_timeout(200)
+    s.page.fill('#teams .smcell[data-smcell="s2_1a"] .smin', "03시 단독 — 장비 4호 확인")
+    s.page.click('#teams .smcell[data-smcell="s2_1a"] .smsave')
+    s.page.wait_for_timeout(450)
+    sm1 = s.page.evaluate("""()=>({sm:(DP.state().L.board['2026-12-21']||{}).sm||{},
+      row0:(document.querySelector('#teams .seg2team.solo')||{}).innerText.replace(/\\s+/g,' ').trim()||''})""")
+    chk.add(sm1["sm"].get("s2_1a") == "03시 단독 — 장비 4호 확인" and "03시 단독 — 장비 4호 확인" in sm1["row0"], G,
+            "저장 버튼 → board[12/21].sm.s2_1a 저장 · 줄 오른쪽에 메모 표시", str(sm1["sm"]))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # worker — sm 저장·memoRecOf 병합·기존 배차(t·g) 보존
+    G = "㉒ worker / board sm 저장 · 메모만 저장 병합"
+    scenario_state(None)
     s = Session(browser, port, lead=True)
     wr = s.page.evaluate("""async()=>{const m=await import('/__worker_test.mjs?'+Date.now());
-      const r1=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],memo:'  독수리  메모  '});
-      const r2=m.boardRec({memo:'메모만'});
-      const mr=m.memoRecOf({t:[[1,2,3]],x:[],o:[],s:[],g:'sa-a-4-4',memo:'옛'},{memo:'새 메모',at:'2026-12-21T05:00:00.000Z'});
-      const mr2=m.memoRecOf({t:[[1,2,3]],memo:'옛'},{memo:''});
-      return {r1:(r1&&r1.memo)||'', r2:(r2&&r2.memo)||'', tKept:Array.isArray(mr.rec.t)&&mr.rec.g==='sa-a-4-4'&&mr.rec.memo==='새 메모',
-              cleared:!(('memo') in mr2.rec)&&Array.isArray(mr2.rec.t)};}""")
-    chk.add(wr["r1"] == "독수리 메모" and wr["r2"] == "메모만", G, "boardRec — memo 공백 정리·80자 제한(배차 t 있는 날·memo 만 있는 날 모두)", str(wr)[:120])
-    chk.add(wr["tKept"] and wr["cleared"], G, "memoRecOf — 메모만 저장하면 기존 t·g 유지 · 빈 메모는 memo 삭제", str(wr)[:160])
+      const r1=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],sm:{x21_1a:'  21시   8번  ',s2_1a:'ok',BadKeyWithHangul:'x',empty:'   '}});
+      const r2=m.boardRec({sm:{x21_1a:'메모만'}});
+      const rd=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],sm:{}});
+      const mr=m.memoRecOf({t:[[1,2,3]],g:'sa-a-4-4',memo:'옛 메모',sm:{s2_1a:'옛 자리 메모'}},{sm:{x21_1a:'새 자리 메모'},at:'2026-12-21T05:00:00.000Z'});
+      const mr2=m.memoRecOf({t:[[1,2,3]],g:'sa-a-4-4',sm:{x21_1a:'a'}},{sm:{}});
+      const mr3=m.memoRecOf({t:[[1,2,3]],sm:{s2_1a:'보존 메모'}},{memo:'한 줄 메모'});
+      const cl=m.cleanSM({x21_1a:'  a   b  ',k1:'x'.repeat(80),'bad-key':'x',Bad:'x'});
+      return {r1sm:r1.sm||{}, r2sm:r2.sm||{}, rdsm:rd.sm||null,
+              mrSm:mr.rec.sm||{}, mrKept:Array.isArray(mr.rec.t)&&mr.rec.g==='sa-a-4-4'&&mr.rec.memo==='옛 메모',
+              mr2:!(('sm') in mr2.rec)&&Array.isArray(mr2.rec.t)&&mr2.rec.g==='sa-a-4-4',
+              mr3sm:mr3.rec.sm||{}, mr3memo:mr3.rec.memo||'',
+              cl:cl, clLen:(cl.x21_1a||'').length&&(cl.k1||'').length};}""")
+    chk.add(wr["r1sm"] == {"x21_1a": "21시 8번", "s2_1a": "ok"} and wr["r2sm"] == {"x21_1a": "메모만"}, G,
+            "boardRec — sm 공백 정리·키 검증·빈 값 제외(배차 t 있는 날·sm 만 있는 날 모두)", str(wr["r1sm"]) + " / " + str(wr["r2sm"]))
+    chk.add(wr["rdsm"] is None, G, "boardRec — 빈 sm {} 는 저장하지 않음(메모 모두 지움)", str(wr["rdsm"]))
+    chk.add(wr["mrSm"] == {"x21_1a": "새 자리 메모"} and wr["mrKept"] and wr["mr2"], G,
+            "memoRecOf — sm 만 저장해도 기존 t·g·memo 유지 · sm {} 는 자리 메모만 삭제", str(wr["mrSm"]))
+    chk.add(wr["mr3sm"] == {"s2_1a": "보존 메모"} and wr["mr3memo"] == "한 줄 메모", G,
+            "memoRecOf — 한 줄 memo 만 저장해도 기존 sm 유지", str(wr["mr3sm"]))
+    chk.add(wr["cl"].get("x21_1a") == "a b" and "bad-key" not in wr["cl"] and "Bad" not in wr["cl"] and wr["clLen"] == 60, G,
+            "cleanSM — 공백 정리 · 키 패턴(영소문자·숫자·_) · 60자 제한", str(wr["cl"])[:120])
     s.close()
+
+    # ---------- ㉓ 반장 편집 — 이름 길게 눌러 자리 선택 → 다른 자리 짧게 탭해 즉시 맞바꾸기 ----------
+    G = "㉓ 반장 롱프레스 자리 맞바꾸기 / 12-21 야·전"
+    def lp_open_edit(sess):
+        sess.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
+        sess.page.wait_for_timeout(250)
+        sess.page.evaluate("()=>{document.getElementById('leadEditToggle').click();}")
+        sess.page.wait_for_timeout(350)
+
+    def lp_longpress(page, selector):
+        loc = page.locator(selector).first
+        loc.scroll_into_view_if_needed()
+        box = loc.bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.mouse.down()
+        page.wait_for_timeout(430)
+        page.mouse.up()
+        page.wait_for_timeout(220)
+
+    def lp_state(page):
+        return page.evaluate("""()=>{const b=document.getElementById('lpBar');
+          return {bar:b?!b.hidden:false, txt:(document.getElementById('lpTxt')||{}).textContent||'',
+                  sel:document.querySelectorAll('#teams .nmslot.lpsel').length,
+                  selKey:(()=>{const e=document.querySelector('#teams .nmslot.lpsel'); if(!e) return '';
+                    return e.getAttribute('data-xswap')||(e.getAttribute('data-team')||'')+':'+(e.getAttribute('data-pos')||'')+':'+(e.getAttribute('data-s2team')||'');})(),
+                  slotSheet:document.getElementById('slotSheet').hidden, xSheet:(document.getElementById('xSheet')||{hidden:true}).hidden,
+                  toast:(document.getElementById('toast')||{}).textContent||''};}""")
+
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="8"]')
+    st0 = lp_state(s.page)
+    chk.add(st0["bar"] is False and st0["sel"] == 0, G, "반장 인증만으로는(편집 OFF) 길게 눌러도 선택되지 않음", str(st0))
+    lp_open_edit(s)
+    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="8"]')
+    st1 = lp_state(s.page)
+    chk.add(st1["bar"] and st1["txt"] == "8번 최동경 선택됨 — 옮길/바꿀 자리를 누르세요 (다시 누르면 취소)", G,
+            "이름을 길게 누르면 선택 + 상단 안내 배너 문구", st1["txt"])
+    chk.add(st1["sel"] == 1 and st1["selKey"] == "8", G, "선택한 자리 노란/파란 테두리 하이라이트(lpsel 클래스)", str(st1["selKey"]))
+    chk.add(st1["slotSheet"] is True and st1["xSheet"] is True, G, "롱프레스 뒤 릴리즈 클릭이 중복 발동하지 않음(교체 시트 안 열림)", str(st1))
+    s.page.click('#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.wait_for_timeout(500)
+    sw = s.page.evaluate("""()=>({x:(DP.state().L.board['2026-12-21']||{}).x||[],
+      nums:Array.from(document.querySelectorAll('#teams .r21team .nmslot[data-xswap]')).map(e=>e.getAttribute('data-xswap')),
+      extra:DP.compute('2026-12-21').extra.slice(), sel:document.querySelectorAll('#teams .nmslot.lpsel').length,
+      bar:!document.getElementById('lpBar').hidden, slotHidden:document.getElementById('slotSheet').hidden,
+      toast:(document.getElementById('toast')||{}).textContent||''})""")
+    chk.add(sw["x"] == [9, 8] and sw["nums"] == ["9", "8"], G,
+            "선택 상태에서 다른 이름(9 김희춘) 짧게 탭 → 시트 없이 바로 두 자리가 맞바꿔짐(board.x [8,9]→[9,8])", str(sw["x"]) + " / " + str(sw["nums"]))
+    chk.add(sw["bar"] is False and sw["sel"] == 0 and sw["slotHidden"] is True, G,
+            "맞바꾼 뒤 선택 해제(배너·하이라이트 사라짐) · 시트 안 열림", str({k: sw[k] for k in ("bar", "sel", "slotHidden")}))
+
+    # 같은 자리 다시 탭 → 선택 취소 · 바뀐 배차 그대로
+    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.click('#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.wait_for_timeout(300)
+    st2 = lp_state(s.page)
+    chk.add(st2["bar"] is False and st2["sel"] == 0 and st2["slotSheet"] is True, G, "같은 자리를 다시 탭 → 선택 취소(시트 안 열림)", str(st2))
+
+    # 빈 곳 탭 → 선택 취소
+    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.evaluate("()=>document.getElementById('teamSub').click()")
+    s.page.wait_for_timeout(250)
+    st3 = lp_state(s.page)
+    chk.add(st3["bar"] is False and st3["sel"] == 0, G, "빈 곳을 탭하면 선택 취소", str(st3))
+
+    # [취소] 버튼 → 선택 취소
+    lp_longpress(s.page, '#teams .r21team .nmslot[data-xswap="9"]')
+    s.page.click('#lpBar [data-lpcancel]')
+    s.page.wait_for_timeout(250)
+    st4 = lp_state(s.page)
+    chk.add(st4["bar"] is False and st4["sel"] == 0, G, "[취소] 버튼 → 선택 취소", str(st4))
+
+    # 짧게 탭은 기존처럼 전 반원 22명 교체 시트
+    s.page.click('#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]')
+    s.page.wait_for_timeout(300)
+    sh = s.page.evaluate("()=>({hidden:document.getElementById('slotSheet').hidden, title:document.getElementById('slotTitle').textContent, n:document.querySelectorAll('#slotBody [data-put]').length})")
+    chk.add(sh["hidden"] is False and "1번째 줄" in sh["title"] and sh["n"] == 22, G,
+            "선택 없이 짧게 탭은 기존대로 전 반원 22명 교체 시트 열림", f"{sh['title']} n={sh['n']}")
+    s.page.evaluate("()=>document.getElementById('slotClose').click()")
+    s.page.wait_for_timeout(200)
+
+    # 조 자리끼리 롱프레스 → 탭 맞바꾸기
+    tgb = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
+    lp_longpress(s.page, '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]')
+    st5 = lp_state(s.page)
+    chk.add(st5["bar"] and "번" in st5["txt"] and "선택됨" in st5["txt"], G, "조 자리 이름 롱프레스 → 안내 배너", st5["txt"])
+    s.page.click('#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="b"]')
+    s.page.wait_for_timeout(500)
+    tga = s.page.evaluate("()=>({t:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt]), b:(DP.state().L.board['2026-12-21']||{}).t||null, bar:!document.getElementById('lpBar').hidden})")
+    chk.add(tga["t"][0][0] == tgb[0][1] and tga["t"][0][1] == tgb[0][0] and tga["bar"] is False and bool(tga["b"]), G,
+            "선택 후 같은 줄 다른 자리 탭 → 두 사람 자리 즉시 맞바꿈 · board.t 저장", f"{tgb[0]} → {tga['t'][0]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 롱프레스 — 21시 퇴근(단독) ↔ 조 자리 맞바꾸기(자리 순서 유지)
+    G = "㉓ 반장 롱프레스 자리 맞바꾸기 / 21시 퇴근 ↔ 조 자리"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    lp_open_edit(s)
+    tgA = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
+    xA = s.page.evaluate("()=>DP.compute('2026-12-21').extra.slice()")
+    lp_longpress(s.page, '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]')
+    s.page.click('#teams .r21team .nmslot[data-xswap="8"]')
+    s.page.wait_for_timeout(500)
+    mx = s.page.evaluate("""()=>({t:DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt]),
+      x:(DP.state().L.board['2026-12-21']||{}).x||[], extra:DP.compute('2026-12-21').extra.slice(),
+      bar:!document.getElementById('lpBar').hidden})""")
+    chk.add(mx["t"][0][0] == 8 and mx["x"] == [tgA[0][0], xA[1]] and mx["bar"] is False, G,
+            "조 자리 사람 ↔ 21시 퇴근 8번 맞바꿈 — 조 자리에 8번 · 21시 줄에는 원래 조 자리 사람(순서 유지)",
+            f"t1a={mx['t'][0][0]} x={mx['x']} (원래 t1a={tgA[0][0]}, x={xA})")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 롱프레스 — 1인 1장비 단독 줄끼리 맞바꾸기(12/21 야·후 03:00 종료)
+    G = "㉓ 반장 롱프레스 자리 맞바꾸기 / 12-21 야·후 1인 1장비 단독 줄"
+    scenario_state(lambda b: b["2026-12-21"].update({"e": 3}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    lp_open_edit(s)
+    s2b = s.page.evaluate("()=>DP.compute('2026-12-21').seg2.teams.map(t=>t.a)")
+    lp_longpress(s.page, '#teams .seg2team.solo .nmslot[data-s2team="1"][data-s2pos="a"]')
+    st6 = lp_state(s.page)
+    chk.add(st6["bar"] and "선택됨" in st6["txt"], G, "단독 줄 이름 롱프레스 → 선택", st6["txt"])
+    s.page.click('#teams .seg2team.solo .nmslot[data-s2team="2"][data-s2pos="a"]')
+    s.page.wait_for_timeout(550)
+    s2a = s.page.evaluate("""()=>({a:DP.compute('2026-12-21').seg2.teams.map(t=>t.a),
+      t2:(DP.state().L.board['2026-12-21']||{}).t2||null, solo:!!(DP.compute('2026-12-21').seg2||{}).solo,
+      bar:!document.getElementById('lpBar').hidden})""")
+    chk.add(len(s2b) >= 2 and s2a["a"][0] == s2b[1] and s2a["a"][1] == s2b[0] and s2a["solo"] and bool(s2a["t2"]) and s2a["bar"] is False, G,
+            "단독 줄 1번 ↔ 2번 탭 → 두 사람 자리 즉시 맞바꿈 · board.t2 저장", f"{s2b[:3]} → {s2a['a'][:3]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+
 
 
 def main():
@@ -4487,7 +4687,7 @@ def main():
             check_solo03(chk, browser, port)
             # 연차달력 순번 — 배차 발송(확정) 후에만 이동 (my-leave-cal HTML 이 있으면)
             check_leavecal_sent(chk, browser)
-            # 🦅 독수리 배차(2시간 이내) · 반원 22명 교체 탭 · 🦅 독수리 배차 옆 메모
+            # 독수리 표시 제거 · 반원 22명 교체 탭 · 단독 줄 개별 메모 · 반장 롱프레스 자리 맞바꾸기
             check_eagle_memo(chk, browser, port)
 
             browser.close()
