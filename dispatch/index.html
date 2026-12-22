@@ -1600,13 +1600,15 @@
             <li><b>주간 1.5배차 예시</b>: 주간 평일·토요일 5갱이면 08시(전반 시작 · 1번 자리 · 2명) · 11시(전반 끝 · 3번 자리) · 13시(후반 시작 · 1번 자리)에 배정하고, 두 번째 타임(<b>10시·15시</b>)과 전체 퇴근하는 <b>17시(후반 끝 · 3번 자리)</b>는 배정하지 않습니다. 공휴일 주간도 같은 방식(끝나는 시간이 18시가 아니면 그 시간에 맞춰 계산)입니다.</li>
             <li><b>주간조 일요일 야드카</b>: 네 구간(08~12 · 13~18 · 19~24 · 01~07)마다 그 구간 조의 1.5배차 휴식 타임 중 시작·끝 타임에 배정합니다 — 주간 전반 <b>08·11시</b> · 주간 후반 <b>13·17시</b> · 야간 전반 <b>19·23시</b>(21시 퇴근자가 있으면 21시도) · 야간 후반 <b>01시</b>. 중간(두 번째) 타임 <b>10·15·03시</b>와 전체 퇴근하는 마지막 타임 <b>05시</b>(후반 0갱이면 23시도)는 빠집니다. <b>수정</b>에서 후보도 그 구간 팀의 그 휴식 자리 기준으로 보여줍니다. 늦게 합류하는 조(예: 21:00 출근)가 있는 날은 <b>21시</b> 야드카는 21시에 나온 사람끼리(배차 아래 타일), <b>24시</b> 야드카는 먼저 나온 19시 조에서만, <b>01시</b> 야드카는 야간 후반(01~07시) 근무 조의 1번 자리에서 뽑습니다 — 옛 저장본에 01시가 없어도 야간 후반 출동이 있으면 01시 슬롯이 함께 나옵니다.</li>
             <li>평소에는 각 시간대에 <b>실제 배정된 사람만</b> 보입니다. 오른쪽 <b>수정</b>을 누르면 그 시간대 <b>후보</b>(그 자리에서 그 시각에 쉬는 사람, 필요하면 <b>다른 출근자</b>까지) 중에서 고를 수 있어요. <b>08시 2명</b>, 나머지는 <b>1명</b>까지입니다.</li>
-            <li>야드카를 바꿔도 <b>다음 날 야드카 자동 배정</b>과 <b>연간 야드카 횟수</b>는 자동 배정 기준으로 계산합니다(당사자 배차 바꿈은 연간 카운터에 반영하지 않음). 바꾼 야드카는 <b>그날 화면에만</b> 적용되고 변경 기록은 따로 표시하지 않습니다.</li>
+            <li>야드카를 바꾸면(수기 저장본 <b>L.yard[iso]</b>) 그날의 <b>실제 저장된 명단</b>이 <b>연간 야드카 횟수</b>와 <b>다음 날 야드카 자동 배정</b>에 반영됩니다(시간대 무관, 배정 1명 = 1회). 저장된 야드카가 없는 날만 자동 배정을 셉니다(당사자 배차 바꿈은 연간 카운터에 반영하지 않음). 바꾼 야드카는 변경 기록에는 따로 표시하지 않습니다.</li>
             <li>한 번이라도 손대면 그날은 <b>저장본</b>이 되어 자동 배정으로 되돌아가지 않고, 하고 싶으면 <b>수정</b>에서 다시 비우면 됩니다.</li>
             <li>시간대별로 <b>수정</b> 버튼으로 담당자를 바꿉니다. 야드카 카드의 <b>호기</b> 버튼은 없앴고(저장된 호기 데이터는 유지), 줄 앞의 <b>호기</b> 버튼만 남았습니다. 이전에 저장해 둔 야드카(12·18·24시 같은 옛 시각)는 <b>그대로 보존</b>해 보여 줍니다.</li>
           </ul>
           <b class="hd">연간 횟수 카운터</b>
           <ul>
-            <li>표 위에서 <b>시작일~종료일</b>을 고르면(처음엔 <b>이번 달</b>) 그 기간의 <b>1~22번</b> 반원별 <b>야드카 횟수</b>, <b>일반(1·4·5·6번째 줄)</b>·<b>상시(2·3번째 줄)</b>의 1·2·3번 자리 근무 횟수와 <b>21시 퇴근</b>·<b>휴일 휴무</b> 횟수를 보여줍니다. 표 위·아래 <b>조 평균</b>과 비교해 평균보다 많으면 <b>▲ 빨간색</b>, 적으면 <b>▼ 파란색</b>으로 표시합니다(야드카·자리는 22명, 21시 퇴근·휴일 휴무는 교대조 B조 17명 기준).</li>
+            <li>표 위에서 <b>시작일~종료일</b>을 고르면(처음엔 <b>이번 달 1일 ~ 어제</b> — 오늘 진행 중인 자동 배차는 미리 세지 않고, 종료일을 오늘로 고르면 오늘까지 보입니다) 그 기간의 <b>1~22번</b> 반원별 <b>야드카 횟수</b>, <b>일반</b>·<b>상시</b>의 1·2·3번 자리 근무 횟수와 <b>21시 퇴근</b>·<b>휴일 휴무</b> 횟수를 보여줍니다. 표 위·아래 <b>조 평균</b>과 비교해 평균보다 많으면 <b>▲ 빨간색</b>, 적으면 <b>▼ 파란색</b>으로 표시합니다(야드카·자리는 22명, 21시 퇴근·휴일 휴무는 교대조 B조 17명 기준).</li>
+            <li><b>1·2·3번 자리 횟수</b>는 야간 주 일요일(전원 휴무)을 뺀 <b>모든 근무일</b>을 셉니다 — 주간 평일은 2·3번째 줄이 <b>상시</b>, 나머지 줄이 <b>일반</b>이고, 야간·토요일·일요일·공휴일 근무일은 상시 고정 줄이 없으므로 <b>모든 조 줄이 일반</b>입니다. 조 줄에 선 날마다 1·2·3번 자리 중 하나씩 늘어 <b>자리 합계 = 조 줄 출근 일수</b>가 됩니다(🕘 21시 퇴근과 추가 단독 칸은 1·2·3번 자리가 아니라 자리 합계에 들어가지 않습니다).</li>
+            <li><b>야드카 횟수</b>는 그날 실제로 저장된 <b>수기 야드카</b>가 있으면 그 명단(시간대 무관, 배정 1회 = 1회)을 세고, 저장된 야드카가 없는 날만 자동 배정을 셉니다(당사자 배차 바꿈은 반영하지 않음).</li>
             <li>자동 배정의 공정 기준은 기간과 관계없이 <b>연초(배차 기준일 2026-11-18)부터의 연간 누적</b> 그대로입니다.</li>
             <li>이 표가 <b>예외 배정의 공평 기준</b>입니다. 순환을 다 맞출 수 없는 날은 이 표의 <b>그 구분 그 자리 횟수가 적은 순 → 마지막으로 선 날이 오래된 순</b>으로 배정되므로, 표 숫자가 낮은 사람이 먼저 배정받습니다.</li>
             <li><b>내 번호</b>(기본 8 최동경 · <b>⚙️ 설정</b>의 <b>✏️ 내 번호</b>에서 변경) 행은 노란색으로 강조됩니다.</li>
@@ -1808,7 +1810,7 @@ var ANCH_LABEL={auto:"상시",sat:"토요일 3번 자리",night:"21시"};
  * 이 표를 그 날의 원안(자동 편성)으로 고정해, 12/18부터의 1→2→3→1 자리 순환이
  * 이 배차표에서부터 직접 이어지게 한다. (a,b,gt 순) */
 var START_ANCHOR="2026-12-17";
-var START_ANCHOR_BOARD={t:[[13,6,10],[21,3,4],[20,5,22],[19,12,14],[8,16,18],[9,15,11]],x:[1]};
+var START_ANCHOR_BOARD={t:[[13,6,10],[20,3,4],[21,5,22],[18,12,14],[8,16,19],[9,15,11]],x:[1]};
 var CAP_DAY=4, CAP_NIGHT=3;
 var CAP_NIGHT_MAP={"0":6,"2":4,"3":3,"4":2,"5":2};
 var TEAMS12=[1,4,5,6];            /* 12자리 회전이 들어가는 조 */
@@ -2242,12 +2244,14 @@ function setYardSlot(iso,s,no,w,who){
  * 를 계산해 캐시한다. 야드카 후보는 그날 실제 표시 배차(c.teams: 반장 배차·편집 + 당사자 배차 바꿈)의
  * 1번·3번 자리 기준이고, 연간 카운터 누적은 당사자 배차 바꿈을 되돌린 실제 배차(base) 기준이다
  * (배차 바꿈은 그날만이라 다음 날 야드카 자동 배정·연간 카운터에 영향을 주지 않는다).
- * 저장한 야드카(수동 수정)는 화면 표시와 변경 기록에만 쓴다. */
+ * 저장된 수기 야드카(L.yard[iso])가 있는 날은 그 실제 명단을 세고, 저장본이 없는 날만 자동 배정을 센다.
+ * 1·2·3번 자리 횟수는 주간 평일만(상시 2·3줄 / 일반 나머지)이 아니라 야간·토요일·일요일·공휴일
+ * 근무일의 모든 조 줄까지 센다(야간 주 일요일 제외 · 상시 고정 줄이 없는 날은 모두 일반). */
 var YCACHE={};
 var YPOS=["gt","a","b"];               /* 1번·2번·3번 자리 순 */
 function yearBaseSig(){
-  /* 야드카 저장본(반장 수정분)은 자동 배정 계산에 쓰지 않으므로 서명에서도 뺀다 */
-  return [stateSig(),JSON.stringify(L.ov||{}),JSON.stringify(L.seq||{}),JSON.stringify(L.board||{}),JSON.stringify(L.weG||{}),ICT.at||"",SB.rev||0].join("|");
+  /* 저장된 야드카(L.yard)도 이제 카운터·자동 배정 누적에 쓰므로 서명에 넣는다 — 야드카를 고치면 즉시 다시 계산 */
+  return [stateSig(),JSON.stringify(L.ov||{}),JSON.stringify(L.seq||{}),JSON.stringify(L.board||{}),JSON.stringify(L.weG||{}),JSON.stringify(L.yard||{}),ICT.at||"",SB.rev||0].join("|");
 }
 function hashScore(s){ var h=17,k; for(k=0;k<s.length;k++) h=(h*131+s.charCodeAt(k))%1000003; return h; }
 function newStatRow(){ return {yard:0,g1:0,g2:0,g3:0,f1:0,f2:0,f3:0,n21:0,hoff:0}; }
@@ -2279,25 +2283,44 @@ function yearStepDay(st,iso){
   /* 1.5배차 휴식 타임(그 시각 실제 근무자 중 쉬는 자리)에서 자동 배정 — 연간 야드카 누적이 적은 순 */
   var am=pickAutoYard(c,st,false);              /* 표시용 자동 배정(당사자 배차 바꿈 반영) */
   st.auto[iso]=am;
-  var cm=am;
-  if(c.swaps&&c.swaps.length) cm=pickAutoYard(c,st,true);   /* 연간 카운터는 배차 바꿈을 되돌린 실제 배차 기준 */
-  yardPlanEntries(c).forEach(function(sl){
-    (cm[sl.s]||[]).forEach(function(n){
-      if(n<1||n>ALL_N) return;
-      st.yc[n]=(st.yc[n]||0)+1;
-      st.last[n]=iso;
-      st.stats[n].yard++;   /* 야드카는 시간대와 상관없이 배정 1번 = 1회 */
+  /* 1) 야드카 — 실제 저장된 수기 야드카(L.yard[iso])가 있으면 그 명단을 그대로 센다(시간대 무관, 배정 1회 = +1).
+   *    저장된 야드카가 없는 날만 기존처럼 pickAutoYard() 자동 배정으로 폴백한다. */
+  var savedY=yardStoredArrOf(iso);
+  if(savedY && yardArrNonEmpty(savedY)){
+    savedY.forEach(function(sl){
+      (sl.w||[]).forEach(function(n){
+        if(n<1||n>ALL_N) return;
+        st.yc[n]=(st.yc[n]||0)+1;
+        st.last[n]=iso;
+        st.stats[n].yard++;   /* 야드카는 시간대와 상관없이 배정 1번 = 1회 */
+      });
     });
-  });
-  if(isAutoDay(iso)){
-    var baseA=(c.baseTeams&&c.baseTeams.length)?c.baseTeams:((c.teams&&c.teams.length)?c.teams:[]);
-    for(var ti=0;ti<baseA.length&&ti<6;ti++){
-      var tm=baseA[ti], fix=(ti===1||ti===2);
-      for(var pi=0;pi<3;pi++){
-        var no=tm[YPOS[pi]];
-        if(no===null||no===undefined) continue;
-        st.stats[no][(fix?"f":"g")+(pi+1)]++;
-      }
+  }else{
+    var cm=am;
+    if(c.swaps&&c.swaps.length) cm=pickAutoYard(c,st,true);   /* 연간 카운터는 배차 바꿈을 되돌린 실제 배차 기준 */
+    yardPlanEntries(c).forEach(function(sl){
+      (cm[sl.s]||[]).forEach(function(n){
+        if(n<1||n>ALL_N) return;
+        st.yc[n]=(st.yc[n]||0)+1;
+        st.last[n]=iso;
+        st.stats[n].yard++;   /* 야드카는 시간대와 상관없이 배정 1번 = 1회 */
+      });
+    });
+  }
+  /* 2) 1·2·3번 자리 근무 횟수 — 야간 주 일요일을 뺀 모든 근무일의 실제 조 줄(baseTeams)을 센다.
+   *    · 주간 평일(isAutoDay): 2·3번째 줄(상시 고정 줄) → 상시(f1·f2·f3), 나머지 줄 → 일반(g1·g2·g3)
+   *    · 야간·토요일·일요일·공휴일 근무일: 상시 고정 줄이 없으므로 모든 줄 → 일반(g1·g2·g3)
+   *    · 21시 퇴근(extra)·추가 단독 칸(sx)은 1·2·3번 자리가 아니라 자리 카운트에 넣지 않는다(21시 퇴근은 n21 열로만). */
+  var baseA=(c.baseTeams&&c.baseTeams.length)?c.baseTeams:((c.teams&&c.teams.length)?c.teams:[]);
+  var dayAuto=isAutoDay(iso);
+  for(var ti=0;ti<baseA.length&&ti<6;ti++){
+    var tm=baseA[ti];
+    if(!tm) continue;
+    var fix=dayAuto&&(ti===1||ti===2);
+    for(var pi=0;pi<3;pi++){
+      var no=tm[YPOS[pi]];
+      if(no===null||no===undefined||no<1||no>ALL_N) continue;
+      st.stats[no][(fix?"f":"g")+(pi+1)]++;
     }
   }
   /* 21시 퇴근(단독) — 그날 실제 21시 퇴근 명단(당사자 배차 바꿈 되돌린 기준) */
@@ -2308,12 +2331,16 @@ function yearStepDay(st,iso){
   /* 휴일 휴무 — 주말·공휴일에 휴일 순번·지정 휴무로 쉰 B조(1~17) 번호 */
   if(isRest(iso) && !isSunNightWeek(iso)){
     var w0=weOffOf(iso), pl0=w0?w0.plan:null;
+    var hs={};
     if(pl0 && !pl0.rest){
-      var hs={};
       (pl0.offB||[]).forEach(function(h1){ if(h1>=1&&h1<=OFF_POOL) hs[h1]=1; });
       (pl0.assign||[]).forEach(function(h2){ if(h2>=1&&h2<=OFF_POOL) hs[h2]=1; });
-      Object.keys(hs).forEach(function(k){ st.stats[+k].hoff++; });
+    }else if(!pl0){
+      /* 휴일 사슬 시작(startWeFrom) 이전의 주말·공휴일 — 연차달력의 휴일 지정 휴무(assign)로 보완
+       * (예: 2026-12-12(토) 13·14·15·16·17·1·2·3 8명). 12/13 이후(pl0 있음) 동작은 그대로. */
+      assignOf(iso).forEach(function(h3){ if(h3>=1&&h3<=OFF_POOL) hs[h3]=1; });
     }
+    Object.keys(hs).forEach(function(k){ st.stats[+k].hoff++; });
   }
   st.snap[iso]=yearSnap(st);
 }
@@ -7327,8 +7354,11 @@ function renderTodayBasis(c){
 }
 function countRange(){
   var t=todayIso(), p=parseIso(t);
-  var from=isIso(L.cFrom)?L.cFrom:isoOf(p.y,p.m,1);
-  var to=isIso(L.cTo)?L.cTo:t;
+  /* 기본 종료일 = 어제 — 오늘(진행 중·미확정) 자동 배차를 미리 세지 않는다. 종료일을 직접 고르면 그 날짜까지. */
+  var defTo=addDays(t,-1), defFrom=isoOf(p.y,p.m,1);
+  if(defFrom>defTo) defFrom=defTo;          /* 월초 1일: 어제~어제 */
+  var from=isIso(L.cFrom)?L.cFrom:defFrom;
+  var to=isIso(L.cTo)?L.cTo:defTo;
   if(from>to){ var x=from; from=to; to=x; }
   return {from:from,to:to};
 }
@@ -9116,13 +9146,16 @@ var countCard=document.getElementById("countCard");
 if(countCard) countCard.addEventListener("click",function(ev){
   var b=ev.target.closest("[data-cr]"); if(!b) return;
   var t=todayIso(), p=parseIso(t), k=b.getAttribute("data-cr");
-  var f=isoOf(p.y,p.m,1), e2=t;
-  if(k==="year"){ f=isoOf(p.y,1,1); e2=t; }
+  /* 이번 달·올해도 어제까지 — 오늘 진행 중인 자동 배차는 미리 세지 않는다 */
+  var yest=addDays(t,-1);
+  var f=isoOf(p.y,p.m,1), e2=yest;
+  if(k==="year"){ f=isoOf(p.y,1,1); e2=yest; }
   else if(k==="last"){
     var py=(p.m===1)?p.y-1:p.y, pm=(p.m===1)?12:p.m-1;
     var last=new Date(Date.UTC(py,pm,0)).getUTCDate();
     f=isoOf(py,pm,1); e2=isoOf(py,pm,last);
   }
+  if(e2<f) f=e2;
   if(f<ANCHOR) f=ANCHOR;
   L.cFrom=f; L.cTo=e2; saveLocal(); renderCounters();
 });
