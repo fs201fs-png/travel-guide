@@ -4963,6 +4963,128 @@ def check_1222b(chk, browser, port):
     s.close()
 
 
+def check_counter_fix(chk, browser, port):
+    """㊷ 기간별 횟수 카운터 전면 정정 — 야간·주말 자리, 수기 야드카, 기본 종료일 어제, 12/12 휴일 휴무."""
+    def mut21(b):
+        b["2026-12-21"] = {"t": [[16, 12, 1], [6, 13, 17], [7, 14, 2]], "x": [8, 9, 10, 11], "o": [], "s": [],
+                           "g": "n2-0", "at": "2026-12-21T08:32:44.905Z", "by": "반장"}
+
+    # 1) 기본 기간 = 이번 달 1일 ~ 어제 (12/23 새벽 → 12/1~12/22) · 종료일 직접 선택은 그대로 · 월초 1일 from=to
+    G = "㊷ 카운터 — 기본 기간은 이번 달 1일 ~ 어제(오늘 미확정 자동 배차 제외)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 04:30")
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(250)
+    s.page.evaluate("()=>{const c=document.getElementById('countCard'); if(c) c.open=true;}")
+    s.page.wait_for_timeout(350)
+    r = s.page.evaluate("""()=>({today:DP.today(), rg:DP.countRange(),
+      from:document.getElementById('countFrom').value, to:document.getElementById('countTo').value,
+      yr:document.getElementById('countYear').textContent.replace(/\\s+/g,' ').trim()})""")
+    chk.add(r["today"] == "2026-12-23" and r["rg"] == {"from": "2026-12-01", "to": "2026-12-22"}
+            and r["from"] == "2026-12-01" and r["to"] == "2026-12-22" and "12/22" in r["yr"], G,
+            "12/23 새벽 기본 기간 = 12/1~12/22(어제) · 날짜 입력칸·제목도 12/22까지", str(r)[:220])
+    ov = s.page.evaluate("""()=>{const st=DP.state(); st.L.cTo='2026-12-23'; const a=DP.countRange(); st.L.cTo=''; return a;}""")
+    chk.add(ov == {"from": "2026-12-01", "to": "2026-12-23"}, G,
+            "종료일을 직접 12/23으로 바꾸면 그 날짜까지 보인다(사용자 선택 유지)", str(ov))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+    s = Session(browser, port, lead=True, now_kst="2027-01-01 04:30")
+    j1 = s.page.evaluate("()=>DP.countRange()")
+    chk.add(j1 == {"from": "2026-12-31", "to": "2026-12-31"}, G,
+            "월초 1일(1/1) 기본 기간은 어제~어제(12/31~12/31) — 범위 뒤집힘 없음", str(j1))
+    s.close()
+
+    # 2) 야간·토요일·일요일 근무일도 1·2·3번 자리(일반)로 집계 — 자리 합계 = 조 줄 출근 자리 수
+    G = "㊷ 카운터 — 야간·주말 근무일 자리(일반 1·2·3번) 포함"
+    scenario_state(mut21)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 04:30")
+    r = s.page.evaluate("""()=>{
+      const sp=DP.rangeSnap('2026-12-21','2026-12-21');
+      const cols=(n)=>sp[n].slice();
+      let gsum=0,fsum=0,n21=0; for(let n=1;n<=22;n++){ gsum+=sp[n][1]+sp[n][2]+sp[n][3]; fsum+=sp[n][4]+sp[n][5]+sp[n][6]; n21+=sp[n][7]; }
+      return {p1:cols(1),p12:cols(12),p16:cols(16),p8:cols(8),gsum,fsum,n21};
+    }""")
+    chk.add(r["p1"][1] == 1 and r["p1"][2] == 0 and r["p1"][3] == 0 and r["p1"][4:7] == [0, 0, 0], G,
+            "12/21(야간 평일) 1 김진호 1번 자리(gt) → 일반1번 +1 · 상시 0", str(r["p1"]))
+    chk.add(r["p12"][3] == 1 and r["p16"][2] == 1, G,
+            "12/21 야간 조 줄 3번 자리(12 김범중) → 일반3번 · 2번 자리(16 김정호) → 일반2번", str([r["p12"], r["p16"]]))
+    chk.add(r["gsum"] == 9 and r["fsum"] == 0 and r["n21"] == 4, G,
+            "12/21 야간 3줄 9명 모두 일반 자리로 9회 · 상시 0 · 21시 퇴근 8~11번 4회(n21 열만)", str(r)[:220])
+    chk.add(r["p8"][1:4] == [0, 0, 0] and r["p8"][7] == 1, G,
+            "21시 퇴근(8번)은 1·2·3번 자리 카운트에 안 들어가고 n21 열에만 +1", str(r["p8"]))
+    r19 = s.page.evaluate("""()=>{
+      const sp=DP.rangeSnap('2026-12-19','2026-12-19');
+      const seat=(n)=>sp[n][1]+sp[n][2]+sp[n][3];
+      let gsum=0,fsum=0; for(let n=1;n<=22;n++){ gsum+=sp[n][1]+sp[n][2]+sp[n][3]; fsum+=sp[n][4]+sp[n][5]+sp[n][6]; }
+      return {gsum,fsum,s13:seat(13),s2:seat(2),s22:seat(22),s18:seat(18),g1_13:sp[13][1]};
+    }""")
+    chk.add(r19["gsum"] == 15 and r19["fsum"] == 0 and r19["s13"] == 1 and r19["s2"] == 1
+            and r19["s22"] == 0 and r19["s18"] == 0 and r19["g1_13"] == 1, G,
+            "12/19(토) 5줄 15명 모두 일반 자리 15회 · 배차 바꿈 되돌린 실제 배차 기준(13·2 자리, 22·18 제외)", str(r19))
+    r20 = s.page.evaluate("""()=>{
+      const sp=DP.rangeSnap('2026-12-20','2026-12-20'); const c=DP.compute('2026-12-20');
+      let gsum=0,fsum=0,exp=0; for(let n=1;n<=22;n++){ gsum+=sp[n][1]+sp[n][2]+sp[n][3]; fsum+=sp[n][4]+sp[n][5]+sp[n][6]; }
+      (c.baseTeams||[]).forEach(t=>{ [t.gt,t.a,t.b].forEach(v=>{ if(v!==null&&v!==undefined) exp++; }); });
+      return {gsum,fsum,exp,rows:(c.baseTeams||[]).length};
+    }""")
+    chk.add(r20["exp"] > 0 and r20["gsum"] == r20["exp"] and r20["fsum"] == 0, G,
+            "12/20(일) 주간조 일요일도 조 줄 전원 일반 자리(상시 0) — 자리 합계 = 조 줄 자리 수", str(r20))
+    z13 = s.page.evaluate("""()=>{const sp=DP.rangeSnap('2026-12-13','2026-12-13'); let s=0; for(let n=1;n<=22;n++){ s+=sp[n][1]+sp[n][2]+sp[n][3]; } return s;}""")
+    chk.add(z13 == 0, G, "12/13(야간 주 일요일·전원 휴무)은 자리 카운트 없음", f"sum={z13}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 3) 수기 야드카(L.yard[iso]) 우선 반영 + 즉시 재계산 · 저장본 없는 날만 자동 폴백
+    G = "㊷ 카운터 — 실제 수기 야드카 반영(시간대 무관 1회) · 수정 시 즉시 재계산"
+    def ymut(y):
+        y["2026-12-21"] = {"y": [{"s": "19", "no": "", "w": [5], "who": ""}],
+                           "at": "2026-12-22T00:00:00Z", "by": "반장"}
+    scenario_state(mut21, yard_mut=ymut)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 04:30")
+    r = s.page.evaluate("""()=>{
+      const y=(n)=>DP.rangeSnap('2026-12-21','2026-12-21')[n][0];
+      const a=y(5);
+      const st=DP.state(); st.L.yard['2026-12-21']=[{s:'19',no:'',w:[6],who:''}];
+      st.L.yardAt=st.L.yardAt||{}; st.L.yardAt['2026-12-21']='2030-01-01T00:00:00Z';
+      const b=y(6), c=y(5);
+      const yAuto=DP.yardAuto('2026-12-18')||{}; let ay=0; for(const k in yAuto) ay+=(yAuto[k]||[]).length;
+      const sp18=DP.rangeSnap('2026-12-18','2026-12-18'); let y18=0; for(let n=1;n<=22;n++) y18+=sp18[n][0];
+      return {a,b,c,ay,y18};
+    }""")
+    chk.add(r["a"] == 1, G, "12/21 저장된 수기 야드카 19시 5 이상초 → 야드카 열 +1", str(r))
+    chk.add(r["b"] == 1 and r["c"] == 0, G,
+            "야드카를 6번으로 고치면 캐시를 다시 계산해 6번 +1 · 5번 0으로 즉시 반영", str(r))
+    chk.add(r["ay"] > 0 and r["y18"] == r["ay"], G,
+            "저장된 야드카가 없는 날(12/18)은 기존처럼 자동 배정(pickAutoYard)으로 폴백", str(r))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 4) 12/12(토) 휴일 휴무 8명 — startWeFrom(12/13) 이전이라도 연차달력 지정 휴무로 보완 · 12/19 이후는 그대로
+    G = "㊷ 카운터 — 12/12(토) 휴일 휴무 8명(13·14·15·16·17·1·2·3) 보완"
+    def mut12(b):
+        b["2026-12-12"] = {"t": [[10, 4, 11], [7, 8, 12]], "x": [], "o": [], "s": [], "e": 4,
+                           "at": "2026-12-22T12:25:31.000Z", "by": "반장"}
+    scenario_state(mut12)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 04:30")
+    r = s.page.evaluate("""()=>{
+      const sp=DP.rangeSnap('2026-12-12','2026-12-12');
+      const off=[]; for(let n=1;n<=17;n++){ if((sp[n][8]||0)>0) off.push(n); }
+      const sp19=DP.rangeSnap('2026-12-19','2026-12-19');
+      const off19=[]; for(let n=1;n<=17;n++){ if((sp19[n][8]||0)>0) off19.push(n); }
+      const w=DP.we('2026-12-19'); const pl=w&&w.plan||{};
+      const exp19=[...new Set([...(pl.offB||[]),...(pl.assign||[])])].filter(n=>n>=1&&n<=17).sort((a,b)=>a-b);
+      return {off,off19,exp19,seat11:sp[11][1],seat10:sp[10][2],seat4:sp[4][3]};
+    }""")
+    chk.add(r["off"] == [1, 2, 3, 13, 14, 15, 16, 17], G,
+            "12/12 휴일 휴무 = 1·2·3·13·14·15·16·17 8명", str(r["off"]))
+    chk.add(r["seat11"] == 1 and r["seat10"] == 1 + 0 and r["seat4"] == 1, G,
+            "12/12(야간 토요일) 조 줄 2줄 6명도 일반 자리로 집계(11→1번, 10→2번, 4→3번)", str(r)[:160])
+    chk.add(r["off19"] == r["exp19"], G,
+            "12/13 이후(12/19) 휴일 휴무는 기존 계산(offB+assign) 그대로", f"{r['off19']} vs {r['exp19']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+
 def run_part(part, args):
     """--part head/tail — 전체 검증을 두 번에 나눠 돌릴 때(실행 시간 300초 제한)"""
     global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ
@@ -6541,6 +6663,8 @@ def main():
             check_leavecal_sent(chk, browser)
             # 독수리 표시 제거 · 반원 22명 교체 탭 · 단독 줄 개별 메모 · 반장 롱프레스 자리 맞바꾸기
             check_eagle_memo(chk, browser, port)
+            # ㊷ 기간별 횟수 카운터 전면 정정 — 야간·주말 자리 · 수기 야드카 · 기본 종료일 어제 · 12/12 휴일 휴무
+            check_counter_fix(chk, browser, port)
             if args.part != "head":
                 # ㉜㉝ 반원 화면 ↔ 반장 화면 2페이지 분리
                 check_role_split(chk, browser, port)
