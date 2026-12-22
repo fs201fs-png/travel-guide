@@ -1984,8 +1984,8 @@ def check_snap_history(chk, browser, port):
             and wr["saveHist"] and wr["saveHist"]["n"] == 1 and wr["saveHist"]["hasCtx"] and "board" in wr["saveKeys"], G,
             "POST /api/hist — PIN 없으면 403 · PIN 있으면 알림 없이 저장본(src=saved) 1페이지 추가", str(sv) + " " + str(wr["saveHist"]))
 
-    # ---------- ㊴ hist 같은 날·같은 시점(p) 최신 1개만 — 교체 · 과거 보존 · 발송 확정(sent) 유지 ----------
-    G2 = "㊴ hist 같은 날·같은 시점(p) 최신 1개 유지"
+    # ---------- ㊵ hist 같은 날·같은 시점(p) 최신 1개만 — 교체 · 과거 보존 · 발송 확정(sent) 유지 ----------
+    G2 = "㊵ hist 같은 날·같은 시점(p) 최신 1개 유지"
     hda = wr["hd_a"]
     chk.add(hda["n"] == 2 and hda["ps"] == ["n1", "n2"] and hda["srcs"] == ["manual", "auto2200"]
             and hda["n2idOk"] and hda["replId"] in hda["ids"], G2,
