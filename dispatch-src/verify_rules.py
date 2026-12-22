@@ -4225,7 +4225,7 @@ def check_quickbar_sx(chk, browser, port):
       return {sx:b.sx, name:(e.querySelector('.nmslot .nm')||{}).textContent||'', memo:!!e.querySelector('.smcell[data-smcell="sx_1a"]'),
         inTeams:tx.some(r=>r.indexOf(18)>=0), xdel:!!e.querySelector('[data-sxdel]'), sheetHidden:document.getElementById('slotSheet').hidden};}""")
     chk.add(sx2["sx"] == [18] and sx2["name"] == "이종준" and sx2["memo"] and (not sx2["inTeams"]) and (not sx2["xdel"]) and sx2["sheetHidden"] is True, G,
-            "시트에서 18 이성기 선택 → 단독 칸에 들어가고 오른쪽 메모 칸(sx_1a) 생김 · 사람이 있으면 ✕ 없음", str(sx2))
+            "시트에서 18 이종준 선택 → 단독 칸에 들어가고 오른쪽 메모 칸(sx_1a) 생김 · 사람이 있으면 ✕ 없음", str(sx2))
     s.page.click('#teams .smcell[data-smcell="sx_1a"] [data-smopen]')
     s.page.wait_for_timeout(200)
     s.page.fill('#teams .smcell[data-smcell="sx_1a"] .smin', "단독 칸 확인 메모")
@@ -4941,6 +4941,25 @@ def check_1222b(chk, browser, port):
             "POST /api/board 는 그 날만 바꾼다 — 과거 21일 기록·야드카·호기 그대로", str(wr["other21"])[:120])
     chk.add(wr["d3t"] == [[17, 8, 7], [2, 9, 14], [4, 10, 5], [1, 11, 6]] and wr["d3sx"] == [12, 13] and wr["d3g"] == "n3-5", Gw,
             "수기 t 를 다시 보내면 그대로 저장(원래 12/22 기록 복원 가능 · rev 증가)", str({k: wr[k] for k in ("d3t", "d3sx", "d3g", "rev")})[:200])
+    s.close()
+
+    # ---------- ㊶ 회원 번호표 18~22 정정 — leave-state names 기준 (2026-12-22 21:48 사용자 확정) ----------
+    G = "㊶ 회원 번호표 18~22 — 18 이종준 · 19 이성기 · 20 김정완 · 21 전종원 · 22 이두형"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    mem = s.page.evaluate("()=>({n:DP.members().length, tail:DP.members().slice(17)})")
+    chk.add(mem["n"] == 22 and [(m["no"], m["name"]) for m in mem["tail"]] ==
+            [(18, "이종준"), (19, "이성기"), (20, "김정완"), (21, "전종원"), (22, "이두형")], G,
+            "MEMBERS 18~22 = 18 이종준 · 19 이성기 · 20 김정완 · 21 전종원 · 22 이두형", str(mem["tail"]))
+    nm = s.page.evaluate("""()=>{ const st=DP.state(); const keep=st.LS.names; st.LS.names={};
+      const out=[18,19,20,21,22].map(n=>n+' '+DP.name(n)); st.LS.names=keep; return out; }""")
+    chk.add(nm == ["18 이종준", "19 이성기", "20 김정완", "21 전종원", "22 이두형"], G,
+            "연차달력 이름표가 없을 때도 기본 명단(MEMBERS) 이름이 18 이종준 … 22 이두형", str(nm))
+    txt = s.page.evaluate("()=>document.documentElement.innerHTML")
+    chk.add("주간 상주 1=18 이종준 · 2=19 이성기 · 3=20 김정완 · 4=21 전종원 · 5=22 이두형" in txt, G,
+            "ℹ️ 앱 · 편성 설명 주간 상주 번호표 문구도 새 번호표로 정정", str("주간 상주 1=18 이종준" in txt))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
 
