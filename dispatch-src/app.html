@@ -1554,7 +1554,7 @@
             <li>조원 폰에서 <b>⚙️ 설정 → 🔔 앱 알림 → 켜기</b>를 한 번 누르면 그 폰이 알림 대상으로 등록됩니다(홈 화면에 추가해 두면 더 편해요).</li>
             <li><b>13:50 확인 → 14:00 자동 배차 알림</b> — <b>주간 근무 주 월~토</b>에는 <b>내일(다음 날)</b> 배차 알림이 가고, <b>주간 근무 주 일요일(주간조 일요일)</b> 14:00 에는 <b>오늘(일요일 주간조 일요일 · 야간까지)</b> 배차 알림이 갑니다. <b>야간 근무 주 월~토</b>에는 <b>오늘(당일) 야간</b> 배차 알림이 갑니다. <b>야간 근무 주 일요일(야간조 쉬는 날)</b> 14:00 에는 <b>내일(월요일 · 주간 주 시작)</b> 배차 알림이 가고, <b>주간 상주(18~22번)</b>는 <b>야간 주가 끝나는 일요일 14:00 ~ 금요일 14:00</b>(월~토 배차)까지 알림에 포함되며 그 밖(주말·야간)에는 빠집니다.</li>
             <li><b>21:50 확인 → 22:00 야간 후반 알림</b> — <b>야간 근무 주</b>(및 주간조 일요일 야간이 있는 날)의 <b>오늘 야간 후반(01:00~종료 시각)</b> 배차를 알려요. <b>후반 배차가 없으면 "24:00 전원 퇴근"</b> 알림이 갑니다(야간 본선이 없을 때도 24시 전원 퇴근). 대상에서 주간 상주는 빠집니다.</li>
-            <li><b>본선 작업현황(크레인 estDone)·스케줄 종료시각 + 야드 이적(shiftCnt) 자동 분석</b> — <b>공휴일·일요일</b>(이적 없음)은 작업현황·스케줄에서 가장 늦은 <b>본선 종료시각</b>을 기준으로 어느 구간(주간 전·후반 / 야간 전·후반)까지 배차할지, 구간 갱수(20:23 처럼 19:00을 넘기면 <b>작업 중 크레인 수</b>로 3갱→2갱 등 바뀜), 끝나는 시간을 정합니다(24:00 을 넘기면 야간 후반 편성, 24:00 전에 끝나면 야간 후반 없음·24시 전원 퇴근). <b>야간 평일</b>은 본선 종료시각에 <b>야드 이적</b>을 더해요 — 이적 <b>1~50개 +1시간 · 51개 이상 +2시간 · 0개 +0시간</b>. 합산 종료시각이 24:00 전이면 <b>24시 전원 퇴근(후반 없음)</b>, 넘기면 <b>후반 편성 + 후반 종료 시각(01~07시)</b>을 자동으로 정합니다. <b>13:50·21:50</b> 사전 확인(<code>/api/dispatch-check</code>)에서 종료시각이 <b>23:30~00:30</b>·<b>19:00</b> 경계에 걸리거나, 작업현황과 스케줄이 2시간 이상 다르거나, 야간 본선 없이 이적이 크게 남거나, <b>반장 지정과 자동 계산이 충돌</b>하면 <b>확인할 항목</b>으로 계산해 둡니다(2026-12-21부터 13:50·21:50 사전 확인 알림은 보내지 않아요). <b>자동 계산과 달라도 현장 사정이 있으면 ⚙️ 반장 설정의 갱수(0~6갱)·끝나는 시간·출퇴근 지정·이름 눌러 편집으로 그대로 덮어쓸 수 있어요 — 반장 지정이 항상 우선합니다.</b></li>
+            <li><b>본선 작업현황(크레인 estDone)·스케줄 종료시각 + 야드 이적(shiftCnt) 자동 분석</b> — <b>공휴일·일요일</b>(이적 없음)은 작업현황·스케줄에서 가장 늦은 <b>본선 종료시각</b>을 기준으로 어느 구간(주간 전·후반 / 야간 전·후반)까지 배차할지, 구간 갱수(20:23 처럼 19:00을 넘기면 <b>작업 중 크레인 수</b>로 3갱→2갱 등 바뀜), 끝나는 시간을 정합니다(24:00 을 넘기면 야간 후반 편성, 24:00 전에 끝나면 야간 후반 없음·24시 전원 퇴근). <b>야간 평일</b>은 본선 종료시각에 <b>야드 이적</b>을 더해요 — 이적 <b>50개당 +1시간</b>(1~50개 +1시간 · 51~100개 +2시간 · 101~150개 +3시간 … · 0개 +0시간). 합산 종료시각이 24:00 전이면 <b>24시 전원 퇴근(후반 없음)</b>, 넘기면 <b>후반 편성 + 후반 종료 시각(01~07시)</b>을 자동으로 정합니다. <b>13:50·21:50</b> 사전 확인(<code>/api/dispatch-check</code>)에서 종료시각이 <b>23:30~00:30</b>·<b>19:00</b> 경계에 걸리거나, 작업현황과 스케줄이 2시간 이상 다르거나, 야간 본선 없이 이적이 크게 남거나, <b>반장 지정과 자동 계산이 충돌</b>하면 <b>확인할 항목</b>으로 계산해 둡니다(2026-12-21부터 13:50·21:50 사전 확인 알림은 보내지 않아요). <b>자동 계산과 달라도 현장 사정이 있으면 ⚙️ 반장 설정의 갱수(0~6갱)·끝나는 시간·출퇴근 지정·이름 눌러 편집으로 그대로 덮어쓸 수 있어요 — 반장 지정이 항상 우선합니다.</b></li>
             <li><b>반장</b>은 배차가 바뀌면 <b>🔔 조원에게 알림 보내기</b>로 제목·내용을 넣어 바로 보낼 수 있습니다(대상: 전체(야간 시 주간 상주 제외) / 주간 상주 포함 전체).</li>
             <li>알림은 모두 같은 <b>알림 번호(tag <code>dispatch</code>)</b>라 새 알림이 오면 이전 배차 알림을 덮어써 알림창에는 항상 <b>최신 1개만</b> 남고 다시 울립니다. 알림을 누르면 그 날짜 <b>배차표 화면</b>이 바로 열립니다.</li>
           </ul>
@@ -3462,7 +3462,7 @@ function ictVesselsNight(iso){ return ictVesselsIn(ictNightWindow(iso)); }
 /* ================= 본선 작업현황(estDone) · 야드 이적(shiftCnt) 자동 분석 =================
  *  공휴일·일요일(이적 없음): 실제 종료시각 = 스케줄 종료(atd/td) vs 작업현황 estDone 중 늦은 쪽.
  *    그 종료시각이 어느 구간(주간 전·후반 / 야간 전·후반)까지 걸치는지로 갱수·후반 편성·끝나는 시간을 정한다.
- *  야간 평일(이적 있음): 본선 종료시각 + 이적 시간 — shiftCnt 1~50개 +1시간 · 51개 이상 +2시간 · 0개 +0시간.
+ *  야간 평일(이적 있음): 본선 종료시각 + 이적 시간 — shiftCnt 50개당 +1시간(1~50개 +1시간 · 51~100개 +2시간 · 101~150개 +3시간 …) · 0개 +0시간.
  *    합산 종료시각이 24:00 이전이면 후반 없음(24시 전원 퇴근), 넘기면 후반 편성 + 후반 종료 시각(01~07시).
  *  반장 지정(board[iso].g · e · te · tc 등)은 언제나 이 자동 계산보다 우선한다. */
 var ICT_SHIFT_LIMIT=50;
@@ -3533,7 +3533,7 @@ function ictShiftTotal(){
   var n=Math.round(+(ICT.data&&ICT.data.yardShift));
   return (isFinite(n)&&n>0)?n:0;
 }
-function ictShiftAddH(n){ n=Math.round(+n)||0; return n<=0?0:(n<=ICT_SHIFT_LIMIT?1:2); }
+function ictShiftAddH(n){ n=Math.round(+n)||0; return n<=0?0:Math.ceil(n/ICT_SHIFT_LIMIT); }
 /* 구간 창의 자동 갱수 — 그 구간에 걸치는 실제 본선들의 QC 합(주간/야간) → 0이면 작업현황 크레인 수로 대신 */
 function ictBandGangs(w,isNight,minG){
   var ev=ictVesselsEffIn(w);
@@ -3746,7 +3746,7 @@ function boardNightCodeOf(iso){
   var v=boardRawGOf(iso);
   return (typeof v==="string")?nightCodeRead(v):null;
 }
-/* 구간 하나의 갱수 — 반장 지정 → ICT 자동(작업현황 종료시각 + 이적 +1h/+2h) → 연차달력 → 기본 3갱 */
+/* 구간 하나의 갱수 — 반장 지정 → ICT 자동(작업현황 종료시각 + 이적 50개당 +1h) → 연차달력 → 기본 3갱 */
 function nightSegGang(iso,i,nc,wins,cover,cal,ne){
   var seg2=(i===1);
   var pick=nc?((seg2?nc.b:nc.f)):null;
@@ -12012,7 +12012,7 @@ window.DP={
   startShift:startShiftInfo, nightSeg2:function(iso){ var c=compute(iso||view()); return c.seg2; },
   seg2mode:function(iso){ var c=compute(iso||view()); return c.seg2?{mode:c.seg2.mode,autoMode:c.seg2.autoMode,override:c.seg2.override,t2manual:!!c.seg2.t2manual}:null; },
   nightSegModeSet:function(iso,mode){ applyNightSeg2Mode(iso,mode); return (compute(iso).seg2||{}).mode; },
-  nightEndHour:nightEndHour, nightEndAuto:nightEndAuto, ictNightEnd:function(iso,useShift){ return ictNightEndCalc(iso,!!useShift); },
+  nightEndHour:nightEndHour, nightEndAuto:nightEndAuto, ictShiftAddH:ictShiftAddH, ictNightEnd:function(iso,useShift){ return ictNightEndCalc(iso,!!useShift); },
   sunAutoEnds:ictSunAutoEnds, holEndAuto:holEndAuto, holEndEff:holEndEff, teEff:teEffOf, nightEndNote:nightEndNoteApp,
   seqNext:function(kind,iso){ return seqNextOf(kind,iso||view()); },
   weSeq:function(iso){ return {now:weSeqNowOf(iso||view()), next:weSeqNextOf(iso||view())}; },

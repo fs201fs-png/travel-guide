@@ -1146,7 +1146,7 @@ function segGangsFromQc(list) {
  *    · 야드 현황 yard.blocks[].shiftCnt 합계 — 이적 물량
  *  공휴일·일요일(이적 없음): 실제 종료시각 = 스케줄 종료(atd/td) vs 작업현황 estDone 중 늦은 쪽.
  *    그 종료시각이 어느 구간(주간 전·후반 / 야간 전·후반)까지 걸치는지로 갱수·후반 편성·끝나는 시간을 정한다.
- *  야간 평일(이적 있음): 본선 종료시각 + 이적 시간 — shiftCnt 1~50개 +1시간 · 51개 이상 +2시간 · 0개 +0시간.
+ *  야간 평일(이적 있음): 본선 종료시각 + 이적 시간 — shiftCnt 50개당 +1시간(1~50개 +1시간 · 51~100개 +2시간 · 101~150개 +3시간 …) · 0개 +0시간.
  *    합산 종료시각이 24:00 이전이면 후반 없음(24시 전원 퇴근), 24:00을 넘기면 후반 편성 + 후반 종료 시각(01~07시).
  *  반장 지정(board[iso].g · e · tc 등)은 언제나 이 자동 계산보다 우선한다. */
 const ICT_SHIFT_LIMIT = 50;
@@ -1228,7 +1228,7 @@ function ictShiftTotal(ict) {
   const n0 = Math.round(+yard.shiftCnt);
   return (isFinite(n0) && n0 > 0) ? n0 : 0;
 }
-function ictShiftAddH(n) { n = Math.round(+n) || 0; return n <= 0 ? 0 : (n <= ICT_SHIFT_LIMIT ? 1 : 2); }
+function ictShiftAddH(n) { n = Math.round(+n) || 0; return n <= 0 ? 0 : Math.ceil(n / ICT_SHIFT_LIMIT); }
 /* 구간 창의 자동 갱수 — 그 구간에 걸치는 실제 본선들의 QC 합(주간/야간) → 0이면 작업현황 크레인 수로 대신 */
 function ictBandGangsS(ict, w, isNight, minG) {
   const ev = ictVesselsEffIn(ict, w);
@@ -2239,7 +2239,7 @@ function ictEstVsSchedAmb(out, iso, ict, win) {
 }
 function ictNightWinS(iso) { const w = ictSegWindows(iso); return { s: w[0].s, e: w[1].e }; }
 function ictNightAmbig(out, iso, ne, rec, autoInfo, plannedAmb) {
-  /* ① 종료(+이적)가 23:30~00:30 경계 · ③ 19:00 경계 · ④ 야간 본선 없음 + 이적 크게 남음 · 반장 지정과 충돌 */
+  /* ① 종료(+이적)가 23:30~00:30 경계 · ③ 19:00 경계 · ④ 야간 본선 없음 + 이적 50개 초과(+2시간 이상) · 반장 지정과 충돌 */
   if (ne && ne.endTotal !== null) {
     const md = ictMinOfDayS(ne.endTotal, iso);
     if (md >= AMBIG_BOUND_LO && md <= AMBIG_BOUND_HI) {
@@ -2250,7 +2250,7 @@ function ictNightAmbig(out, iso, ne, rec, autoInfo, plannedAmb) {
     }
   }
   if (ne && !ne.hasVessel && ne.shiftCnt > ICT_SHIFT_LIMIT) {
-    out.ambiguous.push('야간 본선은 없는데 야드 이적 물량이 ' + ne.shiftCnt + '개 남아 있어요(+2시간 기준) — 퇴근 시각 확인이 필요해요');
+    out.ambiguous.push('야간 본선은 없는데 야드 이적 물량이 ' + ne.shiftCnt + '개 남아 있어요(+' + ictShiftAddH(ne.shiftCnt) + '시간 기준) — 퇴근 시각 확인이 필요해요');
   }
   if (rec && autoInfo) {
     const nc = nightCodeReadS(rec.g);
