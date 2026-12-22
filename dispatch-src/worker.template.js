@@ -535,8 +535,8 @@ function yardRec(v) {
 }
 
 /* 장비 호기(날짜별) — { h: { '1a': 3, '1b': 7, ... }, at, by }
- *  키: 전반 줄 '1a'/'1b' (6줄) · 21시 퇴근 줄 'x21_1a'/'x21_1b' · 후반 줄 's2_1a'/'s2_1b' */
-const HOST_KEY_RE = /^(?:[1-6][ab]|x21_[1-9][ab]|s2_(?:[1-9]|10)[ab])$/;
+ *  키: 전반 줄 '1a'/'1b' (6줄) · 21시 퇴근 줄 'x21_1a'/'x21_1b' · 후반 줄 's2_1a'/'s2_1b' · 추가 단독 칸 'sx_1a'~'sx_6a' */
+const HOST_KEY_RE = /^(?:[1-6][ab]|x21_[1-9][ab]|s2_(?:[1-9]|10)[ab]|sx_[1-6]a)$/;
 function hostRec(v) {
   if (!v || typeof v !== 'object') return null;
   const src = (v.h && typeof v.h === 'object' && !Array.isArray(v.h)) ? v.h : {};
