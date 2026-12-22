@@ -1582,7 +1582,7 @@
             <li><b>🔁 고무줄 본선 대응(후발조 원터치)</b>: 아직 접안 전인 입항 예정 본선이 낀 구간·늦은 출근에는 <b>⏳ 변동 가능</b> 표시가 붙습니다. 일요일처럼 후발조(예: 8~13번 2갱)가 늦게 합류하는 날은 <b>⚙️ 반장 설정</b>의 <b>19시 당겨짐 · 21시 · 24시 · 본선 취소(휴식)</b> 버튼 한 번으로 <b>앞 갱수 배차는 그대로 두고</b> 후발조 출근 시각만 바꿉니다(KV <code>board[iso].lt</code>). 시각을 바꾸면 <b>🌙 19:00 합류 · 21:00 출근 · 24:00 출근</b> 표시와 <b>21시·24시 야드카 슬롯</b> 유무가 함께 맞춰지고, <b>본선 취소</b>면 야간이 앞 갱수로 유지되며 후발조는 쉽니다. 15:00~22:30 사이 30분마다 ICT 본선 입항 시각·갱수 변동을 감시해 최신 스냅샷만 기록해 두며, 30분마다 오던 <b>본선 변동 푸시는 2026-12-21부터 끄고</b> <b>14:00·22:00 정기 배차 알림과 반장 수동 발송만</b> 푸시로 보냅니다.</li>
             <li><b>야간 근무 주 일요일 = 야간조 쉬는 날</b>: 출근 0명(전원 휴무)이고 배차·야드카·알림이 없습니다. 연차·지정 휴무자만 빼고 <b>나머지 인원은 휴무</b>로 표시되며, 다음 날 순환·순번·연간 카운터에도 누적되지 않습니다.</li>
             <li><b>본선현황 연동</b>: 주말·공휴일 갱수는 <b>ICT 본선현황</b>(<code>my-ict.201fs.workers.dev</code> 선석 스케줄)에서 자동으로 읽습니다(본선의 <b>QC 대수</b> 합계). 배차표 위 초록 상자에 적용된 갱수·근거(선박명)·휴일 순번 휴무가 표시됩니다.</li>
-            <li><b>토·일·공휴일 교대조 B조 우선 → 주간 상주 순번 보충</b>: 그 날 출근 인원(<b>갱수×3명</b>)은 먼저 <b>교대조 B조 1~17번</b>에서 연차·지정 휴무자를 뺀 인원으로 챕니다. <b>B조가 남으면</b> 남는 인원은 <b>휴일 순번</b>부터 휴무가 되고 <b>주간 상주(18~22번)는 출근하지 않습니다</b>. <b>B조가 모자라면</b> B조 전원을 출근시키고 부족한 만큼만 <b>주간 상주가 자기 순번(주간 상주 1=18 이성기 · 2=19 이종준 · 3=20 전종원 · 4=21 김정완 · 5=22 이두형)</b>대로 보충합니다. 보충한 사람은 배차표 이름 아래에 <b>주간 상주 1</b>처럼 표시돼요. 다음 휴일 보충은 <b>바로 앞 순번 다음 번호</b>에서 이어집니다.</li>
+            <li><b>토·일·공휴일 교대조 B조 우선 → 주간 상주 순번 보충</b>: 그 날 출근 인원(<b>갱수×3명</b>)은 먼저 <b>교대조 B조 1~17번</b>에서 연차·지정 휴무자를 뺀 인원으로 챕니다. <b>B조가 남으면</b> 남는 인원은 <b>휴일 순번</b>부터 휴무가 되고 <b>주간 상주(18~22번)는 출근하지 않습니다</b>. <b>B조가 모자라면</b> B조 전원을 출근시키고 부족한 만큼만 <b>주간 상주가 자기 순번(주간 상주 1=18 이종준 · 2=19 이성기 · 3=20 김정완 · 4=21 전종원 · 5=22 이두형)</b>대로 보충합니다. 보충한 사람은 배차표 이름 아래에 <b>주간 상주 1</b>처럼 표시돼요. 다음 휴일 보충은 <b>바로 앞 순번 다음 번호</b>에서 이어집니다.</li>
             <li><b>🔧 반장 갱수 지정(주말·휴일)</b>: 초록 박스의 <b>자동(ICT) · 0갱 · 1~6갱</b>(주간 최대 6갱=12대 · 야간 최대 5갱=10대) 버튼으로 그 날 갱수를 반장이 직접 정할 수 있습니다(반장 코드 필요). 지정한 갱수는 서버에 저장되어 <b>다른 조원 폰에서도 그 날짜를 열면 같이 보입니다</b>. <b>0갱</b>은 전원 휴무, <b>자동(ICT)</b>을 누르면 지정이 풀려 다시 본선현황을 따릅니다. 배차를 고쳐도 갱수 지정은 유지돼요.</li>
             <li><b>주간조 일요일 반장 갱수 지정</b>: 초록 박스에서 <b>주간 전반 · 주간 후반 · 야간 전반 · 야간 후반</b>을 따로 지정할 수 있고(<b>자동(ICT)</b>는 그 구간을 본선현황대로 되돌림), 예전에 저장된 <b>전체 N갱</b> 지정이 있을 때는 <b>🔄 전체 자동(ICT)</b> 한 번으로 본선 시각대로 나뉜 모습으로 돌아갑니다. 지정은 <code>s3-5-a-a</code>처럼 서버(KV)에 저장되어 다른 조원 폰에도 같이 보입니다.</li>
           </ul>
@@ -1683,8 +1683,8 @@ var MEMBERS=[
   {no:5,name:"이상초"},{no:6,name:"윤교태"},{no:7,name:"이용호"},{no:8,name:"최동경"},
   {no:9,name:"김희춘"},{no:10,name:"정현기"},{no:11,name:"김현석"},{no:12,name:"김범중"},
   {no:13,name:"박병래"},{no:14,name:"황병철"},{no:15,name:"강희성"},{no:16,name:"김정호"},
-  {no:17,name:"윤명한"},{no:18,name:"이성기"},{no:19,name:"이종준"},{no:20,name:"전종원"},
-  {no:21,name:"정완"},{no:22,name:"두형"}
+  {no:17,name:"윤명한"},{no:18,name:"이종준"},{no:19,name:"이성기"},{no:20,name:"김정완"},
+  {no:21,name:"전종원"},{no:22,name:"이두형"}
 ];
 var ALL_N=22, OFF_POOL=17;
 /* ================= 내 번호 (기기별) =================
@@ -2473,7 +2473,7 @@ function isDayWeekend(iso){
   return shiftOf(iso)==="day" && isWeekend(iso) && !isHoliday(iso);
 }
 /* ===== 주간 상주(18~22) — 토·일·공휴일에 교대조 B조(1~17)가 모자랄 때 순번대로 보충 =====
- * 주간 상주 1~5 = 18 이성기 · 19 이종준 · 20 전종원 · 21 김정완 · 22 이두형
+ * 주간 상주 1~5 = 18 이종준 · 19 이성기 · 20 김정완 · 21 전종원 · 22 이두형
  * 커서는 휴일 사슬(ensureWeChain)을 따라 첫 보충일부터 1번으로 돌아가며 이어진다. */
 var RES_LIST=[18,19,20,21,22], RES_MAX=5;
 function resOrd(no){ var n=Math.round(+no); return (n>=18&&n<=22)?(n-17):0; }
@@ -12057,7 +12057,7 @@ window.DP={
   nightAccessFor:nightAccessFor, kstNowParts:kstNowParts, histHasPage:histHasPage,
   locked:function(){ return !!CUR_LOCKED; },
   crewBlocked:function(iso,pg){ iso=iso||view(); pg=pg||viewPage(iso); return !nightAccessFor(iso,pg,new Date(),HIST[iso]); },
-  name:nameOf, shift:shiftOf, pool:poolOf, base:baseOf, nightGang:nightGangOf, nightInfo:nightGangInfo,
+  name:nameOf, members:function(){ return MEMBERS.map(function(m){ return {no:m.no,name:m.name}; }); }, shift:shiftOf, pool:poolOf, base:baseOf, nightGang:nightGangOf, nightInfo:nightGangInfo,
   startShift:startShiftInfo, nightSeg2:function(iso){ var c=compute(iso||view()); return c.seg2; },
   seg2mode:function(iso){ var c=compute(iso||view()); return c.seg2?{mode:c.seg2.mode,autoMode:c.seg2.autoMode,override:c.seg2.override,t2manual:!!c.seg2.t2manual}:null; },
   nightSegModeSet:function(iso,mode){ applyNightSeg2Mode(iso,mode); return (compute(iso).seg2||{}).mode; },
