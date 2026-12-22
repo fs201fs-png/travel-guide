@@ -3852,11 +3852,13 @@ def check_1221b(chk, browser, port):
     # 분리 종료 탭 열고 tc 지정 → 저장 → 삭제
     s.page.evaluate("()=>document.getElementById('segEndTab').click()")
     s.page.wait_for_timeout(400)
-    p0 = s.page.evaluate("""()=>{const pn=document.getElementById('segEndPanel'); const sel=pn.querySelector('[data-tch]');
-      return {hidden:pn.hidden, box:!!pn.querySelector('[data-tcbox="n2"]'), hrs:sel?Array.from(sel.options).map(o=>o.value).filter(Boolean):[]};}""")
+    p0 = s.page.evaluate("""()=>{const pn=document.getElementById('segEndPanel'); const box=pn.querySelector('[data-tcbox="n2"]'); const sel=box?box.querySelector('[data-tch]'):null;
+      return {hidden:pn.hidden, box:!!box, hrs:sel?Array.from(sel.options).map(o=>o.value).filter(Boolean):[],
+        boxes:Array.from(pn.querySelectorAll('[data-tcbox]')).map(x=>x.getAttribute('data-tcbox'))};}""")
     chk.add(p0["hidden"] is False and p0["box"] and p0["hrs"] == ["1", "2", "3", "4", "5", "6", "7"], G,
-            "[분리 종료] 탭 → tc 상자(후반 k=n2 · 시각 01~07시)가 배차표 아래에서 바로 열림", str(p0))
-    s.page.evaluate("""()=>{const pn=document.getElementById('segEndPanel'); pn.querySelector('[data-tch]').value='3'; pn.querySelector('[data-tcf]').value='1'; pn.querySelector('[data-tct]').value='2'; pn.querySelector('[data-tcadd="out"]').click();}""")
+            "[분리 종료] 탭 → tc 상자(후반 k=n2 · 시각 01~07시)가 배차표 아래에서 바로 열림 (야·전 페이지는 전반 n1 · 후반 n2 상자)", str(p0))
+    chk.add(p0["boxes"] == ["n1", "n2"], G, "야·전 페이지 [분리 종료] 탭 — 전반(19~24시) 상자 먼저 · 후반(01~07시) 상자", str(p0["boxes"]))
+    s.page.evaluate("""()=>{const pn=document.getElementById('segEndPanel').querySelector('[data-tcbox="n2"]'); pn.querySelector('[data-tch]').value='3'; pn.querySelector('[data-tcf]').value='1'; pn.querySelector('[data-tct]').value='2'; pn.querySelector('[data-tcadd="out"]').click();}""")
     s.page.wait_for_timeout(700)
     p1 = s.page.evaluate("()=>{const b=DP.board('2026-12-21')||{}; return {tc:b.tc||[], cur:(document.getElementById('segEndPanel')||{}).innerText||''};}")
     chk.add(len(p1["tc"]) == 1 and p1["tc"][0].get("k") == "n2" and p1["tc"][0].get("h") == 3 and p1["tc"][0].get("d") == "out"
@@ -4228,6 +4230,245 @@ def check_quickbar_sx(chk, browser, port):
     s.close()
     # 2026-12-21 오후 추가 요청(㉗~㉛)도 같은 묶음으로 실행
     check_1221b(chk, browser, port)
+    # 2026-12-22 추가 요청(㉟㊱) — 분리 종료 드래그 삽입 · ＋ 배차 줄 추가
+    check_1222_segend(chk, browser, port)
+
+
+def _seg_drag_rows(page):
+    return page.evaluate("""()=>Array.from(document.querySelectorAll('#teams .team')).filter(r=>!r.classList.contains('r21team')&&!r.classList.contains('sxteam')&&!r.classList.contains('solo'))
+      .map(r=>({nums:Array.from(r.querySelectorAll('.nmslot .no')).map(e=>e.textContent.trim()).filter(Boolean).map(Number), team:r.getAttribute('data-team')}))""")
+
+
+def _drag_hold_to_boundary(page, sel, boundary_k, hold_ms=380):
+    """sel 요소(분리 종료 바·안내 줄)를 hold_ms 이상 길게 누른 뒤, 배차 줄 boundary_k 뒤 경계로 끌어다 놓는다(가장자리 자동 스크롤 포함)."""
+    page.evaluate("(sel)=>document.querySelector(sel).scrollIntoView({block:'center'})", sel)
+    page.wait_for_timeout(160)
+    xy = page.evaluate("(sel)=>{const t=document.querySelector(sel).getBoundingClientRect(); return {x:t.left+t.width/2, y:t.top+t.height/2};}", sel)
+    page.mouse.move(xy["x"], xy["y"])
+    page.mouse.down()
+    page.wait_for_timeout(hold_ms)
+    began = page.evaluate("()=>({ghost:!!document.querySelector('#lpGhost'), bar:!document.getElementById('lpBar').hidden, txt:document.getElementById('lpTxt').textContent})")
+    reached = False
+    for _ in range(70):
+        r = page.evaluate("""(k)=>{const rows=Array.from(document.querySelectorAll('#teams .team')).filter(r=>!r.classList.contains('r21team')&&!r.classList.contains('sxteam')&&!r.classList.contains('solo'));
+           if(rows.length<=k) return null;
+           const a=rows[k-1].getBoundingClientRect(), b=rows[k].getBoundingClientRect();
+           return {gy:(a.bottom+b.top)/2, gx:b.left+b.width/2};}""", boundary_k)
+        if not r:
+            break
+        if r["gy"] <= 150:
+            page.mouse.move(r["gx"], 70, steps=2); page.wait_for_timeout(120)
+        elif r["gy"] >= 740:
+            page.mouse.move(r["gx"], 790, steps=2); page.wait_for_timeout(120)
+        else:
+            page.mouse.move(r["gx"], r["gy"], steps=4); page.wait_for_timeout(180); reached = True; break
+    return began, reached
+
+
+def check_1222_segend(chk, browser, port):
+    """㉟ ✂ 분리 종료 드래그로 배차 줄 사이에 끼워 넣기 / ㊱ ＋ 배차 줄 추가"""
+    # ---------- ㉟-1 반원 화면 — 편집 UI 없음 ----------
+    G = "㉟ 분리 종료 드래그 / 반원 화면"
+    scenario_state(lambda b: b["2026-12-21"].update({"tc": [{"k": "n1", "h": 22, "d": "out", "f": 5, "t": 7}]}))
+    s = Session(browser, port, lead=False)
+    s.view("2026-12-21", "n1")
+    c0 = s.page.evaluate("""()=>({barHidden:document.getElementById('segEndBar').hidden, sxHidden:document.getElementById('sxBar').hidden,
+      notes:Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()),
+      x:document.querySelectorAll('#teams .tcnotex').length, grip:document.querySelectorAll('#teams .tcknow').length, rowdel:document.querySelectorAll('#teams .rowdel').length,
+      rowAddVis:!!(document.getElementById('rowAddBtn')&&document.getElementById('rowAddBtn').offsetParent!==null)})""")
+    chk.add(c0["barHidden"] and c0["sxHidden"] and len(c0["notes"]) == 1 and "22:00" in c0["notes"][0]
+            and c0["x"] == 0 and c0["grip"] == 0 and c0["rowdel"] == 0 and (not c0["rowAddVis"]), G,
+            "반원 화면 — 분리 종료 바·배차 줄 추가 버튼·✕·핸들 없음 · 저장된 분리 종료 안내 줄만 깔끔히 표시", str(c0)[:260])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㉟-2 야·전 — 바를 길게 눌러 첫째 줄 뒤로 드래그 → 시각 칩 → 전반 분리 종료(n1) ----------
+    G = "㉟ 분리 종료 드래그 / 야·전 전반 (12-21 n1)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    base = s.page.evaluate("()=>{const c=DP.compute('2026-12-21'); return {rows:c.teams.map(t=>[t.a,t.b,t.gt]), tc:DP.tcList('2026-12-21')};}")
+    t0 = s.page.evaluate("""()=>({tab:(document.getElementById('segEndTab').innerText||'').replace(/\\s+/g,' ').trim(), title:document.getElementById('segEndTab').title,
+      boxes:Array.from(document.querySelectorAll('#segEndPanel [data-tcbox]')).map(x=>x.getAttribute('data-tcbox')),
+      edit:document.getElementById('segEndTab').getAttribute('aria-expanded')})""")
+    chk.add("분리 종료" in t0["tab"] and "전반 출퇴근·종료 (19~24시)" in t0["tab"] and "끌어" in t0["title"] and t0["boxes"] == ["n1", "n2"], G,
+            "야·전 편집 ON — [✂ 분리 종료] 바에 전반(19~24시)·후반(01~07시) 상자 · 길게 끌어 옮기기 안내", t0["tab"][:90])
+    began, reached = _drag_hold_to_boundary(s.page, "#segEndTab", 1)
+    chk.add(began["ghost"] and began["bar"] and "분리 종료" in began["txt"], G,
+            "[✂ 분리 종료] 바를 0.3초 길게 누르면 고스트 칩(#lpGhost)과 상단 안내 줄이 뜸", str(began))
+    mid = s.page.evaluate("""()=>{const ln=document.getElementById('segDropLine');
+      const rows=Array.from(document.querySelectorAll('#teams .team')).filter(r=>!r.classList.contains('r21team')&&!r.classList.contains('sxteam')&&!r.classList.contains('solo'));
+      return {line:!!ln, lineTxt:(ln&&ln.innerText||'').replace(/\\s+/g,' ').trim(), ghostTxt:((document.querySelector('#lpGhost')||{}).textContent||''),
+        beforeRow2:!!ln && ln.nextElementSibling===rows[1], tabs:document.body.classList.contains('segdragging')};}""")
+    chk.add(reached and mid["line"] and "여기에 분리 종료" in mid["lineTxt"] and mid["beforeRow2"] and mid["ghostTxt"] == "✂ 분리 종료" and mid["tabs"], G,
+            "배차 줄 사이(1번째 줄·둘째 줄 사이)에 노란 삽입선(#segDropLine) · 고스트 칩이 손가락을 따라감", str(mid)[:220])
+    s.page.mouse.up()
+    s.page.wait_for_timeout(300)
+    sh = s.page.evaluate("""()=>({sheet:!document.getElementById('segTimeSheet').hidden, title:document.getElementById('segTimeTitle').textContent,
+      sub:(document.getElementById('segTimeSub').innerText||'').replace(/\\s+/g,' ').trim(), hrs:Array.from(document.querySelectorAll('#segTimeBody [data-segtime]')).map(x=>x.textContent),
+      line:!!document.getElementById('segDropLine'), ghost:!!document.getElementById('lpGhost')})""")
+    chk.add(sh["sheet"] and "첫째 줄 아래" in sh["title"] and sh["hrs"] == ["20시", "21시", "22시", "23시"] and "위쪽" in sh["sub"]
+            and (not sh["line"]) and (not sh["ghost"]), G,
+            "손을 떼면 그 자리에서 시각 칩 시트(20~23시)가 열림 · '첫째 줄 아래 N명 먼저 분리 퇴근 · 위쪽 M명 그대로'", str(sh)[:260])
+    s.page.click('#segTimeBody [data-segtime="22"]')
+    s.page.wait_for_timeout(700)
+    after = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{}; const c=DP.compute('2026-12-21');
+      const out=Array.from(document.querySelectorAll('#teams > *')).map(e=>e.classList.contains('team')?(e.classList.contains('r21team')?'r21':(e.classList.contains('sxteam')?'sx':'team')):(e.hasAttribute('data-tcnote')?'note':e.className));
+      return {tc:b.tc||[], sheetHidden:document.getElementById('segTimeSheet').hidden, order:out,
+        notes:Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()),
+        tck:(document.querySelector('#teams [data-tcnote]')||{getAttribute:()=>null}).getAttribute('data-tck'), tch:(document.querySelector('#teams [data-tcnote]')||{getAttribute:()=>null}).getAttribute('data-tch'),
+        teams:c.teams.map(t=>[t.a,t.b,t.gt])};}""")
+    want_out = sorted([n for r in base["rows"][1:] for n in r if n is not None])
+    got_out = sorted(set(n for e in after["tc"] for n in range(e["f"], e["t"] + 1)))
+    keep_n = len([n for r in base["rows"][:1] for n in r if n is not None])
+    chk.add(after["sheetHidden"] and len(after["tc"]) >= 1 and all(e["k"] == "n1" and e["h"] == 22 and e["d"] == "out" for e in after["tc"])
+            and got_out == want_out and after["tck"] == "n1" and after["tch"] == "22", G,
+            "22시 칩 → board.tc 에 k=n1 · 22시 퇴근(아래쪽 줄 번호들) 저장 · 안내 줄에 data-tck=n1·data-tch=22", str(after["tc"])[:180])
+    order_ok = "note" in after["order"] and after["order"].index("note") == 1 + (keep_n + 2) // 3 and after["order"][0] != "note"
+    chk.add(order_ok and len(after["notes"]) == 1 and "22:00" in after["notes"][0] and "남은 " + str(keep_n) + "명 24:00 종료" in after["notes"][0], G,
+            "보낸 자리 그대로 — 남은 인원 줄 수(ceil %d/3=%d) 뒤에 🕒 22:00 안내 줄 · 아래쪽 줄들이 분리 퇴근" % (keep_n, (keep_n + 2) // 3), str(after["order"]) + " | " + str(after["notes"])[:120])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+
+    # 안내 줄 자체를 길게 눌러 다른 줄 사이로 옮기기 → ✕로 빼기
+    moved_ok, _ = _drag_hold_to_boundary(s.page, "#teams [data-tcnote]", 2, hold_ms=380)
+    mv = s.page.evaluate("()=>({line:!!document.querySelector('#segDropLine'), banner:document.getElementById('lpTxt').textContent})")
+    s.page.mouse.up()
+    s.page.wait_for_timeout(700)
+    after2 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{};
+      const out=Array.from(document.querySelectorAll('#teams > *')).map(e=>e.classList.contains('team')?(e.classList.contains('r21team')?'r21':(e.classList.contains('sxteam')?'sx':'team')):(e.hasAttribute('data-tcnote')?'note':e.className));
+      const nums=[]; (b.tc||[]).forEach(e=>{ for(let n=e.f;n<=e.t;n++) if(nums.indexOf(n)<0) nums.push(n); }); nums.sort((x,y)=>x-y);
+      return {tc:b.tc||[], order:out, sheetHidden:document.getElementById('segTimeSheet').hidden, got:nums};}""")
+    chk.add(moved_ok and mv["line"] and "옮기는 중" in mv["banner"] and after2["sheetHidden"] and len(after2["tc"]) >= 1
+            and after2["order"][0] == "seg1head" and after2["order"].index("note") > after["order"].index("note"), G,
+            "이미 놓인 분리 종료 안내 줄을 길게 눌러 아래 줄 사이로 옮기면 시각 그대로(22시) 경계만 이동", str(after2)[:220])
+    s.page.evaluate("()=>document.querySelector('#teams [data-tcnotedel]').click()")
+    s.page.wait_for_timeout(700)
+    after3 = s.page.evaluate("()=>({tc:DP.tcList('2026-12-21'), notes:document.querySelectorAll('#teams [data-tcnote]').length})")
+    chk.add(not after3["tc"] and after3["notes"] == 0, G, "안내 줄의 ✕ 버튼 → 그 시각 분리 종료(tc) 비움", str(after3))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(옮기기·✕)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㉟-3 야·후 — 후반 분리 종료(n2) 드래그 → 03시 → 첫째 줄 뒤 ----------
+    G = "㉟ 분리 종료 드래그 / 야·후 후반 (12-21 n2)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    t2 = s.page.evaluate("()=>({tab:(document.getElementById('segEndTab').innerText||'').replace(/\\s+/g,' ').trim(), boxes:Array.from(document.querySelectorAll('#segEndPanel [data-tcbox]')).map(x=>x.getAttribute('data-tcbox')), rows:DP.compute('2026-12-21').seg2.teams.map(t=>[t.a,t.b,t.gt])})")
+    chk.add(t2["boxes"] == ["n2"] and "후반 출퇴근·종료 (01~07시)" in t2["tab"], G, "야·후 편집 ON — [분리 종료] 바에 후반(01~07시) 상자만", t2["tab"][:80])
+    _, reached = _drag_hold_to_boundary(s.page, "#segEndTab", 1)
+    s.page.mouse.up()
+    s.page.wait_for_timeout(300)
+    sh2 = s.page.evaluate("()=>({sheet:!document.getElementById('segTimeSheet').hidden, title:document.getElementById('segTimeTitle').textContent, hrs:Array.from(document.querySelectorAll('#segTimeBody [data-segtime]')).map(x=>x.textContent)})")
+    chk.add(reached and sh2["sheet"] and "첫째 줄 아래" in sh2["title"] and sh2["hrs"] == ["02시", "03시", "04시", "05시", "06시"], G,
+            "야·후 첫째 줄 아래로 드래그 → 02~06시 칩(후반 시작 01시·종료 07:00 전까지)", str(sh2))
+    s.page.click('#segTimeBody [data-segtime="3"]')
+    s.page.wait_for_timeout(700)
+    n2a = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{};
+      const out=Array.from(document.querySelectorAll('#teams .seg2wrap > *')).map(e=>e.classList.contains('team')?'team':(e.hasAttribute('data-tcnote')?'note':e.className));
+      return {tc:b.tc||[], order:out, notes:Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim())};}""")
+    chk.add(len(n2a["tc"]) >= 1 and all(e["k"] == "n2" and e["h"] == 3 and e["d"] == "out" for e in n2a["tc"])
+            and n2a["order"][:3] == ["seg2head", "team", "note"] and len(n2a["notes"]) == 1 and "03:00" in n2a["notes"][0] and "07:00 종료" in n2a["notes"][0], G,
+            "03시 칩 → board.tc k=n2·03시 퇴근 저장 · 후반 첫째 줄 뒤에 🕒 03:00 안내 줄 · 남은 인원은 07:00 종료", str(n2a)[:240])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㊱ ＋ 배차 줄 추가 (야·전 n1 · 야·후 n2 · 일요일 불가 · 반원 숨김 · worker) ----------
+    G = "㊱ ＋ 배차 줄 추가 / 야·전 (12-21 n1)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    b0 = s.page.evaluate("""()=>{const a=document.getElementById('sxAddBtn'), r=document.getElementById('rowAddBtn');
+      const ar=a.getBoundingClientRect(), rr=r.getBoundingClientRect();
+      return {vis:document.getElementById('sxBar').offsetParent!==null, t1:(a.textContent||'').trim(), t2:(r.textContent||'').trim(), dis:r.disabled,
+        sameRow:Math.abs(ar.top-rr.top)<=2, gap:Math.round(rr.left-ar.right), eachW:Math.round(ar.width), rowW:Math.round(rr.width),
+        clip1:a.scrollWidth>a.clientWidth+1, clip2:r.scrollWidth>r.clientWidth+1, rows:DP.compute('2026-12-21').teams.length};}""")
+    chk.add(b0["vis"] and b0["t1"] == "＋ 단독 칸 추가" and b0["t2"] == "＋ 배차 줄 추가" and (not b0["dis"]) and b0["sameRow"]
+            and 0 <= b0["gap"] <= 12 and b0["eachW"] > 120 and abs(b0["rowW"] - b0["eachW"]) <= 2 and (not b0["clip1"]) and (not b0["clip2"]), G,
+            "[＋ 단독 칸 추가] 옆에 [＋ 배차 줄 추가] 나란히(같은 줄 · 같은 너비) · 글자 잘림 없음", str(b0))
+    s.page.evaluate("()=>document.getElementById('rowAddBtn').click()")
+    s.page.wait_for_timeout(650)
+    a1 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{}; const c=DP.compute('2026-12-21');
+      return {t:b.t||null, rows:c.teams.length, last:c.teams[c.teams.length-1]?[c.teams[c.teams.length-1].a,c.teams[c.teams.length-1].b,c.teams[c.teams.length-1].gt]:null,
+        del:Array.from(document.querySelectorAll('#teams [data-rowdel]')).map(e=>e.getAttribute('data-rowdel')),
+        domRows:Array.from(document.querySelectorAll('#teams .team')).filter(r=>!r.classList.contains('r21team')&&!r.classList.contains('sxteam')&&!r.classList.contains('solo')).length,
+        btn:(document.getElementById('rowAddBtn')||{}).textContent, dis:(document.getElementById('rowAddBtn')||{}).disabled};}""")
+    chk.add(a1["t"] and len(a1["t"]) == b0["rows"] + 1 and a1["t"][-1] == [None, None, None] and a1["rows"] == b0["rows"] + 1
+            and a1["last"] == [None, None, None] and a1["del"] == ["m:%d" % (b0["rows"] + 1)] and a1["domRows"] == b0["rows"] + 1 and "배차 줄 추가" in a1["btn"] and (not a1["dis"]), G,
+            "누르면 맨 아래에 빈 배차 줄 1줄(3자리) 추가 · board.t 저장 · 빈 줄 ✕ 버튼(data-rowdel)", str(a1)[:240])
+    nid = b0["rows"] + 1
+    s.page.evaluate("""(n)=>{const rd=Array.from(document.querySelectorAll('#teams [data-rowdel]')).find(e=>e.getAttribute('data-rowdel')==='m:'+n);
+      rd.closest('.team').querySelector('.nmslot[data-pos="a"]').click();}""", nid)
+    s.page.wait_for_timeout(350)
+    s1 = s.page.evaluate("()=>({title:document.getElementById('slotTitle').textContent, sub:document.getElementById('slotSub').textContent.slice(0,40), open:!document.getElementById('slotSheet').hidden})")
+    chk.add(s1["open"] and (str(nid) + "번째 줄") in s1["title"] and "빈" in s1["sub"], G,
+            "추가한 빈 줄의 빈 자리를 누르면 %d번째 줄 자리 교체 시트(전 반원 22명)" % nid, str(s1))
+    pick_n = s.page.evaluate("()=>{const c=DP.compute('2026-12-21'); const t=c.teams; const used=t.flatMap(r=>[r.a,r.b,r.gt]); const off=c.extra.concat(c.off); return off[0]||used[0];}")
+    s.page.click('#slotBody [data-put="%d"]' % pick_n)
+    s.page.wait_for_timeout(650)
+    a2 = s.page.evaluate("""(n)=>{const b=DP.state().L.board['2026-12-21']||{}; const c=DP.compute('2026-12-21'); const last=c.teams[c.teams.length-1];
+      return {t:b.t||null, last:[last.a,last.b,last.gt], placed:+n, del:document.querySelectorAll('#teams [data-rowdel]').length};}""", pick_n)
+    chk.add(a2["last"][0] == a2["placed"] and a2["del"] == 0, G,
+            "빈 자리에서 %d번 선택 → 추가한 줄에 그 사람이 들어가고 ✕는 사라짐" % pick_n, str(a2)[:200])
+    s.page.evaluate("""(n)=>{const b=Array.from(document.querySelectorAll('#teams button.nmslot[data-pos="a"]')).find(e=>e.getAttribute('data-team')===String(n)); if(b) b.click();}""", nid)
+    s.page.wait_for_timeout(300)
+    s.page.evaluate("()=>{const c=document.querySelector('#slotBody [data-clear]'); if(c) c.click();}")
+    s.page.wait_for_timeout(650)
+    a3 = s.page.evaluate("()=>({del:Array.from(document.querySelectorAll('#teams [data-rowdel]')).map(e=>e.getAttribute('data-rowdel')), t:(DP.state().L.board['2026-12-21']||{}).t||null})")
+    chk.add(a3["del"] == ["m:%d" % nid] and a3["t"] and a3["t"][-1] == [None, None, None], G,
+            "그 자리를 비우면 다시 빈 줄 ✕ 표시", str(a3["del"]))
+    s.page.evaluate("()=>document.querySelector('#teams [data-rowdel]').click()")
+    s.page.wait_for_timeout(650)
+    a4 = s.page.evaluate("()=>({t:(DP.state().L.board['2026-12-21']||{}).t||null, rows:DP.compute('2026-12-21').teams.length})")
+    chk.add(a4["rows"] == b0["rows"] and bool(a4["t"]) and len(a4["t"]) == b0["rows"], G,
+            "빈 줄의 ✕ → 추가했던 줄이 빠지고 원래 %d줄로 돌아감" % b0["rows"], str(a4)[:160])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 최대 6줄 — 6줄이 되면 버튼이 '배차 줄 최대 6줄' 로 비활성화
+    G = "㊱ ＋ 배차 줄 추가 / 최대 6줄 · 일요일 불가"
+    scenario_state(lambda b: b["2026-12-21"].update({"t": [[13, 17, 6], [1, 10, 2], [14, 11, 12], [16, 7, 5], [None, None, None]]}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    s.page.evaluate("()=>document.getElementById('rowAddBtn').click()")
+    s.page.wait_for_timeout(650)
+    m1 = s.page.evaluate("()=>({rows:DP.compute('2026-12-21').teams.length, btn:(document.getElementById('rowAddBtn')||{}).textContent, dis:(document.getElementById('rowAddBtn')||{}).disabled, t:(DP.state().L.board['2026-12-21']||{}).t.length})")
+    chk.add(m1["rows"] == 6 and m1["t"] == 6 and m1["dis"] is True and "배차 줄 최대 6줄" in m1["btn"], G,
+            "6줄이 되면 [배차 줄 최대 6줄]로 잠김(더 못 늘림)", str(m1))
+    s.close()
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-20", "day")
+    su = s.page.evaluate("()=>({vis:document.getElementById('sxBar').offsetParent!==null, dis:document.getElementById('rowAddBtn').disabled, btn:document.getElementById('rowAddBtn').textContent, sxvis:!document.getElementById('sxBar').hidden})")
+    chk.add(su["sxvis"] and su["dis"] is True and "일요일" in su["btn"], G,
+            "주간조 일요일(구간별 자동 편성) — [배차 줄 추가]는 [일요일 줄 추가 불가]로 잠김", str(su))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 야·후(후반 t2) 추가/삭제 · worker 6줄 보존
+    G = "㊱ ＋ 배차 줄 추가 / 야·후 t2 · worker"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n2")
+    n0 = s.page.evaluate("()=>({rows:DP.compute('2026-12-21').seg2.teams.length, dis:document.getElementById('rowAddBtn').disabled})")
+    s.page.evaluate("()=>document.getElementById('rowAddBtn').click()")
+    s.page.wait_for_timeout(650)
+    n1 = s.page.evaluate("()=>{const b=DP.state().L.board['2026-12-21']||{}; return {t2:b.t2||null, n2:b.n2||null, rows:(DP.compute('2026-12-21').seg2.teams||[]).length, del:Array.from(document.querySelectorAll('#teams [data-rowdel]')).map(e=>e.getAttribute('data-rowdel'))};}")
+    chk.add((not n0["dis"]) and n1["n2"] == "chg" and n1["t2"] and len(n1["t2"]) == n0["rows"] + 1 and n1["t2"][-1] == [None, None, None]
+            and n1["rows"] == n0["rows"] + 1 and n1["del"] == ["s2:%d" % (n0["rows"] + 1)], G,
+            "야·후 [배차 줄 추가] → 후반 자리(t2) 맨 아래 빈 줄 + n2='chg' · ✕(data-rowdel=s2:N)", str(n1)[:240])
+    s.page.evaluate("()=>document.querySelector('#teams [data-rowdel]').click()")
+    s.page.wait_for_timeout(650)
+    n2b = s.page.evaluate("()=>{const b=DP.state().L.board['2026-12-21']||{}; return {t2:b.t2||null, rows:(DP.compute('2026-12-21').seg2.teams||[]).length};}")
+    chk.add(n2b["t2"] and len(n2b["t2"]) == n0["rows"] and n2b["rows"] == n0["rows"], G,
+            "빈 후반 줄 ✕ → t2 원래 %d줄로 복귀" % n0["rows"], str(n2b)[:160])
+    wr = s.page.evaluate("""async()=>{const m=await import('/__worker_test.mjs?'+Date.now());
+      const r1=m.boardRec({t:[[1,2,3],[4,5,6],[7,8,9],[10,11,12],[13,14,15],[16,17,1]],x:[],o:[],s:[]});
+      const r2=m.boardRec({t:[[1,2,3],[4,5,6],[7,8,9],[10,11,12],[13,14,15],[null,null,null],[16,17,1]],x:[],o:[],s:[]});
+      return {n1:r1?r1.t.length:null, n2:r2?r2.t.length:null, last:r1?r1.t[5]:null, tcv:(m.boardRec({tc:[{k:'n1',h:22,d:'out',f:5,t:7},{k:'n2',h:3,d:'out',f:1,t:2},{k:'zz',h:1,d:'out',f:1,t:2}]})||{}).tc||null};}""")
+    chk.add(wr["n1"] == 6 and wr["n2"] == 6 and wr["last"] == [16, 17, 1] and wr["tcv"] == [{"k": "n1", "h": 22, "d": "out", "f": 5, "t": 7}, {"k": "n2", "h": 3, "d": "out", "f": 1, "t": 2}], G,
+            "worker boardRec — 6줄(추가 줄 포함) 보존 · 최대 6줄 · tc k=n1 허용(k=zz 거부)", str(wr)[:260])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
 
 def run_part(part, args):
     """--part head/tail — 전체 검증을 두 번에 나눠 돌릴 때(실행 시간 300초 제한)"""

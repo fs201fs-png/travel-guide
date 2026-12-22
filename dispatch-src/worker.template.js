@@ -218,7 +218,7 @@ function boardTEVal(v){
   }
   return any ? out : null;
 }
-/* 출퇴근 직접 지정 — [{k:'0'..'3'(일요일 구간)|'h'(공휴일)|'n2'(야간 후반), h:1~24, d:'in'|'out', f:1~22, t:1~22}] 또는 null */
+/* 출퇴근 직접 지정 — [{k:'0'..'3'(일요일 구간)|'h'(공휴일)|'n2'(야간 후반)|'n1'(야간 평일 전반), h:1~24, d:'in'|'out', f:1~22, t:1~22}] 또는 null */
 function boardTCVal(v) {
   if (!v || typeof v !== 'object') return null;
   const raw = v.tc;
@@ -227,7 +227,7 @@ function boardTCVal(v) {
   raw.slice(0, 24).forEach(function (e) {
     if (!e || typeof e !== 'object') return;
     const k = String(e.k == null ? '' : e.k);
-    if (['0', '1', '2', '3', 'h', 'n2'].indexOf(k) < 0) return;
+    if (['0', '1', '2', '3', 'h', 'n2', 'n1'].indexOf(k) < 0) return;
     const h = Math.round(+e.h);
     if (!(isFinite(h) && h >= 1 && h <= 24)) return;
     if (e.d !== 'in' && e.d !== 'out') return;
