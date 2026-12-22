@@ -4470,6 +4470,26 @@ def check_1222_segend(chk, browser, port):
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
+    # 분리 종료(tc)가 켜진 날에도 ＋ 배차 줄 추가한 빈 줄이 맨 아래에 보이고 ✕로 빠진다
+    G = "㊱ ＋ 배차 줄 추가 / 분리 종료(tc) 켜진 날"
+    scenario_state(lambda b: b["2026-12-21"].update({"tc": [{"k": "n1", "h": 22, "d": "out", "f": 5, "t": 7}]}))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    s.page.evaluate("()=>document.getElementById('rowAddBtn').click()")
+    s.page.wait_for_timeout(650)
+    tca = s.page.evaluate("""()=>{const host=document.getElementById('teams');
+      return {note:host.querySelectorAll('[data-tcnote]').length, del:Array.from(host.querySelectorAll('[data-rowdel]')).map(e=>e.getAttribute('data-rowdel')),
+        lastTeam:Array.from(host.querySelectorAll('.team')).filter(r=>!r.classList.contains('r21team')&&!r.classList.contains('sxteam')&&!r.classList.contains('solo')).slice(-1)[0].getAttribute('data-team'),
+        hasSlot:!!host.querySelector('.team[data-team="5"] .nmslot[data-pos="a"]')};}""")
+    chk.add(tca["note"] == 1 and tca["del"] == ["m:5"] and tca["lastTeam"] == "5" and tca["hasSlot"], G,
+            "전반 분리 종료(tc n1) 안내 줄이 있어도 ＋ 배차 줄 추가한 빈 5번째 줄(✕·빈 자리)이 맨 아래에 그대로 보임", str(tca))
+    s.page.evaluate("()=>document.querySelector('#teams [data-rowdel]').click()")
+    s.page.wait_for_timeout(650)
+    tcb = s.page.evaluate("()=>({rows:DP.compute('2026-12-21').teams.length, note:document.querySelectorAll('#teams [data-tcnote]').length})")
+    chk.add(tcb["rows"] == 4 and tcb["note"] == 1, G, "빈 줄 ✕ → 4줄로 돌아가고 분리 종료 안내 줄은 그대로", str(tcb))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
 def run_part(part, args):
     """--part head/tail — 전체 검증을 두 번에 나눠 돌릴 때(실행 시간 300초 제한)"""
     global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ

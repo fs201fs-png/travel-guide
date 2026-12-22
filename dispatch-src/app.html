@@ -4372,6 +4372,10 @@ function tcOutNoteHtml(ph, isLast){
   return '<div class="tcsplit tcnote'+(ed?' movable':'')+'"'+attrs+'><em>🕒 '+esc(tcHourTxt(ph.from))+'</em>'+
          (acts?' <span>'+esc(acts)+'</span>':'')+' <b>'+esc(tail)+'</b>'+extra+'</div>';
 }
+/* 분리 종료(tc) phase 카드 뒤에 붙일 빈 배차 줄([+ 배차 줄 추가]로 늘린 사람 없는 줄) — phase 는 번호가 있는 줄만 그리므로 */
+function tcEmptyTeams(teams){
+  return (teams||[]).filter(function(t){ return (t.a===null||t.a===undefined)&&(t.b===null||t.b===undefined)&&(t.gt===null||t.gt===undefined); });
+}
 /* 중간 퇴근(tc) 한 줄 설명(.tcnote)을 카드 사이의 올바른 자리에 끼워 넣는다.
  * 위 기준 조 카드 N줄 중, tc로 남은 인원 rem명이 차지하는 줄 수 keepRows = Math.ceil(rem/3) 뒤에 설명을 둔다.
  * 예) 12명(4줄) 중 6명 퇴근 → 남은 6명 = 2줄 뒤(2번 카드와 3번 카드 사이) · 3명 퇴근 → 남은 9명 = 3줄 뒤(3번 카드와 4번 카드 사이)
@@ -6257,6 +6261,7 @@ function seg2Html(c){
         ph.teams.forEach(function(t){ tcCards.push({html:seg2RowH(t,s2edTc,true)}); });
         tcDrawnNums=ph.nums;
       });
+      tcEmptyTeams(teams).forEach(function(t){ tcCards.push({html:seg2RowH(t,s2ed)}); });   /* 맨 아래 추가한 빈 줄도 그대로(✕로 뺀다) */
       tcFlushSeg2();
     }else{
       teams.forEach(function(t){ h+=seg2RowH(t,s2ed); });
@@ -6478,6 +6483,7 @@ function renderTeams(c){
       ph.teams.forEach(function(t){ tcN1Cards.push({html:tcPhaseRowHtml(c,t,host,true)}); });
       tcN1Drawn=ph.nums;
     });
+    tcEmptyTeams(c.teams).forEach(function(t){ tcN1Cards.push({html:tcPhaseRowHtml(c,t,host,true)}); });   /* 맨 아래 추가한 빈 줄 */
     tcFlushN1();
   }else if(c.tcHol && c.tcHol.hasTc){
     /* 🕒 공휴일 출퇴근 직접 지정 — 시각별로 나뉜 실제 배차 줄(수정 전·후 phase 모두 1·2·3 편집·호기 버튼)
@@ -6500,6 +6506,7 @@ function renderTeams(c){
       ph.teams.forEach(function(t){ tcHolCards.push({html:tcPhaseRowHtml(c,t,host,true)}); });
       tcHolDrawn=ph.nums;
     });
+    tcEmptyTeams(c.teams).forEach(function(t){ tcHolCards.push({html:tcPhaseRowHtml(c,t,host,true)}); });   /* 맨 아래 추가한 빈 줄 */
     tcFlushHol();
   }else{
     c.teams.forEach(function(t){ h+=rowHtmlT(t); });
