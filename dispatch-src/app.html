@@ -2790,6 +2790,22 @@ function boardSxOf(iso){
   var b=boardOf(iso);
   return b?normSxArr(b.sx):[];
 }
+/* 자동 편성 풀에서 빼는 번호 — 그날 추가 단독 칸(board[iso].sx)에 이미 들어 있는 유효 번호(1~22).
+ *  단독 칸에 선 사람은 자동 편성(조 줄 t · 21시 퇴근 x)에 절대 다시 넣지 않는다(중복 배차 방지).
+ *  갱수 버튼으로 자동 편성을 다시 돌려도 단독 칸 인원은 그대로 단독 칸에만 있다. */
+function sxPoolSet(iso){
+  var ex={};
+  if(!iso) return ex;
+  var b=boardOf(iso);
+  if(!b) return ex;
+  normSxArr(b.sx).forEach(function(n){ if(n!==null&&n!==undefined&&n>=1&&n<=ALL_N) ex[n]=1; });
+  return ex;
+}
+function dropSxFromPresent(iso,list){
+  var ex=sxPoolSet(iso);
+  if(!Object.keys(ex).length) return list;
+  return (list||[]).filter(function(n){ return !ex[n]; });
+}
 function sxRowsHtml(c){
   var arr=normSxArr(c&&c.sx);
   if(!arr.length) return "";
@@ -4795,7 +4811,8 @@ function solveSlots(iso,people,slots,kind){
 /* 그 날 배정 — 상시(2·3조) 6명은 순번 그대로, 자리는 이력으로 배분 */
 function assignDay(iso,dd,picks,kind){
   var teams=[],extra=[],placed={},t;
-  var present=(dd.present||[]).slice();
+  /* 추가 단독 칸(board[iso].sx)에 이미 선 번호는 자동 편성 인원에서 뺀다 */
+  var present=dropSxFromPresent(iso,(dd.present||[]).slice());
   if(kind==="day"){
     var hi=[],lo=[];
     [1,2].forEach(function(ti){ POSN.forEach(function(pos){ hi.push({t:ti+1,pos:pos}); }); });
@@ -4872,7 +4889,7 @@ function isSatDayShift(iso){
   return iso>=SAT_B_ANCHOR && shiftOf(iso)==="day" && dowOf(iso)===6 && !isHoliday(iso);
 }
 function assignSatDay(iso,dd){
-  var present=(dd.present||[]).slice().sort(function(a,b){ return a-b; });
+  var present=dropSxFromPresent(iso,(dd.present||[]).slice().sort(function(a,b){ return a-b; }));
   var nTeams=present.length?Math.min(6,Math.max(1,Math.ceil(present.length/3))):0;
   var start=satBStartOf();
   var bPick=pickSeqCyclic(present,start,nTeams);      /* 3번 자리(왼쪽 아래, b) 순번 */
@@ -4920,7 +4937,8 @@ function pickSeqCyclic(present,start,count){
 }
 /* 야간 평일 편성 — 21시 퇴근 순번 커서 → 각 줄 3번 자리(왼쪽 아래, b) 순번 → 나머지 1번 자리(> 담당, gt)·2번 자리(앞1, a)는 공정 순환·카운터 */
 function assignNightDay(iso,dd){
-  var present=(dd.present||[]).slice().sort(function(a,b){ return a-b; });
+  /* 추가 단독 칸(board[iso].sx)에 이미 선 번호는 조 줄(t)·21시 퇴근(x) 자동 배정에서 뺀다 — 중복 배차 방지 */
+  var present=dropSxFromPresent(iso,(dd.present||[]).slice().sort(function(a,b){ return a-b; }));
   var ni=nightGangInfo(iso)||{g:3};
   var need=nightGangNeed21(ni.g);
   var start=wrapN(CYCLE.earlyP||1,OFF_POOL);
@@ -5218,23 +5236,29 @@ function boardHasBoard(b){
 function applyBoardIn(r){
   var b=boardOf(r.iso);
   if(!boardHasBoard(b)) return;
+  /* 이 기록에 직접 저장된 '배차 자리(t)'가 있는지 — 갱수(g)·추가 단독 칸(sx)·메모(sm)만 있는 기록은
+   * 자동 편성(조 줄·21시 퇴근 명단)을 그대로 둔다(빈 여유(x:[])로 자동 21시 퇴근 명단을 지우지 않게). */
+  var hasRows=Array.isArray(b.t)&&b.t.some(function(row){ return Array.isArray(row); });
+  var hasLists=hasRows||(Array.isArray(b.x)&&b.x.length)||(Array.isArray(b.o)&&b.o.length)||(Array.isArray(b.s)&&b.s.length)||(Array.isArray(b.v)&&b.v.length);
   /* 반장이 [+ 배차 추가]로 맨 아래에 빈 배차 줄을 더했으면 자동 편성 줄 수보다 많아도 그 줄까지 되살린다(board[iso].t · 최대 6줄) */
-  if(Array.isArray(b.t)){
+  if(hasRows && Array.isArray(b.t)){
     for(var xj=r.teams.length; xj<b.t.length && xj<6; xj++){
       if(Array.isArray(b.t[xj])) r.teams.push({no:xj+1,a:null,b:null,gt:null});
     }
   }
-  for(var i=0;i<r.teams.length;i++){
+  for(var i=0; hasRows && i<r.teams.length;i++){
     var row=b.t&&Array.isArray(b.t)?b.t[i]:null;
     if(!Array.isArray(row)) continue;
     r.teams[i].a=numOrNull(row[0]);
     r.teams[i].b=numOrNull(row[1]);
     r.teams[i].gt=numOrNull(row[2]);
   }
-  if(Array.isArray(b.x)) r.extra=b.x.map(numOrNull).filter(function(v){ return v!==null; });
-  if(Array.isArray(b.o)) r.offX=b.o.map(numOrNull).filter(function(v){ return v!==null; });
-  if(Array.isArray(b.s)) r.swaps=swapRawOf(b);
-  if(Array.isArray(b.v)) r.absent=normAbsentArr(b.v);
+  if(hasLists){
+    if(Array.isArray(b.x)) r.extra=b.x.map(numOrNull).filter(function(v){ return v!==null; });
+    if(Array.isArray(b.o)) r.offX=b.o.map(numOrNull).filter(function(v){ return v!==null; });
+    if(Array.isArray(b.s)) r.swaps=swapRawOf(b);
+    if(Array.isArray(b.v)) r.absent=normAbsentArr(b.v);
+  }
   r.edited=true;
 }
 
@@ -5433,6 +5457,7 @@ function planDay(iso){
     var abs={},picks=[],q=CYCLE.seqP,g=0;
     pickStart0=CYCLE.seqP;
     dd.annual.concat(dd.off).forEach(function(n){ abs[n]=1; });
+    Object.keys(sxPoolSet(iso)).forEach(function(k){ abs[k]=1; });   /* 추가 단독 칸 인원은 상시 순번에서도 건너뛴다 */
     while(picks.length<6 && g++<400){ if(!abs[q]) picks.push(q); q=wrapN(q+1,ALL_N); }
     r=assignDay(iso,dd,picks,"day");
     r.kind="day";

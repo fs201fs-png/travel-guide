@@ -20,8 +20,8 @@
  *   DELETE /api/seq?kind=&date= 그 날 순번 지정 해제 · ?all=1 이면 세 가지 모두 자동으로
  *   GET  /api/pulse             10:00·14:00 정기 반영 ICT 스냅샷 읽기
  *   POST /api/pulse             my-ict /api/ict 응답을 받아 스냅샷 저장
- *   GET  /api/hist?date=YYYY-MM-DD[&id=]  그 날 발송된 알림 스냅샷 이력(hist:{iso}) — 알림 보낸 순간의 페이지
- *   POST /api/hist              (헤더 x-board-pin) 알림 없이 지금 화면을 확정본 페이지로 저장 {date,p,sum,ctx}
+ *   GET  /api/hist?date=YYYY-MM-DD[&id=]  그 날 발송된 알림 스냅샷 이력(hist:{iso}) — 알림 보낸 순간의 페이지 (같은 날·같은 시점 p 는 최신 1개만)
+ *   POST /api/hist              (헤더 x-board-pin) 알림 없이 지금 화면을 확정본 페이지로 저장 {date,p,sum,ctx} — 같은 p 기존 항목은 교체(최신 1개 유지)
  *   GET  /api/health            상태 확인
  *
  *  ── 웹 푸시(앱 알림) ──
@@ -680,7 +680,13 @@ async function histAdd(env, rec) {
     sum: String(rec.sum || '').slice(0, 160),
     ctx: (rec.ctx && typeof rec.ctx === 'object') ? rec.ctx : null
   };
-  let items = h.items.concat([item]);
+  /* 같은 날·같은 시점(p: day · n1 야·전 · n2 야·후)은 최신 1개만 남긴다 — 기존 같은 p 항목은 교체하고
+   *  맨 뒤(가장 최근)로 옮긴다. 다른 날짜·다른 p·과거 확정본은 건드리지 않는다.
+   *  기존에 실제 발송본(auto1400·auto2200·manual)이 있었는데 새 항목이 점검용 저장본(saved)으로 교체하면
+   *  그 날은 이미 발송이 나간 날이므로 sentCarry 로 표시해 연차달력 발송 확정(sent)이 풀리지 않게 한다. */
+  const sameP = h.items.filter(function (x) { return x.p === item.p; });
+  if (item.src === 'saved' && sameP.some(lsHasSentItemS)) item.sentCarry = 1;
+  let items = h.items.filter(function (x) { return x.p !== item.p; }).concat([item]);
   if (items.length > HIST_MAX_ITEMS) items = items.slice(items.length - HIST_MAX_ITEMS);
   try { await env.BOARD_KV.put(histKeyOf(iso), JSON.stringify({ rev: (h.rev || 0) + 1, date: iso, items: items })); }
   catch (e) { return null; }
@@ -1710,7 +1716,7 @@ async function postLeaveState(env, payload) {
  *   - 오늘~+14일은 KV hist:{날짜} 에 실제 발송본(auto1400 · auto2200 · manual)이 있는 날만 확정(hhmm).
  *     점검용 저장본(src:'saved')은 발송이 아니라서 빼고 본다.
  * 이 지도는 leave-cal state 의 sent 필드로 함께 넘어가서 앱이 순번을 계산할 때 쓴다. */
-function lsHasSentItemS(x) { return !!(x && x.src && x.src !== 'saved'); }
+function lsHasSentItemS(x) { return !!(x && x.src && (x.src !== 'saved' || x.sentCarry === 1)); }
 const LS_SENT_BACK = 7;      /* 지난 날 발송본도 실제 휴무 역산에 쓰려고 오늘-7일까지 hist 를 본다 */
 async function lsSentInfoS(env, today) {
   const map = {}, items = {};
@@ -3023,7 +3029,13 @@ export default {
         const hasTkey0 = Object.prototype.hasOwnProperty.call(body, 't');
         const hasMemo0 = Object.prototype.hasOwnProperty.call(body, 'memo');
         const hasSm0 = Object.prototype.hasOwnProperty.call(body, 'sm');
-        if (!hasTkey0 && (hasMemo0 || hasSm0)) {
+        /* 메모만 저장 — 본문에 date·at·by·memo·sm 외에 배차·지정 키(t·g·e·e1·te·tc·lt·n2·t2·sx·x·o·s·v)가
+         * 하나도 없을 때만. 갱수(g)·빠른 갱수 바·단독 칸(sx)만 바꾸는 저장(t 없음 + sm 포함)은
+         * 아래 boardRec 경로로 가야 g·sx 가 실제로 저장된다(memoRecOf 는 메모 외에는 전부 옛 값 유지). */
+        const memoOnly0 = !hasTkey0 && (hasMemo0 || hasSm0) && Object.keys(body).every(function (k) {
+          return k === 'date' || k === 'at' || k === 'by' || k === 'memo' || k === 'sm';
+        });
+        if (memoOnly0) {
           const prev0 = (st.board || {})[date] || null;
           const mr0 = memoRecOf(prev0, body);
           const mv0 = mr0.memo;

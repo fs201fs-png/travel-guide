@@ -126,6 +126,7 @@ def worker_test_source():
                 "ictNightEndCalc, ictBandGangsS, ictShiftAddH, ictSunAutoEndsS, nightInfoServer, sunInfoServer, nightRestGangsS, "
                 "pushMsgFor, pushTargets, runSlot, dispatchCheck, dispatchPreCheck, target1400S, resWorkdayS, ictPack, "
                 "weAutoGangsS, satInfoServer, cronRouteS, histAdd, readHist, snapCtxServer, cleanSnapCtx, snapViewOfUrl, histPrune, "
+                "lsHasSentItemS, lsSentInfoS, "
                 "boardRec, memoRecOf, cleanMemo, cleanSM, cleanSX, hostRec, ictWatchRun, pushManualMsg, PUSH_TAG, ICT_PUSH_ENABLED, PRECHECK_PUSH_ENABLED };\n")
         WORKER_TEST_SRC = src
     return WORKER_TEST_SRC
@@ -1841,6 +1842,40 @@ SNAP_WORKER_JS = r"""async ({fix, seqKv, ict2})=>{
   const h24 = JSON.parse(e24.kv['hist:2026-12-20'] || 'null');
   out.saveHist = h24 ? { n:h24.items.length, src:h24.items[0].src, hasCtx:!!h24.items[0].ctx } : null;
   out.saveKeys = Object.keys(e24.kv).sort();
+  /* ---- ㊴ hist 같은 날·같은 시점(p) 최신 1개 유지 — 교체·과거 보존·발송 확정(sent) 유지 ---- */
+  const mkHistEnv = (kv0)=>{ const kv=Object.assign({}, kv0||{}); const env={ BOARD_KV:{ get: async k=>(k in kv)?kv[k]:null, put: async(k,v)=>{kv[k]=v;}, delete: async k=>{delete kv[k];},
+    list: async (opt)=>({keys:Object.keys(kv).filter(k=>!opt||!opt.prefix||k.indexOf(opt.prefix)===0).sort().map(name=>({name})), list_complete:true}) } }; return {env,kv}; };
+  const ctxH = { leave: fix.leave.data, ict: {base:'',days:9,schedule:[],vessels:[],yardShift:0}, boards:{}, board:null, yard:null, host:null, anch:{auto:{},sat:{},night:{}} };
+  const eh = mkHistEnv({});
+  const ih1 = await m.histAdd(eh.env, { date:'2026-12-22', p:'n1', src:'auto1400', title:'14:00', ctx: ctxH });
+  const ih2 = await m.histAdd(eh.env, { date:'2026-12-22', p:'n1', src:'manual', title:'14:21', ctx: ctxH });
+  const ih3 = await m.histAdd(eh.env, { date:'2026-12-22', p:'n2', src:'auto2200', title:'22:00', ctx: ctxH });
+  const hdA = JSON.parse(eh.kv['hist:2026-12-22']);
+  out.hd_a = { n:hdA.items.length, ps:hdA.items.map(x=>x.p), srcs:hdA.items.map(x=>x.src), ids:hdA.items.map(x=>x.id),
+    n2idOk: !!(ih3 && hdA.items.some(x=>x.id===ih3.id && x.p==='n2')), replId: ih2 && ih2.id };
+  const ih4 = await m.histAdd(eh.env, { date:'2026-12-22', p:'n1', src:'saved', title:'수정본', ctx: ctxH });
+  const hdB = JSON.parse(eh.kv['hist:2026-12-22']);
+  out.hd_b = { n:hdB.items.length, ps:hdB.items.map(x=>x.p), srcs:hdB.items.map(x=>x.src), ids:hdB.items.map(x=>x.id),
+    lastId: hdB.items[hdB.items.length-1].id, lastIdIsNew: !!(ih4 && hdB.items[hdB.items.length-1].id===ih4.id),
+    carry: hdB.items.map(x=>x.sentCarry===1), n1: hdB.items.filter(x=>x.p==='n1').length };
+  const sentE = await m.lsSentInfoS(eh.env, '2026-12-22');
+  out.hd_sent = { has22: Object.prototype.hasOwnProperty.call(sentE.map, '2026-12-22'), val: sentE.map['2026-12-22'] || null,
+    n1flag: hdB.items.map(x=>m.lsHasSentItemS(x)) };
+  /* 점검용 저장본만 있는 날은 발송 확정이 아니다 */
+  const eh2 = mkHistEnv({});
+  await m.histAdd(eh2.env, { date:'2026-12-23', p:'n1', src:'saved', title:'저장본만', ctx: ctxH });
+  await m.histAdd(eh2.env, { date:'2026-12-23', p:'n1', src:'saved', title:'저장본만2', ctx: ctxH });
+  const hdC = JSON.parse(eh2.kv['hist:2026-12-23']);
+  const sentC = await m.lsSentInfoS(eh2.env, '2026-12-23');
+  out.hd_savedonly = { n:hdC.items.length, srcs:hdC.items.map(x=>x.src), carry: hdC.items.map(x=>x.sentCarry===1),
+    sent: Object.prototype.hasOwnProperty.call(sentC.map, '2026-12-23') };
+  /* 과거 다른 날짜 hist 는 바이트 그대로 — 같은 날 다른 p 도 서로 남는다 */
+  const keep21 = JSON.stringify({rev:5, date:'2026-12-21', items:[{id:'old1', at:'2026-12-21T05:00:00.000Z', hhmm:'14:00', date:'2026-12-21', p:'n1', src:'auto1400', title:'t', body:'', sum:'', ctx:null},{id:'old2', at:'2026-12-21T13:00:00.000Z', hhmm:'22:00', date:'2026-12-21', p:'n2', src:'auto2200', title:'t', body:'', sum:'', ctx:null}]});
+  const eh3 = mkHistEnv({ 'hist:2026-12-21': keep21 });
+  await m.histAdd(eh3.env, { date:'2026-12-22', p:'n2', src:'manual', title:'오늘 n2', ctx: ctxH });
+  await m.histAdd(eh3.env, { date:'2026-12-22', p:'n1', src:'auto1400', title:'오늘 n1', ctx: ctxH });
+  const hdD = JSON.parse(eh3.kv['hist:2026-12-22'] || 'null');
+  out.hd_keep = { pastSame: eh3.kv['hist:2026-12-21'] === keep21, todayPs: hdD ? hdD.items.map(x=>x.p) : null, todayN: hdD ? hdD.items.length : -1 };
   return out;
 }"""
 
@@ -1929,13 +1964,14 @@ def check_snap_history(chk, browser, port):
             and all(m.get("url") == "/?d=2026-12-21&snap=" + m["snap"]["id"] for m in man), G,
             "반장 수동 발송 3번(/api/push/send + snap) → 각각 새 페이지 id · URL = /?d=..&snap=id",
             str([m.get("url", "")[:44] for m in man]))
-    chk.add(h2 and h2["n"] == 5 and h2["ps"] == ["n1", "n2", "n1", "n1", "n1"] and len(set(h2["ids"])) == 5, G,
-            "하루에 3~5번 발송 → hist 에 5페이지 누적(발송 순서 유지 · id 중복 없음)", str(h2)[:180] if h2 else "")
+    chk.add(h2 and h2["n"] == 2 and h2["ps"] == ["n2", "n1"] and h2["srcs"] == ["auto2200", "manual"]
+            and len(set(h2["ids"])) == 2 and h2["ids"][1] == (man[-1].get("snap") or {}).get("id"), G,
+            "같은 p(n1) 반장 수동 발송 3번 → 쌓지 않고 n1 최신 1개로 교체 · n2 는 그대로 (항목 2개: n2·n1 · id 중복 없음)", str(h2)[:200] if h2 else "")
     chk.add(h2 and h2["hostCtx"] and h2["hostCtx"].get("h", {}).get("1a") == 3, G,
             "수동 스냅샷 ctx 에 그 순간 호기·배차 반영", str(h2["hostCtx"])[:120] if h2 else "")
     hg, ho = wr["histGet"], wr["histOne"]
-    chk.add(hg.get("ok") and len(hg.get("items") or []) == 5 and ho.get("ok") and (ho.get("item") or {}).get("id") == h2["ids"][0], G,
-            "GET /api/hist?date= → 5페이지 · &id= → 그 한 페이지", str(len(hg.get("items") or [])) + " / " + str((ho.get("item") or {}).get("id")))
+    chk.add(hg.get("ok") and len(hg.get("items") or []) == 2 and ho.get("ok") and (ho.get("item") or {}).get("id") == h2["ids"][0], G,
+            "GET /api/hist?date= → 2페이지(같은 p 1개) · &id= → 그 한 페이지", str(len(hg.get("items") or [])) + " / " + str((ho.get("item") or {}).get("id")))
     chk.add(wr["histBad"] == 400, G, "GET /api/hist 날짜 형식 오류 → 400", str(wr["histBad"]))
     chk.add(wr["keptBoard"] and wr["keptSeq"] and all(k in wr["keys"] for k in ("board", "seq_anchors", "hist:2026-12-21")), G,
             "기존 KV board·seq_anchors 그대로 (hist 별도 키에만 씀)", str(wr["keys"]))
@@ -1947,6 +1983,26 @@ def check_snap_history(chk, browser, port):
     chk.add(wr["saveNoPin"] == 403 and sv.get("ok") and sv.get("src") == "saved" and sv.get("p") == "day"
             and wr["saveHist"] and wr["saveHist"]["n"] == 1 and wr["saveHist"]["hasCtx"] and "board" in wr["saveKeys"], G,
             "POST /api/hist — PIN 없으면 403 · PIN 있으면 알림 없이 저장본(src=saved) 1페이지 추가", str(sv) + " " + str(wr["saveHist"]))
+
+    # ---------- ㊴ hist 같은 날·같은 시점(p) 최신 1개만 — 교체 · 과거 보존 · 발송 확정(sent) 유지 ----------
+    G2 = "㊴ hist 같은 날·같은 시점(p) 최신 1개 유지"
+    hda = wr["hd_a"]
+    chk.add(hda["n"] == 2 and hda["ps"] == ["n1", "n2"] and hda["srcs"] == ["manual", "auto2200"]
+            and hda["n2idOk"] and hda["replId"] in hda["ids"], G2,
+            "같은 날 같은 p(n1): auto1400 → manual 로 다시 넣으면 n1 은 최신 1개로 교체(새 id) · 다른 p(n2) 는 그대로 — 항목 2개(n1·n2)", str(hda)[:200])
+    hdb = wr["hd_b"]
+    chk.add(hdb["n"] == 2 and hdb["ps"] == ["n2", "n1"] and hdb["srcs"] == ["auto2200", "saved"]
+            and hdb["n1"] == 1 and hdb["lastIdIsNew"], G2,
+            "POST /api/hist 저장본(saved, p=n1) 이 기존 n1(manual) 을 교체하고 맨 뒤(최신)로 · n2(auto2200) 는 그대로 — p당 1개", str(hdb)[:220])
+    hds = wr["hd_sent"]
+    chk.add(hdb["carry"] == [False, True] and hds["has22"] and hds["n1flag"] == [True, True], G2,
+            "발송본이 있었던 p(n1) 가 저장본(saved)으로 교체돼도 sentCarry 로 발송 확정(sent) 유지", str(hds)[:200])
+    hdso = wr["hd_savedonly"]
+    chk.add(hdso["n"] == 1 and hdso["srcs"] == ["saved"] and hdso["carry"] == [False] and hdso["sent"] is False, G2,
+            "점검용 저장본(src=saved)만 있는 날은 1개만 남기고 발송 확정(sent)으로 치지 않는다", str(hdso)[:200])
+    hdk = wr["hd_keep"]
+    chk.add(hdk["pastSame"] is True and hdk["todayN"] == 2 and hdk["todayPs"] == ["n2", "n1"], G2,
+            "다른 날짜(과거 hist:2026-12-21)는 바이트 그대로 무손상 · 같은 날 n1·n2 는 둘 다 남는다", str(hdk)[:200])
 
     # ---------- 2) 앱: 반장이 보내기 → 새 이력 탭 · 발송 확정본 페이지(읽기 전용) ----------
     def tab_labels(info):
@@ -4749,6 +4805,142 @@ def check_1222b(chk, browser, port):
     chk.add(len(c2["working"]) == 14 and c2["sxW"] == [] and c2["sub"] == "출근 14명 · 🕘 21시 2명", G,
             "21시 퇴근(x [12,13])이 있는 날 — 같은 번호 sx 는 다시 세지 않음(출근 14명 · 🕘 21시 2명)",
             f"n={len(c2['working'])} sxW={c2['sxW']} sub={c2['sub']}")
+    s.close()
+
+    # ---------- ㊴ 단독 칸(sx) 인원 자동 편성 제외 — 갱수 버튼(4~5갱 · 3갱 · 2갱) 중복 배차 방지 ----------
+    G = "㊴ 단독 칸(sx) 자동 편성 제외 / 12-22 (sx [12,13] · 출근 14명)"
+    SX_JS = """(iso)=>{const c=DP.compute(iso); const sg=c.seg2||{};
+      const t=[],x=[],sx=(c.sx||[]).filter(v=>v);
+      c.teams.forEach(tm=>[tm.a,tm.b,tm.gt].forEach(v=>{ if(v) t.push(v); }));
+      (c.extra||[]).forEach(v=>{ if(v) x.push(v); });
+      const all=t.concat(x).concat(sx); const cnt={}; all.forEach(n=>{ cnt[n]=(cnt[n]||0)+1; });
+      const t2=[]; (sg.teams||[]).forEach(tm=>[tm.a,tm.b,tm.gt].forEach(v=>{ if(v) t2.push(v); }));
+      const b=DP.state().L.board[iso]||{};
+      return {t:t, x:x, sx:sx, sxW:(c.sxW||[]).slice(), working:c.working.slice(), teams:c.teams.map(tm=>[tm.a,tm.b,tm.gt]),
+        dup: Object.keys(cnt).filter(k=>cnt[k]>1).map(Number), allN: all.length, uniq: Object.keys(cnt).length,
+        inTx12: t.indexOf(12)>=0||x.indexOf(12)>=0, inTx13: t.indexOf(13)>=0||x.indexOf(13)>=0,
+        inSeg2: t2.indexOf(12)>=0||t2.indexOf(13)>=0,
+        rows:c.teams.length, blanks:(c.teams||[]).reduce((a,tm)=>a+[tm.a,tm.b,tm.gt].filter(v=>!v).length,0),
+        sub:((document.getElementById('teamSub')||{}).innerText||''), g:b.g, bsx:b.sx||null, bsm:b.sm||{}, bt:b.t||null,
+        seg2mode:sg.mode, teamsN:c.teams.length, seg2N:(sg.teams||[]).length,
+        qbOn:[...document.querySelectorAll('#editQuickBar .qbtn.on')].map(e=>e.getAttribute('data-qg'))};}"""
+    SM_1222 = {"sx_1a": "22시10분 파킹", "sx_2a": "20시30분 승무"}
+
+    # A: 12/22 원래 모습(sx [12,13] + 수기 4줄)에서 4~5갱 → 3갱 → 2갱 버튼을 차례로 누른다
+    scenario_state(lambda b: b.__setitem__("2026-12-22", {"g": "n3-5", "t": sx_rows_1222, "x": [], "o": [], "s": [], "sx": [12, 13], "sm": SM_1222}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    p0 = s.page.evaluate(SX_JS, "2026-12-22")
+    chk.add(p0["dup"] == [] and p0["sub"] == "출근 14명" and p0["inTx12"] is False and p0["inTx13"] is False, G,
+            "기준 화면(수기 4줄 + 단독 12·13) — 중복 0건 · 출근 14명", f"dup={p0['dup']} sub={p0['sub']}")
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qkind=\"night\"][data-qseg=\"1\"][data-qg=\"4\"]').click()")
+    s.page.wait_for_timeout(800)
+    p1 = s.page.evaluate(SX_JS, "2026-12-22")
+    chk.add(p1["g"] == "n4-5" and p1["qbOn"] == ["4"] and p1["bt"] is None, G,
+            "[4~5갱] 클릭 → board.g 'n4-5' · 수기 자리(t)는 비우고 자동 편성으로", f"g={p1['g']} qbOn={p1['qbOn']} bt={p1['bt'] is not None}")
+    chk.add(p1["dup"] == [] and p1["allN"] == p1["uniq"] and p1["inTx12"] is False and p1["inTx13"] is False, G,
+            "[4~5갱] 자동 편성 — 모든 번호(1~22)가 조 줄(t)+21시(x)+단독 칸(sx) 전체에서 최대 1번 · 12·13은 t·x에 없음",
+            f"dup={p1['dup']} all={p1['allN']} uniq={p1['uniq']} teams={p1['teams']}")
+    chk.add(p1["sx"] == [12, 13] and p1["sxW"] == [12, 13] and len(p1["bsm"]) == 2 and p1["bsx"] == [12, 13], G,
+            "[4~5갱] 단독 칸 sx [12,13]·메모 sm 그대로 유지(사라지거나 중복되지 않음)", f"sx={p1['sx']} sxW={p1['sxW']} sm={list(p1['bsm'].keys())}")
+    chk.add(p1["sub"].startswith("출근 14명") and len(p1["working"]) == 14 and p1["working"].count(12) == 1 and p1["working"].count(13) == 1 and p1["rows"] == 5, G,
+            "[4~5갱] 합산 출근 14명 유지(자동 편성 12명 + 단독 2명) · 야간 5줄 틀",
+            f"sub={p1['sub']} working={p1['working']} rows={p1['rows']} blanks={p1['blanks']}")
+    s.view("2026-12-22", "n2")
+    p1n = s.page.evaluate(SX_JS, "2026-12-22")
+    chk.add(p1n["inSeg2"] is False and p1n["dup"] == [] and p1n["sub"].startswith("출근 14명"), G,
+            "[4~5갱] 야·후(후반) 배차에도 12·13 없음 · 중복 0건 · 출근 14명", f"seg2={p1n['teams']} sub={p1n['sub']}")
+    s.view("2026-12-22", "n1")
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qkind=\"night\"][data-qseg=\"1\"][data-qg=\"3\"]').click()")
+    s.page.wait_for_timeout(800)
+    p2 = s.page.evaluate(SX_JS, "2026-12-22")
+    chk.add(p2["g"] == "n3-5" and p2["dup"] == [] and p2["inTx12"] is False and p2["inTx13"] is False, G,
+            "[3갱] 클릭 — board.g 'n3-5' · 중복 0건 · 12·13은 t·x에 없음", f"g={p2['g']} dup={p2['dup']} teams={p2['teams']} x={p2['x']}")
+    chk.add(len(p2["x"]) == 2 and 12 not in p2["x"] and 13 not in p2["x"] and p2["sub"].startswith("출근 14명") and "21시 2명" in p2["sub"] and len(p2["working"]) == 14, G,
+            "[3갱] 21시 퇴근 2명(단독 칸 인원 제외) + 조 줄 10명 + 단독 2명 = 출근 14명 · 🕘 21시 2명",
+            f"sub={p2['sub']} x={p2['x']} rows={p2['rows']} working={p2['working']}")
+    chk.add(p2["sx"] == [12, 13] and len(p2["bsm"]) == 2 and p2["bsx"] == [12, 13], G,
+            "[3갱] 단독 칸 sx [12,13]·메모 sm 그대로 유지", f"sx={p2['sx']} sm={list(p2['bsm'].keys())}")
+    s.page.evaluate("()=>document.querySelector('#editQuickBar [data-qkind=\"night\"][data-qseg=\"1\"][data-qg=\"2\"]').click()")
+    s.page.wait_for_timeout(800)
+    p3 = s.page.evaluate(SX_JS, "2026-12-22")
+    chk.add(p3["g"] == "n2-5" and p3["dup"] == [] and p3["inTx12"] is False and p3["inTx13"] is False and p3["sx"] == [12, 13] and len(p3["bsm"]) == 2, G,
+            "[2갱] 클릭 — board.g 'n2-5' · 중복 0건 · 12·13은 t·x에 없음 · 단독 칸·메모 유지",
+            f"g={p3['g']} dup={p3['dup']} teams={p3['teams']} x={p3['x']} sx={p3['sx']}")
+    chk.add(p3["sub"].startswith("출근 " + str(len(p3["working"])) + "명") and len(p3["working"]) == len(set(p3["working"])) and p3["allN"] == p3["uniq"], G,
+            "[2갱] 출근 N명 = 조 줄+21시+단독 칸 합산(중복 없음) — 연차달력 갱수 정원에 따라 인원이 바뀔 수 있음",
+            f"sub={p3['sub']} working={p3['working']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # B: 수기 자리(t) 없이 g 만 저장된 상태(갱수 버튼 직후) — compute 만으로도 중복 0 · 출근 14명
+    scenario_state(lambda b: b.__setitem__("2026-12-22", {"g": "n4-5", "x": [], "o": [], "s": [], "sx": [12, 13], "sm": SM_1222}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    b1 = s.page.evaluate(SX_JS, "2026-12-22")
+    chk.add(b1["dup"] == [] and b1["inTx12"] is False and b1["inTx13"] is False and b1["sxW"] == [12, 13] and b1["sub"].startswith("출근 14명") and len(b1["working"]) == 14, G,
+            "g='n4-5' 만 있는 기록(sx [12,13]) — 자동 편성 12명 + 단독 2명 = 출근 14명 · 중복 0건",
+            f"dup={b1['dup']} teams={b1['teams']} sub={b1['sub']}")
+    s.close()
+    scenario_state(lambda b: b.__setitem__("2026-12-22", {"g": "n3-5", "x": [], "o": [], "s": [], "sx": [12, 13]}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    b2 = s.page.evaluate(SX_JS, "2026-12-22")
+    chk.add(b2["dup"] == [] and len(b2["x"]) == 2 and 12 not in b2["x"] and 13 not in b2["x"] and len(b2["working"]) == 14 and "출근 14명" in b2["sub"], G,
+            "g='n3-5' 만 있는 기록(sx [12,13]) — 21시 퇴근 2명(12·13 제외) + 조 10명 + 단독 2명 = 출근 14명",
+            f"x={b2['x']} teams={b2['teams']} sub={b2['sub']}")
+    s.close()
+
+    # C: 주간(평일 자동 편성 · 토요일 편성)에서도 단독 칸 인원은 조 줄에 넣지 않는다
+    scenario_state(lambda b: b.__setitem__("2026-12-18", {"sx": [12, 13]}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-18 10:00")
+    s.view("2026-12-18", "day")
+    c1 = s.page.evaluate(SX_JS, "2026-12-18")
+    chk.add(c1["dup"] == [] and c1["inTx12"] is False and c1["inTx13"] is False and c1["sx"] == [12, 13] and len(c1["working"]) == len(set(c1["working"])), G,
+            "주간 평일(12-18) 자동 편성에서도 sx [12,13] 은 조 줄에 넣지 않음(중복 0건)",
+            f"dup={c1['dup']} teams={c1['teams']} working={c1['working']}")
+    s.close()
+    scenario_state(lambda b: b.__setitem__("2026-12-19", {"sx": [12, 13]}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-19 10:00")
+    s.view("2026-12-19", "day")
+    c2 = s.page.evaluate(SX_JS, "2026-12-19")
+    chk.add(c2["dup"] == [] and c2["inTx12"] is False and c2["inTx13"] is False and c2["sx"] == [12, 13] and len(c2["working"]) == len(set(c2["working"])), G,
+            "토요일(12-19) 자동 편성에서도 sx [12,13] 은 조 줄에 넣지 않음(중복 0건)",
+            f"dup={c2['dup']} teams={c2['teams']} working={c2['working']}")
+    s.close()
+
+    # D: worker POST /api/board — 빠른 갱수 바(t 없음 + sm 포함) 는 메모 전용(memoRecOf)으로 빠지지 않고 g·sx 를 실제로 저장
+    Gw = "㊴ worker POST /api/board — t 없이 g·sx 를 바꾸는 저장(빠른 갱수 바)이 g·sx 를 실제로 저장"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-22 15:00")
+    wr = s.page.evaluate("""async()=>{const m=await import('/__worker_test.mjs?'+Date.now());
+      const rec0={t:[[17,8,7],[2,9,14],[4,10,5],[1,11,6]],x:[],o:[],s:[],g:'n3-5',sm:{sx_1a:'22시10분 파킹',sx_2a:'20시30분 승무'},sx:[12,13],at:'2026-12-22T09:00:00.000Z',by:'반장'};
+      const other={g:'n2-0',t:[[16,12,1],[6,13,17],[7,14,2]],x:[8,9,10,11],at:'2026-12-21T08:00:00.000Z',by:'반장'};
+      const kv={board: JSON.stringify({rev:9, board:{'2026-12-21':other,'2026-12-22':rec0}, yard:{'2026-12-22':{y:[],at:'x'}}, host:{'2026-12-22':{h:{'1a':1}}}})};
+      const env={BOARD_KV:{get:async k=>(k in kv)?kv[k]:null, put:async(k,v)=>{kv[k]=v;}}};
+      const post=async(body)=>await (await m.default.fetch(new Request('https://w.test/api/board',{method:'POST',headers:{'content-type':'application/json','x-board-pin':'1234'},body:JSON.stringify(body)}),env)).json();
+      const r1=await post({date:'2026-12-22', x:[], o:[], s:[], v:[], at:'2026-12-22T11:00:00.000Z', g:'n4-5', sm:{sx_1a:'22시10분 파킹',sx_2a:'20시30분 승무'}, sx:[12,13]});
+      const b1=JSON.parse(kv.board); const d1=b1.board['2026-12-22'];
+      const r2=await post({date:'2026-12-22', at:'2026-12-22T11:01:00.000Z', sm:{sx_1a:'바뀐 메모'}});
+      const b2=JSON.parse(kv.board); const d2=b2.board['2026-12-22'];
+      const r3=await post({date:'2026-12-22', at:'2026-12-22T11:02:00.000Z', t:[[17,8,7],[2,9,14],[4,10,5],[1,11,6]], x:[], o:[], s:[], g:'n3-5', sm:{sx_1a:'바뀐 메모',sx_2a:'20시30분 승무'}, sx:[12,13]});
+      const b3=JSON.parse(kv.board);
+      return {r1ok:!!r1.ok, d1g:d1.g, d1sx:d1.sx, d1sm:d1.sm, d1hasT:('t' in d1), d1at:d1.at,
+        r2ok:!!r2.ok, d2g:d2.g, d2sx:d2.sx, d2sm:d2.sm,
+        other21: b1.board['2026-12-21'], yard: b1.yard, host: b1.host,
+        d3t:b3.board['2026-12-22'].t, d3sx:b3.board['2026-12-22'].sx, d3g:b3.board['2026-12-22'].g, rev:b3.rev};
+    }""")
+    chk.add(wr["r1ok"] and wr["d1g"] == "n4-5" and wr["d1sx"] == [12, 13] and (wr["d1sm"] or {}).get("sx_1a") == "22시10분 파킹" and wr["d1hasT"] is False, Gw,
+            "빠른 갱수 바 POST(t 없음 + sm) → 메모 전용이 아니라 boardRec 경로로 가 g 'n4-5'·sx [12,13]·sm 저장 · 수기 t 는 비움(자동 편성)",
+            str({k: wr[k] for k in ("r1ok", "d1g", "d1sx", "d1hasT")}))
+    chk.add(wr["r2ok"] and wr["d2g"] == "n4-5" and wr["d2sx"] == [12, 13] and (wr["d2sm"] or {}).get("sx_1a") == "바뀐 메모", Gw,
+            "진짜 메모만 저장(date·at·sm) → memoRecOf 로 g 'n4-5'·sx [12,13] 유지하고 메모만 바꿈",
+            str({k: wr[k] for k in ("r2ok", "d2g", "d2sx", "d2sm")})[:200])
+    chk.add(wr["other21"] == {"g": "n2-0", "t": [[16, 12, 1], [6, 13, 17], [7, 14, 2]], "x": [8, 9, 10, 11], "at": "2026-12-21T08:00:00.000Z", "by": "반장"}
+            and wr["yard"] == {"2026-12-22": {"y": [], "at": "x"}} and wr["host"] == {"2026-12-22": {"h": {"1a": 1}}}, Gw,
+            "POST /api/board 는 그 날만 바꾼다 — 과거 21일 기록·야드카·호기 그대로", str(wr["other21"])[:120])
+    chk.add(wr["d3t"] == [[17, 8, 7], [2, 9, 14], [4, 10, 5], [1, 11, 6]] and wr["d3sx"] == [12, 13] and wr["d3g"] == "n3-5", Gw,
+            "수기 t 를 다시 보내면 그대로 저장(원래 12/22 기록 복원 가능 · rev 증가)", str({k: wr[k] for k in ("d3t", "d3sx", "d3g", "rev")})[:200])
     s.close()
 
 
