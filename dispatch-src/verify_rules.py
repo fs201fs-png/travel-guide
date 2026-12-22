@@ -76,6 +76,8 @@
      · 누르면 그날 수동 자리 덮어쓰기(t·x·o·s·v·t2·n2)를 비우고 새 갱수 기준 자동 배차(순번 규칙 전체)를 즉시 재계산·저장 (메모 sm·단독 칸 sx·e/te/tc/lt 유지)
   ㉖ ✏️ 편집 ON [+ 단독 추가] — 교대자 없는 1명 단독 칸(board[iso].sx, 최대 6칸, 빈 칸 null 유지) + 이름 오른쪽 개별 메모(sx_1a…) · 빈 칸은 ✕로 제거 ·
      조원 화면 읽기 전용 · worker boardRec/cleanSX/memoRecOf sx 보존 · 화면에 '독수리' 글자 없음
+  ㊳ 추가 단독 칸(board[iso].sx) 인원 합산 — 상단 출근 N명 · 근거 문구 · 야·후 '전반과 동일 · N명 그대로' 에 sx 유효 인원 포함
+     (12/22 4줄 12명 + sx 12·13 = 출근 14명 · 조원·반장 화면 · 중복 번호 방어: 조 줄 번호·반복·빈 칸·21시 퇴근 겹침은 한 번만)
   참고: ㉕㉖ 묶음은 `python3 verify_rules.py --only-quickbar` / 생략은 `--skip-quickbar` 로도 돌릴 수 있다(기본 실행은 전부 포함).
 
 원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
@@ -4666,6 +4668,87 @@ def check_1222b(chk, browser, port):
     chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2[1][0] is None and r2[4][1] == 1, G,
             "추가한 빈 줄의 빈 자리에서 드래그해 전반 2줄 2번 자리(1) 위에 드롭 → 1님이 빈 줄로 이동", str(r2))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㊳ 추가 단독 칸(board[iso].sx) 인원 합산 — 출근 N명 · 전반과 동일 N명 그대로 ----------
+    G = "㊳ 단독 칸 인원 합산 / 12-22 야간 평일 (4줄 12명 + sx 12·13 = 출근 14명)"
+    sx_rows_1222 = [[17, 8, 7], [2, 9, 14], [4, 10, 5], [1, 11, 6]]
+    SUB_JS = """(iso)=>{const c=DP.compute(iso); const T=(s)=>{const e=document.querySelector(s); return e?(e.innerText||'').replace(/\\s+/g,' ').trim():'';};
+      const ts=document.getElementById('teamSub'), card=document.getElementById('boardCard');
+      const tr=ts?ts.getBoundingClientRect():null, cr=card?card.getBoundingClientRect():null;
+      return {working:c.working.slice(), sxW:(c.sxW||[]).slice(), sx:(c.sx||[]).slice(),
+        sub:T('#teamSub'), seg2head:T('.seg2head'), basis:T('#dayBasis'), webhead:T('#dayBasis .wehead'),
+        tsOverflow:(tr&&cr)?(tr.right>cr.right-12+0.5):null, tsScroll:ts?[ts.scrollWidth,ts.clientWidth]:null,
+        sxRows:document.querySelectorAll('#teams .sxteam').length};}"""
+
+    # A-1: sx 없는 날 — 기존 인원 그대로(회귀 없음)
+    scenario_state(lambda b: b.__setitem__("2026-12-22", {"g": "n3-5", "t": sx_rows_1222, "x": [], "o": [], "s": []}))
+    s = Session(browser, port, lead=False, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    a0 = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add(len(a0["working"]) == 12 and a0["sxW"] == [] and a0["sub"] == "출근 12명" and a0["sxRows"] == 0, G,
+            "sx 없는 날(12/22 4줄 12명) — 출근 12명 그대로 · 단독 칸 0줄", f"n={len(a0['working'])} sub={a0['sub']} sxRows={a0['sxRows']}")
+    s.view("2026-12-22", "n2")
+    a0n = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add("전반과 동일 · 12명 그대로" in a0n["seg2head"] and a0n["sub"] == "출근 12명", G,
+            "sx 없는 날 야·후 — 상단 출근 12명 · '전반과 동일 · 12명 그대로'", f"{a0n['sub']} | {a0n['seg2head']}")
+    s.close()
+
+    # A-2: sx [12, 13] — 조원 화면 야·전 · 야·후
+    scenario_state(lambda b: b.__setitem__("2026-12-22", {"g": "n3-5", "t": sx_rows_1222, "x": [], "o": [], "s": [], "sx": [12, 13]}))
+    s = Session(browser, port, lead=False, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    a1 = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add(a1["working"] == [17, 8, 7, 2, 9, 14, 4, 10, 5, 1, 11, 6, 12, 13] and a1["sxW"] == [12, 13], G,
+            "compute.working = 조 줄 12명 + 추가 단독 칸 12·13 = 14명(sxW [12,13])", f"working={a1['working']} sxW={a1['sxW']}")
+    chk.add(a1["sub"] == "출근 14명" and a1["tsOverflow"] is False and a1["tsScroll"][0] <= a1["tsScroll"][1] + 1, G,
+            "조원 화면 야·전 상단 배지 = 출근 14명(잘림 없음)", f"{a1['sub']} overflow={a1['tsOverflow']} scroll={a1['tsScroll']}")
+    chk.add("출근 14명" in a1["basis"] and "전반 4줄 12명 + 단독 2명" in a1["basis"] and "휴무 3명" in a1["basis"], G,
+            "근거 문구 = 출근 14명 · 전반 4줄 12명 + 단독 2명(21시 퇴근 없음)", a1["basis"][:240])
+    chk.add("출근 14명" in a1["webhead"] and "전반 4줄 12명 + 단독 2명" in a1["webhead"], G,
+            "야간 평일 편성 머리 = 출근 14명 · 전반 4줄 12명 + 단독 2명", a1["webhead"][:220])
+    s.view("2026-12-22", "n2")
+    a2 = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add(a2["sub"] == "출근 14명" and "전반과 동일 · 14명 그대로" in a2["seg2head"] and a2["tsOverflow"] is False, G,
+            "조원 화면 야·후 — 상단 출근 14명 · 헤더 '전반과 동일 · 14명 그대로'", f"{a2['sub']} | {a2['seg2head']}")
+    chk.add(a2["sxRows"] == 2, G, "추가 단독 칸 2줄(12·13)이 야·후 화면에도 그대로 보임", f"sxRows={a2['sxRows']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(조원)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # A-3: 반장 화면 — 같은 14명 · ⚙️ 갱수 지정 상태 줄 · 텍스트 내보내기
+    s = Session(browser, port, lead=True, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    b1 = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add(b1["sub"] == "출근 14명" and b1["tsOverflow"] is False and b1["tsScroll"][0] <= b1["tsScroll"][1] + 1, G,
+            "반장 화면 야·전 상단 배지 = 출근 14명(잘림 없음)", f"{b1['sub']} overflow={b1['tsOverflow']} scroll={b1['tsScroll']}")
+    gb1 = s.page.evaluate("()=>{const e=document.querySelector('#leadGang .gbstate'); return e?(e.textContent||'').replace(/\\s+/g,' ').trim():'';}")
+    chk.add("출근 14명" in gb1, G, "⚙️ 갱수 지정 상태 줄 = 출근 14명", gb1[:200])
+    s.view("2026-12-22", "n2")
+    b2 = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add(b2["sub"] == "출근 14명" and "전반과 동일 · 14명 그대로" in b2["seg2head"], G,
+            "반장 화면 야·후 — 상단 출근 14명 · '전반과 동일 · 14명 그대로'", f"{b2['sub']} | {b2['seg2head']}")
+    txt1222 = s.page.evaluate("()=>DP.text('2026-12-22')")
+    chk.add("출근 14명 (전반 4줄 12명 + 단독 2명" in txt1222, G,
+            "텍스트 내보내기 = 출근 14명 (전반 4줄 12명 + 단독 2명 …)", next((l for l in txt1222.split("\n") if "출근 14명" in l), "")[:200])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(반장)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # B: 중복 번호 방어 — 조(t)에 이미 있는 번호 · 같은 번호 반복 · 빈 칸(null) · 21시 퇴근(x)과 겹쳐도 한 번만
+    scenario_state(lambda b: b.__setitem__("2026-12-22", {"g": "n3-5", "t": sx_rows_1222, "x": [], "o": [], "s": [], "sx": [7, 7, 12, None]}))
+    s = Session(browser, port, lead=False, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    c1 = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add(c1["working"] == [17, 8, 7, 2, 9, 14, 4, 10, 5, 1, 11, 6, 12] and c1["sxW"] == [12] and c1["sub"] == "출근 13명", G,
+            "중복 방어 — 조 줄에 있는 7·같은 번호 반복·빈 칸(null)은 빼고 12만 더해 출근 13명",
+            f"working={c1['working']} sxW={c1['sxW']} sub={c1['sub']}")
+    s.close()
+    scenario_state(lambda b: b.__setitem__("2026-12-22", {"g": "n3-2", "t": sx_rows_1222, "x": [12, 13], "o": [], "s": [], "sx": [12, 13]}))
+    s = Session(browser, port, lead=False, now_kst="2026-12-22 15:00")
+    s.view("2026-12-22", "n1")
+    c2 = s.page.evaluate(SUB_JS, "2026-12-22")
+    chk.add(len(c2["working"]) == 14 and c2["sxW"] == [] and c2["sub"] == "출근 14명 · 🕘 21시 2명", G,
+            "21시 퇴근(x [12,13])이 있는 날 — 같은 번호 sx 는 다시 세지 않음(출근 14명 · 🕘 21시 2명)",
+            f"n={len(c2['working'])} sxW={c2['sxW']} sub={c2['sub']}")
     s.close()
 
 
