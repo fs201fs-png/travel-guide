@@ -4204,9 +4204,12 @@ def check_quickbar_sx(chk, browser, port):
     s.view("2026-12-21", "n1")
     lp_open_edit(s)
     s.view("2026-12-21", "n1")
-    sb0 = s.page.evaluate("()=>({barHidden:document.getElementById('sxBar').hidden, txt:(document.getElementById('sxAddBtn')||{}).textContent||'', rows:document.querySelectorAll('#teams .sxteam').length})")
-    chk.add(sb0["barHidden"] is False and sb0["txt"].strip() == "＋ 단독 추가" and "칸 추가" not in sb0["txt"] and sb0["rows"] == 0, G,
-            "편집 ON 이면 배차표 아래 [＋ 단독 추가] 버튼 표시(문구 '칸' 뺌)", str(sb0))
+    sb0 = s.page.evaluate("""()=>({barHidden:document.getElementById('sxBar').hidden, txt:(document.getElementById('sxAddBtn')||{}).textContent||'',
+      aria:(document.getElementById('sxAddBtn')||{}).getAttribute('aria-label')||'', rows:document.querySelectorAll('#teams .sxteam').length,
+      badge:(document.getElementById('slotBadge')||{}).textContent||'', rcnt:(document.getElementById('rowCount')||{}).textContent||'', scnt:(document.getElementById('sxCount')||{}).textContent||''})""")
+    chk.add(sb0["barHidden"] is False and sb0["txt"].strip() == "＋" and "단독 칸 늘리기" in sb0["aria"] and sb0["rows"] == 0
+            and sb0["rcnt"] == "4줄" and sb0["scnt"] == "0칸" and sb0["badge"] == "장비 8/10대 (배차 4줄 + 단독 0칸)", G,
+            "편집 ON 이면 배차표 아래 −/＋ 칸 조절(배차 줄 4줄 · 단독 칸 0칸 · 장비 8/10대 배지) 표시", str(sb0))
     s.page.evaluate("()=>document.getElementById('sxAddBtn').click()")
     s.page.wait_for_timeout(500)
     sx1 = s.page.evaluate("""()=>({sx:(DP.state().L.board['2026-12-21']||{}).sx||null,
@@ -4295,8 +4298,8 @@ def check_quickbar_sx(chk, browser, port):
             "boardRec — sx 정리(1~22 외 null · 최대 6칸) · 배차 없이 g+sx 만 있는 날도 저장 · 빈 [] 는 없음", str(wr2)[:260])
     chk.add(wr2["r4"] is None and wr2["r5"] == {"sx": [9, None], "o": []}, G,
             "boardRec — sx 잘못된 형식은 null · sx 에 선 사람은 휴무(o) 목록에서 빠짐", str(wr2["r5"]))
-    chk.add(wr2["mrSx"] == [7, None] and wr2["mrKept"] and wr2["cx"] == [18, None, 4, None, None, None], G,
-            "memoRecOf — sm 만 저장해도 기존 sx·t·g 유지 · cleanSX 최대 6칸", str(wr2["cx"]))
+    chk.add(wr2["mrSx"] == [7, None] and wr2["mrKept"] and wr2["cx"] == [18, None, 4, None, None, None, 7, 8], G,
+            "memoRecOf — sm 만 저장해도 기존 sx·t·g 유지 · cleanSX 최대 12칸", str(wr2["cx"]))
     s.close()
     # 2026-12-21 오후 추가 요청(㉗~㉛)도 같은 묶음으로 실행
     check_1221b(chk, browser, port)
@@ -4304,6 +4307,8 @@ def check_quickbar_sx(chk, browser, port):
     check_1222_segend(chk, browser, port)
     # 2026-12-22 오후 추가 요청(㊲) — 추가 단독 칸 호기 버튼 · 雰 자리 문구 · 모든 자리 드래그
     check_1222b(chk, browser, port)
+    # 2026-12-23 추가 요청(㊹) — 배차 줄·단독 칸 자유 조절(12/10대) · 야·후 sx2 분리 · ✂ 분리 종료 구분선
+    check_slot_free(chk, browser, port)
 
 
 def _seg_drag_rows(page):
@@ -4452,12 +4457,15 @@ def check_1222_segend(chk, browser, port):
     b0 = s.page.evaluate("""()=>{const a=document.getElementById('sxAddBtn'), r=document.getElementById('rowAddBtn');
       const ar=a.getBoundingClientRect(), rr=r.getBoundingClientRect();
       return {vis:document.getElementById('sxBar').offsetParent!==null, t1:(a.textContent||'').trim(), t2:(r.textContent||'').trim(), dis:r.disabled,
-        sameRow:Math.abs(ar.top-rr.top)<=2, gap:Math.round(rr.left-ar.right), eachW:Math.round(ar.width), rowW:Math.round(rr.width),
+        sameRow:Math.abs(ar.top-rr.top)<=2, eachW:Math.round(ar.width), rowW:Math.round(rr.width),
+        aria1:a.getAttribute('aria-label')||'', aria2:r.getAttribute('aria-label')||'',
+        badge:(document.getElementById('slotBadge')||{}).textContent||'',
         clip1:a.scrollWidth>a.clientWidth+1, clip2:r.scrollWidth>r.clientWidth+1, rows:DP.compute('2026-12-21').teams.length};}""")
-    chk.add(b0["vis"] and b0["t1"] == "＋ 단독 추가" and b0["t2"] == "＋ 배차 추가" and "칸 추가" not in b0["t1"] and "줄 추가" not in b0["t2"]
+    chk.add(b0["vis"] and b0["t1"] == "＋" and b0["t2"] == "＋" and "단독 칸 늘리기" in b0["aria1"] and "배차 줄 늘리기" in b0["aria2"]
             and (not b0["dis"]) and b0["sameRow"]
-            and 0 <= b0["gap"] <= 12 and b0["eachW"] > 120 and abs(b0["rowW"] - b0["eachW"]) <= 2 and (not b0["clip1"]) and (not b0["clip2"]), G,
-            "[＋ 단독 추가] 옆에 [＋ 배차 추가] 나란히(같은 줄 · 같은 너비) · 문구에서 '칸'·'줄' 뺌 · 글자 잘림 없음", str(b0))
+            and b0["eachW"] >= 30 and abs(b0["rowW"] - b0["eachW"]) <= 2 and (not b0["clip1"]) and (not b0["clip2"])
+            and b0["badge"] == "장비 8/10대 (배차 4줄 + 단독 0칸)", G,
+            "배차 줄 −/＋ · 단독 칸 −/＋ 스테퍼 나란히(같은 줄 · 같은 크기) · 장비 8/10대 (배차 4줄 + 단독 0칸) 배지", str(b0))
     s.page.evaluate("()=>document.getElementById('rowAddBtn').click()")
     s.page.wait_for_timeout(650)
     a1 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{}; const c=DP.compute('2026-12-21');
@@ -4466,8 +4474,8 @@ def check_1222_segend(chk, browser, port):
         domRows:Array.from(document.querySelectorAll('#teams .team')).filter(r=>!r.classList.contains('r21team')&&!r.classList.contains('sxteam')&&!r.classList.contains('solo')).length,
         btn:(document.getElementById('rowAddBtn')||{}).textContent, dis:(document.getElementById('rowAddBtn')||{}).disabled};}""")
     chk.add(a1["t"] and len(a1["t"]) == b0["rows"] + 1 and a1["t"][-1] == [None, None, None] and a1["rows"] == b0["rows"] + 1
-            and a1["last"] == [None, None, None] and a1["del"] == ["m:%d" % (b0["rows"] + 1)] and a1["domRows"] == b0["rows"] + 1 and "배차 추가" in a1["btn"] and (not a1["dis"]), G,
-            "누르면 맨 아래에 빈 배차 줄 1줄(3자리) 추가 · board.t 저장 · 빈 줄 ✕ 버튼(data-rowdel)", str(a1)[:240])
+            and a1["last"] == [None, None, None] and a1["del"] == ["m:%d" % (b0["rows"] + 1)] and a1["domRows"] == b0["rows"] + 1 and a1["btn"].strip() == "＋" and a1["dis"] is True, G,
+            "[＋ 배차 줄] 누르면 맨 아래에 빈 배차 줄 1줄(3자리) 추가 · board.t 저장 · 빈 줄 ✕(data-rowdel) · 장비 10/10대가 되어 ＋ 잠김", str(a1)[:240])
     nid = b0["rows"] + 1
     s.page.evaluate("""(n)=>{const rd=Array.from(document.querySelectorAll('#teams [data-rowdel]')).find(e=>e.getAttribute('data-rowdel')==='m:'+n);
       rd.closest('.team').querySelector('.nmslot[data-pos="a"]').click();}""", nid)
@@ -4497,23 +4505,25 @@ def check_1222_segend(chk, browser, port):
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # 최대 6줄 — 6줄이 되면 버튼이 '배차 줄 최대 6줄' 로 비활성화
-    G = "㊱ ＋ 배차 추가 / 최대 6줄 · 일요일 불가"
+    # 야간 장비 상한 10대(5줄) — 5줄이 되면 ＋ 잠김 (주간 12대 6줄)
+    G = "㊱ ＋ 배차 추가 / 야간 장비 10대 상한 · 일요일 불가"
     scenario_state(lambda b: b["2026-12-21"].update({"t": [[13, 17, 6], [1, 10, 2], [14, 11, 12], [16, 7, 5], [None, None, None]]}))
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n1")
+    m0 = s.page.evaluate("()=>({rows:DP.compute('2026-12-21').teams.length, dis:document.getElementById('rowAddBtn').disabled, title:document.getElementById('rowAddBtn').title, badge:document.getElementById('slotBadge').textContent})")
     s.page.evaluate("()=>document.getElementById('rowAddBtn').click()")
-    s.page.wait_for_timeout(650)
-    m1 = s.page.evaluate("()=>({rows:DP.compute('2026-12-21').teams.length, btn:(document.getElementById('rowAddBtn')||{}).textContent, dis:(document.getElementById('rowAddBtn')||{}).disabled, t:(DP.state().L.board['2026-12-21']||{}).t.length})")
-    chk.add(m1["rows"] == 6 and m1["t"] == 6 and m1["dis"] is True and "배차 줄 최대 6줄" in m1["btn"], G,
-            "6줄이 되면 [배차 줄 최대 6줄]로 잠김(더 못 늘림)", str(m1))
+    s.page.wait_for_timeout(450)
+    m1 = s.page.evaluate("()=>({rows:DP.compute('2026-12-21').teams.length, t:(DP.state().L.board['2026-12-21']||{}).t.length, dis:document.getElementById('rowAddBtn').disabled})")
+    chk.add(m0["rows"] == 5 and m0["dis"] is True and "최대 10대" in m0["title"] and "장비 10/10대" in m0["badge"]
+            and m1["rows"] == 5 and m1["t"] == 5 and m1["dis"] is True, G,
+            "야간 장비 10/10대(배차 5줄 + 단독 0칸) — ＋ 배차 줄 잠김 · 눌러도 늘지 않음", str((m0, m1)))
     s.close()
     scenario_state(None)
     s = Session(browser, port, lead=True)
     s.view("2026-12-20", "day")
-    su = s.page.evaluate("()=>({vis:document.getElementById('sxBar').offsetParent!==null, dis:document.getElementById('rowAddBtn').disabled, btn:document.getElementById('rowAddBtn').textContent, sxvis:!document.getElementById('sxBar').hidden})")
-    chk.add(su["sxvis"] and su["dis"] is True and "일요일" in su["btn"], G,
-            "주간조 일요일(구간별 자동 편성) — [배차 추가]는 [일요일 줄 추가 불가]로 잠김", str(su))
+    su = s.page.evaluate("()=>({vis:document.getElementById('sxBar').offsetParent!==null, dis:document.getElementById('rowAddBtn').disabled, title:document.getElementById('rowAddBtn').title, sxvis:!document.getElementById('sxBar').hidden})")
+    chk.add(su["sxvis"] and su["dis"] is True and "일요일" in su["title"], G,
+            "주간조 일요일(구간별 자동 편성) — [＋ 배차 줄]은 '일요일 줄 추가 불가'로 잠김", str(su))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -4613,8 +4623,8 @@ def check_1222b(chk, browser, port):
     chk.add(h1["host"].get("sx_1a") == 5 and h1["txt"] == "5호" and "on" in h1["cls"], G,
             "호기 5호 선택 → board.host.sx_1a=5 저장 · 단독 칸 호기 버튼이 '5호'로 표시", str(h1)[:200])
     wr = s.page.evaluate("""async()=>{const m=await import('/__worker_test.mjs?'+Date.now());
-      const r=m.hostRec({h:{sx_1a:5,'1a':7,sx_7a:2,sx_1b:3,'sx_6a':9}}); return r?r.h:null;}""")
-    chk.add(wr == {"1a": 7, "sx_1a": 5, "sx_6a": 9}, G, "worker hostRec — 추가 단독 칸 호기 키 sx_1a~sx_6a 허용(sx_7a·sx_1b는 거부)", str(wr))
+      const r=m.hostRec({h:{sx_1a:5,'1a':7,sx_13a:2,sx_1b:3,'sx_12a':9,'s2x_4a':6,'s2x_1b':4}}); return r?r.h:null;}""")
+    chk.add(wr == {"1a": 7, "sx_1a": 5, "sx_12a": 9, "s2x_4a": 6}, G, "worker hostRec — 단독 칸 호기 키 sx_1a~sx_12a · 후반 단독 s2x_4a 허용(sx_13a·sx_1b·s2x_1b는 거부)", str(wr))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -5202,6 +5212,308 @@ def check_counter_clean(chk, browser, port):
     chk.add(lcs["bg"] == "rgb(255, 255, 255)" and lcs["color"] == "rgb(15, 22, 35)" and lcs["scheme"] == "light", G,
             "라이트 모드 날짜 입력칸 = 흰 배경 #fff · 어두운 글씨 #0f1623 · color-scheme:light", str(lcs))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+
+def check_slot_free(chk, browser, port):
+    """㊹ 배차 줄·단독 칸 자유 조절(주간 12대 · 야간 10대) · 야·후 단독 칸(sx2) 분리 · ✂ 분리 종료 구분선 표시·드래그"""
+    SF1222 = {
+        "t": [[17, 8, 7], [2, 9, 14], [4, 10, 5], [1, 11, 6]], "x": [], "o": [], "s": [],
+        "g": "n3-3", "n2": "chg", "t2": [[17, 13, 7], [2, 6, 14], [4, 1, 5]],
+        "sx": [12, 13], "sx2": [9, 10, 11, 12],
+        "se2": [{"k": "r", "n": 3, "t": "06:30"}, {"k": "s", "n": 4, "t": "03:00"}],
+        "sm": {"sx_1a": "22시10분 파킹", "sx_2a": "20시30분 승무"},
+        "at": "2026-12-22T15:10:37.000Z", "by": "반장",
+    }
+    SF_HOST = {"1a": 1, "1b": 5, "2a": 6, "2b": 8, "3a": 10, "3b": 11, "4a": 12, "4b": 14, "sx_1a": 3, "sx_2a": 13,
+               "s2_1a": 1, "s2_1b": 6, "s2_2a": 7, "s2_2b": 11, "s2_3a": 13, "s2_3b": 14,
+               "s2x_1a": 3, "s2x_2a": 8, "s2x_3a": 10, "s2x_4a": 12}
+
+    def sf_board(bd):
+        bd["2026-12-22"] = copy.deepcopy(SF1222)
+    def sf_apply():
+        scenario_state(sf_board)
+        STATE["board"]["host"]["2026-12-22"] = {"h": copy.deepcopy(SF_HOST), "at": "2026-12-22T15:10:37.000Z", "by": "반장"}
+
+    # ---------- ㊹-1 조원 화면 12/22 야·후 — 사진과 100% 일치 (3줄 + 06:30 종료 + 단독 4칸 + 03:00 종료)
+    G = "㊹ 자유 조절 / 12-22 야·후 사진 일치 (3줄 + ✂06:30 + 단독 4 + ✂03:00)"
+    sf_apply()
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 09:40")
+    s.view("2026-12-22", "n2")
+    v = s.page.evaluate("""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();
+      const marks=Array.from(document.querySelectorAll('#teams .segmark')).map(e=>({se:e.getAttribute('data-se'), t:T(e), edit:!!e.querySelector('[data-sedel]')}));
+      const order=Array.from(document.querySelectorAll('#teams .seg2wrap > *, #teams .sxgrp > *')).map(e=>{
+        if(e.classList.contains('segmark')) return 'mark:'+e.getAttribute('data-se');
+        if(e.classList.contains('sxteam')) return 'solo';
+        if(e.classList.contains('team')) return 'row';
+        return e.className;});
+      return {sub:T(document.getElementById('teamSub')),
+        rows:Array.from(document.querySelectorAll('#teams .seg2team:not(.sxteam)')).map(T),
+        sxs:Array.from(document.querySelectorAll('#teams .sxteam')).map(T),
+        marks:marks, order:order, ret:T(document.querySelector('#teams .s2ret')),
+        c:(()=>{const c=DP.compute('2026-12-22'); return {teams:c.seg2.teams.map(t=>[t.a,t.b,t.gt]), retire:c.seg2.retire.slice(), keep:c.seg2.keep.slice(), sx:c.sx.slice(), sx2:c.sx2.slice()};})()};}""")
+    chk.add(v["rows"] == ["1호 17 윤명한 6호 13 박병래 > 7 이용호", "7호 2 서경성 11호 6 윤교태 > 14 황병철", "13호 4 유영훈 14호 1 김진호 > 5 이상초"], G,
+            "배차 3줄 — 1호 17 윤명한/6호 13 박병래 > 7 이용호 · 7호 2 서경성/11호 6 윤교태 > 14 황병철 · 13호 4 유영훈/14호 1 김진호 > 5 이상초", str(v["rows"]))
+    chk.add(v["sxs"] == ["3호 9 김희춘", "8호 10 정현기", "10호 11 김현석", "12호 12 김범중"], G,
+            "단독 4칸 — 3호 9 김희춘 · 8호 10 정현기 · 10호 11 김현석 · 12호 12 김범중 (후반 전용 sx2 · 호기 s2x_*)", str(v["sxs"]))
+    chk.add([m["t"] for m in v["marks"]] == ["✂ 06:30 종료", "✂ 03:00 종료"] and all(not m["edit"] for m in v["marks"]), G,
+            "조원 화면에 ✂ 06:30 종료 · ✂ 03:00 종료 그대로 표시(편집 버튼 없음)", str(v["marks"]))
+    o = v["order"]
+    i_r = [i for i, x in enumerate(o) if x == "row"]
+    i_s = [i for i, x in enumerate(o) if x == "solo"]
+    chk.add(len(i_r) == 3 and len(i_s) == 4 and "mark:r:3" in o and "mark:s:4" in o
+            and o.index("mark:r:3") == i_r[-1] + 1 and o.index("mark:s:4") == i_s[-1] + 1, G,
+            "구분선 위치 — 3줄 바로 아래 ✂ 06:30 종료 · 단독 4칸 맨 아래 ✂ 03:00 종료", str(o))
+    chk.add(v["sub"] == "출근 13명 · 24시 1명 퇴근" and v["c"]["retire"] == [8] and v["c"]["teams"] == [[17, 13, 7], [2, 6, 14], [4, 1, 5]], G,
+            "합계 출근 13명 · 24시 1명(8 최동경) 퇴근 · t2 [[17,13,7],[2,6,14],[4,1,5]]", str({k: v[k] for k in ("sub", "c")})[:300])
+    chk.add(v["c"]["sx"] == [12, 13] and v["c"]["sx2"] == [9, 10, 11, 12], G,
+            "전반 sx [12,13] · 후반 sx2 [9,10,11,12] 따로 저장", str(v["c"])[:160])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "조원 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.go("n1")
+    n1 = s.page.evaluate("""()=>{const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();
+      const c=DP.compute('2026-12-22');
+      return {sub:T(document.getElementById('teamSub')),
+        rows:Array.from(document.querySelectorAll('#teams .team:not(.r21team):not(.sxteam)')).map(T),
+        sxs:Array.from(document.querySelectorAll('#teams .sxteam')).map(T),
+        sxhost:Array.from(document.querySelectorAll('#teams .sxteam .hostbtn')).map(e=>[T(e), e.classList.contains('on')]),
+        marks:document.querySelectorAll('#teams .segmark').length, working:c.working.slice()};}""")
+    chk.add(n1["sub"] == "출근 14명" and len(n1["rows"]) == 4 and n1["sxs"] == ["3호 12 김범중 22시10분 파킹", "13호 13 박병래 20시30분 승무"]
+            and n1["sxhost"] == [["3호", True], ["13호", True]] and n1["marks"] == 0
+            and n1["working"] == [17, 8, 7, 2, 9, 14, 4, 10, 5, 1, 11, 6, 12, 13], G,
+            "야·전(전반)은 그대로 — 4줄 + 단독 2칸(sx_1a 3호 12 김범중 · sx_2a 13호 13 박병래) · 출근 14명 · 후반 구분선 없음", str(n1)[:300])
+    s.close()
+
+    # ---------- ㊹-2 편집 화면 — 장비 N/10대 배지 · 후반 단독 칸(sx2) 편집이 전반 sx 와 독립
+    G = "㊹ 자유 조절 / 야·후 편집 — 장비 10/10대 · sx2 편집이 전반 sx 와 독립"
+    sf_apply()
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-22", "n2")
+    b0 = s.page.evaluate("""()=>({hidden:document.getElementById('sxBar').hidden,
+      row:document.getElementById('rowCount').textContent, sx:document.getElementById('sxCount').textContent,
+      badge:document.getElementById('slotBadge').textContent,
+      rdis:document.getElementById('rowAddBtn').disabled, sdis:document.getElementById('sxAddBtn').disabled,
+      rsub:document.getElementById('rowSubBtn').disabled, ssub:document.getElementById('sxSubBtn').disabled,
+      rtitle:document.getElementById('rowAddBtn').title})""")
+    chk.add(b0["hidden"] is False and b0["row"] == "3줄" and b0["sx"] == "4칸" and b0["badge"] == "장비 10/10대 (배차 3줄 + 단독 4칸)"
+            and b0["rdis"] is True and b0["sdis"] is True and b0["rsub"] is False and b0["ssub"] is False and "최대 10대" in b0["rtitle"], G,
+            "편집 화면 — 배차 줄 3줄 · 단독 칸 4칸 · 장비 10/10대 (배차 3줄 + 단독 4칸) · 10대 상한이라 ＋ 잠김", str(b0))
+    s.page.evaluate("()=>document.querySelector('#teams .sxteam .nmslot[data-sx2=\"1\"]').click()")
+    s.page.wait_for_timeout(300)
+    sh = s.page.evaluate("()=>({open:!document.getElementById('slotSheet').hidden, title:document.getElementById('slotTitle').textContent, puts:document.querySelectorAll('#slotBody [data-sx2put]').length, clears:document.querySelectorAll('#slotBody [data-sx2clear]').length})")
+    chk.add(sh["open"] and "후반 단독 칸 1" in sh["title"] and sh["puts"] == 22 and sh["clears"] == 1, G,
+            "후반 단독 칸을 누르면 '후반 단독 칸 1' 시트(전 반원 22명 · data-sx2put)", str(sh))
+    s.page.click('#slotBody [data-sx2put="17"]')
+    s.page.wait_for_timeout(550)
+    e1 = s.page.evaluate("""()=>{const b=DP.board('2026-12-22'); const c=DP.compute('2026-12-22'); return {sx2:b.sx2, sx:b.sx, t2:b.t2, t1:b.t, teams:c.seg2.teams.map(t=>[t.a,t.b,t.gt]), n2:b.n2};}""")
+    chk.add(e1["sx2"] == [17, 10, 11, 12] and e1["sx"] == [12, 13] and e1["t2"][0] == [9, 13, 7]
+            and e1["t1"] == [[17, 8, 7], [2, 9, 14], [4, 10, 5], [1, 11, 6]] and e1["n2"] == "chg", G,
+            "후반 단독 1칸에 17 선택 → sx2[0]=17 · 후반 1줄 2번(9)과 맞바꿈(t2 1줄 [9,13,7]) · 전반 sx [12,13] · 전반 t 그대로", str(e1)[:260])
+    s.page.evaluate("()=>document.querySelector('#teams .sxteam .hostbtn[data-host=\"s2x_1a\"]').click()")
+    s.page.wait_for_timeout(300)
+    ht = s.page.evaluate("()=>({open:!document.getElementById('hostSheet').hidden, title:document.getElementById('hostTitle').textContent})")
+    chk.add(ht["open"] and "후반 단독 칸 1" in ht["title"], G, "후반 단독 칸 호기 버튼(s2x_1a) → '장비 호기 · 후반 단독 칸 1' 시트", str(ht))
+    s.page.evaluate("()=>{const b=document.querySelector('#hostBody [data-h=\"5\"]'); if(b) b.click();}")
+    s.page.wait_for_timeout(500)
+    h2 = s.page.evaluate("()=>{const h=(DP.state().L.host['2026-12-22']||{}).h||{}; const e=document.querySelector('#teams .sxteam .hostbtn[data-host=\"s2x_1a\"]'); return {v:h.s2x_1a, sx1:h.sx_1a, txt:e?e.textContent.trim():''};}")
+    chk.add(h2["v"] == 5 and h2["sx1"] == 3 and h2["txt"] == "5호", G,
+            "후반 단독 칸 호기 5호 → host.s2x_1a=5 저장 · 전반 sx_1a(3호) 그대로 · 버튼 '5호'", str(h2))
+    # −/＋ 로 배차 줄·단독 칸 줄이고 늘리기 (장비 10대 상한)
+    s.page.evaluate("()=>document.getElementById('rowSubBtn').click()")
+    s.page.wait_for_timeout(450)
+    b1 = s.page.evaluate("()=>({row:document.getElementById('rowCount').textContent, sx:document.getElementById('sxCount').textContent, badge:document.getElementById('slotBadge').textContent, rdis:document.getElementById('rowAddBtn').disabled, sdis:document.getElementById('sxAddBtn').disabled, t2:DP.board('2026-12-22').t2})")
+    chk.add(b1["row"] == "2줄" and b1["sx"] == "4칸" and b1["badge"] == "장비 8/10대 (배차 2줄 + 단독 4칸)" and len(b1["t2"]) == 2
+            and b1["rdis"] is False and b1["sdis"] is False, G,
+            "[배차 줄 −] → 후반 마지막 줄이 빠져 2줄 + 단독 4칸 = 장비 8/10대 · 이제 ＋ 활성", str(b1))
+    s.page.evaluate("()=>document.getElementById('sxAddBtn').click()")
+    s.page.wait_for_timeout(400)
+    s.page.evaluate("()=>document.getElementById('sxAddBtn').click()")
+    s.page.wait_for_timeout(400)
+    b2 = s.page.evaluate("()=>({row:document.getElementById('rowCount').textContent, sx:document.getElementById('sxCount').textContent, badge:document.getElementById('slotBadge').textContent, rdis:document.getElementById('rowAddBtn').disabled, sdis:document.getElementById('sxAddBtn').disabled, sx2:DP.board('2026-12-22').sx2})")
+    chk.add(b2["row"] == "2줄" and b2["sx"] == "6칸" and b2["badge"] == "장비 10/10대 (배차 2줄 + 단독 6칸)" and b2["sdis"] is True and b2["rdis"] is True
+            and len(b2["sx2"]) == 6, G,
+            "[단독 칸 ＋] 두 번 → 2줄 + 단독 6칸 = 장비 10/10대 · 배차 줄 ＋·단독 칸 ＋ 모두 잠김(상한)", str(b2))
+    s.page.evaluate("()=>document.getElementById('sxSubBtn').click()")
+    s.page.wait_for_timeout(400)
+    b3 = s.page.evaluate("()=>({sx:document.getElementById('sxCount').textContent, badge:document.getElementById('slotBadge').textContent, sx2:DP.board('2026-12-22').sx2, sdis:document.getElementById('sxAddBtn').disabled})")
+    chk.add(b3["sx"] == "5칸" and b3["badge"] == "장비 9/10대 (배차 2줄 + 단독 5칸)" and len(b3["sx2"]) == 5 and b3["sdis"] is False, G,
+            "[단독 칸 −] → 마지막 빈 칸이 빠져 5칸 = 장비 9/10대 · ＋ 다시 활성", str(b3))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "편집 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㊹-3 조합 허용 — 0줄+1단독 · 1줄+0단독 · 2줄+2단독 · 3줄+4단독 · 주간 12대 상한
+    G = "㊹ 자유 조절 / 조합(0줄+1단독 · 1줄+0단독 · 2줄+2단독) · 주간 12대 상한"
+    def _base1222(bd, **kw):
+        rec = {"t": [[17, 8, 7], [2, 9, 14], [4, 10, 5], [1, 11, 6]], "x": [], "o": [], "s": [], "g": "n3-3", "n2": "chg",
+               "at": "2026-12-22T15:10:37.000Z", "by": "반장"}
+        rec.update(kw)
+        bd["2026-12-22"] = rec
+
+    # 0줄 + 단독 1칸 (야·후)
+    scenario_state(lambda b: _base1222(b, t2=[], sx2=[9], sx=[12, 13]))
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-22", "n2")
+    c0 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-22'); const sg=c.seg2; return {rows:sg.teams.length, keep:sg.keep.slice(), retire:sg.retire.slice(),
+      domSx:document.querySelectorAll('#teams .sxteam').length, none:document.querySelectorAll('#teams .s2none').length,
+      badge:document.getElementById('slotBadge').textContent, sub:document.getElementById('teamSub').textContent,
+      rsub:document.getElementById('rowSubBtn').disabled, rdis:document.getElementById('rowAddBtn').disabled};}""")
+    chk.add(c0["rows"] == 0 and c0["keep"] == [9] and len(c0["retire"]) == 13 and c0["domSx"] == 1 and c0["none"] == 0
+            and c0["badge"] == "장비 1/10대 (배차 0줄 + 단독 1칸)" and c0["sub"].startswith("출근 1명") and c0["rsub"] is True and c0["rdis"] is False, G,
+            "0줄+1단독(후반) — t2 [] 로 0줄 · 단독 1칸 9 김희춘만 출근(24시 13명 퇴근) · 장비 1/10대 (배차 0줄 + 단독 1칸)", str(c0)[:280])
+    s.close()
+    # 2줄 + 2단독 (야·후)
+    scenario_state(lambda b: _base1222(b, t2=[[17, 13, 7], [2, 6, 14]], sx2=[9, 10], sx=[12, 13]))
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-22", "n2")
+    c2 = s.page.evaluate("()=>({badge:document.getElementById('slotBadge').textContent, rows:document.querySelectorAll('#teams .seg2team:not(.sxteam)').length, sxs:document.querySelectorAll('#teams .sxteam').length, sub:document.getElementById('teamSub').textContent})")
+    chk.add(c2["badge"] == "장비 6/10대 (배차 2줄 + 단독 2칸)" and c2["rows"] == 2 and c2["sxs"] == 2 and c2["sub"].startswith("출근 "), G,
+            "2줄+2단독(후반) — 장비 6/10대 (배차 2줄 + 단독 2칸) · 화면 2줄 + 2칸", str(c2))
+    s.close()
+    # 1줄 + 0단독 (야·전)
+    scenario_state(lambda b: b.__setitem__("2026-12-21", {"t": [[17, 8, 7]], "x": [], "o": [], "s": [], "g": "n3-3", "at": "2026-12-22T15:10:37.000Z", "by": "반장"}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-21", "n1")
+    c1 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {rows:c.teams.map(t=>[t.a,t.b,t.gt]), badge:document.getElementById('slotBadge').textContent,
+      domRows:document.querySelectorAll('#teams .team:not(.r21team):not(.sxteam)').length, sx:document.querySelectorAll('#teams .sxteam').length, sub:document.getElementById('teamSub').textContent};}""")
+    chk.add(c1["rows"] == [[17, 8, 7]] and c1["badge"] == "장비 2/10대 (배차 1줄 + 단독 0칸)" and c1["domRows"] == 1 and c1["sx"] == 0 and c1["sub"] == "출근 3명", G,
+            "1줄+0단독(전반) — 1줄만 남기고 단독 0칸 · 장비 2/10대 (배차 1줄 + 단독 0칸) · 출근 3명", str(c1))
+    s.close()
+    # 0줄 + 1단독 (전반 · t: [] · sx [4])
+    scenario_state(lambda b: b.__setitem__("2026-12-21", {"t": [], "x": [], "o": [], "s": [], "g": "n3-3", "sx": [4], "at": "2026-12-22T15:10:37.000Z", "by": "반장"}))
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-21", "n1")
+    c3 = s.page.evaluate("()=>{const c=DP.compute('2026-12-21'); return {rows:c.teams.length, working:c.working.slice(), badge:document.getElementById('slotBadge').textContent, sx:document.querySelectorAll('#teams .sxteam').length, sub:document.getElementById('teamSub').textContent};}")
+    chk.add(c3["rows"] == 0 and c3["working"] == [4] and c3["badge"] == "장비 1/10대 (배차 0줄 + 단독 1칸)" and c3["sx"] == 1 and c3["sub"] == "출근 1명", G,
+            "0줄+1단독(전반) — t [] 로 0줄 · 단독 1칸(4 유영훈)만 출근 1명 · 장비 1/10대 (배차 0줄 + 단독 1칸)", str(c3))
+    s.close()
+    # 주간 12대 상한
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-18", "day")
+    c4 = s.page.evaluate("()=>({badge:document.getElementById('slotBadge').textContent, rows:DP.compute('2026-12-18').teams.length, rdis:document.getElementById('rowAddBtn').disabled, sdis:document.getElementById('sxAddBtn').disabled, rtitle:document.getElementById('rowAddBtn').title, stitle:document.getElementById('sxAddBtn').title})")
+    s.page.evaluate("()=>document.getElementById('rowSubBtn').click()")
+    s.page.wait_for_timeout(450)
+    c5 = s.page.evaluate("()=>({badge:document.getElementById('slotBadge').textContent, rows:DP.compute('2026-12-18').teams.length, rdis:document.getElementById('rowAddBtn').disabled, sdis:document.getElementById('sxAddBtn').disabled})")
+    s.page.evaluate("()=>document.getElementById('sxAddBtn').click()")
+    s.page.wait_for_timeout(350)
+    s.page.evaluate("()=>document.getElementById('sxAddBtn').click()")
+    s.page.wait_for_timeout(350)
+    c6 = s.page.evaluate("()=>({badge:document.getElementById('slotBadge').textContent, sdis:document.getElementById('sxAddBtn').disabled, rdis:document.getElementById('rowAddBtn').disabled, sx:DP.board('2026-12-18').sx||null})")
+    chk.add(c4["badge"] == "장비 12/12대 (배차 6줄 + 단독 0칸)" and c4["rows"] == 6 and c4["rdis"] is True and c4["sdis"] is True
+            and "12대" in c4["rtitle"], G, "주간 평일 6줄 = 장비 12/12대 (배차 6줄 + 단독 0칸) · ＋ 잠김(주간 상한 12대)", str(c4))
+    chk.add(c5["rows"] == 5 and c5["badge"] == "장비 10/12대 (배차 5줄 + 단독 0칸)" and c5["sdis"] is False and c5["rdis"] is False, G,
+            "주간 [배차 줄 −] → 5줄 = 장비 10/12대 · ＋ 배차 줄(12대까지)·＋ 단독 칸 모두 활성", str(c5))
+    chk.add(c6["badge"] == "장비 12/12대 (배차 5줄 + 단독 2칸)" and len(c6["sx"]) == 2 and c6["sdis"] is True and c6["rdis"] is True, G,
+            "주간 [단독 칸 ＋] 두 번 → 5줄 + 단독 2칸 = 장비 12/12대 · 상한 도달로 ＋ 잠김", str(c6))
+    s.close()
+
+    # ---------- ㊹-4 ✂ 분리 종료 구분선 — 추가·시각/메모 편집·드래그 이동·빼기 (+ 전반/후반 se/se2 독립)
+    G = "㊹ ✂ 분리 종료 구분선 / 추가·편집·드래그·빼기 (야·후)"
+    scenario_state(lambda b: _base1222(b, t2=[[17, 13, 7], [2, 6, 14]], sx2=[9, 10], sx=[12, 13]))
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-22", "n2")
+    s.page.evaluate("()=>document.getElementById('seAddBtn').click()")
+    s.page.wait_for_timeout(400)
+    d0 = s.page.evaluate("""()=>({se2:DP.board('2026-12-22').se2, open:!document.getElementById('seSheet').hidden,
+      title:document.getElementById('seTitle').textContent, chips:document.querySelectorAll('#seChips [data-setime]').length,
+      tv:document.getElementById('seTimeIn').value, marks:Array.from(document.querySelectorAll('#teams .segmark')).map(e=>e.innerText.replace(/\\s+/g,' ').trim())})""")
+    chk.add(d0["se2"] == [{"k": "s", "n": 2, "t": "07:00"}] and d0["open"] and "단독 칸 2 아래" in d0["title"]
+            and d0["chips"] == 12 and d0["tv"] == "07:00" and len(d0["marks"]) == 1 and "07:00 종료" in d0["marks"][0], G,
+            "[＋ ✂ 분리 종료] → 마지막 칸(단독 칸 2) 아래에 기본 07:00 구분선 · 시각 시트(30분 칩 12개) 열림", str(d0)[:260])
+    s.page.evaluate("()=>{document.getElementById('seTimeIn').value='06:30'; document.getElementById('seMemoIn').value='10~13번 퇴근'; document.getElementById('seSave').click();}")
+    s.page.wait_for_timeout(450)
+    d1 = s.page.evaluate("()=>({se2:DP.board('2026-12-22').se2, open:!document.getElementById('seSheet').hidden, marks:Array.from(document.querySelectorAll('#teams .segmark')).map(e=>({se:e.getAttribute('data-se'), t:e.innerText.replace(/\\s+/g,' ').trim()}))})")
+    chk.add(d1["se2"] == [{"k": "s", "n": 2, "t": "06:30", "m": "10~13번 퇴근"}] and d1["open"] is False
+            and any("06:30 종료 · 10~13번 퇴근" in m["t"] for m in d1["marks"]), G,
+            "시각 06:30 · 번호 메모 '10~13번 퇴근' 저장 → 구분선 '✂ 06:30 종료 · 10~13번 퇴근'", str(d1))
+    # 다시 탭 → 시트 → 칩 05:30
+    s.page.evaluate("()=>document.querySelector('#teams .segmark[data-se=\"s:2\"]').click()")
+    s.page.wait_for_timeout(300)
+    d2 = s.page.evaluate("()=>({open:!document.getElementById('seSheet').hidden, title:document.getElementById('seTitle').textContent, tv:document.getElementById('seTimeIn').value, mv:document.getElementById('seMemoIn').value})")
+    chk.add(d2["open"] and "단독 칸 2 아래" in d2["title"] and d2["tv"] == "06:30" and d2["mv"] == "10~13번 퇴근", G,
+            "구분선을 누르면 그 자리 시트가 열림(06:30 · 메모 그대로)", str(d2))
+    s.page.evaluate("()=>document.querySelector('#seChips [data-setime=\"05:30\"]').click()")
+    s.page.wait_for_timeout(450)
+    d3 = s.page.evaluate("()=>({se2:DP.board('2026-12-22').se2, open:!document.getElementById('seSheet').hidden})")
+    chk.add(d3["se2"] == [{"k": "s", "n": 2, "t": "05:30", "m": "10~13번 퇴근"}] and d3["open"] is False, G,
+            "시각 칩 05:30 → 한 번에 저장 · 시트 닫힘(메모 유지)", str(d3))
+    # 드래그: s:2 구분선을 길게 눌러 1번째 줄 아래(r:1)로 옮기기
+    s.page.locator('#teams .segmark[data-se="s:2"]').scroll_into_view_if_needed()
+    s.page.wait_for_timeout(150)
+    mb = s.page.locator('#teams .segmark[data-se="s:2"]').bounding_box()
+    rb = s.page.locator('#teams [data-se-item="r:1"]').bounding_box()
+    s.page.mouse.move(mb["x"] + mb["width"] / 2, mb["y"] + mb["height"] / 2)
+    s.page.mouse.down()
+    s.page.wait_for_timeout(450)
+    dg = s.page.evaluate("()=>({ghost:!!document.getElementById('lpGhost'), txt:(document.getElementById('lpGhost')||{}).textContent||'', bar:document.getElementById('lpBar').hidden})")
+    s.page.mouse.move(rb["x"] + rb["width"] / 2, rb["y"] + rb["height"] + 10, steps=8)
+    s.page.wait_for_timeout(200)
+    dl = s.page.evaluate("()=>{const l=document.getElementById('seDropLine'); const it=document.querySelector('#teams [data-se-item=\"r:1\"]'); return {line:!!l, txt:(l&&l.innerText||'').replace(/\\s+/g,' ').trim(), after:!!l && l.previousElementSibling===it};}")
+    s.page.mouse.up()
+    s.page.wait_for_timeout(600)
+    d4 = s.page.evaluate("()=>({se2:DP.board('2026-12-22').se2, marks:Array.from(document.querySelectorAll('#teams .segmark')).map(e=>({se:e.getAttribute('data-se'), t:e.innerText.replace(/\\s+/g,' ').trim(), prev:(e.previousElementSibling||{}).getAttribute?e.previousElementSibling.getAttribute('data-se-item'):null}))})")
+    chk.add(dg["ghost"] and "분리 종료" in dg["txt"] and dg["bar"] is False and dl["line"] and "여기에 분리 종료" in dl["txt"] and dl["after"], G,
+            "구분선을 0.32초 길게 누르면 고스트 칩(#lpGhost) · 1번째 줄 아래에 노란 삽입선(#seDropLine)", str((dg, dl)))
+    chk.add(d4["se2"] == [{"k": "r", "n": 1, "t": "05:30", "m": "10~13번 퇴근"}] and len(d4["marks"]) == 1
+            and d4["marks"][0]["se"] == "r:1" and d4["marks"][0]["prev"] == "r:1" and "05:30 종료" in d4["marks"][0]["t"], G,
+            "드롭 → 구분선이 1번째 줄 아래(r:1)로 이동(시각·메모 유지 · 이전 자리 s:2 는 없어짐)", str(d4))
+    # ✕ 로 빼기
+    s.page.evaluate("()=>document.querySelector('#teams .segmark[data-se=\"r:1\"] [data-sedel]').click()")
+    s.page.wait_for_timeout(450)
+    d5 = s.page.evaluate("()=>({se2:DP.board('2026-12-22').se2||null, marks:document.querySelectorAll('#teams .segmark').length})")
+    chk.add((d5["se2"] is None) and d5["marks"] == 0, G, "구분선 ✕ → board.se2 비움 · 화면 구분선 0개", str(d5))
+    # 전반(se)은 후반(se2)과 독립
+    s.go("n1")
+    s.page.evaluate("()=>document.getElementById('seAddBtn').click()")
+    s.page.wait_for_timeout(400)
+    s.page.evaluate("()=>{document.getElementById('seTimeIn').value='22:30'; document.getElementById('seSave').click();}")
+    s.page.wait_for_timeout(450)
+    d6 = s.page.evaluate("()=>({se:DP.board('2026-12-22').se||null, se2:DP.board('2026-12-22').se2||null, marks:Array.from(document.querySelectorAll('#teams .segmark')).map(e=>(e.getAttribute('data-sepg')+':'+e.getAttribute('data-se')+':'+e.innerText.replace(/\\s+/g,' ').trim()))})")
+    chk.add(d6["se"] and len(d6["se"]) == 1 and d6["se"][0]["t"] == "22:30" and d6["se2"] is None
+            and len(d6["marks"]) == 1 and d6["marks"][0].startswith("n1:"), G,
+            "야·전에서 넣은 분리 종료는 board.se(전반 전용)에 저장 · se2(후반)는 그대로 비어 있음", str(d6))
+    s.go("n2")
+    d7 = s.page.evaluate("()=>document.querySelectorAll('#teams .segmark').length")
+    chk.add(d7 == 0, G, "야·후 화면에는 전반 se 구분선이 보이지 않음(독립)", str(d7))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "구분선 편집 중 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ---------- ㊹-5 worker — sx2·se·se2·빈 t2 저장 · cleanSE · memoRecOf 보존
+    G = "㊹ worker / sx2 · se · se2 · 빈 t2 · cleanSE"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    wr = s.page.evaluate("""async()=>{const m=await import('/__worker_test.mjs?'+Date.now());
+      const r1=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],sx2:[9,10,null,0],se2:[{k:'r',n:3,t:'06:30'},{k:'s',n:4,t:'03:05'},{k:'x',n:1,t:'01:00'},{k:'r',n:3,t:'05:00'}],se:null});
+      const r2=m.boardRec({t:[[1,2,3]],x:[],o:[],s:[],t2:[]});
+      const r3=m.boardRec({sx2:[],se2:[{k:'r',n:1,t:'23:30'}]});
+      const r4=m.boardRec({se2:'bad'});
+      const mr=m.memoRecOf({t:[[1,2,3]],sx2:[9],se2:[{k:'r',n:1,t:'03:00'}],sm:{}},{sm:{s2x_1a:'메모'}});
+      return {sx2:r1.sx2, se2:r1.se2, se:('se' in r1), t2:r2.t2, r3:r3?{sx2:r3.sx2,se2:r3.se2}:null, r4:r4,
+        mrSx2:mr.rec.sx2||null, mrSe2:mr.rec.se2||null};}""")
+    chk.add(wr["sx2"] == [9, 10, None, None] and wr["se2"] == [{"k": "r", "n": 3, "t": "06:30"}, {"k": "s", "n": 4, "t": "03:05"}, {"k": "r", "n": 1, "t": "01:00"}]
+            and wr["se"] is False and wr["t2"] == [] and wr["r3"] == {"sx2": [], "se2": [{"k": "r", "n": 1, "t": "23:30"}]} and wr["r4"] is None, G,
+            "boardRec — sx2(빈 [] 포함) · se2(중복 r:3 은 첫 값만 · k:x→r · 03:05 유지) · 빈 t2 [] 보존 · 잘못된 se2 거부", str(wr)[:300])
+    chk.add(wr["mrSx2"] == [9] and wr["mrSe2"] == [{"k": "r", "n": 1, "t": "03:00"}], G,
+            "memoRecOf — sm 만 저장해도 기존 sx2 · se2 유지", str(wr)[:200])
+    s.close()
+
+    # ---------- ㊹-6 카운터 무손상 — sx2 · se/se2 를 넣어도 기간별 횟수 집계가 그대로
+    G = "㊹ 카운터 무손상 / sx2 · se2 는 기간별 횟수에 영향 없음"
+    base1222 = {"t": [[17, 8, 7], [2, 9, 14], [4, 10, 5], [1, 11, 6]], "x": [], "o": [], "s": [], "g": "n3-3", "n2": "chg",
+                "t2": [[17, 13, 7], [2, 6, 14], [4, 1, 5]], "sx": [12, 13], "at": "2026-12-22T15:10:37.000Z", "by": "반장"}
+    scenario_state(lambda b: b.__setitem__("2026-12-22", copy.deepcopy(base1222)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-22", "n1")
+    y0 = s.page.evaluate("()=>JSON.stringify(DP.year('2026-12-22').snap)")
+    s.close()
+    extra = copy.deepcopy(base1222)
+    extra.update({"sx2": [9, 10, 11, 12], "se2": [{"k": "r", "n": 3, "t": "06:30"}, {"k": "s", "n": 4, "t": "03:00"}],
+                  "se": [{"k": "s", "n": 2, "t": "22:30"}]})
+    scenario_state(lambda b: b.__setitem__("2026-12-22", copy.deepcopy(extra)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 09:40")
+    s.view("2026-12-22", "n1")
+    y1 = s.page.evaluate("()=>JSON.stringify(DP.year('2026-12-22').snap)")
+    chk.add(y0 == y1 and len(y0) > 100, G, "12/22 에 sx2 [9,10,11,12] · se2 · se 를 더해도 기간별 횟수(DP.year) 12/1~12/22 스냅 그대로", f"len0={len(y0)} len1={len(y1)} eq={y0 == y1}")
     s.close()
 
 
