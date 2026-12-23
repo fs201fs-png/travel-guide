@@ -204,6 +204,37 @@ function boardE1Val(v){
   const n = Math.round(+raw);
   return (isFinite(n) && n >= 20 && n <= 23) ? n : null;
 }
+/* 종료 시각 1분 올림 규칙 (2026-12-23) — "종료 시간이 1분이라도 넘기면 다음 시간" 06:30→7 · 03:00→3 · 03:10→4 (앱 endCeilHourOfTime 과 같은 규칙) */
+function endCeilHourS(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
+  if (!m) return null;
+  const hh = Math.round(+m[1]), mi = Math.round(+m[2]);
+  if (!(hh >= 0 && hh <= 23) || !(mi >= 0 && mi <= 59)) return null;
+  return hh + (mi > 0 ? 1 : 0);
+}
+/* ✂ 분리 종료 구분선(se2 · se) 중 가장 늦은 시각을 1분 올림 — se2 는 1~7시, se 는 20~24시로 다듬는다 */
+function seEndHourS(rec, key) {
+  const arr = (rec && Array.isArray(rec[key])) ? rec[key] : [];
+  let mx = null;
+  arr.forEach(function (x) {
+    if (!x || typeof x !== 'object') return;
+    let h = endCeilHourS(x.t); if (h === null) return;
+    if (key === 'se2') h = Math.min(7, Math.max(1, h));
+    else h = Math.min(24, Math.max(20, h));
+    if (mx === null || h > mx) mx = h;
+  });
+  return mx;
+}
+/* 야간 평일 후반 종료 시각 — 앱 nightEndHour 와 같은 규칙:
+ *  반장 지정(e) 우선 → ✂ 분리 종료(se2) 1분 올림과 ICT 자동 중 늦은 쪽 → 기본 07:00 */
+function nightEndEffS(rec, ne) {
+  const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
+  if (manE !== null) return manE;
+  const seH = seEndHourS(rec, 'se2');
+  const autoE = (ne && ne.seg2 && ne.e) ? ne.e : null;
+  if (seH !== null) return Math.max(seH, autoE !== null ? autoE : 0);
+  return autoE !== null ? autoE : 7;
+}
 /* 일요일·공휴일 퇴근(끝나는) 시각 — [전반, 후반, 야간전반, 야간후반] (1~24시) 또는 null */
 function boardTEVal(v){
   if (!v || typeof v !== 'object') return null;
@@ -1432,8 +1463,7 @@ async function nightInfoServer(env, iso) {
   };
   const s1 = seg(0), s2 = seg(1);
   const src = (s1.src === s2.src) ? s1.src : ((s1.src === 'foreman' || s2.src === 'foreman') ? 'foreman' : 'mixed');
-  const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
-  const endH = s2.g > 0 ? (manE || (ne && ne.seg2 ? ne.e : 7)) : null;
+  const endH = s2.g > 0 ? nightEndEffS(rec, ne) : null;
   const solo = s2.g > 0 && nightSoloRuleS(iso, endH, true);
   return { g1: s1.g, g2: s2.g, src: src, known: (s1.known && s2.known), n1: s1.n, n2: s2.n, ict: !!ict, end: ne, endH: endH, solo: solo };
 }
@@ -2063,8 +2093,7 @@ async function pushMsg2200(env, today) {
   const ni = await nightInfoServer(env, today);
   if (ni) {
     const ne = ni.end || null;
-    const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
-    const eh = manE || (ne && ne.seg2 ? ne.e : 7);
+    const eh = nightEndEffS(rec, ne);
     const note = nightEndNoteS(ne, true);
     if (ni.g2 > 0) {
       const solo = !!ni.solo || nightSoloRuleS(today, eh, true);
@@ -2142,8 +2171,7 @@ async function pushMsg1400(env, today, target) {
   if (ni) {
     const ne = ni.end || null;
     const rec = (st.board || {})[target] || null;
-    const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
-    const eh = ni.g2 > 0 ? (manE || (ne && ne.seg2 ? ne.e : 7)) : null;
+    const eh = ni.g2 > 0 ? nightEndEffS(rec, ne) : null;
     const note = nightEndNoteS(ne, true);
     body = dateTxt + '야간 배차 — ' + nightSegsTxtS(ni.g1, ni.g2, eh, ni.solo) + '. ' + (note ? (note + '. ') : '') + '눌러서 확인하세요.';
     if (!isTomorrow) title = '\u{1F4CB} 오늘 야간 배차표 확인';
@@ -2375,7 +2403,7 @@ async function dispatchCheck(env, slot, opts) {
       out.kind = 'night';
       const ne = ni.end || null;
       const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
-      const eh = ni.g2 > 0 ? (manE || (ne && ne.seg2 ? ne.e : 7)) : null;
+      const eh = ni.g2 > 0 ? nightEndEffS(rec, ne) : null;
       const nSolo = ni.g2 > 0 && nightSoloRuleS(target, eh, true);
       out.result = { g1: ni.g1, g2: ni.g2, endHour: eh, solo: nSolo, soloPeople: nSolo ? 2 * ni.g2 : null, manual: { g: (rec && rec.g != null) ? rec.g : null, e: manE } };
       out.analysis = ictNightSlim(ne);
@@ -2438,7 +2466,7 @@ async function dispatchCheck(env, slot, opts) {
     out.kind = 'night';
     const ne = ni.end || null;
     const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
-    const eh = ni.g2 > 0 ? (manE || (ne && ne.seg2 ? ne.e : 7)) : null;
+    const eh = ni.g2 > 0 ? nightEndEffS(rec, ne) : null;
     const nSolo = ni.g2 > 0 && nightSoloRuleS(today, eh, true);
     out.result = { g1: ni.g1, g2: ni.g2, endHour: eh, secondHalf: ni.g2 > 0, solo: nSolo, soloPeople: nSolo ? 2 * ni.g2 : null };
     out.analysis = ictNightSlim(ne);
