@@ -484,27 +484,37 @@
   .team.solo{grid-template-columns:1fr}
   .team.solo .tnames{gap:0}
   .team.solo .nmline{min-height:44px}
-  /* ✏️ 편집 ON — [✏️ 수정] 바로 오른쪽 3개 위아래 ↕ 스크롤 선택기 (갱수 · 21시 · 종료) — 2026-12-23 요청 */
-  .wheels{display:flex;align-items:stretch;gap:3px;flex:1 1 0;min-width:0;justify-content:flex-end}
+  /* ✏️ 편집 ON — [✏️ 수정] 바로 오른쪽 버튼 3개 (갱수 · 21시 · 종료) — 누르면 큰 글씨 휠 선택 시트가 열린다 (2026-12-23 저녁 요청) */
+  .wheels{display:flex;align-items:stretch;gap:4px;flex:1 1 0;min-width:0;justify-content:flex-end}
   .wheels[hidden]{display:none}
-  .wheel{position:relative;flex:1 1 0;min-width:0;max-width:74px;display:flex;flex-direction:column;min-height:0;border:1.5px solid #c4b5fd;border-radius:10px;background:#f5f3ff;overflow:hidden}
-  .wheel .whl{flex:0 0 auto;display:block;text-align:center;font-size:8.5px;line-height:11px;font-weight:900;color:#6d28d9;letter-spacing:-.03em;padding:1px 0 0;background:#ede9fe;white-space:nowrap;overflow:hidden}
-  .wheel .whscr{flex:0 0 auto;height:36px;width:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;outline:none;background:linear-gradient(to bottom,transparent 0,transparent 8px,rgba(124,58,237,.14) 8px,rgba(124,58,237,.14) 28px,transparent 28px)}
-  .wheel .whscr::-webkit-scrollbar{display:none}
-  .wheel .whlist{padding:9px 0}
-  .wheel .whopt{display:block;width:100%;height:18px;line-height:18px;margin:0;padding:0 2px;border:0;background:transparent;scroll-snap-align:center;text-align:center;font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:-.04em;color:#7c6b9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.55}
-  .wheel .whopt.on{opacity:1;font-weight:900;color:#4c1d95}
-  .wheel .whopt:active{background:rgba(124,58,237,.16)}
-  .wheel.earlywheel{border-color:#fdba74;background:#fff7ed}
-  .wheel.earlywheel .whl{color:#c2410c;background:#ffedd5}
-  .wheel.earlywheel .whscr{background:linear-gradient(to bottom,transparent 0,transparent 8px,rgba(234,88,12,.15) 8px,rgba(234,88,12,.15) 28px,transparent 28px)}
-  .wheel.earlywheel .whopt{color:#9a3412}
-  .wheel.earlywheel .whopt.on{color:#c2410c}
-  .wheel.endwheel{border-color:#93c5fd;background:#eff6ff}
-  .wheel.endwheel .whl{color:#1d4ed8;background:#dbeafe}
-  .wheel.endwheel .whscr{background:linear-gradient(to bottom,transparent 0,transparent 8px,rgba(37,99,235,.14) 8px,rgba(37,99,235,.14) 28px,transparent 28px)}
-  .wheel.endwheel .whopt{color:#1e3a8a}
-  .wheel.endwheel .whopt.on{color:#1d4ed8}
+  .wbtn{flex:1 1 0;min-width:0;max-width:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 3px 3px;min-height:44px;border-radius:11px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:#4c1d95;font-family:inherit;line-height:1.05;overflow:hidden}
+  .wbtn .wl{display:block;font-size:10px;font-weight:900;letter-spacing:-.02em;color:#6d28d9;white-space:nowrap;line-height:12px}
+  .wbtn .wv{display:block;font-size:16px;font-weight:900;letter-spacing:-.04em;white-space:nowrap;line-height:21px;height:21px}
+  .wbtn.wbtn-s .wv{font-size:12.5px;letter-spacing:-.05em}
+  .wbtn:active{transform:scale(.97)}
+  .wbtn.wbtn-early{border-color:#fdba74;background:#fff7ed;color:#c2410c}
+  .wbtn.wbtn-early .wl{color:#c2410c}
+  .wbtn.wbtn-end{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8}
+  .wbtn.wbtn-end .wl{color:#1d4ed8}
+  /* 큰 글씨 위아래 휠 선택 바텀시트 (#wheelSheet) */
+  #wheelSheet .wsheet{background:#141c29;color:#eef4ff;border-radius:22px 22px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px));gap:9px;max-height:88vh}
+  #wheelSheet .whead{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}
+  #wheelSheet .whead h3{font-size:17px;font-weight:900;letter-spacing:-.02em;color:#f4f7ff}
+  #wheelSheet .wsub{font-size:12px;font-weight:800;color:#93a4bd;line-height:1.3;padding:0 4px;white-space:normal;word-break:keep-all}
+  #wheelSheet .wwrap{position:relative;height:260px;border-radius:16px;background:#0e1521;border:1px solid #263349;overflow:hidden;touch-action:pan-y}
+  #wheelSheet .wwrap .wband{position:absolute;left:8px;right:8px;top:104px;height:52px;border-radius:12px;background:rgba(124,58,237,.26);border:1.5px solid rgba(167,139,250,.7);pointer-events:none;z-index:1}
+  #wheelSheet .wwrap .wsc{position:relative;z-index:2;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;outline:none}
+  #wheelSheet .wwrap .wsc::-webkit-scrollbar{display:none}
+  #wheelSheet .wwrap .wlist{padding:104px 0}
+  #wheelSheet .wwrap .wopt{display:flex;align-items:center;justify-content:center;width:100%;height:52px;margin:0;padding:0 10px;border:0;background:transparent;scroll-snap-align:center;font-family:inherit;font-size:23px;font-weight:900;letter-spacing:-.03em;color:#8fa2bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wheelSheet .wwrap .wopt.on{color:#fff}
+  #wheelSheet .wwrap .wopt:active{color:#e9d5ff}
+  #wheelSheet .wacts{display:flex;gap:8px}
+  #wheelSheet .wact{flex:1;min-height:52px;border-radius:14px;font-size:17px;font-weight:900;font-family:inherit;border:1.5px solid #33445a;background:#1c2737;color:#cbd5e1}
+  #wheelSheet .wact.ok{background:#7c3aed;border-color:#8b5cf6;color:#fff}
+  #wheelSheet .wact:active{transform:scale(.98)}
+  #wheelSheet.early .wband{background:rgba(234,88,12,.28);border-color:rgba(251,146,60,.75)}
+  #wheelSheet.end .wband{background:rgba(37,99,235,.3);border-color:rgba(96,165,250,.75)}
   #boardHead.wheelon{flex-wrap:wrap;justify-content:space-between;row-gap:3px}
   #boardHead.wheelon .bh-left{flex:0 0 auto;overflow:hidden}
   #boardHead.wheelon .secsub{flex:1 1 100%;width:100%;text-align:right;margin:0;font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--brand)}
@@ -968,21 +978,12 @@
     .nmslot.lpsel{background:#1e3a5f!important;border-color:#fbbf24!important}
     .nmslot.lpdrag{background:transparent!important;border-color:#fbbf24!important;box-shadow:none!important}
     .nmslot.drop-over{background:rgba(56,189,248,.22)!important;border-color:#7dd3fc!important}
-    .wheel{border-color:#6d28d9;background:#1e1636}
-    .wheel .whl{color:#c4b5fd;background:#2a1f4d}
-    .wheel .whscr{background:linear-gradient(to bottom,transparent 0,transparent 8px,rgba(139,92,246,.24) 8px,rgba(139,92,246,.24) 28px,transparent 28px)}
-    .wheel .whopt{color:#b8a7e8}
-    .wheel .whopt.on{color:#f3e8ff}
-    .wheel.earlywheel{border-color:#b45309;background:#2a1a0c}
-    .wheel.earlywheel .whl{color:#fdba74;background:#3a2410}
-    .wheel.earlywheel .whscr{background:linear-gradient(to bottom,transparent 0,transparent 8px,rgba(234,88,12,.26) 8px,rgba(234,88,12,.26) 28px,transparent 28px)}
-    .wheel.earlywheel .whopt{color:#fdba74}
-    .wheel.earlywheel .whopt.on{color:#ffedd5}
-    .wheel.endwheel{border-color:#2563eb;background:#101c30}
-    .wheel.endwheel .whl{color:#93c5fd;background:#16243a}
-    .wheel.endwheel .whscr{background:linear-gradient(to bottom,transparent 0,transparent 8px,rgba(59,130,246,.24) 8px,rgba(59,130,246,.24) 28px,transparent 28px)}
-    .wheel.endwheel .whopt{color:#93c5fd}
-    .wheel.endwheel .whopt.on{color:#dbeafe}
+    .wbtn{border-color:#6d28d9;background:#1e1636;color:#f3e8ff}
+    .wbtn .wl{color:#c4b5fd}
+    .wbtn.wbtn-early{border-color:#b45309;background:#2a1a0c;color:#ffedd5}
+    .wbtn.wbtn-early .wl{color:#fdba74}
+    .wbtn.wbtn-end{border-color:#2563eb;background:#101c30;color:#dbeafe}
+    .wbtn.wbtn-end .wl{color:#93c5fd}
     #editModeBtn{background:#1e293b;border-color:#334155;color:#cbd5e1}
     #editModeBtn.on{background:#7c3aed;border-color:#8b5cf6;color:#fff}
     .sxdel{background:#3a1d1d;border-color:#7f1d1d;color:#fca5a5}
@@ -1418,6 +1419,15 @@
     <div class="slotsub" id="segTimeSub"></div>
     <div class="segtimegrid" id="segTimeBody"></div>
     <button class="bigbtn" id="segTimeClose">닫기</button>
+  </div>
+</div>
+
+<!-- ✏️ 수정 — 갱수 · 21시 · 종료 큰 글씨 위아래 휠 선택 바텀시트 (2026-12-23 저녁 요청) -->
+<div class="sheet" id="wheelSheet" hidden>
+  <div class="sheetinner wsheet">
+    <div class="whead"><h3 id="wheelTitle">갱수 선택</h3><div class="wsub" id="wheelSub">위아래로 굴리거나 눌러서 고른 뒤 적용하세요</div></div>
+    <div class="wwrap"><div class="wband" aria-hidden="true"></div><div class="wsc" id="wheelScroll" role="listbox" tabindex="0" aria-label="위아래로 굴려서 고르기"></div></div>
+    <div class="wacts"><button type="button" class="wact" id="wheelCancel">취소</button><button type="button" class="wact ok" id="wheelOk">적용</button></div>
   </div>
 </div>
 
@@ -3580,19 +3590,20 @@ function quickGangModel(iso){
   }
   return null;
 }
-/* ================= 🎛️ 배차표 헤더 [✏️ 수정] 옆 3개 위아래 ↕ 스크롤 선택기 (2026-12-23 요청) =================
- *  배차표 헤더의 [✏️ 수정] 바로 오른쪽에 작은 드럼/휠 3칸 — 아래 가로 버튼 바(갱수 바 · 21시 바 · 종료 칩)를 대신한다.
+/* ================= 🎛️ 배차표 헤더 [✏️ 수정] 옆 버튼 3개 + 큰 글씨 휠 선택 시트 (2026-12-23 저녁 요청) =================
+ *  [배차표] [✏️ 수정] [갱수 / 2갱] [21시 / 2명] [종료 / 24시] — 작은 라벨 위 · 현재 값 가운데(굵고 선명, 잘림·겹침 없음).
+ *  버튼을 누르면 #wheelSheet 바텀시트가 열리고, 큰 글씨(23px · 행 52px)를 위아래로 굴려(scroll-snap) 고른 뒤 [적용].
  *    ① 갱수  (야·전 본선없음/2갱/3갱/4~5갱 · 야·후 본선없음/2갱/3갱/4갱/5갱 · 주말·일요일은 구간 갱수) → quickGangModel 그대로
  *    ② 21시  (야간 평일 전반 전용: 자동 · 0명~6명) → applyEarlyCount
  *    ③ 종료  (야·전 20시~24시 → applyNightEnd1 · 야·후 01시~07시 → applyNightEnd)
- *  각 칸은 overflow-y:auto + scroll-snap-type:y mandatory — 손가락으로 위아래로 돌리면(스크롤이 멈추면)
- *  가운데에 온 옵션이 적용되고, 옵션을 탭해도 바로 적용된다. 🔒 고정·조원 화면에서는 숨김. */
-var WHEEL_IH=18;         /* 옵션 한 칸 높이(px) — CSS .whopt height 와 같다 */
+ *  🔒 고정·조원 화면에서는 숨김. */
+var WHEEL_ROW=52;        /* 휠 옵션 한 칸 높이(px) — CSS #wheelSheet .wopt height 와 같다 */
+var WS={open:null,iso:null,sel:0};
 function wheelOn(iso){
   iso=iso||view();
   return !!(LEAD.on && EDIT.on && !FROZEN && !CUR_LOCKED && !viewSnap(iso));
 }
-/* 야간 평일 페이지의 종료 시각을 헤더 종료 칩 대신 ↕ 종료 선택기가 맡는다 */
+/* 야간 평일 페이지의 종료 시각을 헤더 종료 버튼 대신 휠 선택기가 맡는다 */
 function wheelEndOn(iso){ return wheelOn(iso) && isNightAutoDay(iso); }
 /* 갱수 선택기의 현재값 — 반장 지정이 없으면(auto) 화면에 실제로 적용된 갱수를 보여 준다 */
 function wheelGangEff(iso,m){
@@ -3617,102 +3628,138 @@ function wheelGangEff(iso,m){
   }
   return "";
 }
-function wheelOptHtml(attrs, text, on){
-  return '<button type="button" class="whopt'+(on?" on":"")+'" '+attrs+' aria-pressed="'+(on?"true":"false")+'">'+esc(text)+'</button>';
-}
-function wheelBoxHtml(id, cls, label, sub, opts, curIdx){
-  return '<div class="wheel '+cls+'" data-wh="'+id+'" data-wlab="'+esc(sub)+'">'+
-    '<span class="whl">'+esc(label)+'</span>'+
-    '<div class="whscr" tabindex="0" role="listbox" aria-label="'+esc(label)+' 선택 — 위아래로 스크롤하거나 눌러서 고르기" data-sel="'+curIdx+'"><div class="whlist">'+opts+'</div></div></div>';
+function wheelBtnHtml(kind,label,val,aria){
+  var v=String(val), cls="wbtn wbtn-"+kind+(v.length>=4?" wbtn-s":"");
+  return '<button type="button" class="'+cls+'" data-wopen="'+kind+'" aria-haspopup="dialog" aria-label="'+esc(aria)+' — 현재 '+esc(v)+'">'+
+    '<span class="wl">'+esc(label)+'</span><span class="wv">'+esc(v)+'</span></button>';
 }
 function renderWheels(c){
   var host=el.wheelBox; if(!host) return;
   var iso=c?c.iso:view();
   var show=wheelOn(iso);
   if(el.boardHead) el.boardHead.classList.toggle("wheelon",show);
-  if(!show){ host.hidden=true; host.innerHTML=""; return; }
+  if(!show){ host.hidden=true; host.innerHTML=""; closeWheelSheet(); return; }
   var pg=viewPage(iso), h="";
   /* ① 갱수 */
   var gm=quickGangModel(iso);
   if(gm){
-    var gcur=wheelGangEff(iso,gm), gidx=0, gopts="";
-    gm.opts.forEach(function(o,i){
-      var on=(String(o[0])===String(gcur));
-      if(on) gidx=i;
-      var attrs='data-qkind="'+gm.kind+'" data-qg="'+esc(o[0])+'"';
-      if(gm.kind==="night") attrs+=' data-qseg="'+gm.seg+'"';
-      if(gm.kind==="sun") attrs+=' data-qidxs="'+gm.idxs.join(",")+'"';
-      gopts+=wheelOptHtml(attrs, o[1], on);
-    });
-    h+=wheelBoxHtml("gang","gangwheel","갱수",gm.label,gopts,gidx);
+    var gcur=wheelGangEff(iso,gm), glabel="";
+    gm.opts.forEach(function(o){ if(String(o[0])===String(gcur)) glabel=o[1]; });
+    if(!glabel) glabel=(gcur!==""?String(gcur):"자동");
+    h+=wheelBtnHtml("gang","갱수",glabel,"갱수 선택");
   }
   /* ② 🕘 21시 퇴근 인원수 — 야간 평일 전반(n1) 전용 (조원은 읽기 전용 배지 그대로) */
   if(isNightAutoDay(iso) && pg==="n1"){
-    var curN=(c.extraV||c.extra||[]).length;
-    var b0=boardOf(iso), hasX=!!(b0 && Array.isArray(b0.x));
-    var eopts="", eidx=0;
-    eopts+=wheelOptHtml('data-ecnt="auto"', "자동", !hasX);
-    for(var n=0;n<=6;n++){
-      var on2=hasX && n===curN;
-      if(on2) eidx=n+1;
-      eopts+=wheelOptHtml('data-ecnt="'+n+'"', n+"명", on2);
-    }
-    h+=wheelBoxHtml("early","earlywheel","21시","21시",eopts,eidx);
+    var mn=nightEarlyManualN(iso);
+    h+=wheelBtnHtml("early","21시",(mn===null?"자동":(mn+"명")),"21시 퇴근 인원 선택");
   }
   /* ③ 종료 시각 — 야간 평일 전반(20~24시) · 후반(01~07시) */
   if(isNightAutoDay(iso)){
-    if(pg==="n1"){
-      var e1=Math.max(20,Math.min(24,nightEnd1Hour(iso))), hopts="", hidx=e1-20;
-      [20,21,22,23,24].forEach(function(hr,i){
-        hopts+=wheelOptHtml('data-e1end="'+hr+'"', p2(hr)+"시", hr===e1);
-        if(hr===e1) hidx=i;
-      });
-      h+=wheelBoxHtml("end","endwheel","종료","전반",hopts,hidx);
-    }else if(pg==="n2"){
-      var eh=Math.max(1,Math.min(7,nightEndHour(iso))), hopts2="", hidx2=eh-1;
-      for(var hr2=1;hr2<=7;hr2++){
-        hopts2+=wheelOptHtml('data-bend="'+hr2+'"', p2(hr2)+"시", hr2===eh);
-      }
-      h+=wheelBoxHtml("end","endwheel","종료","후반",hopts2,hidx2);
-    }
+    if(pg==="n1"){ var e1=Math.max(20,Math.min(24,nightEnd1Hour(iso))); h+=wheelBtnHtml("end","종료",p2(e1)+"시","전반 종료 시각 선택"); }
+    else if(pg==="n2"){ var eh=Math.max(1,Math.min(7,nightEndHour(iso))); h+=wheelBtnHtml("end","종료",p2(eh)+"시","후반 종료 시각 선택"); }
   }
   if(!h){ host.hidden=true; host.innerHTML=""; if(el.boardHead) el.boardHead.classList.remove("wheelon"); return; }
   host.innerHTML=h;
   host.hidden=false;
   if(el.editTag) el.editTag.hidden=true;   /* ✏️ 수정 중엔 '반장 수정' 태그를 겹쳐 두지 않는다(헤더 폭 확보) */
-  /* 현재 선택 옵션이 가운데(스냅 위치)에 오도록 스크롤 위치를 맞춘다.
-   *  · 방금 맞춘 프로그램 스크롤에서 나오는 scroll 이벤트는 _whLk 로 무시한다(다른 값으로 잘못 적용되는 것 방지)
-   *  · 사용자가 만지기 시작하면(pointerdown·touchstart·wheel·keydown) 바로 해제 */
-  Array.prototype.forEach.call(host.querySelectorAll(".whscr"), function(sc){
-    var sel=Math.round(+sc.getAttribute("data-sel"))||0;
-    sc._selIdx=sel;
-    sc._whLk=true;
-    sc.scrollTop=sel*WHEEL_IH;
-    setTimeout(function(){ sc._whLk=false; }, 260);
-    if(!sc._whBound){
-      sc._whBound=true;
-      sc.addEventListener("scroll", function(){ wheelScroll(sc); });
-      ["pointerdown","touchstart","wheel","keydown"].forEach(function(evt){
-        sc.addEventListener(evt, function(){ sc._whLk=false; }, {passive:true});
-      });
-    }
-  });
 }
-/* 위아래 스크롤이 멈추면(스냅) 가운데에 온 옵션을 적용한다 */
-function wheelScroll(sc){
-  if(sc._whLk) return;
-  if(sc._whTimer) clearTimeout(sc._whTimer);
-  sc._whTimer=setTimeout(function(){
-    if(!sc.isConnected) return;                 /* 다시 그려져서 떨어져 나간 옛 스크롤러는 무시 */
-    var host=el.wheelBox; if(!host||host.hidden) return;
-    var opts=sc.querySelectorAll(".whopt"); if(!opts.length) return;
-    var idx=Math.round(sc.scrollTop/WHEEL_IH);
-    idx=Math.max(0,Math.min(opts.length-1,idx));
-    if(idx===sc._selIdx) return;
-    var opt=opts[idx]; if(!opt) return;
-    sc._selIdx=idx;
-    wheelPick(opt);
-  },140);
+/* ---------- 큰 글씨 휠 선택 시트 (#wheelSheet) ---------- */
+function wheelSheetModel(kind){
+  var iso=view(), pg=viewPage(iso), out={kind:kind,title:"",sub:"위아래로 굴리거나 눌러서 고른 뒤 적용하세요",cls:"",opts:[],sel:0};
+  if(kind==="gang"){
+    var gm=quickGangModel(iso); if(!gm) return null;
+    var gcur=wheelGangEff(iso,gm);
+    out.title=(gm.label?gm.label+" ":"")+"갱수 선택";
+    gm.opts.forEach(function(o,i){
+      var attrs='data-qkind="'+gm.kind+'" data-qg="'+esc(o[0])+'"';
+      if(gm.kind==="night") attrs+=' data-qseg="'+gm.seg+'"';
+      if(gm.kind==="sun") attrs+=' data-qidxs="'+gm.idxs.join(",")+'"';
+      if(String(o[0])===String(gcur)) out.sel=i;
+      out.opts.push({text:o[1],attrs:attrs});
+    });
+    return out;
+  }
+  if(kind==="early"){
+    if(!(isNightAutoDay(iso) && pg==="n1")) return null;
+    var mn=nightEarlyManualN(iso);
+    out.title="21시 퇴근 인원"; out.cls=" early";
+    out.sub="21시에 퇴근할 인원수 — 나머지는 순번 휴무로 빠져요";
+    out.opts.push({text:"자동",attrs:'data-ecnt="auto"'});
+    for(var n=0;n<=6;n++) out.opts.push({text:n+"명",attrs:'data-ecnt="'+n+'"'});
+    out.sel=(mn===null)?0:(mn+1);
+    return out;
+  }
+  if(kind==="end"){
+    if(!isNightAutoDay(iso)) return null;
+    out.cls=" end";
+    if(pg==="n1"){
+      var e1=Math.max(20,Math.min(24,nightEnd1Hour(iso)));
+      out.title="전반 종료 시각";
+      [20,21,22,23,24].forEach(function(hr,i){ out.opts.push({text:p2(hr)+"시",attrs:'data-e1end="'+hr+'"'}); if(hr===e1) out.sel=i; });
+      return out;
+    }
+    if(pg==="n2"){
+      var eh=Math.max(1,Math.min(7,nightEndHour(iso)));
+      out.title="후반 종료 시각";
+      for(var hr2=1;hr2<=7;hr2++){ out.opts.push({text:p2(hr2)+"시",attrs:'data-bend="'+hr2+'"'}); if(hr2===eh) out.sel=hr2-1; }
+      return out;
+    }
+    return null;
+  }
+  return null;
+}
+function openWheelSheet(kind){
+  if(!wheelOn(view())) return;
+  var m=wheelSheetModel(kind); if(!m) return;
+  var sh=el.wheelSheet, sc=el.wheelScroll;
+  if(!sh||!sc) return;
+  WS.open=kind; WS.iso=view(); WS.sel=m.sel;
+  if(el.wheelTitle) el.wheelTitle.textContent=m.title;
+  if(el.wheelSub) el.wheelSub.textContent=m.sub;
+  sh.className="sheet"+m.cls;
+  sc.innerHTML='<div class="wlist">'+m.opts.map(function(o,i){
+    return '<button type="button" class="wopt" '+o.attrs+' data-wix="'+i+'" role="option" aria-selected="false">'+esc(o.text)+'</button>';
+  }).join("")+'</div>';
+  sh.hidden=false;
+  sc._wlock=true;
+  sc.scrollTop=m.sel*WHEEL_ROW;
+  wheelSheetMark(m.sel);
+  setTimeout(function(){ sc._wlock=false; }, 140);
+}
+function closeWheelSheet(){
+  if(el.wheelSheet) el.wheelSheet.hidden=true;
+  WS.open=null;
+}
+function wheelSheetMark(idx){
+  var sc=el.wheelScroll; if(!sc) return;
+  var opts=sc.querySelectorAll(".wopt"); if(!opts.length) return;
+  idx=Math.max(0,Math.min(opts.length-1,idx));
+  WS.sel=idx;
+  Array.prototype.forEach.call(opts,function(o,i){ o.classList.toggle("on", i===idx); o.setAttribute("aria-selected", i===idx?"true":"false"); });
+}
+/* 스크롤이 멈추면(스냅) 가운데에 온 옵션을 선택 표시만 한다 — 적용은 [적용] 버튼·옵션 탭·Enter */
+function wheelSheetScroll(){
+  var sc=el.wheelScroll; if(!sc || WS.open===null) return;
+  if(sc._wtimer) clearTimeout(sc._wtimer);
+  sc._wtimer=setTimeout(function(){
+    if(WS.open===null || !sc.isConnected) return;
+    wheelSheetMark(Math.round(sc.scrollTop/WHEEL_ROW));
+  }, 70);
+}
+function wheelSheetMove(delta){
+  var sc=el.wheelScroll; if(!sc) return;
+  var opts=sc.querySelectorAll(".wopt"); if(!opts.length) return;
+  var idx=Math.max(0,Math.min(opts.length-1,WS.sel+delta));
+  sc.scrollTop=idx*WHEEL_ROW;
+  wheelSheetMark(idx);
+}
+function wheelSheetApply(){
+  if(WS.open===null) return;
+  var sc=el.wheelScroll;
+  var opt=sc?sc.querySelector('.wopt[data-wix="'+WS.sel+'"]'):null;
+  if(!opt){ closeWheelSheet(); return; }
+  closeWheelSheet();
+  wheelPick(opt);
 }
 function wheelPick(opt){
   if(!(LEAD.on && EDIT.on)) return;
@@ -5112,13 +5159,45 @@ function sunLateState(iso, c, si){
   return {si:si, gi:gi, lt:lt, cancel:(lt==="x"), time:gi?gi.time:null,
     nums:gi?gi.nums:lateNumsOf(c), prevG:si.latePrevG, addG:gi?gi.addG:Math.max(1,si.lateG-si.latePrevG)};
 }
+/* 🕘 21시 퇴근 인원수를 반장이 직접 정한 값 — board[iso].ec (0~6) · 없으면 null(자동·갱수 기준)
+ *  · 새 저장본은 ec 를 남긴다. 예전 저장본(ec 없음)은 전반 갱수를 반장이 직접 정한 날("n2-a" 등)의 x 명단 길이를 수동 값으로 본다.
+ *  · applyEarlyCount 계산 중에는 EARLY_PENDING 으로 새 값을 먼저 넣어 휴무 정원·순번 휴무(off)를 그 값 기준으로 다시 잡는다. */
+var EARLY_PENDING=null;
+function boardEcOf(iso){
+  var b=boardOf(iso);
+  if(!b) return null;
+  if(b.ec===undefined||b.ec===null||b.ec==="") return null;
+  var n=Math.round(+b.ec);
+  return (isFinite(n)&&n>=0&&n<=6)?n:null;
+}
+function nightEarlyManualN(iso){
+  if(EARLY_PENDING && EARLY_PENDING.iso===iso) return EARLY_PENDING.n;
+  if(!isNightAutoDay(iso)) return null;
+  var v=boardEcOf(iso);
+  if(v!==null) return v;
+  var b=boardOf(iso);
+  if(b && Array.isArray(b.x) && b.x.length){
+    var nc=boardNightCodeOf(iso);
+    if(nc && nc.f!==null) return Math.min(6,b.x.length);   /* 예전 저장본 하위 호환 */
+  }
+  return null;
+}
 /* 그 날 쉬는 인원 정원 (연차 + 순번 휴무) */
 function baseOf(iso){
   if(shiftOf(iso)==="day") return CAP_DAY;
   if(!isRest(iso)){
     if(isNightAutoDay(iso)){
       var ni=nightGangInfo(iso);
-      return CAP_NIGHT_MAP[String(ni?ni.g:3)]||CAP_NIGHT;
+      var gkey=String(ni?ni.g:3);
+      var cap=CAP_NIGHT_MAP[gkey]||CAP_NIGHT;
+      /* 반장이 21시 퇴근 인원수를 직접 정한 날 — 출근 = 조 줄(줄×3) + 21시 인원 뿐이라
+       * 쉬는 정원(연차 포함) = 17 − 출근. 자동 21시 인원 기준 정원(cap)보다 적어지지는 않는다. */
+      var mn=nightEarlyManualN(iso);
+      if(mn!==null){
+        var seats=nightGangLines(gkey)*3+mn;
+        return Math.max(cap, Math.max(0, OFF_POOL - seats));
+      }
+      return cap;
     }
     var g=nightGangOf(iso);
     if(g) return CAP_NIGHT_MAP[g]||CAP_NIGHT;
@@ -5145,7 +5224,7 @@ function stateSig(){
 }
 /* 순환휴무 사슬은 야간 평일 휴무 정원(반장 지정 갱수 → ICT 자동 → 연차달력)에도 달려 있다 */
 function chainSig(){
-  return [stateSig(),JSON.stringify(L.board||{}),JSON.stringify((SB&&SB.board)||{}),(SB&&SB.rev)||0,ICT.at||""].join("|");
+  return [stateSig(),JSON.stringify(L.board||{}),JSON.stringify((SB&&SB.board)||{}),(SB&&SB.rev)||0,ICT.at||"",(EARLY_PENDING?(EARLY_PENDING.iso+":"+EARLY_PENDING.n):"")].join("|");
 }
 function wdAnchor(){
   var from=isIso(LS.startWdFrom)?LS.startWdFrom:ANCHOR;
@@ -5586,19 +5665,28 @@ function applyEarlyCount(iso,N){
   var hadSeats=boardHasBoard(boardOf(iso));
   var rec=boardMeta(iso);
   ["t","x","o","s","v"].forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
-  var msg;
-  if(N===null||N===undefined||N===""){
-    msg="21시 퇴근 인원수를 자동(갱수 기준)으로 돌렸어요";
-  }else{
-    var n=Math.round(+N);
+  var n=null;
+  if(N!==null&&N!==undefined&&N!==""){
+    n=Math.round(+N);
     if(!(n>=0&&n<=6)) return;
     compute(iso);                    /* CYCLE.days[iso].earlyStart 보장 */
-    var early=earlyPickOf(iso,n);
-    var plan=assignNightDay(iso,dayData(iso),early);
-    rec.t=plan.teams.map(function(tm){ return [tm.a===undefined?null:tm.a,tm.b===undefined?null:tm.b,tm.gt===undefined?null:tm.gt]; });
-    rec.x=early.slice().sort(function(a,b){ return a-b; });
-    msg="21시 퇴근 "+(n===0?"0명(없음)":(n+"명 — "+early.map(function(n2){ return n2+" "+shortName(n2); }).join(", ")));
   }
+  var msg;
+  /* 새 21시 인원 기준으로 휴무 정원·순번 휴무(off)를 먼저 다시 잡는다 — 17명 = 연차 + 휴무 + 출근 */
+  EARLY_PENDING={iso:iso,n:n};
+  try{
+    if(n===null){
+      if(rec.ec!==undefined) delete rec.ec;
+      msg="21시 퇴근 인원수를 자동(갱수 기준)으로 돌렸어요";
+    }else{
+      var early=earlyPickOf(iso,n);
+      var plan=assignNightDay(iso,dayData(iso),early);
+      rec.t=plan.teams.map(function(tm){ return [tm.a===undefined?null:tm.a,tm.b===undefined?null:tm.b,tm.gt===undefined?null:tm.gt]; });
+      rec.x=early.slice().sort(function(a,b){ return a-b; });
+      rec.ec=n;
+      msg="21시 퇴근 "+(n===0?"0명(없음)":(n+"명 — "+early.map(function(n2){ return n2+" "+shortName(n2); }).join(", ")));
+    }
+  } finally { EARLY_PENDING=null; CHAIN.sig=null; }
   if(!recHasContent(rec)){ deleteBoardOnly(iso,msg); return; }
   if(hadSeats){ saveBoard(iso,rec,msg); return; }
   L.board[iso]=rec; CYCLE.sig=null; WECH.sig=""; CHAIN.sig=null; saveLocal(); render(); pushBoard(iso,rec);
@@ -5656,6 +5744,30 @@ function assignNightDay(iso,dd,forceEarly){
           earlyStart:start,earlyPicked:early.slice(),bPicked:bPick.slice(),gtPicked:bPick.slice(),earlyNext:null,
           legacyNext:(last0!==null?wrapN(last0+1,OFF_POOL):null),
           seg2From:afterEarly};
+}
+/* 야간 평일 — 21시 퇴근 인원수를 반장이 직접 정한 날, 저장된 조 줄·21시 명단이 순번 휴무(dd.off)와
+ * 어긋나는 저장본을 순번 규칙대로 다시 채운다.
+ *  · 어긋남: 순번 휴무 번호가 조 줄·21시 명단에 들어가 있고, 그런데 출근 대상(dd.present)이 한 자리도 못 받은 경우
+ *  · 정상 수기 편집(자리 교체 → 빠진 사람이 offX(board.o)에 남음)은 출근 대상이 다 자리·offX·자리 비움으로
+ *    이미 들어가 있으므로 여기서 건드리지 않는다.
+ *  · 21시 명단(x)은 그대로 두고(forceEarly), 조 줄은 남은 출근 대상으로 자동 편성한다. */
+function nightBoardHeal(iso,r,dd){
+  if(!dd) return null;
+  var offN=dd.off||[]; if(!offN.length) return null;
+  var cur=teamNumsOf(r.teams||[]).slice();
+  (r.extra||[]).forEach(function(n){ if(cur.indexOf(n)<0) cur.push(n); });
+  var offHit=cur.filter(function(n){ return offN.indexOf(n)>=0; });
+  if(!offHit.length) return null;
+  var taken={}; cur.forEach(function(n){ taken[n]=1; });
+  var b=boardOf(iso)||{};
+  normSxArr(b.sx).forEach(function(n){ if(n!==null&&n!==undefined) taken[n]=1; });
+  normSxArr(boardSx2RawOf(iso)).forEach(function(n){ if(n!==null&&n!==undefined) taken[n]=1; });
+  (r.offX||[]).forEach(function(n){ taken[n]=1; });
+  (r.absent||[]).forEach(function(e){ if(e&&e.n!==undefined&&e.n!==null) taken[e.n]=1; });
+  var miss=(dd.present||[]).filter(function(n){ return !taken[n]; });
+  if(!miss.length) return null;
+  var fe=(r.extra||[]).filter(function(n){ return (dd.present||[]).indexOf(n)>=0; });
+  return assignNightDay(iso,dd,fe);
 }
 
 /* ================= 야간 후반(24:00 이후) 배차 =================
@@ -6163,6 +6275,17 @@ function planDay(iso){
   }
   /* ② 표시할 배차: 반장 배차(저장본)와 당사자 배차 바꿈을 덮어쓴다 */
   applyBoardIn(r);
+  /* ②-0b 야간 평일 — 21시 퇴근 인원수를 반장이 직접 정한 날, 저장된 조 줄(t)이 순번 휴무(off)와 어긋나면
+   *        (순번 휴무 번호가 조 줄·21시에 들어가고 출근 대상이 빠져 17명 합계가 안 맞는 저장본 · 구 버그 저장본)
+   *        순번 휴무·출근 규칙대로 자동 편성해 다시 채운다. (없어진 사람 없이 17명 = 연차 + 휴무 + 출근) */
+  if(isNightAutoDay(iso) && nightEarlyManualN(iso)!==null && Array.isArray((boardOf(iso)||{}).t)){
+    var hfix=nightBoardHeal(iso,r,dd);
+    if(hfix){
+      r.teams=hfix.teams; r.extra=hfix.extra;
+      r.earlyStart=hfix.earlyStart; r.earlyPicked=hfix.earlyPicked; r.bPicked=hfix.bPicked; r.gtPicked=hfix.gtPicked;
+      r.legacyNext=hfix.legacyNext; r.seg2From=hfix.seg2From;
+    }
+  }
   /* ②-0 상시 순번은 '실제 확정된 배차'(수기 포함)의 2·3번째 줄 번호를 순환 순서로 이어 간다.
    *      반장이 그 날 상시(2·3조)를 다른 번호로 바꿔 저장해도 다음 평일은 실제 마지막 번호 다음부터. */
   if(isAutoDay(iso)){
@@ -6449,7 +6572,7 @@ var el={};
  "pushBanner","pushBannerGo","pushBannerX","pushCard","pushCnt","pushState","pushToggle","pushNote",
  "pushLeadBox","pushSendBtn","pushSheet","pushSheetSub","pushTitleIn","pushBodyIn","pushTargetBox","pushSheetNote","pushSendGo","pushSheetClose","lockBtn",
  "pushNoWarn","pushNoPick","pushErr",
- "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","seSheet","seTitle","seSub","seChips","seTimeIn","seMemoIn","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
+ "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","seSheet","seTitle","seSub","seChips","seTimeIn","seMemoIn","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
  "leadModeRow","previewModeRow","leadSetCard","earlySetCard","earlyBox","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn",
  "editModeBtn"
 ].forEach(function(id){ el[id]=document.getElementById(id); });
@@ -6708,11 +6831,24 @@ function pnHtml(no,cls){
 function offView(c){
   var inSlot={};
   (c.teams||[]).forEach(function(t){ [t.a,t.b,t.gt].forEach(function(n){ if(n!==null&&n!==undefined) inSlot[n]=1; }); });
+  (c.sx||[]).forEach(function(n){ if(n!==null&&n!==undefined) inSlot[n]=1; });
+  (c.sx2||[]).forEach(function(n){ if(n!==null&&n!==undefined) inSlot[n]=1; });
+  (c.sxPage||[]).forEach(function(n){ if(n!==null&&n!==undefined) inSlot[n]=1; });
   (c.absent||[]).forEach(function(e){ inSlot[e.n]=1; });   /* 자리 비움은 전용 줄에 따로 보여준다 */
   (c.extra||[]).forEach(function(n){ inSlot[n]=1; });      /* 여유·대기(야간은 21시 퇴근)로 이름이 나온 사람은 휴무로 또 보여주지 않는다 */
   var out=[];
   (c.off||[]).forEach(function(n){ if(!inSlot[n]) out.push({no:n,swap:false}); });
   (c.offX||[]).forEach(function(n){ if(inSlot[n]) return; if(c.off.indexOf(n)>=0) return; out.push({no:n,swap:true}); });
+  /* 안전망 — 야간 평일은 어느 목록에도 없이 남은 출근 대상(dd.present)을 휴무로 보여 준다
+   *  (휴무 순번 번호가 자리에 들어가고 다른 사람이 빠졌을 때도 17명 = 연차 + 휴무 + 출근이 100% 서게) */
+  if(isNightAutoDay(c.iso) && c.dd && Array.isArray(c.dd.present)){
+    c.dd.present.forEach(function(n){
+      if(inSlot[n]) return;
+      if((c.annual||[]).indexOf(n)>=0) return;
+      if(out.some(function(x){ return x.no===n; })) return;
+      out.push({no:n,swap:false});
+    });
+  }
   return out;
 }
 /* 여유/대기: 연차·휴무인 사람은 여기에 넣지 않는다(휴무·연차 표시로 보여줌)
@@ -7197,6 +7333,7 @@ function renderTeams(c){
     el.editTag.hidden=true;
     el.boardCard.className="card";
     if(el.wheelBox){ el.wheelBox.hidden=true; el.wheelBox.innerHTML=""; }
+    closeWheelSheet();
     if(el.boardHead) el.boardHead.classList.remove("wheelon");
     if(el.sxBar){ el.sxBar.hidden=true; if(el.sxBar.parentNode!==el.boardCard) el.boardCard.appendChild(el.sxBar); }
     if(el.segEndBar){ el.segEndBar.hidden=true; if(el.segEndPanel){ el.segEndPanel.hidden=true; el.segEndPanel.innerHTML=""; } }
@@ -10759,6 +10896,7 @@ function snapOf(c){
   };
   var g=boardRawGOf(c.iso);          /* 반장 갱수 지정(주말 숫자 · 야간 코드)은 배차를 고쳐도 같이 남긴다 */
   if(g!==null) sn.g=g;
+  var ec0=boardEcOf(c.iso); if(ec0!==null) sn.ec=ec0;   /* 반장이 정한 21시 퇴근 인원수(board[iso].ec)도 같이 남긴다 */
   var eh=boardEndOf(c.iso); if(eh!==null) sn.e=eh;   /* 야간 후반 종료 시각도 같이 남긴다 */
   var e1h=boardE1Of(c.iso); if(e1h!==null) sn.e1=e1h;   /* 야간 전반 종료 시각도 같이 남긴다 */
   var te=boardTEArrOf(c.iso); if(te) sn.te=te.slice();  /* 일요일·공휴일 끝나는 시간도 같이 남긴다 */
@@ -10981,6 +11119,7 @@ function boardMeta(iso){
   var prev=boardOf(iso), rec={}, hasBoard=boardHasBoard(prev);
   if(hasBoard){ rec.t=prev.t; rec.x=(prev.x||[]).slice(); rec.o=(prev.o||[]).slice(); rec.s=(prev.s||[]).slice(); if(Array.isArray(prev.v)) rec.v=normAbsentArr(prev.v); }
   var pg=boardRawGOf(iso); if(pg!==null) rec.g=pg;
+  var pec=boardEcOf(iso); if(pec!==null) rec.ec=pec;
   var pe=boardEndOf(iso); if(pe!==null) rec.e=pe;
   var pe1=boardE1Of(iso); if(pe1!==null) rec.e1=pe1;
   var pt=boardTEArrOf(iso); if(pt) rec.te=pt.slice();
@@ -11010,7 +11149,7 @@ function deleteBoardOnly(iso,msg){
  *  메모(sm) · 추가 단독 칸(sx) · 끝나는 시간(e·te) · 출퇴근(tc) · 후발조(lt) 지정은 그대로 둔다. */
 function resetSeatsForGang(rec){
   if(!rec) return rec;
-  ["t","x","o","s","v","t2","n2"].forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
+  ["t","x","o","s","v","t2","n2","ec"].forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
   if(rec.t2Clear) delete rec.t2Clear;
   if(rec.n2Clear) delete rec.n2Clear;
   return rec;
@@ -12000,14 +12139,34 @@ if(el.editModeBtn) el.editModeBtn.addEventListener("click",function(){
   render();
   toast(EDIT.on?"✏️ 수정 모드 — 눌러서 고칠 수 있어요":"🔒 고정 — 실수로 바뀌지 않게 잠갔어요");
 });
-/* 🎛️ 배차표 헤더 ↕ 선택기 — 옵션을 누르면 바로 적용(이미 고른 값은 무시). 위아래 스크롤은 renderWheels 의 scroll 리스너 */
+/* 🎛️ 배차표 헤더 버튼 3개(갱수 · 21시 · 종료) → 큰 글씨 휠 선택 시트 #wheelSheet */
 if(el.wheelBox) el.wheelBox.addEventListener("click",function(ev){
   if(!(LEAD.on && EDIT.on)) return;
-  var opt=ev.target.closest?ev.target.closest(".whopt"):null;
-  if(!opt) return;
-  if(opt.classList.contains("on")) return;
-  wheelPick(opt);
+  var b=ev.target.closest?ev.target.closest("[data-wopen]"):null;
+  if(!b) return;
+  openWheelSheet(b.getAttribute("data-wopen"));
 });
+if(el.wheelSheet) el.wheelSheet.addEventListener("click",function(ev){
+  if(ev.target===el.wheelSheet) closeWheelSheet();
+});
+if(el.wheelScroll){
+  el.wheelScroll.addEventListener("scroll",function(){ if(!el.wheelScroll._wlock) wheelSheetScroll(); });
+  el.wheelScroll.addEventListener("click",function(ev){
+    var o=ev.target.closest?ev.target.closest(".wopt"):null;
+    if(!o) return;
+    var i=Math.round(+o.getAttribute("data-wix"))||0;
+    el.wheelScroll.scrollTop=i*WHEEL_ROW;
+    wheelSheetMark(i);
+  });
+  el.wheelScroll.addEventListener("keydown",function(ev){
+    if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); wheelSheetMove(ev.key==="ArrowDown"?1:-1); }
+    else if(ev.key==="Enter"){ ev.preventDefault(); wheelSheetApply(); }
+    else if(ev.key==="Escape"){ ev.preventDefault(); closeWheelSheet(); }
+  });
+}
+if(el.wheelCancel) el.wheelCancel.addEventListener("click",function(){ closeWheelSheet(); });
+if(el.wheelOk) el.wheelOk.addEventListener("click",function(){ wheelSheetApply(); });
+document.addEventListener("keydown",function(ev){ if(ev.key==="Escape" && WS.open!==null){ ev.preventDefault(); closeWheelSheet(); } });
 if(el.sxAddBtn) el.sxAddBtn.addEventListener("click",function(){ addSxSlot(view()); });
 if(el.rowAddBtn) el.rowAddBtn.addEventListener("click",function(){ addTeamRow(view()); });
 if(el.rowSubBtn) el.rowSubBtn.addEventListener("click",function(){ subTeamRow(view()); });
@@ -12041,18 +12200,6 @@ if(el.segTimeBody) el.segTimeBody.addEventListener("click",function(ev){
 });
 if(el.segTimeClose) el.segTimeClose.addEventListener("click",function(){ SEGT=null; if(el.segTimeSheet) el.segTimeSheet.hidden=true; });
 if(el.segTimeSheet) el.segTimeSheet.addEventListener("click",function(ev){ if(ev.target===el.segTimeSheet){ SEGT=null; el.segTimeSheet.hidden=true; } });
-if(el.wheelBox) el.wheelBox.addEventListener("keydown",function(ev){
-  /* 키보드: 위·아래 화살표로 한 칸씩 — 접근성 보완 */
-  if(ev.key!=="ArrowDown" && ev.key!=="ArrowUp") return;
-  var sc=ev.target.closest?ev.target.closest(".whscr"):null; if(!sc) return;
-  var opts=sc.querySelectorAll(".whopt"); if(!opts.length) return;
-  var cur=Math.round(sc.scrollTop/WHEEL_IH), nxt=cur+(ev.key==="ArrowDown"?1:-1);
-  if(nxt<0||nxt>=opts.length) return;
-  ev.preventDefault();
-  sc._selIdx=nxt;
-  sc.scrollTop=nxt*WHEEL_IH;
-  wheelPick(opts[nxt]);
-});
 el.leadReset.addEventListener("click",function(){ if(!LEAD.on){ toast("반장 PIN 후에 할 수 있어요"); return; } clearBoard(view()); });
 el.teams.addEventListener("click",function(ev){
   if(LP.swallow){ LP.swallow=false; ev.preventDefault(); ev.stopPropagation(); return; }   /* 롱프레스 직후 따라오는 클릭 무시 */
