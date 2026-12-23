@@ -43,7 +43,7 @@
   ⑦ 평일 야간 후반 스위치 [전반과 동일] ↔ [후반만 변경] (board[iso].n2 · 후반 자리 수동 수정 t2)
      - 12/23 변동 없음 = 기본 전반과 동일(전반 줄·자리 복사) · 12/21 기본 후반만 변경 · 스위치 클릭 · 후반 칸 편집/맞바꾸기/초기화
   ⑧ 수동 변경 → 다음 순번 자동 연결 (상시 · 토요일 3번 자리 · 21시 퇴근 · 휴일 휴무) + 순번 수정 '다음 자동 순번' 칩
-  ⑨ 기간별 횟수 카운터 — 21시 퇴근·휴일 휴무 열 · 조 평균(상단·하단) · 평균 초과/미만 색상(over/under) · 범례
+  ⑨ 기간별 횟수 카운터 — 8열(반원·야드카·일반 1·2·3번·상시 1·2·3번, 21시 퇴근·휴일 휴무 열 없음) · 조 평균(상단·하단) · 평균 초과/미만 색상(over/under) · 범례 · '실제 기록 시작: 12/1' 안내
   ⑩ 📊 오늘 배차 근거 — 앱·편성 설명 맨 위, 그날 실제 데이터 기반 요약(배차·야드카)
   ⑬ 본선 작업현황(estDone)·야드 이적(shiftCnt) 자동 분석 — 야간 평일 이적 50개당 +1시간(0개 +0h / 1~50개 +1h / 51~100개 +2h / 101~150개 +3h … 상한 없음),
      24:00 전후로 후반 없음(24시 전원 퇴근) vs 후반 편성·종료 시각(01~07시), 작업현황 estDone 우선,
@@ -78,6 +78,10 @@
      조원 화면 읽기 전용 · worker boardRec/cleanSX/memoRecOf sx 보존 · 화면에 '독수리' 글자 없음
   ㊳ 추가 단독 칸(board[iso].sx) 인원 합산 — 상단 출근 N명 · 근거 문구 · 야·후 '전반과 동일 · N명 그대로' 에 sx 유효 인원 포함
      (12/22 4줄 12명 + sx 12·13 = 출근 14명 · 조원·반장 화면 · 중복 번호 방어: 조 줄 번호·반복·빈 칸·21시 퇴근 겹침은 한 번만)
+  ㊸ 카운터 실제 기록 시작 12/1 (2026-12-23) — yearStepDay·yearCountable: 12/1 이전(또는 저장된 board[iso]가 없는 날)은
+     자동 생성 편성이어도 세지 않음(자동 편성 커서 compute→ensureCycle 은 그대로) · 9/1~12/22 == 12/1~12/22 ·
+     카운터 표 21시 퇴근·휴일 휴무 열 제거(내부 n21·hoff 집계는 유지) · 날짜 입력칸 다크 가시성(color-scheme:dark · #1e293b · #f8fafc)
+     · 390px에서 1행 [시작일]~[종료일] · 2행 [이번 달][올해][지난달] 컴팩트 배치
   참고: ㉕㉖ 묶음은 `python3 verify_rules.py --only-quickbar` / 생략은 `--skip-quickbar` 로도 돌릴 수 있다(기본 실행은 전부 포함).
 
 원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
@@ -295,11 +299,11 @@ def teams_sig(teams):
 class Session:
     """한 시나리오용 브라우저 컨텍스트."""
 
-    def __init__(self, browser, port, lead=True, now_kst=None):
+    def __init__(self, browser, port, lead=True, now_kst=None, scheme="dark"):
         self.ict_bytes = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
         self.ctx = browser.new_context(
             viewport={"width": 390, "height": 844}, device_scale_factor=2,
-            locale="ko-KR", timezone_id="Asia/Seoul", color_scheme="dark",
+            locale="ko-KR", timezone_id="Asia/Seoul", color_scheme=scheme,
         )
         if now_kst:
             # now_kst="YYYY-MM-DD HH:MM" (KST) — 브라우저 시계를 그 시각으로 고정한다(야간 공개 범위 검사용)
@@ -5085,6 +5089,122 @@ def check_counter_fix(chk, browser, port):
     s.close()
 
 
+def check_counter_clean(chk, browser, port):
+    """㊸ 카운터 실제 기록 시작 12/1 · 9/1~12/22 == 12/1~12/22 · 21시/휴일 열 제거 · 날짜 입력칸 다크 가시성 + 컴팩트 배치."""
+    # 1) 9/1~12/22 == 12/1~12/22 · 12/1 이전(11/18~11/30)·저장 기록 없는 날은 0
+    G = "㊸ 카운터 — 실제 기록 시작 12/1 (9/1~12/22 == 12/1~12/22)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 08:50")
+    r = s.page.evaluate("""()=>{
+      const sum=(a,b)=>{const sp=DP.rangeSnap(a,b); let s=0; for(let n=1;n<=22;n++){ for(let k=0;k<9;k++) s+=sp[n][k]||0; } return s;};
+      const s12=DP.rangeSnap('2026-12-01','2026-12-22'), s09=DP.rangeSnap('2026-09-01','2026-12-22');
+      let tot=0; for(let n=1;n<=22;n++){ for(let k=0;k<9;k++) tot+=s12[n][k]||0; }
+      return {eq:JSON.stringify(s09)===JSON.stringify(s12), tot,
+        nov:sum('2026-11-01','2026-11-30'), pre:sum('2026-11-18','2026-11-30'),
+        nopre:sum('2026-12-01','2026-12-16'), has17:sum('2026-12-17','2026-12-17'),
+        all:sum('2026-09-01','2026-12-22')};
+    }""")
+    chk.add(r["eq"] and r["tot"] > 0 and r["all"] == r["tot"], G,
+            "9/1~12/22 결과 == 12/1~12/22 결과 (저장 기록이 있는 날만으로 같은 숫자)", str(r)[:220])
+    chk.add(r["nov"] == 0 and r["pre"] == 0, G,
+            "12/1 이전(11/18~11/30)은 자동 생성 편성이 있어도 카운트 0", str(r)[:180])
+    chk.add(r["nopre"] == 0 and r["has17"] > 0, G,
+            "fixture에 저장된 배차 기록(board[iso])이 없는 12/1~12/16은 0 · 기록이 있는 12/17은 집계", f"nopre={r['nopre']} has17={r['has17']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 2) 저장 기록(board[iso])이 없는 날은 그날만 0 — 자동 편성(compute)은 그대로 동작
+    G = "㊸ 카운터 — 저장 기록이 없는 날은 그날만 제외 · 자동 편성은 그대로"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 08:50")
+    r = s.page.evaluate("""()=>{
+      const sp=DP.rangeSnap('2026-12-22','2026-12-22'); let s=0; for(let n=1;n<=22;n++) s+=sp[n][0]+sp[n][1]+sp[n][2]+sp[n][3]+sp[n][4]+sp[n][5]+sp[n][6];
+      const c=DP.compute('2026-12-22'); const cc=DP.counters('2026-12-21');
+      let cy=0; for(const k in (cc.cnt||{})){ cy+=cc.cnt[k].g[0]+cc.cnt[k].g[1]+cc.cnt[k].g[2]; }
+      return {s22:s, teams:(c.teams||[]).length, cyc:cy};
+    }""")
+    chk.add(r["s22"] == 0, G, "12/22는 저장된 board 기록이 없어 카운트 0(자동 생성 편성은 세지 않음)", str(r)[:160])
+    chk.add(r["teams"] > 0 and r["cyc"] > 0, G,
+            "그래도 12/22 자동 편성 배차와 자동 편성 커서(CYCLE 누적)는 기존대로 계산됨", str(r)[:160])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 3) 화면 — 8열 · 21시/휴일 열 없음 · 9/1 입력 후에도 표 100% 동일 · 안내
+    G = "㊸ 카운터 화면 — 8열 · 실제 기록 시작 12/1 안내 · 9/1~12/22 == 12/1~12/22"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 08:50")
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(250)
+    s.page.evaluate("()=>{document.getElementById('countCard').open=true;}")
+    s.page.wait_for_timeout(350)
+    def rows_txt():
+        return s.page.evaluate("""()=>Array.from(document.querySelectorAll('#countBody tr')).map(tr=>Array.from(tr.children).map(td=>td.innerText.replace(/\\s+/g,' ').trim()).join('|'))""")
+    base = rows_txt()
+    hdr = s.page.evaluate("""()=>Array.from(document.querySelectorAll('#countCard thead th')).map(e=>e.textContent.replace(/\\s+/g,' ').trim())""")
+    s.page.evaluate("()=>{const f=document.getElementById('countFrom'); f.value='2026-09-01'; f.dispatchEvent(new Event('change'));}")
+    s.page.wait_for_timeout(350)
+    after = rows_txt()
+    state = s.page.evaluate("""()=>({note:(document.getElementById('countNote')||{}).innerText||'', yr:document.getElementById('countYear').textContent.trim(), foot:document.getElementById('countFoot').innerText.replace(/\\s+/g,' ').trim(), from:document.getElementById('countFrom').value})""")
+    chk.add(not any("21시" in x for x in hdr) and not any("휴일" in x for x in hdr), G, "표 머리에 21시 퇴근 · 휴일 휴무 열 없음", str(hdr))
+    chk.add(state["from"] == "2026-09-01" and "9/1" in state["yr"] and after == base and len(base) == 24, G,
+            "9/1~12/22를 골라도 표 24행(평균 2 + 22명)이 12/1~12/22와 100% 동일", f"from={state['from']} yr={state['yr']} same={after==base} n={len(base)}")
+    chk.add("실제 기록 시작: 12/1" in state["note"] and "실제 기록 시작 12/1" in state["foot"], G,
+            "기간 선택 아래·표 아래 안내에 '실제 기록 시작: 12/1'", (state["note"][:60] + " / " + state["foot"][-60:]))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 4) 날짜 입력칸 다크 모드 가시성 + 1행 날짜 / 2행 버튼 컴팩트 배치 (390px)
+    G = "㊸ 카운터 날짜 입력칸 — 다크 가시성 · 1행 날짜/2행 버튼 · 390px 한 줄"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 08:50", scheme="dark")
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(250)
+    s.page.evaluate("()=>{document.getElementById('countCard').open=true;}")
+    s.page.wait_for_timeout(350)
+    def layout(sess):
+        return sess.page.evaluate("""()=>{
+          const r=e=>{const b=e.getBoundingClientRect(); return {x:b.x,y:b.y,w:b.width,h:b.height,r:b.right,b:b.bottom};};
+          const q=id=>document.getElementById(id);
+          const cs=e=>{const s=getComputedStyle(e); return {bg:s.backgroundColor,color:s.color,scheme:s.colorScheme,border:s.borderTopColor,fs:s.fontSize,h:s.height};};
+          const wrap=document.querySelector('.cntwrap'), sum=document.querySelector('#countCard summary');
+          return {from:r(q('countFrom')), to:r(q('countTo')), bm:r(document.querySelector('[data-cr="month"]')),
+            by:r(document.querySelector('[data-cr="year"]')), bl:r(document.querySelector('[data-cr="last"]')),
+            rng:r(document.querySelector('.cntrange')), fromCS:cs(q('countFrom')), crCS:cs(document.querySelector('[data-cr="month"]')),
+            wrapSW:wrap.scrollWidth, wrapCW:wrap.clientWidth, sumSW:sum.scrollWidth, sumCW:sum.clientWidth,
+            bodyR:r(document.querySelector('#countCard .body')).r};
+        }""")
+    d = layout(s)
+    chk.add(d["fromCS"]["bg"] == "rgb(30, 41, 59)" and d["fromCS"]["color"] == "rgb(248, 250, 252)"
+            and d["fromCS"]["scheme"] == "dark" and d["fromCS"]["border"] == "rgb(71, 85, 105)", G,
+            "다크 모드 날짜 입력칸 = color-scheme:dark · 배경 #1e293b · 글씨 #f8fafc · 테두리 #475569", str(d["fromCS"]))
+    chk.add(abs(d["from"]["y"] - d["to"]["y"]) < 1 and d["to"]["x"] > d["from"]["x"]
+            and abs(d["from"]["h"] - 36) < 0.6 and abs(d["to"]["h"] - 36) < 0.6
+            and d["from"]["w"] >= 120 and d["to"]["w"] >= 120 and d["to"]["r"] <= d["bodyR"] + 0.6, G,
+            "1행: [시작일] ~ [종료일] 한 줄(height 36 · 두 칸 폭 균등 · 카드 안에 들어감)", str({k: d[k] for k in ('from','to')}))
+    chk.add(abs(d["bm"]["y"] - d["by"]["y"]) < 1 and abs(d["by"]["y"] - d["bl"]["y"]) < 1
+            and d["bm"]["y"] >= d["from"]["b"] and max(d["bm"]["w"], d["by"]["w"], d["bl"]["w"]) - min(d["bm"]["w"], d["by"]["w"], d["bl"]["w"]) < 2
+            and d["bl"]["r"] <= d["bodyR"] + 0.6, G,
+            "2행: [이번 달][올해][지난달] 한 줄 · 세 버튼 폭 균등 · 날짜 줄 아래", str({k: d[k] for k in ('bm','by','bl')}))
+    chk.add(d["wrapSW"] <= d["wrapCW"] and d["sumSW"] <= d["sumCW"], G,
+            "가로 넘침 없음(표·제목 한 줄 안에 들어감)", f"wrap {d['wrapSW']}/{d['wrapCW']} sum {d['sumSW']}/{d['sumCW']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 5) 라이트 모드(주간 테마)에서도 대비 선명 — 흰 배경 + 어두운 글씨
+    G = "㊸ 카운터 날짜 입력칸 — 라이트 모드 대비"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 08:50", scheme="light")
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(250)
+    s.page.evaluate("()=>{document.getElementById('countCard').open=true;}")
+    s.page.wait_for_timeout(350)
+    lcs = s.page.evaluate("""()=>{const e=document.getElementById('countFrom'); const s=getComputedStyle(e); return {bg:s.backgroundColor,color:s.color,scheme:s.colorScheme};}""")
+    chk.add(lcs["bg"] == "rgb(255, 255, 255)" and lcs["color"] == "rgb(15, 22, 35)" and lcs["scheme"] == "light", G,
+            "라이트 모드 날짜 입력칸 = 흰 배경 #fff · 어두운 글씨 #0f1623 · color-scheme:light", str(lcs))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+
 def run_part(part, args):
     """--part head/tail — 전체 검증을 두 번에 나눠 돌릴 때(실행 시간 300초 제한)"""
     global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ
@@ -6238,6 +6358,7 @@ def main():
             s.page.evaluate("()=>{document.getElementById('countCard').open=true;}")
             s.page.wait_for_timeout(400)
             r = s.page.evaluate("""()=>{
+              const thRows=Array.from(document.querySelectorAll('#countCard thead tr')).map(tr=>Array.from(tr.children).map(e=>e.textContent.replace(/\\s+/g,' ').trim()));
               const ths=Array.from(document.querySelectorAll('#countCard thead th')).map(e=>e.textContent.replace(/\\s+/g,' ').trim());
               const avgrows=Array.from(document.querySelectorAll('#countBody tr.avgrow'));
               const av=avgrows.length?Array.from(avgrows[0].children).map(td=>td.textContent.trim()):null;
@@ -6245,27 +6366,34 @@ def main():
               const under=document.querySelectorAll('#countBody td.under, #countBody td.cyard b.under').length;
               const na=document.querySelectorAll('#countBody td.na').length;
               const foot=document.getElementById('countFoot').innerText;
+              const note=(document.getElementById('countNote')||{}).innerText||'';
               const rg=DP.countRange(); const snap=DP.rangeSnap(rg.from,rg.to);
               let s21=0,sh=0; for(let i=1;i<=17;i++){ s21+=snap[i][7]||0; sh+=snap[i][8]||0; }
-              return {ths, avgCount:avgrows.length, av, over, under, na, foot, s21, sh, rg};
+              const ncols=Array.from(document.querySelectorAll('#countBody tr')).map(tr=>tr.children.length);
+              return {thRows, ths, avgCount:avgrows.length, av, over, under, na, foot, note, s21, sh, rg, ncols};
             }""")
-            chk.add(any("21시" in x for x in r["ths"]) and any("휴일" in x for x in r["ths"]), G,
-                    "카운터 표에 21시 퇴근 · 휴일 휴무 열 추가", str(r["ths"]))
-            chk.add(r["avgCount"] == 2 and "조 평균" in " ".join(r["av"] or []), G,
-                    "조 평균 행이 표 상단·하단에 표시", f"rows={r['avgCount']} av={r['av']}")
+            chk.add(not any("21시" in x for x in r["ths"]) and not any("휴일" in x for x in r["ths"]), G,
+                    "카운터 표에 21시 퇴근 · 휴일 휴무 열 없음(제거)", str(r["ths"]))
+            chk.add(r["thRows"] == [["반원", "야드카", "일반", "상시"], ["1번", "2번", "3번", "1번", "2번", "3번"]]
+                    and len(r["ncols"]) == 24 and all(c == 8 for c in r["ncols"]), G,
+                    "새 8열 = 반원 · 야드카 · 일반 1·2·3번 · 상시 1·2·3번 (머리 2줄 + 24행 전부 8칸)", f"{r['thRows']} cols={sorted(set(r['ncols']))}")
+            chk.add(r["avgCount"] == 2 and "조 평균" in " ".join(r["av"] or []) and len(r["av"] or []) == 8, G,
+                    "조 평균 행이 표 상단·하단에 표시(8칸)", f"rows={r['avgCount']} av={r['av']}")
             chk.add(r["over"] > 0 and r["under"] > 0, G, "평균보다 많은/적은 항목 색상 구분(over/under)", f"over={r['over']} under={r['under']}")
-            chk.add(r["s21"] > 0 and r["sh"] > 0, G, "기간 내 21시 퇴근·휴일 휴무 횟수가 실제로 집계됨", f"s21={r['s21']} sh={r['sh']}")
-            chk.add(r["na"] == 10, G, "21시·휴일 휴무는 B조 17명만 대상 — 주간 상주 18~22번 10칸은 '–'", f"na={r['na']}")
-            chk.add("평균보다 많음" in r["foot"] and "평균보다 적음" in r["foot"], G,
-                    "표 아래 범례 = ▲ 평균보다 많음 · ▼ 평균보다 적음", r["foot"][:120])
+            chk.add(r["s21"] > 0 and r["sh"] > 0, G, "표에는 안 보여도 내부 n21(21시 퇴근)·hoff(휴일 휴무) 집계 로직은 그대로 유지", f"s21={r['s21']} sh={r['sh']}")
+            chk.add(r["na"] == 0, G, "주간 상주 '–' 칸 없음 — 22명 전원이 같은 8열", f"na={r['na']}")
+            chk.add("평균보다 많음" in r["foot"] and "평균보다 적음" in r["foot"] and "B조" not in r["foot"], G,
+                    "표 아래 범례 = ▲ 평균보다 많음 · ▼ 평균보다 적음 · 평균은 22명 기준", r["foot"][:160])
+            chk.add("실제 기록 시작: 12/1" in r["note"] and "21시" not in r["note"], G,
+                    "표 위 안내에 '실제 기록 시작: 12/1' 표시", r["note"][:120])
             avg_ok = s.page.evaluate("""()=>{
               const rg=DP.countRange(); const sp=DP.rangeSnap(rg.from,rg.to); let y=0,g=[0,0,0],f=[0,0,0];
               for(let i=1;i<=22;i++){ y+=sp[i][0]; for(let k=0;k<3;k++){ g[k]+=sp[i][1+k]; f[k]+=sp[i][4+k]; } }
               const av=document.querySelector('#countBody tr.avgrow');
               const t=Array.from(av.children).map(td=>td.textContent.trim());
-              return t[1]===(y/22).toFixed(1) && t[4]===(g[0]/22).toFixed(1) && t[9]===(f[2]/22).toFixed(1);
+              return t[1]===(y/22).toFixed(1) && t[2]===(g[0]/22).toFixed(1) && t[7]===(f[2]/22).toFixed(1);
             }""")
-            chk.add(bool(avg_ok), G, "조 평균 숫자 = 표의 횟수 합 ÷ 인원(야드카·일반·상시 22명) — 실제 값과 일치", "")
+            chk.add(bool(avg_ok), G, "조 평균 숫자 = 표의 횟수 합 ÷ 인원(야드카·일반·상시 22명) — 새 8열 위치와 일치", "")
             chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
@@ -6288,8 +6416,8 @@ def main():
             chk.add("📊 오늘 배차 근거" in b21["t"] and "21시 순번 8번부터" in b21["t"] and "24시 10~14, 16번 퇴근" in b21["t"]
                     and "3번 자리 포함 자리 배정 = 순번 대신 올해 적은 횟수" in b21["t"], G,
                     "12/21 근거: 21시 순번 8번부터 · 후반 2갱 · 24시 10~14,16번 퇴근 · 3번 자리 카운터 배정(후반 배차 있는 날)", b21["t"][:260])
-            chk.add("야드카 19시 6" in b21["t"] and "야드카 최저 횟수" in b21["t"], G,
-                    "12/21 근거: 야드카 19시 6 … — 그 시각 휴식 자리 중 올해 최저 횟수", b21["t"][150:380])
+            chk.add("야드카 19시 5" in b21["t"] and "야드카 최저 횟수" in b21["t"], G,
+                    "12/21 근거: 야드카 19시 5 … — 그 시각 휴식 자리 중 올해 최저 횟수(12/1 실제 기록부터 누적)", b21["t"][150:380])
             b23 = basis_of("2026-12-23")
             chk.add("전반과 동일" in b23["t"], G, "12/23 근거: 후반은 전반과 동일(변경 없음)", b23["t"][:180])
             b17 = basis_of("2026-12-17")
@@ -6665,6 +6793,8 @@ def main():
             check_eagle_memo(chk, browser, port)
             # ㊷ 기간별 횟수 카운터 전면 정정 — 야간·주말 자리 · 수기 야드카 · 기본 종료일 어제 · 12/12 휴일 휴무
             check_counter_fix(chk, browser, port)
+            # ㊸ 카운터 실제 기록 시작 12/1 · 9/1~12/22 == 12/1~12/22 · 21시/휴일 열 제거 · 날짜 입력칸 다크 가시성 + 컴팩트 배치
+            check_counter_clean(chk, browser, port)
             if args.part != "head":
                 # ㉜㉝ 반원 화면 ↔ 반장 화면 2페이지 분리
                 check_role_split(chk, browser, port)

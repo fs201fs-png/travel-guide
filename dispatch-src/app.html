@@ -644,10 +644,15 @@
   .earlynote{font-size:10.5px;font-weight:800;color:#2f6b46}
 
   /* ---------- 연간 횟수 카운터 ---------- */
-  .cntrange{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px}
-.cntrange input[type=date]{height:38px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;padding:0 7px;font-size:13px;font-weight:800;color:var(--ink);min-width:0}
-.cntrange .tilde{font-size:12.5px;font-weight:800;color:var(--sub)}
-.cntrange .crbtn{height:36px;padding:0 11px;border-radius:10px;background:#eef3ff;color:#1d4ed8;font-size:12.5px;font-weight:900}
+  /* 기간 선택 — 1행: [시작일] ~ [종료일] · 2행: [이번 달][올해][지난달] (390px 폭에서 한 줄씩) */
+  .cntrange{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .cntdates{display:flex;align-items:center;gap:5px}
+  .cntdates input[type=date]{flex:1 1 0;width:100%;min-width:0;height:36px;border:1px solid #cfd8e6;border-radius:10px;background:#fff;padding:4px 6px;font-size:13px;font-weight:800;color:#0f1623;color-scheme:light;line-height:1.2;box-sizing:border-box}
+  .cntdates .tilde{flex:0 0 auto;font-size:12.5px;font-weight:800;color:var(--sub)}
+  .cntquick{display:flex;align-items:center;gap:5px}
+  .cntquick .crbtn{flex:1 1 0;min-width:0;height:36px;padding:0 6px;border-radius:10px;background:#eef3ff;border:1px solid #c9d8f5;color:#1d4ed8;font-size:12.5px;font-weight:900;white-space:nowrap}
+  .cntnote{font-size:11px;font-weight:800;color:var(--sub);line-height:1.4;margin-top:5px}
+  .cntnote b{color:var(--brand)}
 .cntwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
   .cnttab{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
   .cnttab th,.cnttab td{padding:5px 1px;text-align:center;border-bottom:1px solid #eef1f6}
@@ -655,7 +660,6 @@
   .cnttab thead th.grp{font-size:11.5px;color:#334155}
   .cnttab thead th.cname{width:60px;text-align:left;padding-left:2px;font-size:10.5px}
   .cnttab thead th.cyard{width:36px}
-  .cnttab thead th.cmid{width:30px;font-size:9.5px;line-height:1.15;padding:5px 0}
   .cnttab tbody td{font-size:12.5px;font-weight:800;color:#25324a}
   .cnttab td.cname{text-align:left;white-space:nowrap;font-size:11.5px;padding-left:2px;overflow:hidden;text-overflow:ellipsis}
   .cnttab td.cname i{font-style:normal;font-size:9.5px;font-weight:800;color:#8b95a7;margin-right:1px}
@@ -1062,6 +1066,10 @@
     .hopt.cur small{color:#d5f5ee}
     .hostcur{color:#c9d6e8}
     .hostcur b{color:#5eead4}
+    .cntdates input[type=date]{color-scheme:dark;background:#1e293b;border-color:#475569;color:#f8fafc}
+    .cntquick .crbtn{background:#16233a;border-color:#2f4870;color:#a7c6ff}
+    .cntnote{color:#9fb0c7}
+    .cntnote b{color:#a7c6ff}
     .cnttab th,.cnttab td{border-bottom-color:#263243}
     .cnttab thead th{color:#9fb0c7;background:#1b2433}
     .cnttab thead th.grp{color:#c9d6e8}
@@ -1461,21 +1469,24 @@
         <summary>📊 기간별 횟수 카운터 <span class="cnt" id="countYear"></span></summary>
         <div class="body">
           <div class="cntrange">
-            <input type="date" id="countFrom" aria-label="집계 시작일">
-            <span class="tilde">~</span>
-            <input type="date" id="countTo" aria-label="집계 종료일">
-            <button type="button" class="crbtn" data-cr="month">이번 달</button>
-            <button type="button" class="crbtn" data-cr="year">올해</button>
-            <button type="button" class="crbtn" data-cr="last">지난달</button>
+            <div class="cntdates">
+              <input type="date" id="countFrom" aria-label="집계 시작일">
+              <span class="tilde">~</span>
+              <input type="date" id="countTo" aria-label="집계 종료일">
+            </div>
+            <div class="cntquick">
+              <button type="button" class="crbtn" data-cr="month">이번 달</button>
+              <button type="button" class="crbtn" data-cr="year">올해</button>
+              <button type="button" class="crbtn" data-cr="last">지난달</button>
+            </div>
           </div>
+          <div class="cntnote" id="countNote">📌 실제 기록 시작: <b>12/1</b> — 12/1 이전 날짜와 저장된 배차 기록이 없는 날은 세지 않아요</div>
           <div class="cntwrap">
             <table class="cnttab">
               <thead>
                 <tr>
                   <th rowspan="2" class="cname">반원</th>
                   <th rowspan="2" class="cyard">야드카</th>
-                  <th rowspan="2" class="cmid">21시<br>퇴근</th>
-                  <th rowspan="2" class="cmid">휴일<br>휴무</th>
                   <th colspan="3" class="grp">일반</th>
                   <th colspan="3" class="grp">상시</th>
                 </tr>
@@ -1606,7 +1617,8 @@
           </ul>
           <b class="hd">연간 횟수 카운터</b>
           <ul>
-            <li>표 위에서 <b>시작일~종료일</b>을 고르면(처음엔 <b>이번 달 1일 ~ 어제</b> — 오늘 진행 중인 자동 배차는 미리 세지 않고, 종료일을 오늘로 고르면 오늘까지 보입니다) 그 기간의 <b>1~22번</b> 반원별 <b>야드카 횟수</b>, <b>일반</b>·<b>상시</b>의 1·2·3번 자리 근무 횟수와 <b>21시 퇴근</b>·<b>휴일 휴무</b> 횟수를 보여줍니다. 표 위·아래 <b>조 평균</b>과 비교해 평균보다 많으면 <b>▲ 빨간색</b>, 적으면 <b>▼ 파란색</b>으로 표시합니다(야드카·자리는 22명, 21시 퇴근·휴일 휴무는 교대조 B조 17명 기준).</li>
+            <li>표 위에서 <b>시작일~종료일</b>을 고르면(처음엔 <b>이번 달 1일 ~ 어제</b> — 오늘 진행 중인 자동 배차는 미리 세지 않고, 종료일을 오늘로 고르면 오늘까지 보입니다) 그 기간의 <b>1~22번</b> 반원별 <b>야드카 횟수</b>, <b>일반</b>·<b>상시</b>의 1·2·3번 자리 근무 횟수를 보여줍니다(표 열: 반원 · 야드카 · 일반 1·2·3번 · 상시 1·2·3번). 표 위·아래 <b>조 평균</b>과 비교해 평균보다 많으면 <b>▲ 빨간색</b>, 적으면 <b>▼ 파란색</b>으로 표시합니다(22명 기준).</li>
+            <li><b>실제 기록 시작은 2026-12-01</b>입니다 — <b>12/1 이전 날짜</b>이거나 그날 저장된 배차 기록(<code>board[날짜]</code>)이 없는 날은 자동 편성 숫자를 더하지 않아요. 그래서 기간을 <b>9/1~12/22</b>처럼 넓게 잡아도 숫자는 <b>12/1~12/22</b>와 똑같습니다.</li>
             <li><b>1·2·3번 자리 횟수</b>는 야간 주 일요일(전원 휴무)을 뺀 <b>모든 근무일</b>을 셉니다 — 주간 평일은 2·3번째 줄이 <b>상시</b>, 나머지 줄이 <b>일반</b>이고, 야간·토요일·일요일·공휴일 근무일은 상시 고정 줄이 없으므로 <b>모든 조 줄이 일반</b>입니다. 조 줄에 선 날마다 1·2·3번 자리 중 하나씩 늘어 <b>자리 합계 = 조 줄 출근 일수</b>가 됩니다(🕘 21시 퇴근과 추가 단독 칸은 1·2·3번 자리가 아니라 자리 합계에 들어가지 않습니다).</li>
             <li><b>야드카 횟수</b>는 그날 실제로 저장된 <b>수기 야드카</b>가 있으면 그 명단(시간대 무관, 배정 1회 = 1회)을 세고, 저장된 야드카가 없는 날만 자동 배정을 셉니다(당사자 배차 바꿈은 반영하지 않음).</li>
             <li>자동 배정의 공정 기준은 기간과 관계없이 <b>연초(배차 기준일 2026-11-18)부터의 연간 누적</b> 그대로입니다.</li>
@@ -1787,6 +1799,7 @@ function loadMyNo(){
 var ME=loadMyNo();
 var WEEK_ANCHOR="2026-11-16";     /* 이 주가 주간 근무 주 */
 var ANCHOR="2026-11-18";          /* 연차달력 순환휴무 기준일 */
+var COUNT_START="2026-12-01";     /* 기간별 횟수 카운터 실제 기록 시작일 — 이 날 전(또는 저장된 board[iso]가 없는 날)은 자동 생성 편성이어도 세지 않는다 */
 var SEQ_ANCHOR="2026-12-17";      /* 상시(2·3조) 순번 기준일: 이 날부터 20번 시작 */
 var SEQ_ANCHOR_NO=20;
 /* 야간 평일 21시 퇴근(단독) 순번 기준일 — 사용자 지정: 빨리 퇴근하는 번호는 8번부터.
@@ -2276,6 +2289,11 @@ function yardPickN(pool,n,st,iso,slot){
   });
   return arr.slice(0,n).map(function(x){ return x.no; });
 }
+function yearCountable(iso){
+  /* 실제 기록이 있는 날만 카운터에 넣는다 — 2026-12-01 이후이면서 저장된 배차 기록(board[iso])이 있는 날.
+   * (compute→ensureCycle 자동 편성 커서와 st.auto 자동 야드카 표시는 이 조건과 상관없이 기존대로 유지) */
+  return iso>=COUNT_START && !!(L.board && L.board[iso]);
+}
 function yearStepDay(st,iso){
   var c=compute(iso);
   /* 야간 근무 주 일요일 = 야간조 쉬는 날 — 배차·야드카 없음(카운터 변화 없음) */
@@ -2283,6 +2301,8 @@ function yearStepDay(st,iso){
   /* 1.5배차 휴식 타임(그 시각 실제 근무자 중 쉬는 자리)에서 자동 배정 — 연간 야드카 누적이 적은 순 */
   var am=pickAutoYard(c,st,false);              /* 표시용 자동 배정(당사자 배차 바꿈 반영) */
   st.auto[iso]=am;
+  /* 카운터 누적만 실제 기록이 있는 날로 제한 — 11/18~11/30 같은 기록 없는 날의 자동 생성 편성으로 숫자가 부풀지 않게 */
+  if(!yearCountable(iso)){ st.snap[iso]=yearSnap(st); return; }
   /* 1) 야드카 — 실제 저장된 수기 야드카(L.yard[iso])가 있으면 그 명단을 그대로 센다(시간대 무관, 배정 1회 = +1).
    *    저장된 야드카가 없는 날만 기존처럼 pickAutoYard() 자동 배정으로 폴백한다. */
   var savedY=yardStoredArrOf(iso);
@@ -7401,9 +7421,7 @@ function cntCellHtml(v,col,avg,na){
 }
 function cntAvgRowHtml(av){
   var h='<tr class="avgrow"><td class="cname">조 평균</td>'+
-        '<td class="cyard">'+av[0].toFixed(1)+'</td>'+
-        '<td class="cmid">'+av[7].toFixed(1)+'</td>'+
-        '<td class="cmid">'+av[8].toFixed(1)+'</td>';
+        '<td class="cyard">'+av[0].toFixed(1)+'</td>';
   for(var k=1;k<=6;k++) h+='<td>'+av[k].toFixed(1)+'</td>';
   return h+'</tr>';
 }
@@ -7413,14 +7431,11 @@ function renderCounters(){
   h+=cntAvgRowHtml(av);
   for(var n=1;n<=ALL_N;n++){
     var r=snap[n]||[0,0,0,0,0,0,0,0,0];
-    var isB=(n<=OFF_POOL);
     var yardCls="";
     if(r[0]>av[0]+1e-9) yardCls=" over"; else if(r[0]<av[0]-1e-9) yardCls=" under";
     h+='<tr'+(n===ME?' class="me"':'')+' data-no="'+n+'">'+
        '<td class="cname"><i>'+n+'</i>'+esc(shortName(n))+'</td>'+
        '<td class="cyard"><b class="cntv'+yardCls+'">'+r[0]+'</b></td>'+
-       cntCellHtml(r[7],7,av[7],!isB)+
-       cntCellHtml(r[8],8,av[8],!isB)+
        cntCellHtml(r[1],1,av[1])+cntCellHtml(r[2],2,av[2])+cntCellHtml(r[3],3,av[3])+
        cntCellHtml(r[4],4,av[4])+cntCellHtml(r[5],5,av[5])+cntCellHtml(r[6],6,av[6])+'</tr>';
   }
@@ -7431,7 +7446,8 @@ function renderCounters(){
   el.countYear.textContent=shortDate(rg.from)+" ~ "+shortDate(rg.to);
   if(el.countFoot) el.countFoot.innerHTML=
     '<span class="lg lg-over">▲ 평균보다 많음</span> <span class="lg lg-under">▼ 평균보다 적음</span><br>'+ 
-    '조 평균 = '+esc(shortDate(rg.from)+"~"+shortDate(rg.to))+' 기간의 전 조원 평균 (야드카·1·2·3번 자리는 '+ALL_N+'명, 21시 퇴근·휴일 휴무는 교대조 B조 '+OFF_POOL+'명 기준)';
+    '조 평균 = '+esc(shortDate(rg.from)+"~"+shortDate(rg.to))+' 기간의 전 조원 평균 ('+ALL_N+'명 기준) · '+ 
+    '실제 기록 시작 '+esc(shortDate(COUNT_START))+'(12/1 이전·기록 없는 날 제외)';
 }
 /* 다음 주간 평일(자동 편성)의 상시 첫 번호 — 야간·주말 화면에서 순번이 어디서 이어지는지 보여 준다 */
 function nextAutoPick(iso){
@@ -8499,7 +8515,11 @@ function render(){
   clearLpSel(true);                /* 화면이 다시 그려지면 길게 눌러 선택한 자리 상태는 해제 */
   if(document.body){ document.body.classList.remove("snapmode"); document.body.classList.remove("leadSnap"); }
   var iso=view(), sp=viewSnap(iso);
-  if(sp && sp.ctx){ renderSnapPage(iso, sp); return; }
+  if(sp && sp.ctx){
+    renderSnapPage(iso, sp);
+    renderCounters();              /* 발송 저장본 화면에서도 기간별 횟수 카운터는 실시간 저장 기록 기준으로 갱신(snapStateOut 뒤) */
+    return;
+  }
   EDIT.on=!!LEAD.on;               /* 반장 화면 = 바로 편집 화면(토글 없음) · 반원 화면 = 보기 전용 */
   var c=compute(iso);
   RES_SHOW={};
@@ -8657,6 +8677,14 @@ function snapStateIn(rec){
   if(ctx.board) boards[rec.date]=ctx.board;
   L.board=boards;
   L.yard={}; L.yardAt={}; L.yardMan={};
+  /* 야드카 저장본 전체(다른 날짜 포함) — 자동 야드카 배정 누적이 발송 순간 화면과 똑같이 나오도록 */
+  if(ctx.yards && typeof ctx.yards==="object" && !Array.isArray(ctx.yards)){
+    Object.keys(ctx.yards).forEach(function(yk){
+      var yv=ctx.yards[yk];
+      if(Array.isArray(yv)) L.yard[yk]=yv;
+      else if(yv && Array.isArray(yv.y)){ L.yard[yk]=yv.y; if(yv.at) L.yardAt[yk]=String(yv.at); }
+    });
+  }
   if(ctx.yard){
     if(Array.isArray(ctx.yard)) L.yard[rec.date]=ctx.yard;
     else if(Array.isArray(ctx.yard.y)){ L.yard[rec.date]=ctx.yard.y; if(ctx.yard.at) L.yardAt[rec.date]=String(ctx.yard.at); }
@@ -11703,6 +11731,7 @@ function buildSnapCtx(iso){
   if(ICT && ICT.data && Array.isArray(ICT.data.schedule)) ctx.ict=ICT.data;
   ctx.boards=L.board||{};
   ctx.board=(L.board||{})[iso]||null;
+  ctx.yards=L.yard||{};            /* 야드카 자동 배정(연간 누적)이 그날 실제 저장 명단 기준으로 다시 계산되도록 전체 날짜 저장본을 그대로 동결 */
   var y=(L.yard||{})[iso];
   if(!y && SB.yard && SB.yard[iso] && Array.isArray(SB.yard[iso].y)) y=SB.yard[iso].y;
   if(y) ctx.yard=y;

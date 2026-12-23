@@ -709,13 +709,14 @@ function ictAppShapeS(ict) {
 }
 /* 자동 알림(runSlot) 직전 스냅샷 ctx — 그 순간 서버가 가진 연차달력·ICT·반차배·야드카·호기·순번 */
 async function snapCtxServer(env, iso) {
-  const ctx = { leave: null, ict: null, boards: {}, board: null, yard: null, host: null, anch: { auto: {}, sat: {}, night: {} } };
+  const ctx = { leave: null, ict: null, boards: {}, board: null, yards: {}, yard: null, host: null, anch: { auto: {}, sat: {}, night: {} } };
   try { const ls = await fetchLeaveStateRaw(env); if (ls && ls.data) ctx.leave = pickState(ls.data); } catch (e) {}
   try { ctx.ict = ictAppShapeS(await ictData(env)); } catch (e) {}
   try {
     const st = await readBoard(env);
     ctx.boards = (st.board && typeof st.board === 'object') ? st.board : {};
     ctx.board = ctx.boards[iso] || null;
+    ctx.yards = (st.yard && typeof st.yard === 'object') ? st.yard : {};
     ctx.yard = (st.yard || {})[iso] || null;
     ctx.host = (st.host || {})[iso] || null;
   } catch (e) {}
@@ -730,6 +731,7 @@ function cleanSnapCtx(v) {
   if (v.ict && typeof v.ict === 'object') out.ict = v.ict;
   if (v.boards && typeof v.boards === 'object' && !Array.isArray(v.boards)) out.boards = v.boards;
   if (v.board && typeof v.board === 'object' && !Array.isArray(v.board)) out.board = v.board;
+  if (v.yards && typeof v.yards === 'object' && !Array.isArray(v.yards)) out.yards = v.yards;
   if (v.yard && typeof v.yard === 'object') out.yard = v.yard;
   if (v.host && typeof v.host === 'object' && !Array.isArray(v.host)) out.host = v.host;
   if (v.anch && typeof v.anch === 'object' && !Array.isArray(v.anch)) out.anch = v.anch;
