@@ -443,6 +443,17 @@ function boardRec(v) {
     if (v.te === null || v.te === '') te = null;
     else te = boardTEVal(v);
   }
+  /* 🕘 21시 퇴근 인원수 수동 지정(board[iso].ec) — 0~6, null 이면 자동(갱수 기준) */
+  const hasEC = Object.prototype.hasOwnProperty.call(v, 'ec');
+  let ecV = null;
+  if (hasEC) {
+    if (v.ec === null || v.ec === '') ecV = null;
+    else {
+      const n = Math.round(+v.ec);
+      if (!(isFinite(n) && n >= 0 && n <= 6)) return null;
+      ecV = n;
+    }
+  }
   const hasTC = Object.prototype.hasOwnProperty.call(v, 'tc');
   let tc = null;
   if (hasTC) {
@@ -509,9 +520,10 @@ function boardRec(v) {
   }
   if (!Array.isArray(v.t)) {
     const onlyV = parseV(v.v, {});
-    if ((!hasG || g === null) && (!hasE || e === null) && (!hasE1 || e1 === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && (!hasSX || sxV === null) && (!hasSX2 || sx2V === null) && (!hasSE || seV === null) && (!hasSE2 || se2V === null) && !memoV && !Object.keys(smV).length && !onlyV.length) return null;
+    if ((!hasG || g === null) && (!hasEC || ecV === null) && (!hasE || e === null) && (!hasE1 || e1 === null) && (!hasTE || te === null) && (!hasTC || tc === null) && (!hasLT || lt === null) && (!hasN2 || n2 === null) && (!hasT2 || t2 === null) && (!hasSX || sxV === null) && (!hasSX2 || sx2V === null) && (!hasSE || seV === null) && (!hasSE2 || se2V === null) && !memoV && !Object.keys(smV).length && !onlyV.length) return null;
     const only = { at: at0, by: by0 };                 /* 갱수·종료 시각·끝나는 시간·출퇴근 지정·후발조 시각·후반 방식·자리 비움·추가 단독 칸만 지정한 날 */
     if (hasG && g !== null) only.g = g;
+    if (hasEC && ecV !== null) only.ec = ecV;
     if (hasE && e !== null) only.e = e;
     if (hasE1 && e1 !== null) only.e1 = e1;
     if (hasTE && te !== null) only.te = te;
@@ -564,6 +576,7 @@ function boardRec(v) {
   const by = (typeof v.by === 'string') ? v.by.trim().slice(0, 12) : '반장';
   const rec = { t: t, x: x, at: at, by: by, o: o, s: s };
   if (hasG && g !== null) rec.g = g;
+  if (hasEC && ecV !== null) rec.ec = ecV;
   if (hasE && e !== null) rec.e = e;
   if (hasE1 && e1 !== null) rec.e1 = e1;
   if (hasTE && te !== null) rec.te = te;
@@ -3137,6 +3150,14 @@ export default {
         if (!hasGkey && rec.g === undefined) {
           const prevG = boardGangVal((st.board || {})[date]);
           if (prevG !== null) rec.g = prevG;
+        }
+        const hasECkey = Object.prototype.hasOwnProperty.call(body, 'ec');
+        if (!hasECkey && rec.ec === undefined) {
+          const prevR = (st.board || {})[date] || {};
+          if (typeof prevR.ec === 'number' || typeof prevR.ec === 'string') {
+            const pn = Math.round(+prevR.ec);
+            if (isFinite(pn) && pn >= 0 && pn <= 6) rec.ec = pn;
+          }
         }
         const hasEkey = Object.prototype.hasOwnProperty.call(body, 'e');
         if (!hasEkey && rec.e === undefined) {
