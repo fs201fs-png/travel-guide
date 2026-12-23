@@ -922,6 +922,15 @@
   @media (hover:hover){
     .card:hover{transform:translateY(-2px); box-shadow:var(--shadow)}
   }
+  @media (max-width:480px){
+    .top-in{padding:11px 12px; gap:6px}
+    .logo{width:30px; height:30px; border-radius:10px}
+    .logo svg{width:17px; height:17px}
+    .brand b{font-size:13.2px}
+    .brand span{font-size:10.2px}
+    .upd{font-size:9.6px; padding:3px 7px}
+    .top-in .icon-btn{width:30px; height:32px}
+  }
   @media (max-width:420px){
     .hero h1{font-size:28px}
     .hero-copy{padding:28px 22px 72px}
@@ -1307,7 +1316,15 @@
   /* ---------- meta ---------- */
   $("#appName").textContent = DATA.meta.app_name;
   $("#appSub").textContent = DATA.meta.app_subtitle;
-  $("#updBadge").textContent = "마지막 업데이트 " + DATA.meta.updated_label.slice(5, 10);
+  function renderUpdBadge(){
+    var ub = $("#updBadge");
+    if (!ub) return;
+    var d = DATA.meta.updated_label.slice(5, 10);
+    /* 좁은 폭(≤420px)에서는 헤더에 📝·🎒·{ } 세 버튼이 함께 있어 상표명이 잘리지 않도록 짧게 쓴다. */
+    ub.textContent = (window.innerWidth <= 420 ? "업데이트 " : "마지막 업데이트 ") + d;
+  }
+  renderUpdBadge();
+  window.addEventListener("resize", renderUpdBadge);
   $("#notice").textContent = DATA.meta.notice;
 
   /* ---------- cost engine (기존 상세 견적) ---------- */
