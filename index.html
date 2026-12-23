@@ -997,6 +997,11 @@
   .mt-ops button:hover{background:#ece6d7}
   .mt-ops button:disabled{opacity:.3; cursor:default}
   .mt-ops button.del:hover{background:var(--coral-soft); color:var(--coral)}
+  /* 좁은 폭에서는 일정 항목의 ↑↓✏️🗑 버튼을 본문 아래 줄 오른쪽으로 내려 제목이 길게 보이게 한다. */
+  @media (max-width:520px){
+    .mt-items .mt-item-row{flex-wrap:wrap}
+    .mt-items .mt-ops{width:100%; justify-content:flex-end; margin-top:2px}
+  }
   .mt-add{width:100%; margin-top:9px; padding:10px; border-radius:12px; border:1px dashed var(--line-2); font-size:12.5px; font-weight:800; color:var(--teal-700); background:#fffdf8}
   .mt-add:hover{background:var(--teal-soft)}
   .mt-form{margin-top:8px; border:1px solid #cfe4de; border-radius:13px; background:#f4faf7; padding:10px}
