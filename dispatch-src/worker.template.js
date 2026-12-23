@@ -24,6 +24,13 @@
  *   POST /api/hist              (헤더 x-board-pin) 알림 없이 지금 화면을 확정본 페이지로 저장 {date,p,sum,ctx} — 같은 p 기존 항목은 교체(최신 1개 유지)
  *   GET  /api/health            상태 확인
  *
+ *  ── 🔐 번호 · 비밀번호 인증 (KV auth_v1 · 평문 저장 없음 · 1·8·9번=반장 권한) ──
+ *   GET  /api/auth/status?no=N           번호가 비번을 바꿨는지 {ok, no, changed} (비번·해시는 반환 안 함)
+ *   POST /api/auth/login  {no, pw}       로그인 → {ok, no, isLead, changed, token} (처음이면 1234)
+ *   POST /api/auth/change-pw {no,oldPw,newPw}|{token,newPw} → {ok, no, changed:true} (최소 4자)
+ *   POST /api/auth/reset-pw {actorNo,token,targetNo} → {ok, targetNo, changed:false} (1·8·9번 인증만)
+ *   편집 API(/api/board·yard·host·seq·hist·push/send)는 x-board-pin: 기존 PIN 또는 1·8·9번 토큰(x-auth-token) 둘 다 통과
+ *
  *  ── 웹 푸시(앱 알림) ──
  *   GET  /api/push/key          VAPID 공개키 (앱이 PushSubscription 에 넣는다)
  *   POST /api/push/sub          이 기기 구독 등록·갱신 {sub, me, role}
@@ -57,10 +64,16 @@ const ICONS = __ICONS__;
 const UPSTREAM = 'https://my-leave-cal.201fs.workers.dev';
 const CORS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'content-type,x-board-pin',
+  'access-control-allow-headers': 'content-type,x-board-pin,x-auth-token',
   'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS'
 };
 const BOARD_PIN = '1234';
+/* 🔐 번호 · 비밀번호 인증 — 1·8·9번(반장·부반장)이 [반장] 화면 권한을 가진다 */
+const AUTH_KEY = 'auth_v1';
+const AUTH_LEAD_NOS = [1, 8, 9];
+const AUTH_INIT_PW = '1234';      /* 안내된 초기 기본 비밀번호 — 저장은 해시로만, 비교도 해시로만 한다 */
+const AUTH_MIN_LEN = 4, AUTH_MAX_LEN = 32, AUTH_MAX_NO = 22;
+const AUTH_SESS_DAYS = 180, AUTH_MAX_SESS = 80;
 const BOARD_KEY = 'board';
 const BOARD_MAX_DATES = 400;
 /* 🔢 순번 수정 — 기존 board · yard · host 와 섞지 않도록 별도 키를 쓴다(기존 데이터는 그대로) */
@@ -709,6 +722,103 @@ async function readSeq(env) {
 }
 async function writeSeq(env, rev, a) {
   await env.BOARD_KV.put(SEQ_KEY, JSON.stringify({ rev: rev, at: new Date().toISOString(), a: a }));
+}
+
+/* ================= 🔐 번호 · 비밀번호 인증 (KV auth_v1) =================
+ *  전 조원(1~22번)이 자기 번호 + 비밀번호로 인증한다. 처음 기본 비밀번호는 1234 이고 인증 뒤 본인이 바꾼다.
+ *  번호별 비밀번호는 평문 저장 없이 salt + SHA-256 해시로만 저장한다(KV auth_v1 · 비번/해시는 절대 응답에 내보내지 않는다).
+ *  [반장] 화면 권한은 1·8·9번(LEAD_NOS) 인증 세션만. 기존 PIN 헤더(x-board-pin)도 호환 유지.
+ *    GET  /api/auth/status?no=N              → { ok, no, changed }
+ *    POST /api/auth/login      {no, pw}      → { ok, no, isLead, changed, token }
+ *    POST /api/auth/change-pw  {no, oldPw, newPw} 또는 {token, newPw} → { ok, no, changed:true }
+ *    POST /api/auth/reset-pw   {actorNo, token, targetNo} → { ok, targetNo, changed:false }  (1·8·9 인증만)
+ *  auth_v1 = { v:1, rev, t, users:{ "8": { salt, hash, changed:true, at } }, sessions:{ "<token>": { no, at, exp } } } */
+function authNoOf(v) {
+  if (v === null || v === undefined || typeof v === 'boolean' || typeof v === 'object') return 0;
+  if (String(v).trim() === '') return 0;
+  const n = Number(v);
+  if (!isFinite(n) || Math.floor(n) !== n || n < 1 || n > AUTH_MAX_NO) return 0;
+  return n;
+}
+function authHex(buf) {
+  const b = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+  return s;
+}
+function authRandHex(nBytes) {
+  const a = new Uint8Array(nBytes); crypto.getRandomValues(a); return authHex(a);
+}
+async function authSha256(s) {
+  const buf = await crypto.subtle.digest('SHA-256', utf8(String(s)));
+  return authHex(buf);
+}
+async function authHashPw(salt, pw) { return authSha256(String(salt) + ':' + String(pw)); }
+function authInitSalt(no) { return 'init:' + no; }
+function authIsChanged(doc, no) {
+  const u = doc && doc.users ? doc.users[String(no)] : null;
+  return !!(u && u.changed === true && u.salt && u.hash);
+}
+async function authCheckPw(doc, no, pw) {
+  const u = doc && doc.users ? doc.users[String(no)] : null;
+  if (u && u.changed === true && u.salt && u.hash) return (await authHashPw(u.salt, pw)) === u.hash;
+  /* 아직 안 바꾼 번호 — 초기값 1234 도 해시로 비교한다(평문 비교 없음) */
+  return (await authHashPw(authInitSalt(no), pw)) === (await authHashPw(authInitSalt(no), AUTH_INIT_PW));
+}
+async function authLoad(env) {
+  const empty = { v: 1, rev: 0, t: null, users: {}, sessions: {} };
+  if (!env || !env.BOARD_KV) return empty;
+  try {
+    const raw = await env.BOARD_KV.get(AUTH_KEY);
+    if (!raw) return empty;
+    const j = JSON.parse(raw);
+    const users = {}, sessions = {};
+    const ju = objOf(j && j.users), js = objOf(j && j.sessions);
+    for (const k of Object.keys(ju)) {
+      const n = authNoOf(k); const u = ju[k];
+      if (!n || !u || typeof u !== 'object') continue;
+      if (u.changed === true && typeof u.salt === 'string' && typeof u.hash === 'string') users[String(n)] = { salt: u.salt, hash: u.hash, changed: true, at: String(u.at || '') };
+    }
+    const now = Date.now();
+    for (const k of Object.keys(js)) {
+      const s = js[k]; const n = authNoOf(s && s.no);
+      if (!n || !/^[0-9a-f]{32,128}$/.test(k)) continue;
+      if (s.exp && Number(s.exp) < now) continue;
+      sessions[k] = { no: n, at: Number(s.at) || now, exp: Number(s.exp) || (now + AUTH_SESS_DAYS * 86400000) };
+    }
+    return { v: 1, rev: Number(j && j.rev) || 0, t: (j && j.t) || null, users: users, sessions: sessions };
+  } catch (e) { return empty; }
+}
+async function authSave(env, doc) {
+  doc.rev = (Number(doc.rev) || 0) + 1;
+  doc.t = new Date().toISOString();
+  await env.BOARD_KV.put(AUTH_KEY, JSON.stringify(doc));
+  return doc.rev;
+}
+function authSessionOf(doc, token) {
+  const tk = String(token || '');
+  if (!tk || !/^[0-9a-f]{32,128}$/.test(tk)) return null;
+  const s = doc && doc.sessions ? doc.sessions[tk] : null;
+  if (!s) return null;
+  if (s.exp && Number(s.exp) < Date.now()) return null;
+  return s;
+}
+function authPruneSessions(doc) {
+  const now = Date.now();
+  Object.keys(doc.sessions || {}).forEach(function (k) { const s = doc.sessions[k]; if (!s || (s.exp && s.exp < now)) delete doc.sessions[k]; });
+  const left = Object.keys(doc.sessions || {});
+  if (left.length > AUTH_MAX_SESS) {
+    left.sort(function (a, b) { return (doc.sessions[a].at || 0) - (doc.sessions[b].at || 0); });
+    left.slice(0, left.length - AUTH_MAX_SESS).forEach(function (k) { delete doc.sessions[k]; });
+  }
+}
+/* 반장 편집 API 인증 — 기존 PIN 헤더(x-board-pin: 1234) 또는 1·8·9번 인증 토큰(x-auth-token) 둘 다 통과 */
+async function leadAuthOk(request, env) {
+  if (request.headers.get('x-board-pin') === BOARD_PIN) return true;
+  const tk = String(request.headers.get('x-auth-token') || '');
+  if (!tk) return false;
+  const doc = await authLoad(env);
+  const s = authSessionOf(doc, tk);
+  return !!(s && AUTH_LEAD_NOS.indexOf(s.no) >= 0);
 }
 
 /* ================= 🗂️ 발송 시점 스냅샷 이력 (KV hist:{iso}) =================
@@ -2873,12 +2983,80 @@ export default {
       return json({ ok: true, time: new Date().toISOString() });
     }
 
+    /* ---------- 🔐 번호 · 비밀번호 인증 — /api/auth/status · login · change-pw · reset-pw ---------- */
+    if (p === '/api/auth/status') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      const no = authNoOf(url.searchParams.get('no'));
+      if (!no) return json({ ok: false, error: 'bad_no' }, 400);
+      const doc = await authLoad(env);
+      return json({ ok: true, no: no, changed: authIsChanged(doc, no) });
+    }
+    if (p === '/api/auth/login') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      if (!env || !env.BOARD_KV) return json({ ok: false, error: 'no_storage' }, 503);
+      let body = null;
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
+      const no = authNoOf(body && body.no);
+      if (!no) return json({ ok: false, error: 'bad_no' }, 400);
+      const pw = String((body && body.pw) == null ? '' : body.pw);
+      if (!pw) return json({ ok: false, error: 'bad_pw' }, 400);
+      const doc = await authLoad(env);
+      if (!(await authCheckPw(doc, no, pw))) return json({ ok: false, error: 'bad_pw' }, 401);
+      const token = authRandHex(32);
+      const now = Date.now();
+      doc.sessions[token] = { no: no, at: now, exp: now + AUTH_SESS_DAYS * 86400000 };
+      authPruneSessions(doc);
+      await authSave(env, doc);
+      return json({ ok: true, no: no, isLead: AUTH_LEAD_NOS.indexOf(no) >= 0, changed: authIsChanged(doc, no), token: token });
+    }
+    if (p === '/api/auth/change-pw') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      if (!env || !env.BOARD_KV) return json({ ok: false, error: 'no_storage' }, 503);
+      let body = null;
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
+      let no = authNoOf(body && body.no);
+      const newPw = String((body && body.newPw) == null ? '' : body.newPw);
+      const tk = String((body && body.token) || request.headers.get('x-auth-token') || '');
+      const doc = await authLoad(env);
+      let ok = false;
+      const sess = authSessionOf(doc, tk);
+      if (sess && (!no || sess.no === no)) { no = sess.no; ok = true; }
+      else if (no) {
+        const oldPw = String((body && body.oldPw) == null ? '' : body.oldPw);
+        if (oldPw) ok = await authCheckPw(doc, no, oldPw);
+      }
+      if (!no) return json({ ok: false, error: tk ? 'auth' : 'bad_no' }, tk ? 403 : 400);
+      if (!ok) return json({ ok: false, error: 'auth' }, 403);
+      if (newPw.length < AUTH_MIN_LEN || newPw.length > AUTH_MAX_LEN) return json({ ok: false, error: 'short_pw' }, 400);
+      const salt = authRandHex(16);
+      doc.users[String(no)] = { salt: salt, hash: await authHashPw(salt, newPw), changed: true, at: new Date().toISOString() };
+      await authSave(env, doc);
+      return json({ ok: true, no: no, changed: true });
+    }
+    if (p === '/api/auth/reset-pw') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      if (!env || !env.BOARD_KV) return json({ ok: false, error: 'no_storage' }, 503);
+      let body = null;
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
+      const actorNo = authNoOf(body && body.actorNo);
+      const targetNo = authNoOf(body && body.targetNo);
+      const tk = String((body && body.token) || request.headers.get('x-auth-token') || '');
+      const doc = await authLoad(env);
+      const sess = authSessionOf(doc, tk);
+      if (!sess || !actorNo || sess.no !== actorNo || AUTH_LEAD_NOS.indexOf(actorNo) < 0) return json({ ok: false, error: 'auth' }, 403);
+      if (!targetNo) return json({ ok: false, error: 'bad_target' }, 400);
+      delete doc.users[String(targetNo)];
+      Object.keys(doc.sessions).forEach(function (k) { if (doc.sessions[k] && doc.sessions[k].no === targetNo) delete doc.sessions[k]; });
+      await authSave(env, doc);
+      return json({ ok: true, targetNo: targetNo, changed: false });
+    }
+
     /* ---------- 🗂️ 발송 시점 스냅샷 이력 — GET/POST /api/hist?date=YYYY-MM-DD[&id=] ----------
      *  GET : 그 날 발송된 페이지 목록
      *  POST: 반장 PIN — 알림을 보내지 않고 지금 화면을 확정본 페이지로 저장(점검·미리보기용) {date, p, sum, ctx} */
     if (p === '/api/hist') {
       if (request.method === 'POST') {
-        if (request.headers.get('x-board-pin') !== BOARD_PIN) return json({ ok: false, error: 'pin' }, 403);
+        if (!(await leadAuthOk(request, env))) return json({ ok: false, error: 'pin' }, 403);
         if (!env || !env.BOARD_KV) return json({ ok: false, error: 'no_storage' }, 503);
         let body = null;
         try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
@@ -2960,7 +3138,7 @@ export default {
 
     if (p === '/api/push/send') {
       if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
-      if (request.headers.get('x-board-pin') !== BOARD_PIN) return json({ ok: false, error: 'pin' }, 403);
+      if (!(await leadAuthOk(request, env))) return json({ ok: false, error: 'pin' }, 403);
       if (!env || !env.BOARD_KV) return json({ ok: false, error: 'no_storage' }, 503);
       let body = null;
       try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
@@ -3107,7 +3285,7 @@ export default {
         return json({ ok: true, rev: st.rev, stored: st.stored, board: st.board, yard: st.yard, host: st.host });
       }
 
-      if (request.headers.get('x-board-pin') !== BOARD_PIN) {
+      if (!(await leadAuthOk(request, env))) {
         return json({ ok: false, error: 'pin' }, 403);
       }
       if (!st.stored) return json({ ok: false, error: 'no_storage' }, 503);
@@ -3251,7 +3429,7 @@ export default {
         return json({ ok: true, rev: st.rev, stored: st.stored, yard: st.yard, host: st.host });
       }
 
-      if (request.headers.get('x-board-pin') !== BOARD_PIN) {
+      if (!(await leadAuthOk(request, env))) {
         return json({ ok: false, error: 'pin' }, 403);
       }
       if (!st.stored) return json({ ok: false, error: 'no_storage' }, 503);
@@ -3299,7 +3477,7 @@ export default {
         return json({ ok: true, rev: st.rev, stored: st.stored, host: st.host });
       }
 
-      if (request.headers.get('x-board-pin') !== BOARD_PIN) {
+      if (!(await leadAuthOk(request, env))) {
         return json({ ok: false, error: 'pin' }, 403);
       }
       if (!st.stored) return json({ ok: false, error: 'no_storage' }, 503);
@@ -3345,7 +3523,7 @@ export default {
         return json({ ok: true, rev: st.rev, at: st.at, anchors: st.a });
       }
 
-      if (request.headers.get('x-board-pin') !== BOARD_PIN) {
+      if (!(await leadAuthOk(request, env))) {
         return json({ ok: false, error: 'pin' }, 403);
       }
       if (!st.stored) return json({ ok: false, error: 'no_storage' }, 503);

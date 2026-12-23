@@ -83,6 +83,7 @@
      카운터 표 21시 퇴근·휴일 휴무 열 제거(내부 n21·hoff 집계는 유지) · 날짜 입력칸 다크 가시성(color-scheme:dark · #1e293b · #f8fafc)
      · 390px에서 1행 [시작일]~[종료일] · 2행 [이번 달][올해][지난달] 컴팩트 배치
   참고: ㉕㉖ 묶음은 `python3 verify_rules.py --only-quickbar` / 생략은 `--skip-quickbar` 로도 돌릴 수 있다(기본 실행은 전부 포함).
+  ㊿ (2026-12-23 17:22) 앱 열면 항상 반원 메인 화면 · [반장] 탭(인증된 1·8·9번만) ↔ [← 메인] · 메인 배차 밑 빈 점선 박스 없음 · 번호 비밀번호 인증(처음이면 1234 · KV 해시 · 조원 비번 초기화) — `--part head` 쪽에서 돌아간다.
 
 원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
       Playwright(chromium, 390×844 다크)로 실제 화면 DOM 을 읽어 검사합니다. 실서버 KV 는 건드리지 않습니다.
@@ -92,10 +93,12 @@
 import argparse
 import copy
 import datetime
+import hashlib
 import http.server
 import json
 import os
 import pathlib
+import secrets
 import socketserver
 import sys
 import threading
@@ -115,8 +118,102 @@ except Exception as e:  # pragma: no cover
     print("playwright 를 불러오지 못했습니다:", e)
     sys.exit(2)
 
-STATE = {"board": None, "seq": None, "leave": None, "ict": None, "hist": {}}
+STATE = {"board": None, "seq": None, "leave": None, "ict": None, "hist": {}, "auth": None}
 WORKER_TEST_SRC = None
+AUTH_LEAD_NOS = (1, 8, 9)          # 반장 권한 번호 — 1 김진호(반장) · 8 최동경(부반장) · 9 김희춘
+
+
+def auth_reset():
+    """검수용 가짜 서버의 인증 저장소(KV auth_v1 흔내) — 해시만 저장한다."""
+    STATE["auth"] = {"users": {}, "sessions": {}, "rev": 0}
+
+
+def _auth_doc():
+    if not isinstance(STATE.get("auth"), dict):
+        auth_reset()
+    return STATE["auth"]
+
+
+def _auth_hash(salt, pw):
+    return hashlib.sha256((str(salt) + ":" + str(pw)).encode("utf-8")).hexdigest()
+
+
+def _auth_check(doc, no, pw):
+    u = doc["users"].get(str(no))
+    if u and u.get("changed") and u.get("salt") and u.get("hash"):
+        return _auth_hash(u["salt"], pw) == u["hash"]
+    return _auth_hash("init:%s" % no, pw) == _auth_hash("init:%s" % no, "1234")
+
+
+def _auth_no(v):
+    try:
+        n = int(v)
+    except Exception:
+        return 0
+    return n if 1 <= n <= 22 else 0
+
+
+def auth_handle_get(path, qs):
+    if path != "/api/auth/status":
+        return None
+    n = _auth_no((qs.get("no") or [""])[0])
+    if not n:
+        return ({"ok": False, "error": "bad_no"}, 400)
+    doc = _auth_doc()
+    u = doc["users"].get(str(n))
+    return ({"ok": True, "no": n, "changed": bool(u and u.get("changed"))}, 200)
+
+
+def auth_handle_post(path, body):
+    doc = _auth_doc()
+    body = body if isinstance(body, dict) else {}
+    if path == "/api/auth/login":
+        n = _auth_no(body.get("no"))
+        if not n:
+            return ({"ok": False, "error": "bad_no"}, 400)
+        pw = str(body.get("pw") if body.get("pw") is not None else "")
+        if not _auth_check(doc, n, pw):
+            return ({"ok": False, "error": "bad_pw"}, 401)
+        tok = secrets.token_hex(32)
+        doc["sessions"][tok] = {"no": n}
+        u = doc["users"].get(str(n))
+        return ({"ok": True, "no": n, "isLead": n in AUTH_LEAD_NOS,
+                 "changed": bool(u and u.get("changed")), "token": tok}, 200)
+    if path == "/api/auth/change-pw":
+        n = _auth_no(body.get("no"))
+        new_pw = str(body.get("newPw") if body.get("newPw") is not None else "")
+        s = doc["sessions"].get(str(body.get("token") or ""))
+        ok = False
+        if s and (not n or s["no"] == n):
+            n = s["no"]
+            ok = True
+        elif n:
+            old_pw = str(body.get("oldPw") if body.get("oldPw") is not None else "")
+            ok = bool(old_pw) and _auth_check(doc, n, old_pw)
+        if not n:
+            return ({"ok": False, "error": "bad_no"}, 400)
+        if not ok:
+            return ({"ok": False, "error": "auth"}, 403)
+        if not (4 <= len(new_pw) <= 32):
+            return ({"ok": False, "error": "short_pw"}, 400)
+        salt = secrets.token_hex(16)
+        doc["users"][str(n)] = {"salt": salt, "hash": _auth_hash(salt, new_pw), "changed": True}
+        doc["rev"] += 1
+        return ({"ok": True, "no": n, "changed": True}, 200)
+    if path == "/api/auth/reset-pw":
+        actor = _auth_no(body.get("actorNo"))
+        target = _auth_no(body.get("targetNo"))
+        s = doc["sessions"].get(str(body.get("token") or ""))
+        if not (s and actor and s["no"] == actor and actor in AUTH_LEAD_NOS):
+            return ({"ok": False, "error": "auth"}, 403)
+        if not target:
+            return ({"ok": False, "error": "bad_target"}, 400)
+        doc["users"].pop(str(target), None)
+        for k in [k for k, v in doc["sessions"].items() if v and v.get("no") == target]:
+            del doc["sessions"][k]
+        doc["rev"] += 1
+        return ({"ok": True, "targetNo": target, "changed": False}, 200)
+    return None
 
 
 def worker_test_source():
@@ -172,6 +269,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             iso = (qs.get("date") or [""])[0]
             h = (STATE.get("hist") or {}).get(iso) or {"rev": 0, "items": []}
             return self._send({"ok": True, "date": iso, "rev": h.get("rev", 0), "items": h.get("items", [])})
+        if path == "/api/auth/status":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            r = auth_handle_get(path, qs)
+            return self._send(r[0], r[1])
         if path.startswith("/api/"):
             return self._send({"ok": False})
         if path == "/__worker_blank":
@@ -195,6 +296,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/api/auth/"):
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+            except Exception:
+                return self._send({"ok": False, "error": "bad_json"}, 400)
+            r = auth_handle_post(path, body)
+            if r:
+                return self._send(r[0], r[1])
+            return self._send({"ok": False, "error": "not_found"}, 404)
         if path == "/api/push/send":
             # 검수용 가짜 서버 — 실제 KV가 아니라 이 STATE["hist"] 에만 새 페이지를 쌓는다
             if self.headers.get("x-board-pin") != "1234":
@@ -251,6 +362,7 @@ def load_fixtures():
         if not f.is_file():
             raise SystemExit("fixture 없음: " + str(f))
         STATE[k] = json.loads(f.read_text(encoding="utf-8"))
+    auth_reset()
 
 
 def start_server():
@@ -366,11 +478,26 @@ class Session:
         self.page.goto(self.base + "?v=%d" % int(__import__("time").time()), wait_until="load")
         self._wait_loaded()
         if lead:
+            # 🔐 앱은 이제 항상 반원(메인) 화면으로 시작한다 — 8 최동경 인증 기기 상태로 열고 [반장] 탭을 눌러 반장 화면으로 들어간다
             self.page.evaluate(
-                """()=>{const s=DP.state(); s.L.lead=true; localStorage.setItem('%s', JSON.stringify(s.L));}""" % APP_KEY
+                """()=>{const s=DP.state(); s.L.lead=true; localStorage.setItem('%s', JSON.stringify(s.L));
+                  localStorage.setItem('baecha.authToken.v1','test-token');
+                  localStorage.setItem('baecha.authNo.v1','8');
+                  localStorage.setItem('baecha.myNo.v1','8');}""" % APP_KEY
             )
             self.page.reload(wait_until="load")
             self._wait_loaded()
+            self.enter_lead()
+
+    def enter_lead(self, wait=380):
+        """배차표 옆 [반장] 탭(#leadTabBtn)을 눌러 반장 화면으로 — 이미 반장 화면이면 그대로 둔다."""
+        st = self.page.evaluate(
+            """()=>{const b=document.getElementById('leadTabBtn'); return {vis:!!(b&&!b.hidden&&b.getClientRects().length>0), islead:document.body.classList.contains('islead')};}"""
+        )
+        if st["vis"] and not st["islead"]:
+            self.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+            self.page.wait_for_timeout(wait)
+        return st
 
     def _wait_loaded(self, timeout=20000):
         try:
@@ -784,6 +911,7 @@ def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_
         ictf_mut(i)
     STATE["ict"] = i
     STATE["hist"] = {}
+    STATE["auth"] = None          # 🔐 인증 저장소도 시나리오마다 새로 (처음엔 누구나 초기 비번 1234)
     if hist_mut is not None:
         hist_mut(STATE["hist"])
     return label
@@ -2438,9 +2566,9 @@ def check_crew_night_lock(chk, browser, port):
     v = lock_view(ls.page)
     chk.add((not v["locked"]) and v["leadPrevHidden"] and v["rows"] > 0, G,
             "반장(🔓) 12/20 [야·후] — 오늘 열린 시점에는 미리보기 배지 없음", str({k: v[k] for k in ("locked", "leadPrevHidden", "rows")}))
-    # 잠금 해제 → 그 자리에서 바로 잠김 · 다시 PIN 인증 → 즉시 열림
+    # 잠금 해제(🔒 반장 모드 나가기=인증 해제) → 그 자리에서 바로 잠김 · 다시 번호 인증 → [반장] 탭 → 즉시 열림
     ls.view("2026-12-21", "n1")
-    ls.page.evaluate("()=>document.getElementById('lockBtn').click()")
+    ls.page.evaluate("()=>document.getElementById('leadExitBtn').click()")
     ls.page.wait_for_timeout(450)
     v = lock_view(ls.page)
     chk.add(v["locked"] and v["hasLock"] and v["rows"] == 0 and v["leadPrevHidden"], G,
@@ -2450,11 +2578,15 @@ def check_crew_night_lock(chk, browser, port):
     ls.page.wait_for_timeout(400)
     ls.page.fill("#pinInput", "1234")
     ls.page.evaluate("()=>document.getElementById('pinOk').click()")
-    ls.page.wait_for_timeout(500)
+    ls.page.wait_for_timeout(650)
+    # 처음 1234 인증 → 새 비밀번호 변경 유도 시트 → [나중에] → [반장] 탭으로 반장 화면
+    ls.page.evaluate("()=>{const b=document.getElementById('pwLater'); if(b && !document.getElementById('pwSheet').hidden) b.click();}")
+    ls.page.wait_for_timeout(200)
+    ls.enter_lead(450)
     v = lock_view(ls.page)
     chk.add((not v["locked"]) and (not v["hasLock"]) and v["rows"] > 0 and (not v["leadPrevHidden"])
             and ls.page.evaluate("()=>DP.state().lead") is True, G,
-            "반장 PIN(1234) 인증 → 그 자리에서 즉시 12/21 야간이 열리고 🔓 반장 미리보기 배지",
+            "번호 인증(8 최동경 · 1234) → [반장] 탭 → 그 자리에서 즉시 12/21 야간이 열리고 🔓 반장 미리보기 배지",
             f"locked={v['locked']} rows={v['rows']} prevHidden={v['leadPrevHidden']} lead={ls.page.evaluate('()=>DP.state().lead')}")
     ls.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
     chk.add(not ls.errs, G, "반장 미리보기·인증 전환 중 JS 오류 없음", "; ".join(ls.errs[:3]))
@@ -3286,7 +3418,7 @@ def check_eagle_memo(chk, browser, port):
     chk.add(m1["tg"] == tg0 and m1["btns"] == ["21시 8번 먼저 파킹", "메모"] and m1["hasEagleBox"] is False, G,
             "저장 후 그 자리 버튼 글 = 메모 내용 · 다른 자리는 '메모' 유지 · 배차 자리(t)는 그대로", str(m1["btns"]))
     chk.add("21시 8번 먼저 파킹" in m1["rowTxt"], G, "배차 줄 이름 오른쪽에 저장한 메모가 그대로 보임", m1["rowTxt"][:120])
-    s.page.reload(wait_until="load"); s._wait_loaded(); s.view("2026-12-21", "n1")
+    s.page.reload(wait_until="load"); s._wait_loaded(); s.enter_lead(); s.view("2026-12-21", "n1")
     m2 = s.page.evaluate("""()=>{const st=DP.state(); return {sm:(st.L.board['2026-12-21']||{}).sm||{},
       btns:Array.from(document.querySelectorAll('#teams .r21team .smbtn')).map(x=>(x.textContent||'').trim())};}""")
     chk.add(m2["sm"].get("x21_1a") == "21시 8번 먼저 파킹" and m2["btns"] == ["21시 8번 먼저 파킹", "메모"], G,
@@ -3724,8 +3856,8 @@ def check_role_split(chk, browser, port):
         modeRows:[...document.querySelectorAll('#setMeCard .setmoderow')].map(e=>[e.id,vis(e.id)])};}""")
     chk.add(st0["open"] and st0["me"] and st0["push"] and st0["count"] and st0["rules"] and (not st0["leadSet"])
             and st0["lock"] and st0["lockTxt"] == "조원 화면"
-            and st0["modeRows"] == [["leadModeRow", False], ["previewModeRow", False]], G,
-            "반원 화면 ⚙️ 설정 — 내 번호·앱 알림·카운터·앱 설명 + 🔒 반장 인증 (반장 설정은 숨김)", str(st0)[:240])
+            and st0["modeRows"] == [["authOkRow", False], ["pwResetRow", False], ["leadModeRow", False], ["previewModeRow", False]], G,
+            "반원 화면 ⚙️ 설정 — 내 번호·앱 알림·카운터·앱 설명 + 🔒 번호 비밀번호 인증 (반장 설정은 숨김)", str(st0)[:240])
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -3768,7 +3900,7 @@ def check_role_split(chk, browser, port):
             "반원 화면 저장본에서 🔄 배차 바꿈 → 실시간 화면 전환 + 배차 바꿈 시트 열림", str(sw))
     s.page.evaluate("()=>document.getElementById('swapClose').click()")
     s.page.wait_for_timeout(200)
-    # 저장본을 보던 조원 폰에서 반장 인증(PIN 1234) → 그 시점의 실시간 편집 화면으로 바로 진입
+    # 저장본을 보던 조원 폰에서 번호 인증(8 최동경 · 1234) → [반장] 탭 → 그 시점의 실시간 화면으로 진입
     s.page.evaluate("()=>document.querySelector('#pageTabs [data-snap]').click()")
     s.page.wait_for_timeout(450)
     s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
@@ -3777,13 +3909,25 @@ def check_role_split(chk, browser, port):
     s.page.wait_for_timeout(200)
     s.page.fill("#pinInput", "1234")
     s.page.evaluate("()=>document.getElementById('pinOk').click()")
-    s.page.wait_for_timeout(550)
+    s.page.wait_for_timeout(650)
+    # 처음 1234 로 인증 → 새 비밀번호 변경 유도 시트 → [나중에] · 아직은 반원 메인 화면(설정 닫힘 · [반장] 탭 생김)
+    pr0 = s.page.evaluate("""()=>{const s=DP.state(); const pw=document.getElementById('pwSheet');
+      return {pwOpen:!!pw&&!pw.hidden, pwTitle:document.getElementById('pwTitle').textContent,
+        lead:s.lead, islead:document.body.classList.contains('islead'), tab:!document.getElementById('leadTabBtn').hidden,
+        settingsClosed:document.getElementById('settingsSheet').hidden};}""")
+    chk.add(pr0["pwOpen"] and "새 비밀번호" in pr0["pwTitle"] and pr0["lead"] is False and pr0["islead"] is False
+            and pr0["tab"] and pr0["settingsClosed"], G,
+            "처음 1234 인증 → 새 비밀번호 변경 유도 시트 · 앱은 반원 메인 화면에 머물고 배차표 옂 [반장] 탭이 생김", str(pr0))
+    s.page.evaluate("()=>document.getElementById('pwLater').click()")
+    s.page.wait_for_timeout(200)
+    s.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+    s.page.wait_for_timeout(500)
     pe = ui(s.page)
     pe_ed = s.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {edit:s.edit, txt:b?b.textContent:'', vis:!!(b&&b.getClientRects().length)};}")
     chk.add(pe["lead"] and pe["islead"] and (not pe["snapmode"]) and (not pe["quick"]) and (not pe["sx"]) and pe["push"]
             and pe_ed["edit"] is False and "고정" in pe_ed["txt"] and pe_ed["vis"]
             and s.page.evaluate("()=>document.getElementById('settingsSheet').hidden") is True, G,
-            "저장본을 보던 상태에서 반장 인증 → 그 시점의 실시간 화면으로 진입(지난날 12/21 이라 🔒 고정으로 시작 · 설정 시트 닫힘)", str({k: pe[k] for k in ("lead", "islead", "snapmode", "quick", "sx", "push")}) + str(pe_ed))
+            "저장본을 보던 상태에서 번호 인증 + [반장] 탭 → 그 시점의 실시간 화면으로 진입(지난날 12/21 이라 🔒 고정으로 시작 · 설정 시트 닫힘)", str({k: pe[k] for k in ("lead", "islead", "snapmode", "quick", "sx", "push")}) + str(pe_ed))
     s.page.click("#editModeBtn"); s.page.wait_for_timeout(400)
     pe2 = ui(s.page)
     chk.add(pe2["lead"] and pe2["quick"] and pe2["sx"] and pe2["push"] and s.page.evaluate("()=>DP.state().edit") is True, G,
@@ -3791,8 +3935,8 @@ def check_role_split(chk, browser, port):
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # ---------- ㉝ 반장 인증 → 토글 없이 바로 편집 화면 ----------
-    G = "㉝ 반장 인증(PIN 1234) → 토글 없이 바로 편집 화면 · 설정의 반원 화면 보기/반장 모드 나가기"
+    # ---------- ㉝ 번호 인증(1234) → [반장] 탭 → 반장 화면 · 설정의 반원 화면 보기/반장 모드 나가기 ----------
+    G = "㉝ 번호 인증(8 최동경 · 1234) → [반장] 탭 → 반장 화면 · 설정의 반원 화면 보기/반장 모드 나가기"
     scenario_state(None)
     s = Session(browser, port, lead=False)
     s.view("2026-12-21", "n1")
@@ -3800,14 +3944,31 @@ def check_role_split(chk, browser, port):
     s.page.wait_for_timeout(250)
     s.page.evaluate("()=>document.getElementById('lockBtn').click()")
     s.page.wait_for_timeout(250)
-    chk.add(s.page.evaluate("()=>!document.getElementById('pinSheet').hidden"), G, "⚙️ 설정의 🔒 반장 인증 → PIN 시트 열림")
+    pin0 = s.page.evaluate("""()=>{const sh=document.getElementById('pinSheet'); return {open:!sh.hidden, title:document.getElementById('pinTitle').textContent,
+      sub:document.getElementById('pinSub').textContent, picks:document.querySelectorAll('#pinNoBody [data-authno]').length,
+      sel:document.querySelectorAll('#pinNoBody .authpick.on').length, who:document.getElementById('pinWho').textContent};}""")
+    chk.add(pin0["open"] and "인증" in pin0["title"] and "1234" in pin0["sub"] and pin0["picks"] == 22
+            and pin0["sel"] == 1 and pin0["who"].startswith("8 "), G,
+            "⚙️ 설정의 🔒 → 내 번호 · 비밀번호 인증 시트 열림 — 1~22번 선택 · '처음이면 1234 입력' 안내 · 기본 선택은 내 번호(8 최동경)", str(pin0))
     s.page.fill("#pinInput", "1234")
     s.page.evaluate("()=>document.getElementById('pinOk').click()")
-    s.page.wait_for_timeout(550)
+    s.page.wait_for_timeout(650)
+    mid0 = s.page.evaluate("""()=>{const s=DP.state(); const pw=document.getElementById('pwSheet');
+      return {lead:s.lead, islead:document.body.classList.contains('islead'), pwOpen:!!pw&&!pw.hidden,
+        settingsClosed:document.getElementById('settingsSheet').hidden, myNo:localStorage.getItem('baecha.myNo.v1'),
+        token:!!localStorage.getItem('baecha.authToken.v1'), tab:!document.getElementById('leadTabBtn').hidden, auth:DP.auth()};}""")
+    chk.add(mid0["lead"] is False and mid0["islead"] is False and mid0["pwOpen"] and mid0["settingsClosed"]
+            and mid0["myNo"] == "8" and mid0["token"] and mid0["tab"]
+            and (mid0["auth"] or {}).get("no") == 8 and (mid0["auth"] or {}).get("isLead") is True, G,
+            "인증(8 · 1234) 성공 — myNo/authToken 저장 · 설정 닫힘 · 반원 메인 화면 유지 + [반장] 탭 생김 · 새 비밀번호 변경 유도 시트", str(mid0)[:300])
+    s.page.evaluate("()=>document.getElementById('pwLater').click()")
+    s.page.wait_for_timeout(200)
+    s.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+    s.page.wait_for_timeout(500)
     l0 = ui(s.page)
     chk.add(l0["lead"] and l0["islead"] and (not l0["snapmode"])
             and s.page.evaluate("()=>document.getElementById('settingsSheet').hidden") is True, G,
-            "PIN 인증 직후 — 설정 시트 닫히고 바로 반장 화면", str({k: l0[k] for k in ("lead", "islead", "snapmode")}))
+            "[반장] 탭 클릭 → 반장 화면 진입", str({k: l0[k] for k in ("lead", "islead", "snapmode")}))
     # 지난날(12/21) PIN 인증은 🔒 고정으로 시작 → ✏️ 수정 버튼을 누르면 편집 화면
     chk.add((not l0["quick"]) and (not l0["sx"]) and l0["push"] and l0["action"] and l0["swap"] and (not l0["leadBtn"])
             and l0["hostBtn"] == 0 and l0["hostSpan"] >= 10 and l0["yeditVis"] == 0 and l0["chips"] == 0, G,
@@ -3892,6 +4053,358 @@ def check_role_split(chk, browser, port):
             "반장 모드 나간 뒤 새로고침해도 반원 화면 유지", str({k: rl[k] for k in ("lead", "islead", "quick")}))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
+
+
+def check_auth_main(chk, browser, port):
+    """㊿ 2026-12-23 저녁 요청 — ① 앱을 열면(새로고침 포함) 반장 인증 기기여도 항상 반원(메인) 화면으로 시작
+    ② 배차표 옆 [반장] 탭은 인증된 1·8·9번 기기에서만 → 누르면 반장 화면, 같은 자리 [← 메인]으로 복귀
+    ③ 메인(반원) 화면은 배차 밑 빈 점선 박스/공백 없이 바로 야드카가 붙는다
+    ④ 번호 · 비밀번호 인증(처음이면 1234 · 비밀번호 변경 · 1·8·9번만 조원 비번 초기화) — 클라이언트 UX + 서버 API"""
+    B1223 = {"t": [[5, 11, 8], [15, 12, 7], [17, 14, 4]], "x": [9, 10], "o": [], "s": [], "g": "n2-a",
+             "at": "2026-12-23T06:01:09.254Z", "by": "반장"}   # 12/23 실서버 수기 배차(연차 1·3·13 · 휴무 6·7·8)
+
+    def _b(bd):
+        bd["2026-12-23"] = copy.deepcopy(B1223)
+
+    UI = r"""()=>{const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const vis=(id)=>{const e=document.getElementById(id); return !!e && e.hidden!==true && e.offsetParent!==null;};
+      const tb=document.getElementById('teams'); const tab=document.getElementById('leadTabBtn');
+      const yard=document.getElementById('yardCard'); const yh=document.getElementById('yardHome');
+      const kids=[...tb.children].map(e=>e.id==='yardHome'?'yardHome':(e.classList.contains('tblank')?'blank':(e.classList.contains('team')?'team':(e.classList.contains('r21grp')?'r21':(e.id||e.className)))));
+      const lr=[...tb.querySelectorAll('.team,.r21grp,.tblank')].pop();
+      const lrb=lr?lr.getBoundingClientRect():null, yrb=yard?yard.getBoundingClientRect():null;
+      return {lead:DP.state().lead, islead:document.body.classList.contains('islead'), snapmode:document.body.classList.contains('snapmode'),
+        tabHidden:tab.hidden, tabVis:vis('leadTabBtn'), tabTxt:(tab.textContent||'').trim(), auth:DP.auth(),
+        blanks:tb.querySelectorAll('.tblank').length, rows:tb.querySelectorAll('.team:not(.r21team)').length,
+        yardInHome:!!(yh&&yard&&yh.contains(yard)), yardVis:vis('yardCard'),
+        gap:(lrb&&yrb)?Math.round(yrb.top-lrb.bottom):null, kids:kids,
+        editBtnVis:vis('editModeBtn'), editBtnTxt:T(document.getElementById('editModeBtn')).trim(),
+        lockVis:vis('lockBtn'), lockTxt:T(document.getElementById('lockState')), okRow:vis('authOkRow'), resetRow:vis('pwResetRow'),
+        authRow:vis('authRow'), sheetOpen:!document.getElementById('settingsSheet').hidden};}"""
+
+    # ================= ① 미인증 기기: 메인=반원 화면 · [반장] 탭 없음 · 빈 점선 박스 없음 =================
+    G = "㊿ 메인=반원 화면(앱 열 때 항상) · [반장] 탭 1·8·9번만 · 배차 밑 빈 박스 없이 바로 야드카"
+    scenario_state(_b)
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 16:30")
+    s.view("2026-12-23", "n1")
+    m0 = s.page.evaluate(UI)
+    chk.add((not m0["lead"]) and (not m0["islead"]) and m0["tabHidden"] and (not m0["tabVis"]) and m0["tabTxt"] == "반장"
+            and m0["auth"] is None, G,
+            "미인증(조원) 기기 — 첫 화면 반원(메인) 화면 · [반장] 탭 숨김", str({k: m0[k] for k in ("lead", "islead", "tabHidden", "tabVis", "tabTxt")}))
+    chk.add(m0["blanks"] == 0 and m0["yardInHome"] and m0["yardVis"] and m0["gap"] is not None and 0 <= m0["gap"] <= 40
+            and m0["kids"] and m0["kids"][-1] == "yardHome" and "blank" not in m0["kids"] and m0["rows"] == 3, G,
+            "반원 화면 — 배차 줄(3줄+21시) 밑에 빈 점선 박스(.tblank 0개) 없이 바로 야드카(#yardHome)가 붙어 있음",
+            str({k: m0[k] for k in ("blanks", "rows", "yardInHome", "yardVis", "gap", "kids")}))
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(170)
+    st0 = s.page.evaluate(UI)
+    chk.add(st0["sheetOpen"] and st0["authRow"] and st0["lockVis"] and st0["lockTxt"] == "조원 화면"
+            and (not st0["okRow"]) and (not st0["resetRow"]), G,
+            "⚙️ 설정 — 내 번호 · 인증 카드(비번 인증 · 조원 화면 · 🔒) · 인증 전에는 비번 변경/초기화 메뉴 숨김",
+            str({k: st0[k] for k in ("sheetOpen", "authRow", "lockVis", "lockTxt", "okRow", "resetRow")}))
+
+    # ================= ② 번호 · 비밀번호 인증 시트 (처음이면 1234) =================
+    G = "㊿ 번호 · 비밀번호 인증 — 1~22번 선택 · 처음이면 1234 · 새 비밀번호 변경 유도"
+    s.page.evaluate("()=>document.getElementById('lockBtn').click()")
+    s.page.wait_for_timeout(170)
+    pin0 = s.page.evaluate("""()=>{const sh=document.getElementById('pinSheet'); return {open:!sh.hidden, title:document.getElementById('pinTitle').textContent,
+      sub:document.getElementById('pinSub').textContent, picks:document.querySelectorAll('#pinNoBody [data-authno]').length,
+      sel:document.querySelectorAll('#pinNoBody .authpick.on').length, who:document.getElementById('pinWho').textContent,
+      btn:document.getElementById('pinOk').textContent};}""")
+    chk.add(pin0["open"] and "인증" in pin0["title"] and "처음이면 1234" in pin0["sub"] and pin0["picks"] == 22
+            and pin0["sel"] == 1 and pin0["who"].startswith("8 ") and "인증" in pin0["btn"], G,
+            "🔒 → 인증 시트: '내 번호 · 비밀번호 인증' · 안내 '처음이면 1234 입력' · 1~22번 22개 · 기본 선택은 내 번호(8 최동경)", str(pin0))
+    s.page.evaluate("()=>document.querySelector('#pinNoBody [data-authno=\"5\"]').click()")
+    s.page.wait_for_timeout(90)
+    who5 = s.page.evaluate("()=>document.getElementById('pinWho').textContent")
+    s.page.fill("#pinInput", "1234")
+    s.page.evaluate("()=>document.getElementById('pinOk').click()")
+    s.page.wait_for_timeout(520)
+    af5 = s.page.evaluate(UI)
+    af5b = s.page.evaluate("""()=>{const pw=document.getElementById('pwSheet'); return {pwOpen:!!pw&&!pw.hidden, title:document.getElementById('pwTitle').textContent,
+      later:document.getElementById('pwLater').textContent, save:document.getElementById('pwSave').textContent,
+      myNo:localStorage.getItem('baecha.myNo.v1'), tok:!!localStorage.getItem('baecha.authToken.v1'), authNo:localStorage.getItem('baecha.authNo.v1')};}""")
+    chk.add(who5.startswith("5 ") and af5b["pwOpen"] and "새 비밀번호" in af5b["title"] and af5b["later"] == "나중에" and af5b["save"] == "지금 변경", G,
+            "5번 골라 1234 로 인증 → 바로 '새 비밀번호로 변경' 유도 시트([나중에] [지금 변경])", str({"who": who5, **af5b}))
+    chk.add(af5b["myNo"] == "5" and af5b["tok"] and af5b["authNo"] == "5" and af5["auth"] and af5["auth"]["no"] == 5
+            and af5["auth"]["isLead"] is False and af5["lead"] is False and (not af5["islead"]) and (not af5["tabVis"])
+            and (not af5["sheetOpen"]), G,
+            "인증 성공 — baecha.myNo.v1 + baecha.authToken.v1 저장 · 반원 메인 화면 유지 · 5번은 [반장] 탭 없음",
+            str({k: af5[k] for k in ("lead", "islead", "tabVis", "sheetOpen", "auth")}))
+    s.page.evaluate("()=>document.getElementById('pwLater').click()")
+    s.page.wait_for_timeout(130)
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(130)
+    st5 = s.page.evaluate(UI)
+    st5b = s.page.evaluate("""()=>{const T=(e)=>((e&&(e.innerText||e.textContent))||'').trim(); return {chg:T(document.getElementById('authChangePwBtn')), out:T(document.getElementById('authLogoutBtn')),
+      pwHidden:document.getElementById('pwSheet').hidden};}""")
+    chk.add(st5["lockVis"] is False and "5 이상초" in st5["lockTxt"] and "인증" in st5["lockTxt"] and st5["okRow"]
+            and (not st5["resetRow"]) and "내 비밀번호 변경" in st5b["chg"] and "인증 해제" in st5b["out"] and st5b["pwHidden"], G,
+            "인증된 5번 설정 — ✓ 5 이상초 · 인증됨 · [🔑 내 비밀번호 변경] · [인증 해제] · 조원 비번 초기화는 없음(1·8·9 전용)",
+            str({k: st5[k] for k in ("lockVis", "lockTxt", "okRow", "resetRow")}) + str(st5b))
+    # 내 비밀번호 변경 — 4자 미만 거부 · 일치 확인 · 성공
+    s.page.evaluate("()=>document.getElementById('authChangePwBtn').click()")
+    s.page.wait_for_timeout(170)
+    pwc = s.page.evaluate("()=>{const pw=document.getElementById('pwSheet'); return {open:!pw.hidden, title:document.getElementById('pwTitle').textContent, later:document.getElementById('pwLater').textContent, save:document.getElementById('pwSave').textContent};}")
+    s.page.fill("#pwNew", "12"); s.page.fill("#pwNew2", "12")
+    s.page.evaluate("()=>document.getElementById('pwSave').click()")
+    s.page.wait_for_timeout(130)
+    shortStay = s.page.evaluate("()=>!document.getElementById('pwSheet').hidden")
+    s.page.fill("#pwNew", "5678"); s.page.fill("#pwNew2", "5679")
+    s.page.evaluate("()=>document.getElementById('pwSave').click()")
+    s.page.wait_for_timeout(130)
+    mismatchStay = s.page.evaluate("()=>!document.getElementById('pwSheet').hidden")
+    s.page.fill("#pwNew", "5678"); s.page.fill("#pwNew2", "5678")
+    s.page.evaluate("()=>document.getElementById('pwSave').click()")
+    s.page.wait_for_timeout(500)
+    saved = s.page.evaluate("()=>document.getElementById('pwSheet').hidden")
+    chk.add(pwc["open"] and pwc["title"] == "내 비밀번호 변경" and pwc["later"] == "취소" and pwc["save"] == "변경"
+            and shortStay and mismatchStay and saved, G,
+            "[내 비밀번호 변경] 시트 — 4자 미만 거부 · 서로 다른 두 입력 거부 · 5678 저장 후 시트 닫힘",
+            f"pwc={pwc} shortStay={shortStay} mismatchStay={mismatchStay} saved={saved}")
+    # 인증 해제 → 반원 화면 · [반장] 탭 없음
+    s.page.evaluate("()=>document.getElementById('authLogoutBtn').click()")
+    s.page.wait_for_timeout(320)
+    lo5a = s.page.evaluate(UI)
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(130)
+    lo5 = s.page.evaluate(UI)
+    chk.add(lo5a["auth"] is None and (not lo5a["lead"]) and (not lo5a["islead"]) and lo5a["tabHidden"]
+            and (not lo5a["sheetOpen"]) and lo5["lockVis"] and lo5["lockTxt"] == "조원 화면"
+            and (not lo5["okRow"]) and (not lo5["resetRow"]), G,
+            "[인증 해제] → 토큰 지움 · 설정 닫힘 · 반원 화면 · [반장] 탭 사라짐 · ⚙️ 설정 다시 열면 비번 인증 🔒 로 돌아감",
+            str({k: lo5[k] for k in ("auth", "lead", "islead", "tabHidden", "lockVis", "lockTxt")}))
+    s.page.evaluate("()=>document.getElementById('settingsX').click()")
+    s.page.wait_for_timeout(130)
+
+    # ================= ③ 8 최동경(반장) 로그인 → [반장] 탭 → 반장 화면 ↔ [← 메인] · 새로고침해도 반원 시작 =================
+    G = "㊿ [반장] 탭(8 최동경) — 누르면 반장 화면 · [← 메인] 복귀 · 새로고침해도 반원 화면 시작"
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(170)
+    s.page.evaluate("()=>document.getElementById('lockBtn').click()")
+    s.page.wait_for_timeout(170)
+    s.page.evaluate("()=>document.querySelector('#pinNoBody [data-authno=\"8\"]').click()")
+    s.page.wait_for_timeout(90)
+    s.page.fill("#pinInput", "1234")
+    s.page.evaluate("()=>document.getElementById('pinOk').click()")
+    s.page.wait_for_timeout(520)
+    pr8 = s.page.evaluate(UI)
+    pr8b = s.page.evaluate("()=>({pwOpen:!document.getElementById('pwSheet').hidden})")
+    chk.add(pr8b["pwOpen"] and pr8["auth"] and pr8["auth"]["no"] == 8 and pr8["auth"]["isLead"] is True
+            and pr8["lead"] is False and (not pr8["islead"]) and pr8["tabVis"] and pr8["tabTxt"] == "반장"
+            and pr8["tabHidden"] is False, G,
+            "8 최동경 · 1234 인증 — 새 비밀번호 변경 유도 시트 · 아직 반원 메인 화면에 머물고 배차표 옆에 [반장] 탭이 생김",
+            str({k: pr8[k] for k in ("lead", "islead", "tabVis", "tabTxt", "auth")}))
+    # 유도 시트에서 '지금 변경' → 1357
+    s.page.fill("#pwNew", "1357"); s.page.fill("#pwNew2", "1357")
+    s.page.evaluate("()=>document.getElementById('pwSave').click()")
+    s.page.wait_for_timeout(500)
+    chg8 = s.page.evaluate("()=>document.getElementById('pwSheet').hidden")
+    chk.add(chg8, G, "유도 시트 [지금 변경] → 8번 새 비밀번호(1357) 변경 완료 · 시트 닫힘", f"hidden={chg8}")
+    # 새로고침 → 반장 인증 기기여도 항상 반원(메인) 화면으로 시작 + [반장] 탭 보임
+    s.page.reload(wait_until="load"); s._wait_loaded()
+    s.page.evaluate("()=>DP.setView('2026-12-23')"); s.page.wait_for_timeout(130)
+    s.page.evaluate("()=>DP.setPage('n1')"); s.page.wait_for_timeout(320)
+    rl = s.page.evaluate(UI)
+    chk.add((not rl["lead"]) and (not rl["islead"]) and rl["tabVis"] and rl["tabTxt"] == "반장"
+            and rl["auth"] and rl["auth"]["no"] == 8 and rl["auth"]["isLead"] is True
+            and rl["blanks"] == 0 and rl["yardInHome"] and rl["gap"] is not None and rl["gap"] <= 40, G,
+            "새로고침(반장 인증 8번 기기) — 여전히 반원(메인) 화면으로 시작(빈 박스 0 · 야드카 붙음) · [반장] 탭만 보임",
+            str({k: rl[k] for k in ("lead", "islead", "tabVis", "tabTxt", "blanks", "gap")}))
+    # [반장] 탭 → 반장 화면(오늘=✏️ 수정 · 고정 틀 빈 줄 있음 · [← 메인])
+    s.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+    s.page.wait_for_timeout(380)
+    ld = s.page.evaluate(UI)
+    chk.add(ld["lead"] and ld["islead"] and ld["tabTxt"] == "← 메인" and ld["editBtnVis"] and "수정" in ld["editBtnTxt"]
+            and ld["blanks"] >= 1, G,
+            "[반장] 탭 클릭 → 반장 화면(오늘이라 ✏️ 수정 모드 · 갱수/21시/종료 버튼 · 고정 틀 빈 줄) · 같은 자리 버튼이 [← 메인]",
+            str({k: ld[k] for k in ("lead", "islead", "tabTxt", "editBtnVis", "editBtnTxt", "blanks")}))
+    # [← 메인] → 반원 메인 화면 복귀 (인증 유지 · 빈 박스 0 · 야드카 붙음)
+    s.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+    s.page.wait_for_timeout(320)
+    bk = s.page.evaluate(UI)
+    chk.add((not bk["lead"]) and (not bk["islead"]) and bk["tabVis"] and bk["tabTxt"] == "반장"
+            and bk["auth"] and bk["auth"]["no"] == 8 and bk["blanks"] == 0 and bk["yardInHome"]
+            and bk["gap"] is not None and bk["gap"] <= 40 and (not bk["editBtnVis"]), G,
+            "[← 메인] 클릭 → 반원 메인 화면 복귀(인증 유지 — [반장] 탭 그대로 · 빈 점선 박스 0 · 바로 야드카)",
+            str({k: bk[k] for k in ("lead", "islead", "tabVis", "tabTxt", "blanks", "gap", "editBtnVis")}))
+
+    # ================= ④ 1·8·9번 인증 기기 — 조원 비번 초기화(1234) =================
+    G = "㊿ 1·8·9번 인증 기기 — 조원 비번 초기화(1234) 메뉴 · 번호 선택 → 확인 → 초기화"
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(130)
+    r8 = s.page.evaluate(UI)
+    r8b = s.page.evaluate("()=>document.getElementById('pwResetBtn').textContent")
+    chk.add(r8["resetRow"] and "초기화" in r8b and "1234" in r8b, G,
+            "8번(반장) 인증 기기 ⚙️ 설정에 [🔑 조원 비번 초기화(1234)] 메뉴 보임", f"resetRow={r8['resetRow']} btn={r8b!r}")
+    s.page.evaluate("()=>document.getElementById('pwResetBtn').click()")
+    s.page.wait_for_timeout(130)
+    rs0 = s.page.evaluate("""()=>{const sh=document.getElementById('pwResetSheet'); return {open:!sh.hidden, picks:document.querySelectorAll('#pwResetBody [data-pwreset]').length,
+      confirm:!document.getElementById('pwResetConfirm').hidden};}""")
+    s.page.evaluate("()=>document.querySelector('#pwResetBody [data-pwreset=\"5\"]').click()")
+    s.page.wait_for_timeout(130)
+    rs1 = s.page.evaluate("""()=>({confirm:!document.getElementById('pwResetConfirm').hidden, msg:document.getElementById('pwResetMsg').textContent, go:document.getElementById('pwResetGo').textContent})""")
+    chk.add(rs0["open"] and rs0["picks"] == 22 and (not rs0["confirm"]) and rs1["confirm"]
+            and "5번" in rs1["msg"] and "이상초" in rs1["msg"] and "1234" in rs1["msg"] and "초기화" in rs1["go"], G,
+            "초기화 시트 — 1~22번 선택 → '5번 이상초 님의 비밀번호를 초기값 1234로 초기화할까요?' 확인", str(rs0) + str(rs1))
+    s.page.evaluate("()=>document.getElementById('pwResetGo').click()")
+    s.page.wait_for_timeout(500)
+    rs2 = s.page.evaluate("()=>document.getElementById('pwResetSheet').hidden")
+    chk.add(rs2, G, "[초기화] → 시트 닫힘", f"hidden={rs2}")
+    # 서버(가짜) 확인: 5번은 다시 1234 로 로그인되고 5678 은 거부 · 8번은 1357 유지
+    api = s.page.evaluate("""async ()=>{const P=(no,pw)=>fetch('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({no:no,pw:pw})}).then(r=>r.json());
+      return {a:await P(5,'1234'), b:await P(5,'5678'), c:await P(8,'1357'), d:await P(8,'1234')};}""")
+    chk.add(api["a"].get("ok") is True and api["a"].get("changed") is False and api["b"].get("ok") is False
+            and api["c"].get("ok") is True and api["c"].get("changed") is True and api["d"].get("ok") is False, G,
+            "초기화 후 — 5번 1234 로그인 성공(changed:false) · 5678 거부 · 8번은 새 비번 1357 유지 · 1234 거부",
+            str({kk: (vv.get("ok"), vv.get("changed"), vv.get("error")) for kk, vv in api.items()}))
+    s.page.evaluate("()=>document.getElementById('settingsX').click()")
+    s.page.wait_for_timeout(130)
+    chk.add(not [e for e in s.errs if "405" not in e and "401" not in e], G, "인증·반장 탭 조작 중 화면 JS 오류 없음(일부러 틀린 비번 401 제외)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ================= ⑤ 1·8·9번만 [반장] 탭 — 1·2·7·9·10·22번 기기 =================
+    G = "㊿ [반장] 탭 노출 번호 — 1·8·9번만 (2·7·10·22 숨김) · 인증 기기는 앱 열 때 반원 화면"
+    scenario_state(_b)
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 16:30")
+    for no in (1, 2, 7, 9, 10, 22):
+        tok = s.page.evaluate("""async (no)=>{const j=await fetch('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({no:no,pw:'1234'})}).then(r=>r.json());
+          if(!j.ok) return null; localStorage.setItem('baecha.authToken.v1', j.token); localStorage.setItem('baecha.authNo.v1', String(no)); localStorage.setItem('baecha.myNo.v1', String(no)); return j.token;}""", no)
+        s.page.reload(wait_until="load"); s._wait_loaded()
+        s.page.wait_for_timeout(130)
+        v = s.page.evaluate(UI)
+        want_tab = no in (1, 8, 9)
+        chk.add(bool(tok) and v["tabVis"] is want_tab and (not v["lead"]) and (not v["islead"])
+                and v["auth"] and v["auth"]["no"] == no and v["auth"]["isLead"] is want_tab
+                and v["tabTxt"] == "반장", G,
+                f"{no}번 인증 기기 — 앱 열면 반원 메인 화면 · [반장] 탭 " + ("보임" if want_tab else "숨김"),
+                str({k: v[k] for k in ("lead", "islead", "tabVis", "tabTxt", "auth")}))
+        if want_tab:
+            s.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+            s.page.wait_for_timeout(320)
+            a1 = s.page.evaluate(UI)
+            s.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+            s.page.wait_for_timeout(350)
+            a2 = s.page.evaluate(UI)
+            chk.add(a1["lead"] and a1["islead"] and a1["tabTxt"] == "← 메인" and (not a2["lead"]) and (not a2["islead"]) and a2["tabTxt"] == "반장", G,
+                    f"{no}번 — [반장] 탭 → 반장 화면, [← 메인] → 반원 메인 화면",
+                    str({"in": (a1["lead"], a1["islead"], a1["tabTxt"]), "out": (a2["lead"], a2["islead"], a2["tabTxt"])}))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "번호별 [반장] 탭 전환 중 화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ================= ⑥ 서버 인증 API 단위 테스트 (worker.template.js 모듈 fetch + 메모리 KV) =================
+    G = "㊿ 서버 인증 API — status · login(1234) · change-pw · reset-pw(1·8·9만) · 해시 저장"
+    page = browser.new_page()
+    page.goto(f"http://127.0.0.1:{port}/__worker_blank")
+    try:
+        r = page.evaluate(WORKER_AUTH_JS)
+    except Exception as e:
+        chk.add(False, G, "worker auth 모듈 로드·실행", str(e)[:300])
+        page.close()
+        return
+    b = lambda k: r.get(k) or {}
+    bb = lambda k: b(k).get("body") or {}
+    chk.add(b("st0").get("status") == 200 and bb("st0").get("ok") is True and bb("st0").get("changed") is False
+            and r.get("stKeys") == ["changed", "no", "ok"] and b("stBad").get("status") == 400, G,
+            "GET /api/auth/status?no=8 → {ok,no,changed:false} · 응답 키는 ok·no·changed 뿐(비번·해시 없음) · 잘못된 no 400", str(r.get("stKeys")) + f" bad={b('stBad').get('status')}")
+    chk.add(b("badPw").get("status") == 401 and b("login0").get("status") == 200 and bb("login0").get("ok") is True
+            and bb("login0").get("no") == 8 and bb("login0").get("isLead") is True and bb("login0").get("changed") is False
+            and len(str(bb("login0").get("token") or "")) >= 32 and r.get("noPwLeak") is True, G,
+            "초기 1234 로그인 — 틀린 비번 401 · 8번 1234 → ok·isLead:true·changed:false·토큰 발급(응답에 비번·해시 없음)",
+            f"{b('badPw').get('status')} {list(bb('login0').keys())}")
+    chk.add(b("chg").get("status") == 200 and bb("chg").get("changed") is True and b("st1").get("status") == 200
+            and bb("st1").get("changed") is True and b("oldRejected").get("status") == 401 and b("newOk").get("status") == 200
+            and bb("newOk").get("ok") is True and bb("newOk").get("changed") is True and bb("newOk").get("no") == 8, G,
+            "change-pw(no 8 · oldPw 1234 → 5678) — changed:true · 옛 1234 거부(401) · 새 5678 승인(changed:true)",
+            f"chg={b('chg').get('status')} old={b('oldRejected').get('status')} new={b('newOk').get('status')}")
+    chk.add(b("shortPw").get("status") == 400 and bb("shortPw").get("error") == "short_pw"
+            and b("chgTok").get("status") == 200 and b("old5678").get("status") == 401 and b("new2468").get("status") == 200, G,
+            "토큰만으로 change-pw(4자 미만 400 short_pw) · 새 비번 2468 적용 후 5678 거부 · 2468 승인",
+            f"short={b('shortPw').get('status')} tok={b('chgTok').get('status')} o={b('old5678').get('status')} n={b('new2468').get('status')}")
+    chk.add(bb("login1").get("isLead") is True and bb("login9").get("isLead") is True and bb("login5").get("isLead") is False
+            and b("resetBy5").get("status") == 403 and b("resetBy1NoTok").get("status") == 403
+            and b("resetBy1WrongActor").get("status") == 403, G,
+            "isLead = 1·9번 true · 5번 false · 비권한(5번) reset-pw 403 · 가짜 토큰 403 · actorNo 다른 토큰 403",
+            f"lead1={bb('login1').get('isLead')} lead9={bb('login9').get('isLead')} lead5={bb('login5').get('isLead')} by5={b('resetBy5').get('status')}")
+    chk.add(b("resetBy1").get("status") == 200 and bb("resetBy1").get("ok") is True and bb("resetBy1").get("targetNo") == 8
+            and bb("resetBy1").get("changed") is False and b("st3").get("status") == 200 and bb("st3").get("changed") is False
+            and b("afterReset2468").get("status") == 401 and b("afterReset1234").get("status") == 200
+            and bb("afterReset1234").get("changed") is False and b("oldTokRevoked").get("status") == 403, G,
+            "1번 토큰으로 8번 reset-pw → 1234 복귀(changed:false) · 2468 거부 · 1234 승인 · 8번 옛 토큰 무효(403)",
+            f"reset={b('resetBy1').get('status')} st3={bb('st3').get('changed')} t2468={b('afterReset2468').get('status')} t1234={b('afterReset1234').get('status')} tok={b('oldTokRevoked').get('status')}")
+    chk.add(b("seqNoAuth").get("status") == 403 and b("seqCrewTok").get("status") == 403 and b("seqLeadTok").get("status") == 200
+            and b("seqPin").get("status") == 200 and b("seqBadPin").get("status") == 403, G,
+            "반장 편집 API(/api/seq) — 인증 없음 403 · 비권한(5번) 토큰 403 · 9번 토큰 200 · 기존 PIN 1234 200 · 틀린 PIN 403",
+            f"none={b('seqNoAuth').get('status')} crew={b('seqCrewTok').get('status')} lead={b('seqLeadTok').get('status')} pin={b('seqPin').get('status')} bad={b('seqBadPin').get('status')}")
+    chk.add(r.get("midPlain") is False and r.get("midHash") is True and r.get("midHashOk") is True
+            and r.get("midUsers") == ["8"], G,
+            "KV auth_v1 에 평문 비밀번호 없음 — 8번은 salt(32 hex) + SHA-256 해시(64 hex)만 저장 · changed:true",
+            f"users={r.get('midUsers')} plain={r.get('midPlain')} hash={r.get('midHash')} hashOk={r.get('midHashOk')}")
+    page.close()
+
+
+WORKER_AUTH_JS = r"""async ()=>{
+  const m = await import('/__worker_test.mjs?' + Date.now());
+  const w = m.default;
+  const kv = {};
+  const env = { BOARD_KV: { get: async k => (k in kv) ? kv[k] : null, put: async (k, v) => { kv[k] = v; }, delete: async k => { delete kv[k]; } } };
+  const call = async (path, opt) => {
+    const r = await w.fetch(new Request('https://my-dispatch.test' + path, opt), env);
+    let body = null; try { body = await r.json(); } catch (e) { body = null; }
+    return { status: r.status, body: body };
+  };
+  const post = (path, obj, hdr) => call(path, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, hdr || {}), body: JSON.stringify(obj) });
+  const out = {};
+  out.st0 = await call('/api/auth/status?no=8');
+  out.stKeys = Object.keys((out.st0.body) || {}).sort();
+  out.stBad = await call('/api/auth/status?no=99');
+  out.badPw = await post('/api/auth/login', { no: 8, pw: '9999' });
+  out.login0 = await post('/api/auth/login', { no: 8, pw: '1234' });
+  out.noPwLeak = JSON.stringify(out.login0.body || {}).indexOf('1234') < 0 && JSON.stringify(out.st0.body || {}).indexOf('hash') < 0;
+  out.st1pre = await call('/api/auth/status?no=8');
+  out.chg = await post('/api/auth/change-pw', { no: 8, oldPw: '1234', newPw: '5678' });
+  out.st1 = await call('/api/auth/status?no=8');
+  out.oldRejected = await post('/api/auth/login', { no: 8, pw: '1234' });
+  out.newOk = await post('/api/auth/login', { no: 8, pw: '5678' });
+  const tok8 = out.newOk.body && out.newOk.body.token;
+  out.shortPw = await post('/api/auth/change-pw', { token: tok8, newPw: '12' });
+  out.chgTok = await post('/api/auth/change-pw', { token: tok8, newPw: '2468' });
+  const midRaw = kv['auth_v1'] || '';
+  out.midHash = midRaw.indexOf('"hash"') >= 0 && midRaw.indexOf('"salt"') >= 0;
+  out.midUsers = Object.keys((JSON.parse(midRaw || '{}').users) || {});
+  const mu = (JSON.parse(midRaw || '{}').users || {})['8'] || {};
+  out.midPlain = midRaw.indexOf('"5678"') >= 0 || midRaw.indexOf('"2468"') >= 0 || midRaw.indexOf('"1234"') >= 0;
+  out.midHashOk = /^[0-9a-f]{64}$/.test(String(mu.hash || '')) && /^[0-9a-f]{32}$/.test(String(mu.salt || '')) && mu.changed === true;
+  out.old5678 = await post('/api/auth/login', { no: 8, pw: '5678' });
+  out.new2468 = await post('/api/auth/login', { no: 8, pw: '2468' });
+  out.login1 = await post('/api/auth/login', { no: 1, pw: '1234' });
+  out.login5 = await post('/api/auth/login', { no: 5, pw: '1234' });
+  out.login9 = await post('/api/auth/login', { no: 9, pw: '1234' });
+  const tok1 = out.login1.body && out.login1.body.token;
+  const tok5 = out.login5.body && out.login5.body.token;
+  const tok9 = out.login9.body && out.login9.body.token;
+  out.resetBy5 = await post('/api/auth/reset-pw', { actorNo: 5, token: tok5, targetNo: 8 });
+  out.resetBy1NoTok = await post('/api/auth/reset-pw', { actorNo: 1, token: 'deadbeef', targetNo: 8 });
+  out.resetBy1WrongActor = await post('/api/auth/reset-pw', { actorNo: 8, token: tok1, targetNo: 8 });
+  out.resetBy1 = await post('/api/auth/reset-pw', { actorNo: 1, token: tok1, targetNo: 8 });
+  out.st3 = await call('/api/auth/status?no=8');
+  out.afterReset2468 = await post('/api/auth/login', { no: 8, pw: '2468' });
+  out.afterReset1234 = await post('/api/auth/login', { no: 8, pw: '1234' });
+  out.oldTokRevoked = await post('/api/auth/change-pw', { token: tok8, newPw: '1122' });
+  const sq = { kind: 'sat', date: '2026-12-26', no: 3 };
+  out.seqNoAuth = await post('/api/seq', sq);
+  out.seqCrewTok = await post('/api/seq', sq, { 'x-auth-token': tok5 });
+  out.seqLeadTok = await post('/api/seq', sq, { 'x-auth-token': tok9 });
+  out.seqPin = await post('/api/seq', sq, { 'x-board-pin': '1234' });
+  out.seqBadPin = await post('/api/seq', sq, { 'x-board-pin': '0000' });
+  const raw = kv['auth_v1'] || '';
+  out.plain1234 = raw.indexOf('1234') >= 0;
+  out.plain5678 = raw.indexOf('5678') >= 0;
+  out.plain2468 = raw.indexOf('2468') >= 0;
+  out.rawHasHash = raw.indexOf('"hash"') >= 0 && raw.indexOf('"salt"') >= 0;
+  out.users = Object.keys((JSON.parse(raw || '{}').users) || {});
+  return out;
+}"""
 
 
 def check_1221b(chk, browser, port):
@@ -6253,7 +6766,7 @@ def main():
     ap.add_argument("--skip-quickbar", action="store_true", help="㉕㉖ 새 검사(인라인 갱수 바·단독 칸) 생략")
     ap.add_argument("--only-quickbar", action="store_true", help="㉕㉖ 새 검사만 실행")
     ap.add_argument("--part", choices=["all", "head", "tail"], default="all",
-                    help="all=전체 / head=본검증만(㉓까지) / tail=㉜㉝ 반원·반장 화면 분리 + ㉗~㉛ + ㉕㉖")
+                    help="all=전체 / head=본검증(㉓까지) + ㊿ 인증·메인 화면 / tail=㉜㉝ 반원·반장 화면 분리 + ㉗~㉛ + ㉕㉖")
     args = ap.parse_args()
     if args.only_quickbar:
         return run_only_quickbar(args)
@@ -7769,6 +8282,8 @@ def main():
             check_counter_fix(chk, browser, port)
             # ㊸ 카운터 실제 기록 시작 12/1 · 9/1~12/22 == 12/1~12/22 · 21시/휴일 열 제거 · 날짜 입력칸 다크 가시성 + 컴팩트 배치
             check_counter_clean(chk, browser, port)
+            # ㊿ 메인=반원 화면 시작 · [반장] 탭(1·8·9) · 빈 점선 박스 없음 · 번호 비번 인증 (head 쪽에 둠 — tail 은 quickbar 와 합치면 300초를 넘음)
+            check_auth_main(chk, browser, port)
             if args.part != "head":
                 # ㉜㉝ 반원 화면 ↔ 반장 화면 2페이지 분리
                 check_role_split(chk, browser, port)
