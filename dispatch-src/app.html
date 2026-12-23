@@ -491,6 +491,19 @@
   #editQuickBar .qbtn{flex:1 0 auto;min-height:34px;padding:0 8px;border-radius:9px;border:1.5px solid #bfdbfe;background:#fff;color:#1e3a8a;font-size:12.5px;font-weight:900;letter-spacing:-.03em}
   #editQuickBar .qbtn.on{background:#2563eb;border-color:#2563eb;color:#fff}
   #editQuickBar .qbtn:active{transform:scale(.96)}
+  /* 🔒 고정 ↔ ✏️ 수정 단일 토글 버튼 (반장 화면) */
+  #editModeBtn{flex:0 0 auto;min-height:28px;padding:0 10px;margin-left:4px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f1f5f9;color:#334155;font-size:12px;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+  #editModeBtn.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+  #editModeBtn[hidden]{display:none}
+  #editModeBtn:active{transform:scale(.96)}
+  body:not(.editing) .yeditbtn{display:none!important}
+  /* 🕘 21시 퇴근 인원수 수동 지정 바 (야·전 반장 수정 화면) */
+  #earlyBar{display:flex;align-items:center;gap:4px;margin:0 0 9px;padding:5px 6px;border-radius:11px;background:#fff7ed;border:1px solid #fed7aa;overflow-x:auto;white-space:nowrap}
+  #earlyBar[hidden]{display:none}
+  #earlyBar .qbl{flex:0 0 auto;font-size:11px;font-weight:900;color:#c2410c;padding:0 2px}
+  #earlyBar .qbtn{flex:1 0 auto;min-height:34px;padding:0 8px;border-radius:9px;border:1.5px solid #fed7aa;background:#fff;color:#9a3412;font-size:12.5px;font-weight:900;letter-spacing:-.03em}
+  #earlyBar .qbtn.on{background:#ea580c;border-color:#ea580c;color:#fff}
+  #earlyBar .qbtn:active{transform:scale(.96)}
   /* ✏️ 편집 ON — 배차표 녹색 바 오른쪽 종료 시간 칩 (전반 e1 · 후반 e · 일요일/공휴일 te) */
   .endchips{margin-left:auto;display:inline-flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow-x:auto;max-width:100%}
   .endchips .echl{flex:0 0 auto;font-size:10px;font-weight:900;color:#2f6b46;padding-right:1px;white-space:nowrap}
@@ -671,6 +684,8 @@
   .stbox small{display:block;font-size:11px;font-weight:800;color:#92400e;margin-top:2px}
   .tag.start{background:#fef3c7;color:#92400e}
   .earlyrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px;padding-top:6px;border-top:1px dashed #a9d9bd;font-size:11.5px;font-weight:900;color:#14532d}
+  #earlyBox .earlyrow{margin-top:0;padding-top:0;border-top:0;font-size:12.5px}
+  #earlyBox .earlyrow .earlynote{flex:1 1 100%}
   .earlyin{width:46px;height:32px;border-radius:8px;border:1.5px solid #b7e2c4;background:#fff;color:#14532d;font-size:14px;font-weight:900;text-align:center;padding:0 2px}
   .earlyrow .smallbtn{height:32px;padding:0 9px;border-radius:8px;font-size:11.5px;font-weight:900}
   .earlynote{font-size:10.5px;font-weight:800;color:#2f6b46}
@@ -947,6 +962,12 @@
     #editQuickBar .qbl{color:#93c5fd}
     #editQuickBar .qbtn{background:#16243a;border-color:#33517a;color:#bfdbfe}
     #editQuickBar .qbtn.on{background:#2563eb;border-color:#3b82f6;color:#fff}
+    #editModeBtn{background:#1e293b;border-color:#334155;color:#cbd5e1}
+    #editModeBtn.on{background:#7c3aed;border-color:#8b5cf6;color:#fff}
+    #earlyBar{background:#2a1a0c;border-color:#7c4a1d}
+    #earlyBar .qbl{color:#fdba74}
+    #earlyBar .qbtn{background:#24160c;border-color:#6b3f19;color:#fed7aa}
+    #earlyBar .qbtn.on{background:#ea580c;border-color:#ea580c;color:#fff}
     .sxdel{background:#3a1d1d;border-color:#7f1d1d;color:#fca5a5}
     .sxaddbtn{background:#101c30;border-color:#3b82f6;color:#93c5fd}
     .sxctl{background:#101c30;border-color:#3b82f6}
@@ -1302,10 +1323,11 @@
   <!-- 배차표 6줄(자리 1·2·3번) — 주 화면 -->
   <section class="card" id="boardCard">
     <div class="sechead boardhead">
-      <span class="bh-left"><span>배차표</span><span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><span class="tag preview leadonly" id="leadPrevTag" hidden>🔓 반장 미리보기</span></span>
+      <span class="bh-left"><span>배차표</span><span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><span class="tag preview leadonly" id="leadPrevTag" hidden>🔓 반장 미리보기</span><button type="button" class="leadonly" id="editModeBtn" hidden aria-pressed="false" aria-label="고정 또는 수정 모드 전환">🔒 고정</button></span>
       <span class="secsub" id="teamSub"></span>
     </div>
     <div id="editQuickBar" class="qbar" role="group" aria-label="갱수 빠른 지정" hidden></div>
+    <div id="earlyBar" class="qbar earlybar" role="group" aria-label="21시 퇴근 인원수" hidden></div>
     <div class="teams" id="teams"></div>
     <div id="extra"></div>
     <div id="boardChg"></div>
@@ -1314,13 +1336,6 @@
       <span class="sxctl" data-ctl="sx"><span class="sxctl-l">단독 칸</span><button type="button" class="sxstep" id="sxSubBtn" aria-label="단독 칸 줄이기">−</button><b class="sxctl-v" id="sxCount">0칸</b><button type="button" class="sxstep sxplus" id="sxAddBtn" aria-label="단독 칸 늘리기">＋</button></span>
       <button type="button" class="sxaddbtn seaddbtn" id="seAddBtn">＋ ✂ 분리 종료</button>
       <span class="sxbadge" id="slotBadge">장비 0/10대 (배차 0줄 + 단독 0칸)</span>
-    </div>
-    <!-- ✏️ 편집 ON — 분리 종료 탭 (⚙️ 반장 설정의 tc 출퇴근·종료 상자를 여기서도 바로 연다) -->
-    <div id="segEndBar" class="segendbar" hidden>
-      <button type="button" class="segendtab" id="segEndTab" aria-expanded="false" aria-controls="segEndPanel">
-        <span class="set-grip" aria-hidden="true">⠿</span><span class="set-t">✂ 분리 종료</span><span class="set-s" id="segEndTabSub"></span><span class="itic" id="segEndTabIc">▾</span>
-      </button>
-      <div id="segEndPanel" class="segendpanel" hidden></div>
     </div>
   </section>
 
@@ -1515,11 +1530,15 @@
                 <button class="offreset" id="seqResetAll">순번 초기화 — 세 가지 모두 자동으로</button>
               </div>
             </details>
-            <div id="leadGang"></div>
           </div>
-          <div class="leadsavenote" id="leadSaveNote">✅ 고른 내용은 누르는 즉시 배차표에 반영·저장되고 조원 폰에도 같이 보여요</div>
           <button type="button" class="bigbtn primary" id="leadSheetClose" hidden aria-hidden="true" tabindex="-1">닫기</button>
         </div>
+      </section>
+
+      <!-- 🕘 21시 퇴근 시작 순번 (야간 평일) — 옛 🔧 갱수 지정 거대 패널을 거두고 이 한 줄만 작은 카드로 -->
+      <section class="card setcard leadonly" id="earlySetCard" hidden>
+        <div class="settitle">🕘 21시 퇴근 시작 순번</div>
+        <div id="earlyBox"></div>
       </section>
 
       <!-- 🔔 앱 알림 (맨 아래) -->
@@ -1619,9 +1638,11 @@
           <ul>
             <li><b>반원 화면(기본)</b>은 날짜·시점 배지 → 연차·휴무 → 배차표(호기·야드카) → <b>[🔄 배차 바꿈]</b>·<b>[⚙️ 설정]</b>만 있는 깔끔한 보기 화면이에요. 편집 버튼·갱수 바·종료 시각 칩·알림 보내기·저장본 안내 줄은 보이지 않아요.</li>
             <li><b>반장 인증</b>은 <b>⚙️ 설정</b>의 <b>🔒 자물쇠</b>를 누르고 코드(<b>1234</b>)를 넣으면 됩니다. 인증을 마치는 즉시 <b>바로 편집 화면</b>(갱수 바·종료 시각 칩·이름/호기/야드카 편집·배차 줄/단독 칸 −/＋·✂ 분리 종료)으로 들어가고, 하단에 <b>[🔄 배차 바꿈] · [🔔 조원에게 알림 보내기] · [⚙️ 설정]</b>이 나와요. 한 번 인증한 기기는 기억합니다. <b>⚙️ 설정</b>에서 <b>👀 반원 화면으로 보기</b>·<b>🔒 반장 모드 나가기(잠금)</b>를 고를 수 있어요.</li>
-            <li><b>⚙️ 설정</b>에는 내 번호·알림·기간별 횟수 카운터·앱·편성 설명과 함께, 반장 화면이면 <b>🔧 반장 설정</b>(이 날 배차 초기화(자동) · 🔢 순번 수정 · 🔧 갱수 지정 · 후반 종료 시각 · 출퇴근 지정 · 후반 스위치)과 <b>👀 반원 화면으로 보기</b> · <b>🔒 반장 모드 나가기(잠금)</b>이 들어 있어요.</li>
+            <li><b>🔒 고정 ↔ ✏️ 수정</b> — 배차표 헤더의 버튼 하나로 바꿔요. <b>지난날(오늘 이전)</b>을 열면 실수로 바뀌지 않게 <b>🔒 고정</b>(읽기 전용: 이름·호기·메모·야드카 수정·조작 바·21시 인원수 모두 잠김)으로 시작하고, <b>✏️ 수정</b>을 누르면 편집 화면이 됩니다. 오늘·미래 날짜는 ✏️ 수정으로 시작해요.</li>
+            <li><b>🕘 21시 퇴근 인원수(야간 평일 야·전)</b> — ✏️ 수정 화면 배차표 상단 <b>🕘 21시 퇴근 [자동] [0명] [1명] … [6명]</b> 바에서 그날 <b>21시 순번 시작 번호부터</b> 출근자 순서대로 정확히 N명을 21시 퇴근으로 정해요. [자동]은 갱수 기준으로 되돌립니다.</li>
+            <li><b>⚙️ 설정</b>에는 내 번호·알림·기간별 횟수 카운터·앱·편성 설명과 함께, 반장 화면이면 <b>🔧 반장 설정</b>(이 날 배차 초기화(자동) · 🔢 순번 수정) · <b>🕘 21시 퇴근 시작 순번</b>과 <b>👀 반원 화면으로 보기</b> · <b>🔒 반장 모드 나가기(잠금)</b>이 들어 있어요. 갱수는 배차표 상단 <b>갱수 빠른 지정 바</b>에서 바로 고릅니다.</li>
             <li><b>반장 화면</b>에서는 이름을 눌러 그 자리를 <b>맞바꾸기 / 다른 사람 넣기 / 비우기</b> 할 수 있어요. 주간·야간·주말·공휴일 모든 자리가 됩니다. <b>이름을 길게 누르면(약 0.3초)</b> 그 이름이 집혀 <b>반투명하게 흐려지고</b>, <b>손가락을 따라다니는 이름 칩</b>이 다른 이름·빈 자리 위로 가면 그 자리가 파랗게 표시돼요. 그 자리에서 <b>손을 떼면 시트 없이 바로 두 자리가 맞바꿔져요</b>(같은 자리·빈 곳에서 놓거나 [취소]·Esc로 취소). 짧게 탭하면 기존처럼 전 반원 22명 교체 시트가 열리고, 교대자 없는 단독 줄(21시 퇴근·1인 1장비 단독) 이름 오른쪽의 <b>메모</b> 칸을 누르면 그 자리 메모를 바로 입력·저장할 수 있고, 조원 화면에는 메모가 있는 자리만 표시돼요.</li>
-            <li><b>갱수 빠른 지정 바</b> — 반장 화면이면 배차표 상단에 지금 보고 있는 페이지(주 · 야·전 · 야·후)에 맞는 <b>[본선없음(0)] [2갱] [3갱] [4갱] [5갱]</b>(주간은 6갱까지) 버튼이 한 줄로 나와요. 버튼을 누르면 기존 수동 자리 배치를 비우고 <b>새 갱수 기준으로 순번 규칙을 그대로 살려 자동 배차를 다시 짠 뒤 바로 저장</b>되어, 그 상태에서 이름을 눌러/드래그해서 고치면 돼요(⚙️ 반장 설정의 갱수 지정과 같은 저장 경로). 주간 평일은 갱수 지정이 없어 표시되지 않아요.</li>
+            <li><b>갱수 빠른 지정 바</b> — 반장 화면이면 배차표 상단에 지금 보고 있는 페이지(주 · 야·전 · 야·후)에 맞는 <b>[본선없음(0)] [2갱] [3갱] [4갱] [5갱]</b>(주간은 6갱까지) 버튼이 한 줄로 나와요. 버튼을 누르면 기존 수동 자리 배치를 비우고 <b>새 갱수 기준으로 순번 규칙을 그대로 살려 자동 배차를 다시 짠 뒤 바로 저장</b>되어, 그 상태에서 이름을 눌러/드래그해서 고치면 돼요(<b>board[iso].g</b> 저장 경로). 주간 평일은 갱수 지정이 없어 표시되지 않아요.</li>
             <li><b>녹색 바 종료 시각 · 분리 종료(끌어다 놓기)</b> — 반장 화면이면 배차표 녹색 바(🌙 전반 배차 · 🕛 후반 배차 · 일요일·공휴일 구간) 오른쪽에 <b>종료 시각 칩</b>이 생겨 바로 고를 수 있어요(전반 <b>20~24시</b>(기본 24:00) · 후반 <b>01~07시</b>(기본 07:00) · 일요일·공휴일은 구간 끝나는 시간 — 전반 종료 시각은 표시만 바꾸고 조 편성·21시 퇴근·후반 규칙은 그대로예요). 배차표 아래 <b>[✂ 분리 종료]</b> 바를 <b>길게 눌러(약 0.3초) 배차 줄 사이로 끌어다 놓으면</b> 첫째 줄 뒤·둘째 줄 뒤… 원하는 줄 경계에 노란 삽입선이 뜨고, 손을 떼면 <b>시각 칩</b>이 열려 한 번 탭으로 확정돼요 — <b>그 줄 아래쪽 조는 그 시각에 먼저 분리 퇴근</b>하고 위쪽 조는 그대로 근무해요(야간 평일은 야·전 = 전반 20~23시 · 야·후 = 후반 02~06시, 공휴일·일요일은 구간 시각). 이미 놓인 <b>🕒 분리 종료 안내 줄</b>도 길게 눌러 다른 줄 사이로 옮기거나 맨 아래로 끌어 빼거나 <b>✕</b>로 뺄 수 있어요. 바를 짧게 누르면 기존처럼 <b>시각 · ○번~○번 · 출근/퇴근</b> 직접 지정 상자가 열려요(⚙️ 반장 설정의 출퇴근 지정과 같은 저장).</li>
             <li><b>발송 저장본(보기 전용)에서 편집으로</b> — 날짜 옆 배지에 <code>14:00 야·전</code>처럼 발송 저장본이 열려 있을 때는 읽기 전용이에요(안내 박스 없이 깔끔하게). 반장 화면에서는 <b>이름·호기·야드카·배지 메뉴 [✏️ 편집]·🔄 배차 바꿈·⚙️ 설정</b>을 누르면 <b>실시간 편집 화면으로 바로 전환</b>되어 그 자리에서 수정할 수 있어요. 반원 화면에서는 배지 메뉴의 <b>[🕒 실시간 보기]</b>로 실시간 화면을 봅니다.</li>
             <li><b>✂ 분리 종료 구분선(배차 줄·단독 칸 사이 어느 위치에나)</b> — 편집 화면 배차표 아래 <b>[＋ ✂ 분리 종료]</b>를 누르면 맨 마지막 칸 아래에 <b>✂ HH:MM 종료</b> 구분선이 끼워지고 시각 시트가 열려요. 구분선을 누르면 시각(30분 칩·직접 입력)과 <b>번호 메모</b>(예: 10~13번 퇴근)를 바꿀 수 있고, 구분선을 <b>길게 눌러(약 0.3초)</b> 다른 배차 줄·단독 칸 아래로 끌어다 놓으면 그 자리로 옮겨져요. <b>✕</b>로 빼고, 조원 화면에도 <b>✂ 06:30 종료</b> 처럼 그대로 보여요(예: 12/22 야·후 — 3줄 아래 ✂ 06:30 종료 · 단독 4칸 아래 ✂ 03:00 종료). 전반(주·야·전)과 후반(야·후) 구분선은 따로 저장돼요.</li>
@@ -2845,7 +2866,7 @@ function slotMemoOf(iso,key){ var sm=boardSmOf(iso); return sm[key]||""; }
 /* 단독 줄 이름 오른쪽 개별 메모 칸 — 반장(인증) 모드: 버튼(비어 있으면 '메모', 메모가 있으면 그 글) · 조원·스냅샷: 메모 있을 때만 글 표시 */
 function slotMemoCellHtml(iso,key,label){
   var memo=slotMemoOf(iso,key);
-  if(!(LEAD.on && !FROZEN)){
+  if(!(LEAD.on && EDIT.on && !FROZEN)){
     if(!memo) return "";
     return '<span class="smcell" data-smcell="'+esc(key)+'"><span class="smchip">'+esc(memo)+'</span></span>';
   }
@@ -2884,7 +2905,7 @@ function saveSlotMemo(iso,key,text){
 }
 /* 메모 버튼 → 그 자리에서 바로 입력칸(Enter 저장 · Esc 취소) */
 function openSlotMemoEditor(cellEl,iso){
-  if(!cellEl || !(LEAD.on && !FROZEN)) return;
+  if(!cellEl || !(LEAD.on && EDIT.on && !FROZEN)) return;
   var key=cellEl.getAttribute("data-smcell");
   if(!key) return;
   var memo=slotMemoOf(iso,key);
@@ -3530,6 +3551,24 @@ function renderQuickGangBar(c){
     if(m.kind==="sun") attrs+=' data-qidxs="'+m.idxs.join(",")+'"';
     h+='<button type="button" class="qbtn'+(on?" on":"")+'" '+attrs+' aria-pressed="'+(on?"true":"false")+'">'+esc(o[1])+'</button>';
   });
+  host.innerHTML=h;
+  host.hidden=false;
+}
+/* 🕘 21시 퇴근 인원수 조절 바 — 야간 평일 전반(n1) 반장 ✏️ 수정 화면에서만 (조원은 읽기 전용 배지 그대로) */
+function renderEarlyBar(c){
+  var host=el.earlyBar; if(!host) return;
+  var iso=c?c.iso:view();
+  var show=!!(LEAD.on && EDIT.on && !FROZEN && !CUR_LOCKED && isNightAutoDay(iso) && viewPage(iso)==="n1");
+  if(!show){ host.hidden=true; host.innerHTML=""; return; }
+  var curN=(c.extraV||c.extra||[]).length;
+  var b0=boardOf(iso);
+  var hasX=!!(b0 && Array.isArray(b0.x));
+  var h='<span class="qbl">🕘 21시 퇴근</span>';
+  h+='<button type="button" class="qbtn'+(hasX?"":" on")+'" data-ecnt="auto" aria-pressed="'+(hasX?"false":"true")+'">자동</button>';
+  for(var n=0;n<=6;n++){
+    var on=hasX && n===curN;
+    h+='<button type="button" class="qbtn'+(on?" on":"")+'" data-ecnt="'+n+'" aria-pressed="'+(on?"true":"false")+'">'+n+'명</button>';
+  }
   host.innerHTML=h;
   host.hidden=false;
 }
@@ -5355,14 +5394,58 @@ function pickSeqCyclic(present,start,count){
   return out;
 }
 /* 야간 평일 편성 — 21시 퇴근 순번 커서 → 각 줄 3번 자리(왼쪽 아래, b) 순번 → 나머지 1번 자리(> 담당, gt)·2번 자리(앞1, a)는 공정 순환·카운터 */
-function assignNightDay(iso,dd){
+/* 🕘 21시 퇴근 인원수 수동 지정 헬퍼 (야간 평일 전반) — forceEarly 가 있으면 그 명단, 없으면 갱수 기준 자동 */
+function earlyPresentOf(iso){
+  var dd=dayData(iso);
+  return dropSxFromPresent(iso,(dd.present||[]).slice().sort(function(a,b){ return a-b; }));
+}
+function earlyStartOf(iso){
+  var cd=CYCLE.days[iso]||{};
+  return wrapN((cd.earlyStart!=null)?cd.earlyStart:(CYCLE.earlyP||1),OFF_POOL);
+}
+function earlyPickOf(iso,N){
+  var present=earlyPresentOf(iso);
+  var cnt=Math.max(0,Math.min(6,Math.round(+N)||0));
+  return pickSeqCyclic(present,earlyStartOf(iso),Math.min(cnt,present.length));
+}
+/* 반장이 0~6명 중 고르면 그날 21시 순번 시작 번호부터 출근자(연차·휴무·단독 칸 제외) 순서로 정확히 N명을 뽑아
+ * board[iso].x 에 저장하고, 나머지 인원은 자동 규칙(후반 배차 포함)으로 다시 편성한다. N=null → 자동(갱수 기준) 복귀. */
+function applyEarlyCount(iso,N){
+  if(!LEAD.on){ openPinSheet(function(){ applyEarlyCount(iso,N); }); return; }
+  if(!isNightAutoDay(iso)){ toast("야간 평일 전반에서만 21시 퇴근 인원수를 고를 수 있어요"); return; }
+  var hadSeats=boardHasBoard(boardOf(iso));
+  var rec=boardMeta(iso);
+  ["t","x","o","s","v"].forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
+  var msg;
+  if(N===null||N===undefined||N===""){
+    msg="21시 퇴근 인원수를 자동(갱수 기준)으로 돌렸어요";
+  }else{
+    var n=Math.round(+N);
+    if(!(n>=0&&n<=6)) return;
+    compute(iso);                    /* CYCLE.days[iso].earlyStart 보장 */
+    var early=earlyPickOf(iso,n);
+    var plan=assignNightDay(iso,dayData(iso),early);
+    rec.t=plan.teams.map(function(tm){ return [tm.a===undefined?null:tm.a,tm.b===undefined?null:tm.b,tm.gt===undefined?null:tm.gt]; });
+    rec.x=early.slice().sort(function(a,b){ return a-b; });
+    msg="21시 퇴근 "+(n===0?"0명(없음)":(n+"명 — "+early.map(function(n2){ return n2+" "+shortName(n2); }).join(", ")));
+  }
+  if(!recHasContent(rec)){ deleteBoardOnly(iso,msg); return; }
+  if(hadSeats){ saveBoard(iso,rec,msg); return; }
+  L.board[iso]=rec; CYCLE.sig=null; WECH.sig=""; CHAIN.sig=null; saveLocal(); render(); pushBoard(iso,rec);
+  toast(msg+" — 다른 조원 폰에도 같이 보여요");
+}
+function requestEarlyCount(iso,N){
+  if(LEAD.on){ applyEarlyCount(iso,N); return; }
+  openPinSheet(function(){ applyEarlyCount(iso,N); });
+}
+function assignNightDay(iso,dd,forceEarly){
   /* 추가 단독 칸(board[iso].sx)에 이미 선 번호는 조 줄(t)·21시 퇴근(x) 자동 배정에서 뺀다 — 중복 배차 방지 */
   var present=dropSxFromPresent(iso,(dd.present||[]).slice().sort(function(a,b){ return a-b; }));
   var ni=nightGangInfo(iso)||{g:3};
   var need=nightGangNeed21(ni.g);
   var start=wrapN(CYCLE.earlyP||1,OFF_POOL);
   var earlyCnt=Math.min(need,present.length);
-  var early=pickSeqCyclic(present,start,earlyCnt);
+  var early=Array.isArray(forceEarly)?present.filter(function(n){ return forceEarly.indexOf(n)>=0; }):pickSeqCyclic(present,start,earlyCnt);
   var afterEarly=early.length?wrapN(early[early.length-1]+1,OFF_POOL):start;
   var pool=present.filter(function(n){ return early.indexOf(n)<0; });
   /* 갱수에 맞는 줄 수를 유지한다(5갱이면 출근자가 모자라도 5줄) — 모자란 자리는 마지막 줄 2번 자리부터 빈 자리 */
@@ -6197,7 +6280,8 @@ var el={};
  "pushLeadBox","pushSendBtn","pushSheet","pushSheetSub","pushTitleIn","pushBodyIn","pushTargetBox","pushSheetNote","pushSendGo","pushSheetClose","lockBtn",
  "pushNoWarn","pushNoPick","pushErr",
  "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","editQuickBar","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","seSheet","seTitle","seSub","seChips","seTimeIn","seMemoIn","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
- "leadModeRow","previewModeRow","leadSetCard","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn"
+ "leadModeRow","previewModeRow","leadSetCard","earlySetCard","earlyBox","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn",
+ "earlyBar","editModeBtn"
 ].forEach(function(id){ el[id]=document.getElementById(id); });
 
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -6579,8 +6663,8 @@ function hostBtnHtml(key,pos,h,label,ghost){
   if(ghost) return '<span class="hostbtn ghost" aria-hidden="true">호기</span>';
   var txt=h?(h+"호"):"호기";
   var al=(label+" "+POSNUM[pos]+" 장비 호기 "+(h?h+"호":"미배정"));
-  /* 조원 화면에서는 호기 숫자만 보여주고, 고르는 버튼은 반장 인증 기기에서만 나온다 */
-  if(!LEAD.on) return '<span class="hostbtn ro'+(h?" on":"")+'">'+esc(txt)+'</span>';
+  /* 조원 화면에서는 호기 숫자만 보여주고, 고르는 버튼은 반장 ✏️ 수정 모드에서만 나온다 */
+  if(!(LEAD.on && EDIT.on)) return '<span class="hostbtn ro'+(h?" on":"")+'">'+esc(txt)+'</span>';
   return '<button type="button" class="hostbtn'+(h?" on":"")+'" data-host="'+key+'" aria-label="'+esc(al)+'">'+txt+'</button>';
 }
 /* 호기 자리 목록 — 화면에 나오는 순서(전반 줄 → 21시 퇴근 줄 → 후반 줄) */
@@ -6943,7 +7027,8 @@ function renderTeams(c){
     el.editTag.hidden=true;
     el.boardCard.className="card";
     if(el.editQuickBar){ el.editQuickBar.hidden=true; el.editQuickBar.innerHTML=""; }
-    if(el.sxBar) el.sxBar.hidden=true;
+    if(el.earlyBar){ el.earlyBar.hidden=true; el.earlyBar.innerHTML=""; }
+    if(el.sxBar){ el.sxBar.hidden=true; if(el.sxBar.parentNode!==el.boardCard) el.boardCard.appendChild(el.sxBar); }
     if(el.segEndBar){ el.segEndBar.hidden=true; if(el.segEndPanel){ el.segEndPanel.hidden=true; el.segEndPanel.innerHTML=""; } }
     syncLeadUi();
     return;
@@ -7039,13 +7124,30 @@ function renderTeams(c){
   if(!el.teams.querySelector('.restday') && !el.teams.querySelector('.nightlock')){
     var sxh=sxRowsHtml(c);
     if(sxh){
-      var yhS=el.teams.querySelector('#yardHome')||el.teams.querySelector('.yardhome');
-      if(yhS) yhS.insertAdjacentHTML('beforebegin',sxh);
-      else el.teams.insertAdjacentHTML('beforeend',sxh);
+      /* 야·후(n2) 배차 카드(.seg2wrap) 안 — 배차 줄·구분선 다음, 🕛 24시 퇴근(.s2ret) 바로 위에 단독 칸을 넣는다 */
+      var wrapS=(pg==="n2")?el.teams.querySelector('.seg2wrap'):null;
+      if(wrapS){
+        var retS=wrapS.querySelector('.s2ret');
+        if(retS) retS.insertAdjacentHTML('beforebegin',sxh);
+        else wrapS.insertAdjacentHTML('beforeend',sxh);
+      }else{
+        var yhS=el.teams.querySelector('#yardHome')||el.teams.querySelector('.yardhome');
+        if(yhS) yhS.insertAdjacentHTML('beforebegin',sxh);
+        else el.teams.insertAdjacentHTML('beforeend',sxh);
+      }
     }
   }
   applyFixedFrame();
+  /* 편집 조작 바(#sxBar)는 배차 카드(줄·단독 칸·구분선·24시 퇴근) 바로 아래·야드카(#yardHome) 위에 — 야드카 박스가 맨 아래로 온다 */
+  if(el.sxBar && !el.teams.querySelector('.restday') && !el.teams.querySelector('.nightlock')){
+    var yhB=el.teams.querySelector('#yardHome')||el.teams.querySelector('.yardhome');
+    if(yhB && yhB.parentNode) yhB.parentNode.insertBefore(el.sxBar, yhB);
+  }else if(el.sxBar && el.sxBar.parentNode!==el.boardCard){
+    /* 휴무·후반 없음(restday) 화면에서는 #teams 안이 갈려 나가므로 바를 카드 기본 자리로 돌렸다(숨김 유지) */
+    el.sxBar.hidden=true; el.boardCard.appendChild(el.sxBar);
+  }
   renderQuickGangBar(c);
+  renderEarlyBar(c);
   renderSxBar(c);
   renderSegEndBar(c);
 
@@ -8227,6 +8329,7 @@ function tcBoxHtml(iso,k){
   return h;
 }
 var LEAD_GANG_HTML="";
+var LEAD_EARLY_HTML="";   /* ⚙️ 설정의 작은 🕘 21시 퇴근 시작 순번 카드 (#earlyBox) 내용 — 야간 평일에만 채운다 */
 function setDayBasis(html){ if(el.dayBasis) el.dayBasis.innerHTML=html||""; }
 /* 야간 후반 배차 방식 스위치 [전반과 동일] ↔ [후반만 변경] */
 function nightSeg2ModeHtml(c){
@@ -8332,26 +8435,14 @@ function renderNightInfo(iso){
   if(sg&&sg.solo) h+='<div class="wevs">1인 1장비 단독: '+esc((sg.teams||[]).map(function(t){ return t.a+" "+shortName(t.a); }).join(" · "))+'</div>';
   h+=nightRuleHelpHtml(info);
   setDayBasis(h);
-  var stateTxt="✅ 전반 "+nightGangShort(s1.g,false)+"("+segSrcShort(s1)+") · 후반 "+((sg&&sg.solo)?("1인 1장비 단독 ("+sg.need+"명)"):(nightGangShort(s2.g,true)+"("+segSrcShort(s2)+")"))+(s2.g===0?"":" · "+endTxt+" 종료")+" · 출근 "+c.working.length+"명";
   var ne=nightEndInfoOf(c);
-  var earlyBit=ne.early.length?('<span class="gbret">21시 '+seqRangeTxt(ne.early)+' 퇴근</span>'):'';
-  var retBit=ne.ret.length?(ne.all24?('<span class="gbret jin">24시 '+ne.ret.length+'명 전원 퇴근</span>'):('<span class="gbret">24시 '+seqRangeTxt(ne.ret)+' 퇴근</span>')):'';
-  var tailBit=ne.tail.length?('<span class="gbret">'+seqRangeTxt(ne.tail)+' 퇴근</span>'):'';
-  var tcBits=tcOutBitsHtml(ne.tcOut)+tcInBitsHtml(ne.tcIn);
   var earlyNote=(em!==null?("이 날 "+em+"번부터 (직접 지정)"):("자동 · 이 날 "+(st!=null?st:"—")+"번부터"))+(ne.early.length?(" · 21시 "+seqRangeTxt(ne.early)+" 퇴근"):" · 21시 퇴근 없음");
-  var g='<div class="gbt">🔧 갱수 지정</div><div class="gbstate">'+esc(stateTxt)+'</div>'+
-     '<div class="gbseg"><span class="gblab">전반 (19:00~24:00)</span>'+earlyBit+'</div>'+
-     '<div class="gbrow gb5">'+ngBtnHtml(info,1)+'</div>'+
-     '<div class="gbseg"><span class="gblab">후반 (01:00~'+endTxt+')</span>'+retBit+'</div>'+
-     '<div class="gbrow gb6">'+ngBtnHtml(info,2)+'</div>'+
-     (s2.g===0?"":nightSeg2ModeHtml(c))+
-     '<div class="gbseg"><span class="gblab">후반 종료 시각 · '+(s2.g===0?"24시 전원 퇴근":(endTxt+((boardEndOf(iso)===null&&nightEndAuto(iso)!==null)?" (자동)":"")))+'</span>'+(s2.g===0?"":tcBits+tailBit)+'</div>'+
-     '<div class="gbrow gb7">'+endBtnHtml(iso)+'</div>'+
-     (s2.g===0?"":tcBoxHtml(iso,"n2"))+
-     '<div class="earlyrow">🕘 21시 퇴근 시작 순번 <input id="earlyStart" class="earlyin" type="number" inputmode="numeric" min="1" max="17" step="1" value="'+(em!==null?em:(st!=null?st:""))+'" aria-label="21시 퇴근 시작 순번">'+
+  /* 옛 🔧 갱수 지정 거대 패널(전반/후반 갱수 버튼·후반 배차 방식·후반 종료 시각·tc 상자)은 걷어 내고,
+   * ⚙️ 설정에는 21시 퇴근 시작 순번 한 줄만 작은 카드로 남긴다(내부 g·n2·e·seq 계산 로직은 그대로). */
+  LEAD_GANG_HTML="";
+  LEAD_EARLY_HTML='<div class="earlyrow"><input id="earlyStart" class="earlyin" type="number" inputmode="numeric" min="1" max="17" step="1" value="'+(em!==null?em:(st!=null?st:""))+'" aria-label="21시 퇴근 시작 순번">'+
        '<button type="button" class="smallbtn" data-earlyset="1">적용</button><button type="button" class="smallbtn" data-earlyauto="1">자동</button>'+
        '<span class="earlynote">'+earlyNote+'</span></div>';
-  LEAD_GANG_HTML='<div class="gangbox">'+g+'</div>';
 }
 /* ---------- 주간조 일요일 편성 박스 (4구간 · 같은 갱수면 합쳐 보여줌) ---------- */
 function sunSegBtnHtml(i, cur){
@@ -8465,7 +8556,8 @@ function renderSunInfo(iso, si){
     g+='<div class="gbseg gbsegend"><span class="gblab end">🕔 '+nm0+' 끝나는 시간 · '+(ov!==null?p2(ov)+":00":(evh!==null?p2(evh)+":00 <small>(자동)</small>":"자동"))+'</span>'+sunEndBitsHtml(iso,c.sun,i,null)+'</div>'+endTimeRowHtml(true,"data-send",i)+tcBoxHtml(iso,String(i));
   });
   g+='<div class="gbsub">자동(ICT) 계산과 달라도 현장 사정이 있으면 구간별 갱수(주간 0~6갱 · 야간 0~5갱)·끝나는 시간·출퇴근 지정·이름 눌러 편집으로 그대로 덮어쓸 수 있어요 — 반장 지정이 항상 우선합니다.</div>';
-  LEAD_GANG_HTML='<div class="gangbox">'+g+'</div>';
+  LEAD_GANG_HTML="";
+  LEAD_EARLY_HTML="";
 }
 /* ---------- 주간조 일요일 구간별 배차표 (합친 구간은 헤더 하나, 나뉜 구간은 헤더+팀) ---------- */
 function sunBandIcon(part){ return part==="day"?"☀️":(part==="night"?"🌙":"☀️🌙"); }
@@ -8772,9 +8864,11 @@ function renderSunNightOffInfo(iso){
   h+='<div class="wevs">🚚 야드카: 쉬는 날이라 없음</div>';
   setDayBasis(h);
   LEAD_GANG_HTML="";
+  LEAD_EARLY_HTML="";
 }
 function renderWeInfo(iso){
   LEAD_GANG_HTML="";
+  LEAD_EARLY_HTML="";
   if(isNightAutoDay(iso)){ renderNightInfo(iso); return; }
   if(isSunNightWeek(iso)){ renderSunNightOffInfo(iso); return; }
   if(isSunDayWeek(iso)){
@@ -8785,7 +8879,7 @@ function renderWeInfo(iso){
   if(!e){
     setDayBasis("");
     if(el.weRow) el.weRow.hidden=true;
-    LEAD_GANG_HTML='<div class="gangbox"><div class="gbt">📅 편성</div><div class="gbstate">주간 평일 · 자동 편성 (갱수 지정 없음)</div></div>';
+    LEAD_GANG_HTML="";
     return;
   }
   if(el.weRow) el.weRow.hidden=true;   /* 주말 갱수는 ⚙️ 반장 설정의 [갱수 지정](KV 동기화) 하나로 통일 */
@@ -8842,9 +8936,9 @@ function renderWeInfo(iso){
   h+='<div class="wevs">🚚 야드카: 상시 제외는 평일 주간에만 적용되며, 주말·공휴일·야간은 제외 없이 전원 후보입니다.  1.5배차 휴식 타임(주간 전반 08~12 · 후반 13~18, 야간 전반 19~24 · 후반 01~07을 3등분)에 그 자리(1번→첫 타임 · 2번→둘째 · 3번→셋째)에 쉬는 사람이 맡되, 시작·끝 타임만 두고 가운데(두 번째) 타임은 제외합니다(21시는 21시 퇴근 순번이 있을 때만). 12~13·18~19·24~01시 식사 시간과 전체 퇴근하는 마지막 타임(주간 17시 · 야간 후반 05시)은 제외입니다.</div>';
   setDayBasis(h);
   var sTxt=(pl.src==="foreman"?("반장 지정 · "+pl.gangs+"갱"+(pl.manual!==pl.gangs?" (인원 모자람 → "+pl.gangs+"갱 적용)":"")):(pl.src==="temp"?("임시 보정 · "+pl.gangs+"갱"):("자동(ICT) · "+(pl.gangs===null?"—":pl.gangs+"갱"))))+" · 출근 "+(pl.gangs?pl.gangs*3+"명":"0명");
-  LEAD_GANG_HTML='<div class="gangbox"><div class="gbt">🔧 갱수 지정</div><div class="gbstate">'+esc(sTxt)+'</div><div class="gbrow">'+gangBtnHtml(pl)+'</div>'+
-    (isHoliday(iso)?('<div class="gbseg gbsegend"><span class="gblab end">🕔 '+(day?'공휴일':'공휴일 야간')+' 끝나는 시간 · '+(hEnd!==null?p2(hEnd)+":00"+(holEndOv(iso)===null?" (자동)":""):"자동")+'</span>'+holRetireHtml(iso)+'</div>'+endTimeRowHtml(false,"data-hend",0)+tcBoxHtml(iso,"h")):"")+
-    '<div class="gbsub">자동(ICT) 계산과 달라도 현장 사정이 있으면 갱수(주간 0~6갱 · 야간 0~5갱)·끝나는 시간·출퇴근 지정·이름 눌러 편집으로 그대로 덮어쓸 수 있어요 — 반장 지정이 항상 우선합니다.</div></div>';
+  /* 옛 🔧 갱수 지정 패널(주말·공휴일)은 UI에서 걷어 냈고, 배차·알림 로직은 그대로다 */
+  LEAD_GANG_HTML="";
+  LEAD_EARLY_HTML="";
 }
 /* ---------- ⚙️ 반장 설정 시트 ---------- */
 /* ---------- 🚢 본선 현황 지금 맞추기 (수동 ICT 동기화) ----------
@@ -8890,7 +8984,9 @@ if(el.ictSyncBtn) el.ictSyncBtn.addEventListener("click",function(){
 });
 function renderLeadSheet(){
   if(!el.leadSheet) return;
-  if(el.leadGang) el.leadGang.innerHTML=LEAD_GANG_HTML||"";
+  /* 🔧 갱수 지정 거대 패널은 걷어 내고 ➜ ⚙️ 설정의 작은 🕘 21시 퇴근 시작 순번 카드만 그린다 */
+  if(el.earlyBox) el.earlyBox.innerHTML=LEAD_EARLY_HTML||"";
+  if(el.earlySetCard) el.earlySetCard.hidden=!(LEAD_EARLY_HTML||"");
   if(el.ictSyncNote) el.ictSyncNote.textContent=ictSyncNoteTxt();
   if(el.leadEditToggle){
     el.leadEditToggle.textContent=EDIT.on?"✏️ 이름 눌러 편집 — 켜짐":"✏️ 이름 눌러 편집 — 꺼짐";
@@ -8912,7 +9008,14 @@ function render(){
     renderCounters();              /* 발송 저장본 화면에서도 기간별 횟수 카운터는 실시간 저장 기록 기준으로 갱신(snapStateOut 뒤) */
     return;
   }
-  EDIT.on=!!LEAD.on;               /* 반장 화면 = 바로 편집 화면(토글 없음) · 반원 화면 = 보기 전용 */
+  if(!LEAD.on) EDIT.on=false;       /* 반원 화면 = 보기 전용 · 반장 화면은 🔒 고정 ↔ ✏️ 수정 토글(지난날은 🔒 고정으로 시작) */
+  if(el.editModeBtn){
+    el.editModeBtn.hidden=!LEAD.on;
+    el.editModeBtn.textContent=EDIT.on?"✏️ 수정":"🔒 고정";
+    el.editModeBtn.className="leadonly"+(EDIT.on?" on":"");
+    el.editModeBtn.setAttribute("aria-pressed",EDIT.on?"true":"false");
+  }
+  if(document.body) document.body.classList.toggle("editing",!!EDIT.on);
   var c=compute(iso);
   RES_SHOW={};
   var weM=(c.dd&&c.dd.we)?c.dd.we:null;
@@ -8989,6 +9092,7 @@ function render(){
   if(locked){
     /* 미확정 야간 편성은 ℹ️ 앱 · 편성 설명의 근거·편성 안내에서도 숨긴다 */
     LEAD_GANG_HTML="";
+    LEAD_EARLY_HTML="";
     setDayBasis('<div class="webasis">⏳ 야간 배차 대기 중 — 본선 확정 후 14시(전반)·22시(후반)에 열립니다.</div>');
     if(el.todayBasis) el.todayBasis.innerHTML='<div class="bt">📊 오늘 배차 근거 <span>'+shortDate(iso)+'</span></div><div class="bl">⏳ 야간 배차 대기 중 — 본선이 확정되면 공개됩니다.</div>';
   }else{
@@ -9108,6 +9212,8 @@ function renderSnapPage(iso, rec){
   if(!sv){ SNAP.sel=""; return render(); }
   FROZEN=true;
   EDIT.on=false;                    /* 발송 저장본(스냅샷)은 읽기 전용 — 편집 UI를 그리지 않는다(snapStateOut 이 원래 값 복원) */
+  if(el.editModeBtn) el.editModeBtn.hidden=true;
+  if(document.body) document.body.classList.remove("editing");
   CUR_LOCKED=false;                 /* 발송 확정본(스냅샷)은 이미 확정된 페이지 — 야간 잠금 대상이 아니다 */
   try{
     var c=compute(iso);
@@ -9447,6 +9553,7 @@ function setView(iso){
   if(!isIso(iso)) return;
   L.view=iso;
   SNAP.sel=null;                   /* 날짜를 옮기면 그 날의 가장 최근 발송본(없으면 실시간)부터 */
+  if(LEAD.on) EDIT.on=(iso>=todayIso());   /* 지난날은 자동으로 🔒 고정 · 오늘·미래는 ✏️ 수정 */
   render();
   histLoad(iso,false);
   window.scrollTo({top:0,behavior:"auto"});
@@ -9746,6 +9853,7 @@ if(el.leadSheet) el.leadSheet.addEventListener("click",function(ev){
   leadControlClick(ev);
 });
 if(el.segEndPanel) el.segEndPanel.addEventListener("click",function(ev){ leadControlClick(ev); });
+if(el.earlyBox) el.earlyBox.addEventListener("click",function(ev){ leadControlClick(ev); });
 
 /* ================= 반장 편집 ================= */
 var LEAD={on:false,preview:false};  /* on = 반장 PIN 인증된 반장 화면 · preview = 인증 유지한 채 반원 화면 미리보기 */
@@ -11709,11 +11817,26 @@ el.leadBtn.addEventListener("click",function(){
   openSettingsFromButton();
 });
 if(el.leadEditToggle) el.leadEditToggle.addEventListener("click",function(){
-  /* 예전 ✏️ 편집 토글(호환용 숨김) — 반장 화면은 이제 항상 편집 화면이다 */
+  /* 예전 ✏️ 편집 토글(호환용 숨김) — 이제 화면의 🔒 고정 ↔ ✏️ 수정 버튼(#editModeBtn)으로 바꾼다 */
   if(!LEAD.on){ openPinSheet(null); return; }
   EDIT.on=true;
   closeSettings();
   render();
+});
+/* 🔒 고정 ↔ ✏️ 수정 — 단일 토글 버튼 */
+if(el.editModeBtn) el.editModeBtn.addEventListener("click",function(){
+  if(!LEAD.on){ openPinSheet(null); return; }
+  EDIT.on=!EDIT.on;
+  clearLpSel(true);
+  render();
+  toast(EDIT.on?"✏️ 수정 모드 — 눌러서 고칠 수 있어요":"🔒 고정 — 실수로 바뀌지 않게 잠갔어요");
+});
+if(el.earlyBar) el.earlyBar.addEventListener("click",function(ev){
+  if(!(LEAD.on && EDIT.on)) return;
+  var b=ev.target.closest?ev.target.closest("[data-ecnt]"):null;
+  if(!b) return;
+  var v=b.getAttribute("data-ecnt");
+  applyEarlyCount(view(), v==="auto"?null:Math.round(+v));
 });
 if(el.sxAddBtn) el.sxAddBtn.addEventListener("click",function(){ addSxSlot(view()); });
 if(el.rowAddBtn) el.rowAddBtn.addEventListener("click",function(){ addTeamRow(view()); });
@@ -11823,11 +11946,11 @@ el.teams.addEventListener("click",function(ev){
     return;
   }
   var sxdelb=ev.target.closest?ev.target.closest("[data-sxdel]"):null;
-  if(sxdelb){ if(EDIT.on) doSxDel(view(), Math.round(+sxdelb.getAttribute("data-sxdel")), "main"); return; }
+  if(sxdelb){ if(LEAD.on && EDIT.on) doSxDel(view(), Math.round(+sxdelb.getAttribute("data-sxdel")), "main"); return; }
   var sx2delb=ev.target.closest?ev.target.closest("[data-sx2del]"):null;
   if(sx2delb){ if(LEAD.on && EDIT.on) doSxDel(view(), Math.round(+sx2delb.getAttribute("data-sx2del")), "n2"); return; }
   var yeb=ev.target.closest("[data-yedit]");     /* 배차표 안 21시 야드카 타일의 [수정] */
-  if(yeb){ var ys1=yeb.getAttribute("data-yedit"); requireLead(function(){ openYardPicker(ys1); }); return; }
+  if(yeb){ var ys1=yeb.getAttribute("data-yedit"); if(LEAD.on && !EDIT.on){ toast("🔒 고정 상태예요 — ✏️ 수정을 먼저 눌러 주세요"); return; } requireLead(function(){ openYardPicker(ys1); }); return; }
   var hb=ev.target.closest(".hostbtn[data-host]");
   if(hb){
     var hkey=hb.getAttribute("data-host");
@@ -12068,14 +12191,14 @@ el.pinOk.addEventListener("click",function(){
      * 발송 저장본(보기 전용)을 보고 있었어도 그 시점의 실시간 편집 화면으로 바로 들어간다 */
     var spP=viewSnap();
     if(spP){ if(spP.p) L.page=spP.p; SNAP.sel=""; }
-    L.lead=true; LEAD.on=true; LEAD.preview=false; EDIT.on=true;
+    L.lead=true; LEAD.on=true; LEAD.preview=false; EDIT.on=(view()>=todayIso());
     saveLocal();
     el.pinSheet.hidden=true;
     closeSettings();
     render();
     var f=PENDING; PENDING=null;
     if(f){ f(); }
-    else { toast("반장 인증 — 바로 편집 화면이에요"); }
+    else { toast("반장 인증 — "+(EDIT.on?"바로 편집 화면이에요":"지난날이라 🔒 고정으로 열렸어요 — ✏️ 수정을 누르면 고칠 수 있어요")); }
   }else{
     el.pinInput.value="";
     try{ el.pinInput.focus(); }catch(e){}
@@ -12404,7 +12527,7 @@ function exitLeadMode(){
   closeSettings(); saveLocal(); render(); toast("반장 모드에서 나왔어요 — 반원 화면이에요");
 }
 function exitCrewPreview(){
-  LEAD.preview=false; LEAD.on=true; EDIT.on=true;
+  LEAD.preview=false; LEAD.on=true; EDIT.on=(view()>=todayIso());
   closeSettings(); render(); toast("반장 화면으로 돌아왔어요");
 }
 if(el.lockBtn) el.lockBtn.addEventListener("click",function(){
@@ -12674,11 +12797,11 @@ el.yardSheet.addEventListener("click",function(ev){
 /* ================= 야드카 (08 · 12 · 13시) ================= */
 el.yardList.addEventListener("click",function(ev){
   var eb=ev.target.closest("[data-yedit]");
-  if(eb){ var ys=eb.getAttribute("data-yedit"); requireLead(function(){ openYardPicker(ys); }); return; }
+  if(eb){ var ys=eb.getAttribute("data-yedit"); if(LEAD.on && !EDIT.on){ toast("🔒 고정 상태예요 — ✏️ 수정을 먼저 눌러 주세요"); return; } requireLead(function(){ openYardPicker(ys); }); return; }
 });
 if(el.yardListNight) el.yardListNight.addEventListener("click",function(ev){
   var eb=ev.target.closest("[data-yedit]");
-  if(eb){ var ys=eb.getAttribute("data-yedit"); requireLead(function(){ openYardPicker(ys); }); return; }
+  if(eb){ var ys=eb.getAttribute("data-yedit"); if(LEAD.on && !EDIT.on){ toast("🔒 고정 상태예요 — ✏️ 수정을 먼저 눌러 주세요"); return; } requireLead(function(){ openYardPicker(ys); }); return; }
 });
 
 window.addEventListener("keydown",function(ev){
@@ -12706,7 +12829,7 @@ if("serviceWorker" in navigator && !STATIC){
   if(L.page && pageListOf(L.view).indexOf(L.page)<0) L.page=null;
   SNAP.sel=sn||null;                  /* ?snap=id — 그 발송 스냅샷 페이지로 바로 열기 */
   stripDateParam();
-  if(L.lead){ LEAD.on=true; EDIT.on=true; }    /* 한 번 인증한 기기는 반장 화면(바로 편집 화면)으로 연다 */
+  if(L.lead){ LEAD.on=true; EDIT.on=(view()>=todayIso()); }    /* 한 번 인증한 기기는 반장 화면으로 — 지난날은 🔒 고정으로 연다 */
   var c=loadCache();
   if(c){ LS=normalize(c.data); META={rev:(c.meta&&c.meta.rev)||0,savedAt:(c.meta&&c.meta.savedAt)||null,fetchedAt:(c.meta&&c.meta.fetchedAt)||null}; }
   loadIctCache();
@@ -12723,7 +12846,7 @@ if("serviceWorker" in navigator && !STATIC){
 
 /* 검수용 (앱 동작에는 영향 없음) */
 window.DP={
-  state:function(){ return {LS:LS,META:META,L:L,view:view(),page:viewPage(),pages:pageListOf(view()),SB:SB,lead:LEAD.on}; },
+  state:function(){ return {LS:LS,META:META,L:L,view:view(),page:viewPage(),pages:pageListOf(view()),SB:SB,lead:LEAD.on,edit:EDIT.on,preview:LEAD.preview,frozen:!!FROZEN}; },
   compute:compute, text:function(iso){ return dispatchText(compute(iso||view())); },
   setView:setView, setPage:setPage, page:function(){ return viewPage(); }, pages:function(iso){ return pageListOf(iso||view()); },
   hist:function(iso){ return histItemsOf(iso||view()).map(function(x){ return {id:x.id,hhmm:x.hhmm,p:x.p,src:x.src,title:x.title,sum:x.sum}; }); },
@@ -12750,6 +12873,9 @@ window.DP={
   nightSlots:function(iso){ return yardSlotsOf(iso).map(function(x){ return x.s; }); },
   tcList:function(iso){ return boardTCArrOf(iso||view()); },
   tcSet:function(iso,k,h,d,f,t){ applyTcAdd(iso,k,h,d,f||1,t||f||1); return boardTCArrOf(iso); },
+  tcOutNums:function(iso,k,h,nums){ applyTcOutNums(iso,k,h,nums); return boardTCArrOf(iso); },
+  gangSet:function(iso,g){ applyGang(iso,g); return boardGangOf(iso); },
+  lateSet:function(iso,v){ applyLateTime(iso,v); return ((L.board||{})[iso]||{}).lt||null; },
   tcClear:function(iso,k){ applyTcClear(iso,k); return boardTCArrOf(iso); },
   tcDelete:function(iso,ix){ applyTcDel(iso,ix); return boardTCArrOf(iso); },
   yardCandsAt:function(iso,s){
@@ -12763,6 +12889,9 @@ window.DP={
   },
   earlyInfo:function(iso){ ensureCycle(iso); var t=CYCLE.days[iso]; var bp=t?((t.bPicked||t.gtPicked)||[]).slice():null; return t?{start:t.earlyStart,early:t.earlyPicked?t.earlyPicked.slice():null,b:bp,gt:bp.slice(),next:t.earlyNext,earlyP:CYCLE.earlyP,manual:earlyManualOf(iso)}:null; },
   earlySet:function(iso,v){ if(!L.early) L.early={}; if(v===null||v==="") delete L.early[iso]; else L.early[iso]=wrapN(Math.round(+v),OFF_POOL); CYCLE.sig=null; saveLocal(); return earlyManualOf(iso); },
+  earlyCand:function(iso){ var i=iso||view(); compute(i); return {start:earlyStartOf(i), present:earlyPresentOf(i)}; },
+  earlyCountSet:function(iso,n){ applyEarlyCount(iso,n); var c=compute(iso); return {x:(c.extra||[]).slice(), working:c.working.length, teams:c.teams.map(function(t){ return [t.a,t.b,t.gt]; })}; },
+  editToggle:function(on){ if(typeof on==="boolean"){ EDIT.on=on; render(); } return EDIT.on; },
   /* 검수용: 🔢 순번 수정 */
   anchors:function(){ return {anch:L.anch,count:anchCount()}; },
   anchorSet:function(kind,iso,n){ setAnchLocal(kind,iso,n); CYCLE.sig=null; render(); return anchOf(kind); },

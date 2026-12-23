@@ -300,6 +300,7 @@ class Session:
     """한 시나리오용 브라우저 컨텍스트."""
 
     def __init__(self, browser, port, lead=True, now_kst=None, scheme="dark"):
+        self.lead = lead
         self.ict_bytes = json.dumps(STATE["ict"], ensure_ascii=False).encode("utf-8")
         self.ctx = browser.new_context(
             viewport={"width": 390, "height": 844}, device_scale_factor=2,
@@ -341,9 +342,20 @@ class Session:
             pass
         self.page.wait_for_timeout(350)
 
-    def view(self, iso, page=None):
+    def view(self, iso, page=None, unlock=None):
+        """날짜·시점 이동. 반장이면 지난날은 앱이 자동으로 🔒 고정으로 열기 때문에,
+        기존 편집-동작 검사들은 기본으로 화면의 ✏️ 수정 버튼(#editModeBtn)을 눌러 수정 모드로 되돌린 뒤 진행한다.
+        고정-기본 동작 자체를 볼 때는 unlock=False."""
         self.page.evaluate("(a)=>{DP.setView(a.iso); DP.setPage(a.page||null);}", {"iso": iso, "page": page})
         self.page.wait_for_timeout(450)
+        if unlock is None:
+            unlock = self.lead
+        if unlock:
+            st = self.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {lead:s.lead, edit:s.edit, snap:!!DP.viewSnap(), btn:!!(b&&!b.hidden&&b.getClientRects().length>0)};}")
+            if st["lead"] and st["btn"] and (not st["edit"]) and (not st["snap"]):
+                # 열려 있는 시트(⚙️ 설정 등)가 버튼을 가리고 있을 수 있어 버튼의 click 핸들러를 직접 부른다
+                self.page.evaluate("()=>{const b=document.getElementById('editModeBtn'); if(b) b.click();}")
+                self.page.wait_for_timeout(300)
 
     def go(self, page):
         """같은 날짜에서 시점 페이지 탭 전환 (day · n1 · n2)"""
@@ -709,14 +721,18 @@ def close_picker(page):
 
 
 # ---------------------------------------------------------------- 시나리오
-def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_mut=None, yard_mut=None, hist_mut=None):
-    """fixture board·leave·ict 를 복사해 STATE 를 만든다. leave_mut(leave.data) · ict_mut(ict.schedule) · ictf_mut(ict 전체) · yard_mut(board.yard) 로 변이한다."""
+def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_mut=None, yard_mut=None, hist_mut=None, seq_mut=None):
+    """fixture board·leave·ict·seq 를 복사해 STATE 를 만든다. leave_mut(leave.data) · ict_mut(ict.schedule) · ictf_mut(ict 전체) · yard_mut(board.yard) · seq_mut(seq) 로 변이한다."""
     b = copy.deepcopy(ORIG_BOARD)
     if board_mut is not None:
         board_mut(b["board"])
     if yard_mut is not None:
         yard_mut(b["yard"])
     STATE["board"] = b
+    sq = copy.deepcopy(ORIG_SEQ)
+    if seq_mut is not None:
+        seq_mut(sq)
+    STATE["seq"] = sq
     l = copy.deepcopy(ORIG_LEAVE)
     if leave_mut is not None:
         leave_mut(l["data"])
@@ -736,6 +752,7 @@ def scenario_state(board_mut=None, label="", leave_mut=None, ict_mut=None, ictf_
 ORIG_BOARD = None
 ORIG_LEAVE = None
 ORIG_ICT = None
+ORIG_SEQ = None
 
 
 def night_ict_mut(sch):
@@ -790,9 +807,10 @@ def night_js(page, iso):
 
 
 def lead_gang_html(page):
+    """옛 🔧 갱수 지정 패널(#leadGang)은 제거됨 — ⚙️ 설정의 작은 🕘 21시 퇴근 시작 순번 카드(#earlySetCard) 내용을 돌려준다."""
     page.evaluate("()=>{document.getElementById('leadBtn').click();}")
     page.wait_for_timeout(350)
-    h = page.evaluate("()=>{const e=document.getElementById('leadGang'); return e?e.innerHTML:'';}")
+    h = page.evaluate("()=>{const e=document.getElementById('earlySetCard'); return (e&&!e.hidden)?(e.innerText||''):'';}")
     page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
     page.wait_for_timeout(200)
     return h
@@ -1702,8 +1720,11 @@ def check_pages(chk, browser, port):
     s.go("n2")
     s.page.evaluate("()=>document.getElementById('leadBtn').click()")
     s.page.wait_for_timeout(400)
-    ls = s.page.evaluate("()=>{const sh=document.getElementById('leadSheet'); return {open:!!sh&&!sh.hidden, gang:((document.getElementById('leadGang')||{}).innerText||'').length};}")
-    chk.add(ls["open"] and ls["gang"] > 0, G, "[야·후] ⚙️ 반장 설정 시트 열림(갱수 지정 내용 있음)", str(ls))
+    ls = s.page.evaluate("""()=>{const sh=document.getElementById('leadSheet'); const sc=sh?sh.querySelector('.leadscroll'):null;
+      return {open:!!sh&&!sh.hidden, gear:!!document.getElementById('leadGang'), saveNote:!!document.getElementById('leadSaveNote'),
+        kids:sc?Array.from(sc.children).map(e=>e.id):[]};}""")
+    chk.add(ls["open"] and (not ls["gear"]) and (not ls["saveNote"]) and ls["kids"] == ["leadTopRow", "seqWrap"], G,
+            "[야·후] ⚙️ 반장 설정 시트 열림 — 옛 갱수 지정 패널 없이 초기화·순번 수정만", str(ls))
     s.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
     s.page.wait_for_timeout(250)
     s.go("n1")
@@ -2697,62 +2718,69 @@ def check_compact_layout(chk, browser, port):
     chk.add(not s.errs, G, "스냅샷 배지 조작 중 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # ---------- 5) ⚙️ 반장 설정 갱수 선택 — 주간 최대 6갱(12대) · 야간 최대 5갱(10대) ----------
+    # ---------- 5) ⚙️ 반장 설정 — 옛 🔧 갱수 지정 거대 패널 제거 · 갱수 로직(applyGang·applyNightGang·applySunGang)은 그대로 ----------
     scenario_state(None)
     s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
     s.view("2026-12-19", "day")
     s.page.evaluate("()=>document.getElementById('leadBtn').click()")
     s.page.wait_for_timeout(350)
-    gopt = s.page.evaluate("()=>({v:[...document.querySelectorAll('#leadGang [data-gang]')].map(b=>({v:b.getAttribute('data-gang'),t:b.textContent.trim()})), txt:document.getElementById('leadGang').innerText.replace(/\\s+/g,' ').trim()})")
-    chk.add([o["v"] for o in gopt["v"]] == ["", "0", "1", "2", "3", "4", "5", "6"] and gopt["v"][-1]["t"] == "6갱"
-            and "주간 0~6갱" in gopt["txt"], G,
-            "⚙️ 반장 설정(12/19 토 주간) — 갱수 버튼 자동(ICT) · 0~6갱(주간 최대 6갱=12대) 바로 선택",
-            str([o["t"] for o in gopt["v"]]))
-    s.page.evaluate("()=>document.querySelector('#leadGang [data-gang=\"6\"]').click()")
-    s.page.wait_for_timeout(550)
-    g6 = s.page.evaluate("()=>{const w=DP.we('2026-12-19'); const c=DP.compute('2026-12-19'); return {gangs:w.plan.gangs,need:w.plan.need,supp:w.plan.supp,rows:c.teams.length,working:c.working.length,sub:document.getElementById('teamSub').textContent};}")
-    fg6 = frame_info(s.page)
-    chk.add(g6["gangs"] == 6 and g6["need"] == 18 and len(g6["supp"]) >= 1 and g6["rows"] == 6 and fg6["active"] == 6
-            and fg6["blanks"] == 0 and fg6["frameTotal"] == 6, G,
-            "12/19 토요일 6갱 선택·적용 → 장비 12대(6줄) · 출근 18명 · 주간 상주 보충 · 빈 줄 0",
-            str((g6, {k: fg6[k] for k in ("active", "blanks", "frameTotal")})))
+    gone = s.page.evaluate("""()=>({gear:!!document.getElementById('leadGang'), saveNote:!!document.getElementById('leadSaveNote'),
+      gang:[...document.querySelectorAll('#leadGang [data-gang]')].length, ngang:document.querySelectorAll('#settingsSheet [data-ngang-seg]').length,
+      sgang:document.querySelectorAll('#settingsSheet [data-sgang]').length, n2mode:document.querySelectorAll('#settingsSheet [data-n2mode]').length,
+      earlyHidden:!!(document.getElementById('earlySetCard')||{}).hidden,
+      txt:(document.getElementById('settingsSheet').innerText||'').replace(/\\s+/g,' ').trim()})""")
+    chk.add((not gone["gear"]) and (not gone["saveNote"]) and gone["gang"] == 0 and gone["ngang"] == 0 and gone["sgang"] == 0
+            and gone["n2mode"] == 0 and gone["earlyHidden"] and "갱수 지정" not in gone["txt"], G,
+            "⚙️ 설정 — 옛 🔧 갱수 지정 패널(#leadGang)·전반·후반 갱수 버튼·후반 배차 방식·후반 종료 시각·초록 안내문 모두 없음(주말 12/19 에는 21시 카드도 숨김)",
+            str({k: gone[k] for k in ("gear", "saveNote", "gang", "ngang", "sgang", "n2mode", "earlyHidden")}))
     s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
     s.page.wait_for_timeout(200)
-    # 야간 평일 — 전반 4~5갱(최대 5줄) · 후반 0~5갱(최대 5갱=10대), 6갱 없음
+    # 갱수 로직은 그대로 — 토요일 6갱(주간 최대 6갱=12대)
+    s.page.evaluate("()=>{DP.gangSet('2026-12-19', 6);}")
+    s.page.wait_for_timeout(650)
+    g6 = s.page.evaluate("()=>{const w=DP.we('2026-12-19'); const c=DP.compute('2026-12-19'); return {g:DP.board('2026-12-19').g, gangs:w.plan.gangs,need:w.plan.need,supp:w.plan.supp,rows:c.teams.length,working:c.working.length,sub:document.getElementById('teamSub').textContent};}")
+    fg6 = frame_info(s.page)
+    chk.add(g6["g"] == 6 and g6["gangs"] == 6 and g6["need"] == 18 and len(g6["supp"]) >= 1 and g6["rows"] == 6 and fg6["active"] == 6
+            and fg6["blanks"] == 0 and fg6["frameTotal"] == 6, G,
+            "12/19 토요일 반장 6갱 적용(로직 그대로) → board.g 6 · 장비 12대(6줄) · 출근 18명 · 주간 상주 보충 · 빈 줄 0",
+            str((g6, {k: fg6[k] for k in ("active", "blanks", "frameTotal")})))
+    # 야간 평일 — 후반 3갱 지정(내부 코드 n3-…) · 21시 퇴근 시작 순번 작은 카드
     s.view("2026-12-21", "n1")
     s.page.evaluate("()=>document.getElementById('leadBtn').click()")
     s.page.wait_for_timeout(350)
-    ng = s.page.evaluate("()=>({s1:[...document.querySelectorAll('#leadGang [data-ngang-seg=\"1\"]')].map(b=>b.getAttribute('data-ngang')+':'+b.textContent.trim()), s2:[...document.querySelectorAll('#leadGang [data-ngang-seg=\"2\"]')].map(b=>b.getAttribute('data-ngang')+':'+b.textContent.trim())})")
-    chk.add(ng["s1"] == [":자동(ICT)", "0:본선없음(0)", "2:2갱", "3:3갱", "4:4~5갱"]
-            and ng["s2"] == [":자동(ICT)", "0:24시 퇴근(0)", "2:2갱", "3:3갱", "4:4갱", "5:5갱"]
-            and all("6" not in x.split(":")[0] for x in ng["s1"] + ng["s2"]), G,
-            "⚙️ 반장 설정(야간 평일) — 전반 자동·0·2·3·4~5갱 / 후반 자동·0·2·3·4·5갱(야간 최대 5갱=10대 · 6갱 없음)",
-            str(ng))
+    ng = s.page.evaluate("""()=>({early:!!document.getElementById('earlyStart'), earlyCard:!!(document.getElementById('earlySetCard')&&!document.getElementById('earlySetCard').hidden),
+      gear:!!document.getElementById('leadGang'), ngang:document.querySelectorAll('#settingsSheet [data-ngang-seg]').length,
+      txt:(document.getElementById('earlySetCard')||{}).innerText?document.getElementById('earlySetCard').innerText.replace(/\\s+/g,' ').trim():''})""")
+    chk.add(ng["early"] and ng["earlyCard"] and (not ng["gear"]) and ng["ngang"] == 0 and "21시 퇴근 시작 순번" in ng["txt"], G,
+            "⚙️ 설정(야간 평일) — 옛 갱수 버튼 없이 🕘 21시 퇴근 시작 순번 작은 카드(입력·적용·자동)만", str(ng)[:220])
+    s.page.evaluate("()=>{DP.nightGangSet('2026-12-21', 2, 3);}")
+    s.page.wait_for_timeout(650)
+    ng2 = s.page.evaluate("()=>{const ni=DP.nightInfo('2026-12-21'); const b=DP.board('2026-12-21'); return {g:b.g, g2:ni.g2};}")
+    chk.add(ng2["g"] == "na-3" and ng2["g2"] == 3, G, "야간 평일 반장 후반 3갱 지정(로직 그대로) → board.g na-3 · 후반 3갱", str(ng2))
     s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
     s.page.wait_for_timeout(200)
-    # 야간 주 공휴일(12/25, 야간조 출근일) — 야간 최대 5갱(6갱 없음)
-    s.view("2026-12-25", "n1")
+    # 21시 퇴근 시작 순번 카드로 직접 지정·자동 복귀
     s.page.evaluate("()=>document.getElementById('leadBtn').click()")
-    s.page.wait_for_timeout(350)
-    hg = s.page.evaluate("()=>[...document.querySelectorAll('#leadGang [data-gang]')].map(b=>b.getAttribute('data-gang'))")
-    chk.add(hg == ["", "0", "1", "2", "3", "4", "5"], G, "⚙️ 반장 설정(12/25 야간조 출근일) — 야간 갱수 0~5갱(최대 5갱=10대)", str(hg))
+    s.page.wait_for_timeout(300)
+    s.page.fill("#earlyStart", "9")
+    s.page.evaluate("()=>document.querySelector('#earlyBox [data-earlyset]').click()")
+    s.page.wait_for_timeout(500)
+    es1 = s.page.evaluate("()=>{const st=DP.state(); return {early:(st.L.early||{})['2026-12-21']||null, tv:document.getElementById('earlyStart')?document.getElementById('earlyStart').value:null};}")
+    s.page.evaluate("()=>document.querySelector('#earlyBox [data-earlyauto]').click()")
+    s.page.wait_for_timeout(500)
+    es2 = s.page.evaluate("()=>{const st=DP.state(); return {early:(st.L.early||{})['2026-12-21']||null};}")
+    chk.add(es1["early"] == 9 and (es2["early"] is None), G,
+            "🕘 21시 퇴근 시작 순번 카드 — 9 넣고 [적용] → L.early 9 · [자동] → 해제(자동 순서로)", str((es1, es2)))
     s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
     s.page.wait_for_timeout(200)
-    chk.add(not [e for e in s.errs if "405" not in e], G, "갱수 선택 조작 중 JS 오류 없음(검수 서버 POST 405 제외)", "; ".join(s.errs[:3]))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "⚙️ 설정 조작 중 JS 오류 없음(검수 서버 POST 405 제외)", "; ".join(s.errs[:3]))
     s.close()
-
-    # 주간조 일요일 — 주간 구간 0~6갱(최대 6갱=12대) · 야간 구간 0~5갱 · 6갱 적용 시 18명(중복 없음)
+    # 주간조 일요일 — 주간 전반 6갱(최대 6갱=12대) 적용 시 18명(중복 없음)
     scenario_state(None)
     s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
     s.view("2026-12-20", "day")
-    s.page.evaluate("()=>document.getElementById('leadBtn').click()")
-    s.page.wait_for_timeout(350)
-    sg = s.page.evaluate("()=>({d0:[...document.querySelectorAll('#leadGang [data-sgang=\"0\"]')].map(b=>b.getAttribute('data-sgval')+':'+b.textContent.trim()), d1:[...document.querySelectorAll('#leadGang [data-sgang=\"1\"]')].map(b=>b.getAttribute('data-sgval')), n2:[...document.querySelectorAll('#leadGang [data-sgang=\"2\"]')].map(b=>b.getAttribute('data-sgval')), n3:[...document.querySelectorAll('#leadGang [data-sgang=\"3\"]')].map(b=>b.getAttribute('data-sgval'))})")
-    chk.add("6:6갱" in sg["d0"] and "6" in sg["d1"] and "6" not in sg["n2"] and "6" not in sg["n3"] and "5:5갱" in sg["d0"], G,
-            "⚙️ 반장 설정(주간조 일요일) — 주간 전·후반 0~6갱(주간 최대 6갱=12대) · 야간 전·후반 0~5갱",
-            str((sg["d0"], sg["d1"], sg["n2"], sg["n3"])))
-    s.page.evaluate("()=>document.querySelector('#leadGang [data-sgang=\"0\"][data-sgval=\"6\"]').click()")
-    s.page.wait_for_timeout(650)
+    s.page.evaluate("()=>{DP.sunGangSet('2026-12-20', 0, 6);}")
+    s.page.wait_for_timeout(750)
     s6 = s.page.evaluate("""()=>{const si=DP.sunInfo('2026-12-20'); const c=DP.compute('2026-12-20');
       const b=(c.sun&&c.sun.bands||[])[0]||{}; const nums=[]; (b.teams||[]).forEach(t=>[t.a,t.b,t.gt].forEach(x=>{ if(x!=null) nums.push(x); }));
       const w=DP.we('2026-12-20'); return {code:si.code, g0:b.g, maxG:si.maxG, rows:(b.teams||[]).length,
@@ -2760,10 +2788,8 @@ def check_compact_layout(chk, browser, port):
         gangs:w.plan.gangs, supp:w.plan.supp, sub:document.getElementById('teamSub').textContent};}""")
     chk.add(s6["g0"] == 6 and s6["maxG"] == 6 and s6["rows"] == 6 and len(s6["nums"]) == 18 and s6["uniq"] == 18
             and s6["working"] == 18 and s6["gangs"] == 6 and len(s6["supp"]) >= 1 and "18명" in s6["sub"], G,
-            "12/20 일요일 주간 전반 6갱 선택·적용 → 6줄(12대) · 18명(중복 없음 · 주간 상주 보충) · 출근 18명",
+            "12/20 일요일 주간 전반 6갱 적용(로직 그대로) → 6줄(12대) · 18명(중복 없음 · 주간 상주 보충) · 출근 18명",
             str(s6))
-    s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
-    s.page.wait_for_timeout(250)
     f6 = frame_info(s.page)
     chk.add(f6["active"] >= 6 and f6["frameTotal"] >= 6 and not [e for e in s.errs if "405" not in e], G,
             "12/20 일요일 6갱 화면 — 주간 전반 6줄 채워짐 · JS 오류 없음", str({k: f6[k] for k in ("active", "blanks", "frameTotal")}))
@@ -2831,9 +2857,9 @@ def check_solo03(chk, browser, port):
             "01시 야드카 수정 시트 — 1차 후보 = 그 시각 단독 근무자 6명 (나머지 출근자는 '다른 출근자')",
             f"후보={sorted(picker_main(pk01)) if pk01 else None} 전체={len(picker_all(pk01)) if pk01 else 0}")
     lg = lead_gang_html(s.page)
-    chk.add("1인 1장비 단독 배차" in lg and "data-n2mode" not in lg, G,
-            "⚙️ 반장 설정 후반 배차 방식 = '1인 1장비 단독 배차' 안내 ([전반과 동일]↔[후반만 변경] 스위치 숨김)",
-            str(("단독" in lg, "data-n2mode" in lg)))
+    gchk = s.page.evaluate("()=>({gear:!!document.getElementById('leadGang'), n2mode:document.querySelectorAll('#settingsSheet [data-n2mode]').length, early:!!document.getElementById('earlyStart')})")
+    chk.add((not gchk["gear"]) and gchk["n2mode"] == 0 and gchk["early"] and "21시 퇴근 시작 순번" in lg, G,
+            "⚙️ 설정 — 옛 🔧 갱수 지정·후반 배차 방식 스위치 없음 · 🕘 21시 퇴근 시작 순번 작은 카드만", str({k: gchk[k] for k in ("gear", "n2mode", "early")}))
     # 호기 버튼으로 장비 번호 고르기 — 4호를 고르면 '4호' 표시 (수기 메모 '4호 동경' 형태)
     s.page.evaluate("()=>{const b=document.querySelector('#teams .hostbtn[data-host=\"s2_1a\"]'); if(b) b.click();}")
     s.page.wait_for_timeout(350)
@@ -3580,13 +3606,17 @@ def check_eagle_memo(chk, browser, port):
         txt:sh?(sh.innerText||'').replace(/\\s+/g,' ').trim():'', firstChild:sc&&sc.firstElementChild?sc.firstElementChild.id:'',
         kids:sc?Array.from(sc.children).map(e=>e.id||e.className):[],
         gang:document.getElementById('leadGang')?document.getElementById('leadGang').children.length:0,
+        saveNote:!!document.getElementById('leadSaveNote'),
+        earlyCard:!!(document.getElementById('earlySetCard')&&!document.getElementById('earlySetCard').hidden&&document.getElementById('earlyStart')),
         editBtn:!!document.getElementById('leadEditToggle'), resetBtn:!!document.getElementById('leadReset')};}""")
     chk.add(ls["open"] and (not ls["hasBtn"]) and (not ls["hasNote"]) and ls["ictEls"] == 0, G,
             "⚙️ 반장 설정에서 #ictSyncBtn 버튼·#ictSyncNote 안내 줄·.ictsyncbox 없음", str({k: ls[k] for k in ("open", "hasBtn", "hasNote", "ictEls")}))
     chk.add("본선 현황 지금 맞추기" not in ls["txt"] and "마지막 본선현황" not in ls["txt"] and "정기 반영 09:00" not in ls["txt"], G,
             "반장 설정 화면 문구에 '본선 현황 지금 맞추기'·'마지막 본선현황 … · 정기 반영 09:00·13:00' 없음", ls["txt"][:140])
-    chk.add(ls["firstChild"] == "leadTopRow" and ls["kids"][:3] == ["leadTopRow", "seqWrap", "leadGang"] and ls["gang"] > 0 and ls["editBtn"] and ls["resetBtn"], G,
-            "⚙️ 반장 설정 맨 위 = 편집·초기화(#leadTopRow) → 🔢 순번 수정(#seqWrap) → 🔧 갱수 지정(#leadGang) 순서", f"first={ls['firstChild']} kids={ls['kids']} gang={ls['gang']}")
+    chk.add(ls["firstChild"] == "leadTopRow" and ls["kids"] == ["leadTopRow", "seqWrap"] and (not ls["gang"]) and (not ls["saveNote"])
+            and ls["earlyCard"] and ls["editBtn"] and ls["resetBtn"], G,
+            "⚙️ 반장 설정 = 편집·초기화(#leadTopRow) → 🔢 순번 수정(#seqWrap)만 — 옛 🔧 갱수 지정(#leadGang)·초록 안내문 없음 · 🕘 21시 순번은 따로 작은 카드",
+            f"first={ls['firstChild']} kids={ls['kids']} gang={ls['gang']} saveNote={ls['saveNote']} early={ls['earlyCard']}")
     s.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
     s.page.wait_for_timeout(200)
     desc = s.page.evaluate("()=>{const all=document.body.innerText||''; const rw=document.getElementById('rulesWrap'); const rtxt=rw?(rw.textContent||''):''; return {mentions:all.includes('본선 현황 지금 맞추기')||rtxt.includes('본선 현황 지금 맞추기'), rlen:rtxt.length};}")
@@ -3619,7 +3649,7 @@ def check_role_split(chk, browser, port):
           const tr=ts?ts.getBoundingClientRect():null, cr=card?card.getBoundingClientRect():null;
           return {islead:document.body.classList.contains('islead'), preview:document.body.classList.contains('crewpreview'),
             snapmode:document.body.classList.contains('snapmode'), lead:DP.state().lead, Llead:!!DP.state().L.lead,
-            quick:vis('editQuickBar'), sx:vis('sxBar'), segEnd:vis('segEndBar'), push:vis('pushLeadBox'),
+            quick:vis('editQuickBar'), sx:vis('sxBar'), segEnd:vis('segEndBar'), seAdd:vis('seAddBtn'), push:vis('pushLeadBox'),
             action:vis('actionCard'), swap:vis('swapBtn'), settings:vis('settingsBtn'), leadBtn:vis('leadBtn'),
             editTag:vis('editTag'), prevTag:vis('leadPrevTag'),
             hostBtn:document.querySelectorAll('#teams button.hostbtn[data-host]').length,
@@ -3709,9 +3739,15 @@ def check_role_split(chk, browser, port):
     s.page.evaluate("()=>document.getElementById('pinOk').click()")
     s.page.wait_for_timeout(550)
     pe = ui(s.page)
-    chk.add(pe["lead"] and pe["islead"] and (not pe["snapmode"]) and pe["quick"] and pe["sx"] and pe["push"]
+    pe_ed = s.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {edit:s.edit, txt:b?b.textContent:'', vis:!!(b&&b.getClientRects().length)};}")
+    chk.add(pe["lead"] and pe["islead"] and (not pe["snapmode"]) and (not pe["quick"]) and (not pe["sx"]) and pe["push"]
+            and pe_ed["edit"] is False and "고정" in pe_ed["txt"] and pe_ed["vis"]
             and s.page.evaluate("()=>document.getElementById('settingsSheet').hidden") is True, G,
-            "저장본을 보던 상태에서 반장 인증 → 그 시점의 실시간 편집 화면으로 바로 진입(설정 시트 닫힘)", str({k: pe[k] for k in ("lead", "islead", "snapmode", "quick", "sx", "push")}))
+            "저장본을 보던 상태에서 반장 인증 → 그 시점의 실시간 화면으로 진입(지난날 12/21 이라 🔒 고정으로 시작 · 설정 시트 닫힘)", str({k: pe[k] for k in ("lead", "islead", "snapmode", "quick", "sx", "push")}) + str(pe_ed))
+    s.page.click("#editModeBtn"); s.page.wait_for_timeout(400)
+    pe2 = ui(s.page)
+    chk.add(pe2["lead"] and pe2["quick"] and pe2["sx"] and pe2["push"] and s.page.evaluate("()=>DP.state().edit") is True, G,
+            "🔒 고정 → ✏️ 수정 버튼을 누르면 실시간 편집 화면", str({k: pe2[k] for k in ("lead", "quick", "sx", "push")}))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -3732,10 +3768,18 @@ def check_role_split(chk, browser, port):
     chk.add(l0["lead"] and l0["islead"] and (not l0["snapmode"])
             and s.page.evaluate("()=>document.getElementById('settingsSheet').hidden") is True, G,
             "PIN 인증 직후 — 설정 시트 닫히고 바로 반장 화면", str({k: l0[k] for k in ("lead", "islead", "snapmode")}))
-    chk.add(l0["quick"] and l0["sx"] and l0["segEnd"] and l0["push"] and l0["action"] and l0["swap"] and l0["settings"]
+    # 지난날(12/21) PIN 인증은 🔒 고정으로 시작 → ✏️ 수정 버튼을 누르면 편집 화면
+    chk.add((not l0["quick"]) and (not l0["sx"]) and l0["push"] and l0["action"] and l0["swap"] and (not l0["leadBtn"])
+            and l0["hostBtn"] == 0 and l0["hostSpan"] >= 10 and l0["yeditVis"] == 0 and l0["chips"] == 0, G,
+            "지난날(12/21) PIN 인증 — 🔒 고정으로 시작: 앨범 편집 UI(갱수 바·조작 바·호기/야드카 수정·종료 칩) 없음 · 🔔 알림 등 반장 UI 그대로", str(l0)[:280])
+    etg = s.page.evaluate("()=>{const b=document.getElementById('editModeBtn'); return {vis:!!(b&&b.getClientRects().length), txt:b?b.textContent:''};}")
+    chk.add(etg["vis"] and "고정" in etg["txt"], G, "🔒 고정 ↔ ✏️ 수정 버튼이 배차표 헤더에 보임", str(etg))
+    s.page.click("#editModeBtn"); s.page.wait_for_timeout(450)
+    l0 = ui(s.page)
+    chk.add(l0["quick"] and l0["sx"] and (not l0["segEnd"]) and l0["seAdd"] and l0["push"] and l0["action"] and l0["swap"] and l0["settings"]
             and (not l0["leadBtn"]) and l0["hostBtn"] >= 10 and l0["hostSpan"] == 0 and l0["chips"] >= 1 and l0["yeditVis"] >= 1
             and (not l0["snapNote"]) and (not l0["hasEditWord"]) and (not l0["hasBoardSetting"]), G,
-            "반장 화면 — 갱수 바·종료 시각 칩·호기/야드카 수정 버튼·＋ 단독 칸·✂ 분리 종료·🔔 알림 보내기가 바로 보임(편집 토글·반장 설정 버튼 없음)", str(l0)[:300])
+            "✏️ 수정을 누르면 반장 편집 화면 — 갱수 바·종료 시각 칩·호기/야드카 수정 버튼·＋ 단독 칸·＋ ✂ 분리 종료·🔔 알림 보내기가 보임", str(l0)[:300])
     # 이름 탭 → 자리 시트가 바로 열림(편집 동작)
     s.page.evaluate("""()=>{const b=document.querySelector('#teams .nmslot[data-team="1"][data-pos="a"]'); if(b) b.click();}""")
     s.page.wait_for_timeout(350)
@@ -3750,13 +3794,14 @@ def check_role_split(chk, browser, port):
       return {open:!document.getElementById('settingsSheet').hidden, leadSet:vis('leadSetCard'), me:vis('setMeCard'), push:vis('pushCard'), count:vis('countCard'), rules:vis('rulesWrap'),
         modeRow:vis('leadModeRow'), prevRow:vis('previewModeRow'), lock:vis('lockBtn'), lockTxt:document.getElementById('lockState').textContent,
         crewTxt:(document.getElementById('crewViewBtn')||{}).textContent||'', exitTxt:(document.getElementById('leadExitBtn')||{}).textContent||'',
-        gang:(document.getElementById('leadGang')||{}).innerText.replace(/\s+/g,' ').trim().length,
+        gang:!!document.getElementById('leadGang'),
+        early:vis('earlySetCard'),
         kids:(()=>{const sc=document.querySelector('#leadSheet .leadscroll'); return sc?Array.from(sc.children).map(e=>e.id):[];})()};}""")
     chk.add(st1["open"] and st1["leadSet"] and st1["me"] and st1["push"] and st1["count"] and st1["rules"] and st1["modeRow"]
             and (not st1["prevRow"]) and (not st1["lock"]) and "인증" in st1["lockTxt"]
             and "반원 화면으로 보기" in st1["crewTxt"] and "반장 모드 나가기" in st1["exitTxt"] and "잠금" in st1["exitTxt"]
-            and st1["gang"] > 0 and st1["kids"] == ["leadTopRow", "seqWrap", "leadGang"], G,
-            "반장 화면 ⚙️ 설정 — 내 번호·알림·카운터·설명 + 🔧 반장 설정(초기화→순번→갱수) + 👀 반원 화면으로 보기 / 🔒 반장 모드 나가기(잠금)", str(st1)[:300])
+            and (not st1["gang"]) and st1["early"] and st1["kids"] == ["leadTopRow", "seqWrap"], G,
+            "반장 화면 ⚙️ 설정 — 내 번호·알림·카운터·설명 + 🔧 반장 설정(초기화→순번 수정) + 🕘 21시 퇴근 시작 순번 + 👀 반원 화면으로 보기 / 🔒 반장 모드 나가기(잠금)", str(st1)[:300])
     # 배차표 헤더 — 잠긴 야간 미리보기 배지(반장 화면)와 함께 한 줄에 잘리지 않음
     s.page.evaluate("()=>document.getElementById('settingsClose').click()")
     s.view("2026-12-22", "n1")
@@ -3785,8 +3830,13 @@ def check_role_split(chk, browser, port):
     s.page.evaluate("()=>document.getElementById('leadBackBtn').click()")
     s.page.wait_for_timeout(450)
     bk = ui(s.page)
-    chk.add(bk["lead"] and bk["islead"] and (not bk["preview"]) and bk["quick"] and bk["push"], G,
-            "🔙 반장 화면으로 돌아가기 — 바로 편집 화면 복귀", str({k: bk[k] for k in ("lead", "islead", "preview", "quick", "push")}))
+    bke = s.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {edit:s.edit, txt:b?b.textContent:''};}")
+    chk.add(bk["lead"] and bk["islead"] and (not bk["preview"]) and (not bk["quick"]) and bk["push"] and bke["edit"] is False and "고정" in bke["txt"], G,
+            "🔙 반장 화면으로 돌아가기 — 지난날(12/21)이라 🔒 고정 화면으로 복귀(알림 버튼 등 반장 UI 그대로)", str({k: bk[k] for k in ("lead", "islead", "preview", "quick", "push")}) + str(bke))
+    s.page.click("#editModeBtn"); s.page.wait_for_timeout(400)
+    bk2 = ui(s.page)
+    chk.add(bk2["quick"] and bk2["push"] and s.page.evaluate("()=>DP.state().edit") is True, G,
+            "✏️ 수정을 누르면 바로 편집 화면", str({k: bk2[k] for k in ("quick", "push")}))
     # 🔒 반장 모드 나가기(잠금) → 반원 화면 · 기억 해제(새로고침해도 반원 화면)
     s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
     s.page.wait_for_timeout(250)
@@ -3898,12 +3948,14 @@ def check_1221b(chk, browser, port):
     e0 = s.page.evaluate("""()=>{const h=document.querySelector('#teams .seg1head');
       const chips=Array.from(document.querySelectorAll('#teams .seg1head [data-e1end]')).map(b=>({v:b.getAttribute('data-e1end'),on:b.classList.contains('on'),t:b.textContent.trim()}));
       return {txt:(h?h.innerText:'').replace(/\\s+/g,' ').trim(), chips:chips, teams:DP.compute('2026-12-21').teams.map(t=>[t.no,t.a,t.b,t.gt]),
-        barHidden:document.getElementById('segEndBar').hidden, tabTxt:(document.getElementById('segEndTab')||{}).innerText||''};}""")
+        segBar:!!document.getElementById('segEndBar'), segTab:!!document.getElementById('segEndTab'),
+        seAdd:!!(document.getElementById('seAddBtn')&&document.getElementById('seAddBtn').parentNode&&!document.getElementById('seAddBtn').disabled),
+        saveNote:!!document.getElementById('leadSaveNote')};}""")
     chk.add("19:00~24:00" in e0["txt"] and "3갱" not in e0["txt"].replace("19:00~24:00", "")
             and [c["v"] for c in e0["chips"]] == ["20", "21", "22", "23", "24"] and [c["v"] for c in e0["chips"] if c["on"]] == ["24"], G,
             "야·전 편집 ON — 녹색 바에 중복 갱수 대신 [20시]~[24시] 종료 시각 칩(기본 24시)", str(e0["chips"]) + " | " + e0["txt"][:70])
-    chk.add(e0["barHidden"] is False and "분리 종료" in e0["tabTxt"], G,
-            "편집 ON 이면 배차표 아래 [✂ 분리 종료] 탭이 보임", e0["tabTxt"][:80])
+    chk.add((not e0["segBar"]) and (not e0["segTab"]) and e0["seAdd"], G,
+            "편집 ON — 중복 ✂ 분리 종료 접이식 아코디언(#segEndBar) 없음 · ＋ ✂ 분리 종료 버튼(#seAddBtn)만", str({k: e0[k] for k in ("segBar", "segTab", "seAdd")}))
     s.page.evaluate("""()=>document.querySelector('#teams .seg1head [data-e1end="21"]').click()""")
     s.page.wait_for_timeout(700)
     e1 = s.page.evaluate("""()=>{const b=DP.board('2026-12-21')||{}; const h=document.querySelector('#teams .seg1head');
@@ -3916,29 +3968,17 @@ def check_1221b(chk, browser, port):
     e1b = s.page.evaluate("()=>{const b=DP.board('2026-12-21')||{}; const h=document.querySelector('#teams .seg1head'); return {e1:b.e1, has:('e1' in b), txt:(h?h.innerText:'').replace(/\\s+/g,' ').trim()};}")
     chk.add(e1b["e1"] is None and "19:00~24:00" in e1b["txt"], G,
             "전반 [24시] 칩 → board.e1 해제(기본 24시) · 녹색 바 (19:00~24:00)", str(e1b))
-    # 분리 종료 탭 열고 tc 지정 → 저장 → 삭제
-    s.page.evaluate("()=>document.getElementById('segEndTab').click()")
-    s.page.wait_for_timeout(400)
-    p0 = s.page.evaluate("""()=>{const pn=document.getElementById('segEndPanel'); const box=pn.querySelector('[data-tcbox="n2"]'); const sel=box?box.querySelector('[data-tch]'):null;
-      return {hidden:pn.hidden, box:!!box, hrs:sel?Array.from(sel.options).map(o=>o.value).filter(Boolean):[],
-        boxes:Array.from(pn.querySelectorAll('[data-tcbox]')).map(x=>x.getAttribute('data-tcbox'))};}""")
-    chk.add(p0["hidden"] is False and p0["box"] and p0["hrs"] == ["1", "2", "3", "4", "5", "6", "7"], G,
-            "[분리 종료] 탭 → tc 상자(후반 k=n2 · 시각 01~07시)가 배차표 아래에서 바로 열림 (야·전 페이지는 전반 n1 · 후반 n2 상자)", str(p0))
-    chk.add(p0["boxes"] == ["n1", "n2"], G, "야·전 페이지 [분리 종료] 탭 — 전반(19~24시) 상자 먼저 · 후반(01~07시) 상자", str(p0["boxes"]))
-    s.page.evaluate("""()=>{const pn=document.getElementById('segEndPanel').querySelector('[data-tcbox="n2"]'); pn.querySelector('[data-tch]').value='3'; pn.querySelector('[data-tcf]').value='1'; pn.querySelector('[data-tct]').value='2'; pn.querySelector('[data-tcadd="out"]').click();}""")
+    # 옛 [분리 종료] 아코디언(tc 상자)은 제거됨 — tc 저장 로직은 그대로(DP.tcSet · applyTcClear)
+    s.page.evaluate("()=>{DP.tcSet('2026-12-21','n2',3,'out',1,2);}")
     s.page.wait_for_timeout(700)
-    p1 = s.page.evaluate("()=>{const b=DP.board('2026-12-21')||{}; return {tc:b.tc||[], cur:(document.getElementById('segEndPanel')||{}).innerText||''};}")
+    p1 = s.page.evaluate("()=>{const b=DP.board('2026-12-21')||{}; return {tc:b.tc||[]};}")
     chk.add(len(p1["tc"]) == 1 and p1["tc"][0].get("k") == "n2" and p1["tc"][0].get("h") == 3 and p1["tc"][0].get("d") == "out"
-            and p1["tc"][0].get("f") == 1 and p1["tc"][0].get("t") == 2 and "03시 1~2번 퇴근" in p1["cur"], G,
-            "[분리 종료] 탭에서 03시 1~2번 퇴근 지정 → board.tc 저장 · 지정 목록 표시", str(p1["tc"])[:160] + " | " + p1["cur"][:80].replace("\n", " "))
-    s.page.evaluate("()=>{const b=document.querySelector('#segEndPanel [data-tcauto]'); if(b) b.click();}")
+            and p1["tc"][0].get("f") == 1 and p1["tc"][0].get("t") == 2, G,
+            "tc 저장 로직 그대로 — 03시 1~2번 퇴근 지정(DP.tcSet) → board.tc k=n2·h=3·out·1~2 저장", str(p1["tc"])[:160])
+    s.page.evaluate("()=>{DP.tcClear('2026-12-21','n2');}")
     s.page.wait_for_timeout(700)
     p2 = s.page.evaluate("()=>{const b=DP.board('2026-12-21')||{}; return {tc:b.tc||null};}")
-    chk.add(not (p2["tc"] or []), G, "[분리 종료] 탭 자동(지정 해제) → board.tc 비움", str(p2))
-    s.page.evaluate("()=>document.getElementById('segEndTab').click()")
-    s.page.wait_for_timeout(300)
-    p3 = s.page.evaluate("()=>document.getElementById('segEndPanel').hidden")
-    chk.add(p3 is True, G, "[분리 종료] 탭 다시 누르면 접힘", str(p3))
+    chk.add(not (p2["tc"] or []), G, "tc 지정 해제(applyTcClear) → board.tc 비움", str(p2))
     # 야·후 — 후반 종료 시각 칩(board.e 01~07시)
     s.view("2026-12-21", "n2")
     n0 = s.page.evaluate("""()=>{const h=document.querySelector('#teams .seg2head');
@@ -4309,6 +4349,131 @@ def check_quickbar_sx(chk, browser, port):
     check_1222b(chk, browser, port)
     # 2026-12-23 추가 요청(㊹) — 배차 줄·단독 칸 자유 조절(12/10대) · 야·후 sx2 분리 · ✂ 분리 종료 구분선
     check_slot_free(chk, browser, port)
+    # 2026-12-23 추가 요청(㊺㊻) — 🔒 고정↔✏️ 수정 단일 토글(지난날 자동 고정) · 🕘 21시 퇴근 인원수 수동 지정(0~6·자동)
+    check_ui_1223b(chk, browser, port)
+
+
+def check_ui_1223b(chk, browser, port):
+    """㊺ 🔒 고정 ↔ ✏️ 수정 단일 토글(지난날 자동 고정) · ㊻ 🕘 21시 퇴근 인원수 수동 지정(1~6·0·자동)"""
+    # ---------- ㊺-1 오늘 첫 화면은 기존 편집 UX(✏️ 수정) ----------
+    G = "㊺ 고정↔수정 토글 / 지난날 자동 고정"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    today = s.page.evaluate("()=>DP.today()")
+    st0 = s.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {view:s.view,today:DP.today(),edit:s.edit,lead:s.lead,btn:b?b.textContent:'',btnHidden:b?b.hidden:null};}")
+    chk.add(st0["view"] == today and st0["lead"] and st0["edit"] and st0["btnHidden"] is False and "수정" in st0["btn"], G,
+            "오늘(%s) 첫 화면 — 반장 ✏️ 수정 모드(기존 편집 UX 그대로) · 🔒 고정↔✏️ 수정 버튼 보임" % today, str(st0))
+    s.close()
+
+    # ---------- ㊺-2 지난날(12/19, 오늘=12/20 고정 시계) — 자동 🔒 고정 — 편집 조작 모두 차단 ----------
+    s = Session(browser, port, lead=True, now_kst="2026-12-20 20:30")
+    s.view("2026-12-19", "day", unlock=False)
+    l0 = s.page.evaluate("""()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); const qb=document.getElementById('editQuickBar'); const sb=document.getElementById('sxBar');
+      return {view:s.view,edit:s.edit,btn:b?b.textContent:'',btnHidden:b?b.hidden:null,pressed:b?b.getAttribute('aria-pressed'):null,
+        qHidden:qb.hidden,sxHidden:sb.hidden,hostBtn:document.querySelectorAll('#teams button.hostbtn[data-host]').length,hostRo:document.querySelectorAll('#teams span.hostbtn.ro').length,
+        memoBtn:document.querySelectorAll('#teams [data-smopen]').length,yedit:Array.from(document.querySelectorAll('.yeditbtn')).filter(e=>e.getClientRects().length>0).length,
+        seAdd:document.getElementById('seAddBtn')?document.getElementById('seAddBtn').getClientRects().length:0,
+        editing:document.body.classList.contains('editing')};}""")
+    chk.add(l0["view"] == "2026-12-19" and l0["edit"] is False and "고정" in l0["btn"] and l0["btnHidden"] is False and l0["pressed"] == "false"
+            and l0["qHidden"] and l0["sxHidden"] and l0["hostBtn"] == 0 and l0["hostRo"] >= 10 and l0["memoBtn"] == 0 and l0["yedit"] == 0 and l0["seAdd"] == 0 and (not l0["editing"]), G,
+            "지난날(12/19 · 오늘=12/20)로 이동 → 자동으로 🔒 고정: 버튼 '🔒 고정' · 갱수 바·조작 바·＋✂분리종료 숨김 · 호기 버튼 없음(숫자만) · 메모·야드카 수정 없음", str(l0)[:320])
+    # 고정 상태에서 자리 탭·호기 탭·메모 시도해도 아무 시트도 안 열림
+    before_js = s.page.evaluate("()=>JSON.stringify(DP.state().L.board)")
+    s.page.evaluate("()=>{const b=document.querySelector('#teams .nmslot[data-team]'); if(b) b.click(); const h=document.querySelector('#teams .hostbtn'); if(h) h.click();}")
+    s.page.wait_for_timeout(350)
+    lockTry = s.page.evaluate("()=>{const ts=document.getElementById('slotSheet'), hs=document.getElementById('hostSheet'), ys=document.getElementById('yardSheet'); return {slot:ts?ts.hidden:true, host:hs?hs.hidden:true, yard:ys?ys.hidden:true};}")
+    after_js = s.page.evaluate("()=>JSON.stringify(DP.state().L.board)")
+    chk.add(lockTry["slot"] and lockTry["host"] and lockTry["yard"] and after_js == before_js, G,
+            "🔒 고정 상태 — 자리·호기를 눌러도 시트가 안 열리고(편집 차단) board 값이 바뀌지 않음", str(lockTry)[:200])
+    # 버튼 한 번 → ✏️ 수정 (편집 UI 활성화)
+    s.page.click("#editModeBtn"); s.page.wait_for_timeout(400)
+    l1 = s.page.evaluate("""()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); const qb=document.getElementById('editQuickBar'); return {edit:s.edit,btn:b.textContent,pressed:b.getAttribute('aria-pressed'),qHidden:qb.hidden,hostBtn:document.querySelectorAll('#teams button.hostbtn[data-host]').length,editing:document.body.classList.contains('editing')};}""")
+    chk.add(l1["edit"] is True and "수정" in l1["btn"] and l1["pressed"] == "true" and (not l1["qHidden"]) and l1["hostBtn"] >= 10 and l1["editing"], G,
+            "🔒 고정 → 버튼을 누르면 ✏️ 수정: 갱수 바·호기 버튼·편집 UI 활성화", str(l1)[:220])
+    s.page.click("#editModeBtn"); s.page.wait_for_timeout(350)
+    l2 = s.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {edit:s.edit,btn:b.textContent};}")
+    chk.add(l2["edit"] is False and "고정" in l2["btn"], G, "✏️ 수정 → 버튼을 다시 누르면 🔒 고정(단일 토글 버튼)", str(l2))
+    # 오늘(12/20)로 이동하면 기본 ✏️ 수정(기존 편집 UX)
+    s.view("2026-12-20", "day", unlock=False)
+    l3 = s.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {view:s.view,edit:s.edit,btn:b.textContent};}")
+    chk.add(l3["view"] == "2026-12-20" and l3["edit"] is True and "수정" in l3["btn"], G,
+            "오늘(12/20)로 이동 → 기본 ✏️ 수정(기존 편집 UX 유지)", str(l3))
+    # 다시 지난날(12/19)로 → 자동으로 🔒 고정 복귀
+    s.view("2026-12-19", "day", unlock=False)
+    l4 = s.page.evaluate("()=>{const s=DP.state(); const b=document.getElementById('editModeBtn'); return {view:s.view,edit:s.edit,btn:b.textContent};}")
+    chk.add(l4["view"] == "2026-12-19" and l4["edit"] is False and "고정" in l4["btn"], G,
+            "날짜를 다시 지난날로 바꾸면 자동으로 🔒 고정으로 복귀", str(l4))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(검수 서버 POST 405 제외)", "; ".join(s.errs[:3]))
+    s.close()
+    # 조원 화면 — 토글 버튼 없음
+    s = Session(browser, port, lead=False, now_kst="2026-12-20 20:30")
+    s.view("2026-12-19", "day")
+    c0 = s.page.evaluate("()=>{const b=document.getElementById('editModeBtn'); const s=DP.state(); return {lead:s.lead,edit:s.edit,btnHidden:b?b.hidden:null,btnVis:!!(b&&b.getClientRects().length),qHidden:document.getElementById('editQuickBar').hidden};}")
+    chk.add(c0["lead"] is False and c0["edit"] is False and (c0["btnHidden"] is True or c0["btnVis"] is False) and c0["qHidden"], G,
+            "조원 화면 — 🔒 고정↔✏️ 수정 버튼 숨김 · 읽기 전용 그대로", str(c0))
+    s.close()
+
+    # ---------- ㊻ 21시 퇴근 인원수 수동 지정 — 12/23(수) · 실서버 seq rev 28 (anchors.night 2026-12-23: 9) ----------
+    G = "㊻ 21시 퇴근 인원수 수동 지정 (12/23 · 21시 순번 9 김희춘부터)"
+    def seq23(sq):
+        sq["rev"] = 28
+        sq["anchors"]["night"]["2026-12-23"] = 9
+    scenario_state(None, seq_mut=seq23)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-23", "n1", unlock=False)
+    # 실행 시점이 12/23 이 지난 뒤라면 지난날 자동 고정 → 화면의 ✏️ 수정 버튼을 눌러 수정 모드로
+    if not s.page.evaluate("()=>DP.state().edit"):
+        s.page.click("#editModeBtn"); s.page.wait_for_timeout(350)
+    b0 = s.page.evaluate("""()=>{const eb=document.getElementById('earlyBar'); const ch=Array.from(eb.querySelectorAll('[data-ecnt]')).map(b=>({v:b.getAttribute('data-ecnt'),t:b.textContent.trim(),on:b.classList.contains('on')}));
+      const cand=DP.earlyCand('2026-12-23'); return {hidden:eb.hidden, chips:ch, start:cand.start, present:cand.present, name9:DP.name(9), view:DP.state().view, edit:DP.state().edit};}""")
+    chk.add((not b0["hidden"]) and [c["v"] for c in b0["chips"]] == ["auto", "0", "1", "2", "3", "4", "5", "6"] and b0["chips"][0]["on"]
+            and b0["start"] == 9 and b0["name9"] == "김희춘" and 9 in b0["present"] and b0["edit"] is True, G,
+            "12/23 야·전 ✏️ 수정 화면 — 🕘 21시 퇴근 조절 바: 자동 | 0명~6명 · 21시 순번 시작 9 · 9 김희춘 출근 · 처음엔 '자동'", str(b0)[:300])
+    present = b0["present"]
+    def pick_n(n, start=9):
+        out = []; q = start; g = 0
+        while len(out) < n and g < 51:
+            q = ((q - 1) % 17) + 1
+            if q in present and q not in out:
+                out.append(q)
+            q += 1; g += 1
+        return out
+    ok_seq = True; det = []; prev = []
+    for n in range(1, 7):
+        s.page.evaluate("()=>document.querySelector('#earlyBar [data-ecnt=\"%d\"]').click()" % n)
+        s.page.wait_for_timeout(600)
+        r = s.page.evaluate("()=>{const c=DP.compute('2026-12-23'); const b=DP.board('2026-12-23')||{}; const eb=document.getElementById('earlyBar'); return {x:(b.x||[]).slice(), extra:(c.extra||[]).slice(), teams:c.teams.map(t=>[t.a,t.b,t.gt]), working:c.working.length, on:Array.from(eb.querySelectorAll('.qbtn.on')).map(x=>x.getAttribute('data-ecnt')), sub:document.getElementById('teamSub').innerText};}")
+        want = pick_n(n)
+        alln = [x for t in r["teams"] for x in t if x is not None] + r["extra"]
+        uniq = len(alln) == len(set(alln)) and len(alln) == len(present) and 9 in alln
+        ok = r["x"] == want and r["extra"] == want and r["on"] == [str(n)] and r["working"] == len(present) and uniq and len(r["extra"]) == n
+        if n == 1:
+            ok = ok and r["x"] == [9] and r["extra"] == [9] and "21시 1명" in r["sub"]
+        det.append((n, r["x"], want, uniq, r["on"]))
+        if not ok:
+            ok_seq = False
+        prev = want
+    chk.add(ok_seq, G,
+            "1~6명 차례로 선택 → 매번 21시 순번 9부터 출근자 순서대로 정확히 N명(board.x · extra) · 1명=[9 김희춘] · 중복 0명 · 나머지는 배차줄에 자동 반영", str(det)[:320])
+    s.page.evaluate("()=>document.querySelector('#earlyBar [data-ecnt=\"0\"]').click()")
+    s.page.wait_for_timeout(600)
+    r0 = s.page.evaluate("()=>{const c=DP.compute('2026-12-23'); const b=DP.board('2026-12-23')||{}; const eb=document.getElementById('earlyBar'); return {x:(b.x||[]).slice(), extra:(c.extra||[]).slice(), on:Array.from(eb.querySelectorAll('.qbtn.on')).map(x=>x.getAttribute('data-ecnt')), rows:c.teams.map(t=>[t.a,t.b,t.gt]), working:c.working.length, sub:document.getElementById('teamSub').innerText};}")
+    chk.add(r0["x"] == [] and r0["extra"] == [] and "21시" not in r0["sub"] and r0["on"] == ["0"] and r0["working"] == len(present)
+            and len([n for t in r0["rows"] for n in t if n is not None]) == len(present), G,
+            "0명 선택 → board.x=[] · 21시 퇴근 없음(배지에 21시 없음) · 출근 14명 전원 배차줄", str(r0)[:240])
+    s.page.evaluate("()=>document.querySelector('#earlyBar [data-ecnt=\"auto\"]').click()")
+    s.page.wait_for_timeout(600)
+    ra = s.page.evaluate("()=>{const c=DP.compute('2026-12-23'); const b=DP.board('2026-12-23'); const eb=document.getElementById('earlyBar'); return {b:b?Object.keys(b):null, extra:(c.extra||[]).slice(), on:Array.from(eb.querySelectorAll('.qbtn.on')).map(x=>x.getAttribute('data-ecnt')), info:DP.earlyInfo('2026-12-23')};}")
+    chk.add(ra["b"] is None and ra["on"] == ["auto"], G,
+            "[자동] → 수동 x·t 저장 지우고 자동(갱수 기준)으로 복귀 · 바 '자동' 켜짐", str(ra)[:220])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
+    s.close()
+    # 조원 화면 — 21시 조절 바 없음(읽기 전용 배지 그대로)
+    s = Session(browser, port, lead=False)
+    s.view("2026-12-23", "n1")
+    cv = s.page.evaluate("()=>{const eb=document.getElementById('earlyBar'); return {hidden:eb.hidden, chips:eb.querySelectorAll('[data-ecnt]').length, sub:document.getElementById('teamSub').innerText};}")
+    chk.add(cv["hidden"] and cv["chips"] == 0, G, "조원 화면 — 21시 조절 바 없음 · 상단 배지(출근 N명 · 🕘 21시 N명) 읽기 전용 그대로", str(cv))
+    s.close()
 
 
 def _seg_drag_rows(page):
@@ -4345,65 +4510,47 @@ def _drag_hold_to_boundary(page, sel, boundary_k, hold_ms=380):
 def check_1222_segend(chk, browser, port):
     """㉟ ✂ 분리 종료 드래그로 배차 줄 사이에 끼워 넣기 / ㊱ ＋ 배차 추가"""
     # ---------- ㉟-1 반원 화면 — 편집 UI 없음 ----------
-    G = "㉟ 분리 종료 드래그 / 반원 화면"
+    G = "㉟ 분리 종료(tc) 안내 줄 / 반원 화면"
     scenario_state(lambda b: b["2026-12-21"].update({"tc": [{"k": "n1", "h": 22, "d": "out", "f": 5, "t": 7}]}))
     s = Session(browser, port, lead=False)
     s.view("2026-12-21", "n1")
-    c0 = s.page.evaluate("""()=>({barHidden:document.getElementById('segEndBar').hidden, sxHidden:document.getElementById('sxBar').hidden,
+    c0 = s.page.evaluate("""()=>({segBar:!!document.getElementById('segEndBar'), sxHidden:document.getElementById('sxBar').hidden,
       notes:Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()),
       x:document.querySelectorAll('#teams .tcnotex').length, grip:document.querySelectorAll('#teams .tcknow').length, rowdel:document.querySelectorAll('#teams .rowdel').length,
       rowAddVis:!!(document.getElementById('rowAddBtn')&&document.getElementById('rowAddBtn').offsetParent!==null)})""")
-    chk.add(c0["barHidden"] and c0["sxHidden"] and len(c0["notes"]) == 1 and "22:00" in c0["notes"][0]
+    chk.add((not c0["segBar"]) and c0["sxHidden"] and len(c0["notes"]) == 1 and "22:00" in c0["notes"][0]
             and c0["x"] == 0 and c0["grip"] == 0 and c0["rowdel"] == 0 and (not c0["rowAddVis"]), G,
-            "반원 화면 — 분리 종료 바·배차 줄 추가 버튼·✕·핸들 없음 · 저장된 분리 종료 안내 줄만 깔끔히 표시", str(c0)[:260])
+            "반원 화면 — 분리 종료 편집 바·배차 줄 추가 버튼·✕·핸들 없음 · 저장된 분리 종료 안내 줄만 깔끔히 표시", str(c0)[:260])
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
-    # ---------- ㉟-2 야·전 — 바를 길게 눌러 첫째 줄 뒤로 드래그 → 시각 칩 → 전반 분리 종료(n1) ----------
-    G = "㉟ 분리 종료 드래그 / 야·전 전반 (12-21 n1)"
+    # ---------- ㉟-2 야·전 — 분리 종료 안내 줄(tc n1) 표시 · 길게 눌러 옮기기 · ✕ 빼기 ----------
+    G = "㉟ 분리 종료(tc) 안내 줄 / 야·전 전반 (12-21 n1)"
     scenario_state(None)
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n1")
     base = s.page.evaluate("()=>{const c=DP.compute('2026-12-21'); return {rows:c.teams.map(t=>[t.a,t.b,t.gt]), tc:DP.tcList('2026-12-21')};}")
-    t0 = s.page.evaluate("""()=>({tab:(document.getElementById('segEndTab').innerText||'').replace(/\\s+/g,' ').trim(), title:document.getElementById('segEndTab').title,
-      boxes:Array.from(document.querySelectorAll('#segEndPanel [data-tcbox]')).map(x=>x.getAttribute('data-tcbox')),
-      edit:document.getElementById('segEndTab').getAttribute('aria-expanded')})""")
-    chk.add("분리 종료" in t0["tab"] and "전반 출퇴근·종료 (19~24시)" in t0["tab"] and "끌어" in t0["title"] and t0["boxes"] == ["n1", "n2"], G,
-            "야·전 편집 ON — [✂ 분리 종료] 바에 전반(19~24시)·후반(01~07시) 상자 · 길게 끌어 옮기기 안내", t0["tab"][:90])
-    began, reached = _drag_hold_to_boundary(s.page, "#segEndTab", 1)
-    chk.add(began["ghost"] and began["bar"] and "분리 종료" in began["txt"], G,
-            "[✂ 분리 종료] 바를 0.3초 길게 누르면 고스트 칩(#lpGhost)과 상단 안내 줄이 뜸", str(began))
-    mid = s.page.evaluate("""()=>{const ln=document.getElementById('segDropLine');
-      const rows=Array.from(document.querySelectorAll('#teams .team')).filter(r=>!r.classList.contains('r21team')&&!r.classList.contains('sxteam')&&!r.classList.contains('solo'));
-      return {line:!!ln, lineTxt:(ln&&ln.innerText||'').replace(/\\s+/g,' ').trim(), ghostTxt:((document.querySelector('#lpGhost')||{}).textContent||''),
-        beforeRow2:!!ln && ln.nextElementSibling===rows[1], tabs:document.body.classList.contains('segdragging')};}""")
-    chk.add(reached and mid["line"] and "여기에 분리 종료" in mid["lineTxt"] and mid["beforeRow2"] and mid["ghostTxt"] == "✂ 분리 종료" and mid["tabs"], G,
-            "배차 줄 사이(1번째 줄·둘째 줄 사이)에 노란 삽입선(#segDropLine) · 고스트 칩이 손가락을 따라감", str(mid)[:220])
-    s.page.mouse.up()
-    s.page.wait_for_timeout(300)
-    sh = s.page.evaluate("""()=>({sheet:!document.getElementById('segTimeSheet').hidden, title:document.getElementById('segTimeTitle').textContent,
-      sub:(document.getElementById('segTimeSub').innerText||'').replace(/\\s+/g,' ').trim(), hrs:Array.from(document.querySelectorAll('#segTimeBody [data-segtime]')).map(x=>x.textContent),
-      line:!!document.getElementById('segDropLine'), ghost:!!document.getElementById('lpGhost')})""")
-    chk.add(sh["sheet"] and "첫째 줄 아래" in sh["title"] and sh["hrs"] == ["20시", "21시", "22시", "23시"] and "위쪽" in sh["sub"]
-            and (not sh["line"]) and (not sh["ghost"]), G,
-            "손을 떼면 그 자리에서 시각 칩 시트(20~23시)가 열림 · '첫째 줄 아래 N명 먼저 분리 퇴근 · 위쪽 M명 그대로'", str(sh)[:260])
-    s.page.click('#segTimeBody [data-segtime="22"]')
+    t0 = s.page.evaluate("()=>({segBar:!!document.getElementById('segEndBar'), tab:!!document.getElementById('segEndTab'), panel:!!document.getElementById('segEndPanel'), seAdd:!!document.getElementById('seAddBtn'), seSheet:!!document.getElementById('seSheet')})")
+    chk.add((not t0["segBar"]) and (not t0["tab"]) and (not t0["panel"]) and t0["seAdd"] and t0["seSheet"], G,
+            "야·전 편집 ON — 중복 ✂ 분리 종료 접이식 바/아코디언(#segEndBar·#segEndTab·#segEndPanel) 없음 · ＋ ✂ 분리 종료(#seAddBtn)·시트(#seSheet)만", str(t0))
+    out_nums = sorted(set(n for r in base["rows"][1:] for n in r if n is not None))
+    s.page.evaluate("(a)=>{DP.tcOutNums('2026-12-21','n1',22,a.nums);}", {"nums": out_nums})
     s.page.wait_for_timeout(700)
     after = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{}; const c=DP.compute('2026-12-21');
       const out=Array.from(document.querySelectorAll('#teams > *')).map(e=>e.classList.contains('team')?(e.classList.contains('r21team')?'r21':(e.classList.contains('sxteam')?'sx':'team')):(e.hasAttribute('data-tcnote')?'note':e.className));
-      return {tc:b.tc||[], sheetHidden:document.getElementById('segTimeSheet').hidden, order:out,
+      return {tc:b.tc||[], order:out,
         notes:Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()),
         tck:(document.querySelector('#teams [data-tcnote]')||{getAttribute:()=>null}).getAttribute('data-tck'), tch:(document.querySelector('#teams [data-tcnote]')||{getAttribute:()=>null}).getAttribute('data-tch'),
         teams:c.teams.map(t=>[t.a,t.b,t.gt])};}""")
-    want_out = sorted([n for r in base["rows"][1:] for n in r if n is not None])
+    want_out = out_nums
     got_out = sorted(set(n for e in after["tc"] for n in range(e["f"], e["t"] + 1)))
     keep_n = len([n for r in base["rows"][:1] for n in r if n is not None])
-    chk.add(after["sheetHidden"] and len(after["tc"]) >= 1 and all(e["k"] == "n1" and e["h"] == 22 and e["d"] == "out" for e in after["tc"])
+    chk.add(len(after["tc"]) >= 1 and all(e["k"] == "n1" and e["h"] == 22 and e["d"] == "out" for e in after["tc"])
             and got_out == want_out and after["tck"] == "n1" and after["tch"] == "22", G,
-            "22시 칩 → board.tc 에 k=n1 · 22시 퇴근(아래쪽 줄 번호들) 저장 · 안내 줄에 data-tck=n1·data-tch=22", str(after["tc"])[:180])
+            "전반 분리 종료(tc n1 · 22시 아래쪽 줄 번호들 퇴근) 저장 → 안내 줄에 data-tck=n1·data-tch=22", str(after["tc"])[:180])
     order_ok = "note" in after["order"] and after["order"].index("note") == 1 + (keep_n + 2) // 3 and after["order"][0] != "note"
     chk.add(order_ok and len(after["notes"]) == 1 and "22:00" in after["notes"][0] and "남은 " + str(keep_n) + "명 24:00 종료" in after["notes"][0], G,
-            "보낸 자리 그대로 — 남은 인원 줄 수(ceil %d/3=%d) 뒤에 🕒 22:00 안내 줄 · 아래쪽 줄들이 분리 퇴근" % (keep_n, (keep_n + 2) // 3), str(after["order"]) + " | " + str(after["notes"])[:120])
+            "남은 인원 줄 수(ceil %d/3=%d) 뒤에 🕒 22:00 안내 줄 · 아래쪽 줄들이 분리 퇴근" % (keep_n, (keep_n + 2) // 3), str(after["order"]) + " | " + str(after["notes"])[:120])
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
 
     # 안내 줄 자체를 길게 눌러 다른 줄 사이로 옮기기 → ✕로 빼기
@@ -4414,8 +4561,8 @@ def check_1222_segend(chk, browser, port):
     after2 = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{};
       const out=Array.from(document.querySelectorAll('#teams > *')).map(e=>e.classList.contains('team')?(e.classList.contains('r21team')?'r21':(e.classList.contains('sxteam')?'sx':'team')):(e.hasAttribute('data-tcnote')?'note':e.className));
       const nums=[]; (b.tc||[]).forEach(e=>{ for(let n=e.f;n<=e.t;n++) if(nums.indexOf(n)<0) nums.push(n); }); nums.sort((x,y)=>x-y);
-      return {tc:b.tc||[], order:out, sheetHidden:document.getElementById('segTimeSheet').hidden, got:nums};}""")
-    chk.add(moved_ok and mv["line"] and "옮기는 중" in mv["banner"] and after2["sheetHidden"] and len(after2["tc"]) >= 1
+      return {tc:b.tc||[], order:out, got:nums};}""")
+    chk.add(moved_ok and mv["line"] and "옮기는 중" in mv["banner"] and len(after2["tc"]) >= 1
             and after2["order"][0] == "seg1head" and after2["order"].index("note") > after["order"].index("note"), G,
             "이미 놓인 분리 종료 안내 줄을 길게 눌러 아래 줄 사이로 옮기면 시각 그대로(22시) 경계만 이동", str(after2)[:220])
     s.page.evaluate("()=>document.querySelector('#teams [data-tcnotedel]').click()")
@@ -4425,27 +4572,22 @@ def check_1222_segend(chk, browser, port):
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(옮기기·✕)", "; ".join(s.errs[:3]))
     s.close()
 
-    # ---------- ㉟-3 야·후 — 후반 분리 종료(n2) 드래그 → 03시 → 첫째 줄 뒤 ----------
-    G = "㉟ 분리 종료 드래그 / 야·후 후반 (12-21 n2)"
+    # ---------- ㉟-3 야·후 — 후반 분리 종료(tc n2) 안내 줄 · 옛 드래그 바 없음 ----------
+    G = "㉟ 분리 종료(tc) 안내 줄 / 야·후 후반 (12-21 n2)"
     scenario_state(None)
     s = Session(browser, port, lead=True)
     s.view("2026-12-21", "n2")
-    t2 = s.page.evaluate("()=>({tab:(document.getElementById('segEndTab').innerText||'').replace(/\\s+/g,' ').trim(), boxes:Array.from(document.querySelectorAll('#segEndPanel [data-tcbox]')).map(x=>x.getAttribute('data-tcbox')), rows:DP.compute('2026-12-21').seg2.teams.map(t=>[t.a,t.b,t.gt])})")
-    chk.add(t2["boxes"] == ["n2"] and "후반 출퇴근·종료 (01~07시)" in t2["tab"], G, "야·후 편집 ON — [분리 종료] 바에 후반(01~07시) 상자만", t2["tab"][:80])
-    _, reached = _drag_hold_to_boundary(s.page, "#segEndTab", 1)
-    s.page.mouse.up()
-    s.page.wait_for_timeout(300)
-    sh2 = s.page.evaluate("()=>({sheet:!document.getElementById('segTimeSheet').hidden, title:document.getElementById('segTimeTitle').textContent, hrs:Array.from(document.querySelectorAll('#segTimeBody [data-segtime]')).map(x=>x.textContent)})")
-    chk.add(reached and sh2["sheet"] and "첫째 줄 아래" in sh2["title"] and sh2["hrs"] == ["02시", "03시", "04시", "05시", "06시"], G,
-            "야·후 첫째 줄 아래로 드래그 → 02~06시 칩(후반 시작 01시·종료 07:00 전까지)", str(sh2))
-    s.page.click('#segTimeBody [data-segtime="3"]')
+    t2 = s.page.evaluate("()=>({segBar:!!document.getElementById('segEndBar'), tab:!!document.getElementById('segEndTab'), seAdd:!!document.getElementById('seAddBtn'), rows:DP.compute('2026-12-21').seg2.teams.map(t=>[t.a,t.b,t.gt])})")
+    chk.add((not t2["segBar"]) and (not t2["tab"]) and t2["seAdd"], G, "야·후 편집 ON — 옛 분리 종료 아코디언 없음 · ＋ ✂ 분리 종료 버튼만", str({k: t2[k] for k in ("segBar", "tab", "seAdd")}))
+    out2 = sorted(set(n for r in t2["rows"][1:] for n in r if n is not None))
+    s.page.evaluate("(a)=>{DP.tcOutNums('2026-12-21','n2',3,a.nums);}", {"nums": out2})
     s.page.wait_for_timeout(700)
     n2a = s.page.evaluate("""()=>{const b=DP.state().L.board['2026-12-21']||{};
       const out=Array.from(document.querySelectorAll('#teams .seg2wrap > *')).map(e=>e.classList.contains('team')?'team':(e.hasAttribute('data-tcnote')?'note':e.className));
       return {tc:b.tc||[], order:out, notes:Array.from(document.querySelectorAll('#teams [data-tcnote]')).map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim())};}""")
     chk.add(len(n2a["tc"]) >= 1 and all(e["k"] == "n2" and e["h"] == 3 and e["d"] == "out" for e in n2a["tc"])
             and n2a["order"][:3] == ["seg2head", "team", "note"] and len(n2a["notes"]) == 1 and "03:00" in n2a["notes"][0] and "07:00 종료" in n2a["notes"][0], G,
-            "03시 칩 → board.tc k=n2·03시 퇴근 저장 · 후반 첫째 줄 뒤에 🕒 03:00 안내 줄 · 남은 인원은 07:00 종료", str(n2a)[:240])
+            "후반 분리 종료(tc n2 · 03시) → 후반 첫째 줄 뒤에 🕒 03:00 안내 줄 · 남은 인원은 07:00 종료", str(n2a)[:240])
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -4791,8 +4933,8 @@ def check_1222b(chk, browser, port):
     b1 = s.page.evaluate(SUB_JS, "2026-12-22")
     chk.add(b1["sub"] == "출근 14명" and b1["tsOverflow"] is False and b1["tsScroll"][0] <= b1["tsScroll"][1] + 1, G,
             "반장 화면 야·전 상단 배지 = 출근 14명(잘림 없음)", f"{b1['sub']} overflow={b1['tsOverflow']} scroll={b1['tsScroll']}")
-    gb1 = s.page.evaluate("()=>{const e=document.querySelector('#leadGang .gbstate'); return e?(e.textContent||'').replace(/\\s+/g,' ').trim():'';}")
-    chk.add("출근 14명" in gb1, G, "⚙️ 갱수 지정 상태 줄 = 출근 14명", gb1[:200])
+    gb1 = s.page.evaluate("()=>({gear:!!document.getElementById('leadGang'), early:!!(document.getElementById('earlySetCard')&&!document.getElementById('earlySetCard').hidden&&document.getElementById('earlyStart'))})")
+    chk.add((not gb1["gear"]) and gb1["early"], G, "⚙️ 설정 — 옛 갱수 지정 상태 줄 없음 · 🕘 21시 퇴근 시작 순번 카드만", str(gb1))
     s.view("2026-12-22", "n2")
     b2 = s.page.evaluate(SUB_JS, "2026-12-22")
     chk.add(b2["sub"] == "출근 14명" and "전반과 동일 · 14명 그대로" in b2["seg2head"], G,
@@ -5252,6 +5394,11 @@ def check_slot_free(chk, browser, port):
         rows:Array.from(document.querySelectorAll('#teams .seg2team:not(.sxteam)')).map(T),
         sxs:Array.from(document.querySelectorAll('#teams .sxteam')).map(T),
         marks:marks, order:order, ret:T(document.querySelector('#teams .s2ret')),
+        wrapHasSx:!!document.querySelector('#teams .seg2wrap .sxgrp'),
+        retLast:!!document.querySelector('#teams .seg2wrap > *:last-child.s2ret'),
+        segBar:!!document.getElementById('segEndBar'),
+        sxBarBeforeYard:(()=>{const s=document.getElementById('sxBar'), y=document.getElementById('yardCard'); return !!(s&&y&&(s.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING));})(),
+        yardLastInTeams:(()=>{const t=document.getElementById('teams'), y=document.getElementById('yardCard'); return !!(t&&y&&t.contains(y));})(),
         c:(()=>{const c=DP.compute('2026-12-22'); return {teams:c.seg2.teams.map(t=>[t.a,t.b,t.gt]), retire:c.seg2.retire.slice(), keep:c.seg2.keep.slice(), sx:c.sx.slice(), sx2:c.sx2.slice()};})()};}""")
     chk.add(v["rows"] == ["1호 17 윤명한 6호 13 박병래 > 7 이용호", "7호 2 서경성 11호 6 윤교태 > 14 황병철", "13호 4 유영훈 14호 1 김진호 > 5 이상초"], G,
             "배차 3줄 — 1호 17 윤명한/6호 13 박병래 > 7 이용호 · 7호 2 서경성/11호 6 윤교태 > 14 황병철 · 13호 4 유영훈/14호 1 김진호 > 5 이상초", str(v["rows"]))
@@ -5265,6 +5412,13 @@ def check_slot_free(chk, browser, port):
     chk.add(len(i_r) == 3 and len(i_s) == 4 and "mark:r:3" in o and "mark:s:4" in o
             and o.index("mark:r:3") == i_r[-1] + 1 and o.index("mark:s:4") == i_s[-1] + 1, G,
             "구분선 위치 — 3줄 바로 아래 ✂ 06:30 종료 · 단독 4칸 맨 아래 ✂ 03:00 종료", str(o))
+    chk.add(v["wrapHasSx"] and v["retLast"] and v["order"][-1] == "s2ret" and o.index("mark:s:4") < o.index("s2ret")
+            and (not v["segBar"]), G,
+            "카드 통일(조원) — 배차 3줄 · ✂ 06:30 · 단독 4칸 · ✂ 03:00 · 24시 퇴근이 모두 같은 .seg2wrap 카드 안(단독 칸=sxgrp 카드 안 · 24시 퇴근 맨 아래) · 옛 분리 종료 아코디언 없음",
+            str({k: v[k] for k in ("wrapHasSx", "retLast", "segBar")}) + " | order tail=" + str(o[-4:]))
+    chk.add(v["sxBarBeforeYard"] and v["yardLastInTeams"], G,
+            "DOM 위계 — #sxBar(조원은 숨김)가 야드카(#yardCard)보다 앞 · 야드카는 맨 아래",
+            str({k: v[k] for k in ("sxBarBeforeYard", "yardLastInTeams")}))
     chk.add(v["sub"] == "출근 13명 · 24시 1명 퇴근" and v["c"]["retire"] == [8] and v["c"]["teams"] == [[17, 13, 7], [2, 6, 14], [4, 1, 5]], G,
             "합계 출근 13명 · 24시 1명(8 최동경) 퇴근 · t2 [[17,13,7],[2,6,14],[4,1,5]]", str({k: v[k] for k in ("sub", "c")})[:300])
     chk.add(v["c"]["sx"] == [12, 13] and v["c"]["sx2"] == [9, 10, 11, 12], G,
@@ -5298,6 +5452,15 @@ def check_slot_free(chk, browser, port):
     chk.add(b0["hidden"] is False and b0["row"] == "3줄" and b0["sx"] == "4칸" and b0["badge"] == "장비 10/10대 (배차 3줄 + 단독 4칸)"
             and b0["rdis"] is True and b0["sdis"] is True and b0["rsub"] is False and b0["ssub"] is False and "최대 10대" in b0["rtitle"], G,
             "편집 화면 — 배차 줄 3줄 · 단독 칸 4칸 · 장비 10/10대 (배차 3줄 + 단독 4칸) · 10대 상한이라 ＋ 잠김", str(b0))
+    ed0 = s.page.evaluate("""()=>{const y=document.getElementById('yardCard'), sb=document.getElementById('sxBar'), sw=document.querySelector('#teams .seg2wrap');
+      const before=(a,b)=>!!(a&&b&&(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING));
+      const yr=y?y.getBoundingClientRect():null, sr=sb?sb.getBoundingClientRect():null, wr=sw?sw.getBoundingClientRect():null;
+      return {segBar:!!document.getElementById('segEndBar'), segTab:!!document.getElementById('segEndTab'),
+        swBeforeBar:before(sw,sb), barBeforeYard:before(sb,y), yBelow:(yr&&sr)?yr.top>=sr.bottom-1:null,
+        barBelowCard:(wr&&sr)?sr.top>=wr.bottom-1:null,
+        firstCardKids:Array.from(document.querySelector('#boardCard').querySelectorAll('#teams > *')).map(e=>e.id||e.className.split(' ')[0])};}""")
+    chk.add((not ed0["segBar"]) and (not ed0["segTab"]) and ed0["swBeforeBar"] and ed0["barBeforeYard"] and ed0["barBelowCard"] and ed0["yBelow"], G,
+            "편집 화면 — 중복 ✂ 분리 종료 아코디언 없음 · #sxBar 가 배차 카드(.seg2wrap) 바로 아래·야드카 위에 배치(야드카 맨 아래)", str(ed0)[:300])
     s.page.evaluate("()=>document.querySelector('#teams .sxteam .nmslot[data-sx2=\"1\"]').click()")
     s.page.wait_for_timeout(300)
     sh = s.page.evaluate("()=>({open:!document.getElementById('slotSheet').hidden, title:document.getElementById('slotTitle').textContent, puts:document.querySelectorAll('#slotBody [data-sx2put]').length, clears:document.querySelectorAll('#slotBody [data-sx2clear]').length})")
@@ -6039,8 +6202,8 @@ def main():
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
-            # ---------- 시나리오 G-2: ⚙️ 반장 설정 [시각 ▼] + [적용] UI ----------
-            G = "⑤ 반장 설정 [시각 ▼] UI"
+            # ---------- 시나리오 G-2: ⚙️ 설정의 옛 후발조 [시각 ▼] UI 제거 — 후발조 출근 시각 로직(applyLateTime)은 그대로 ----------
+            G = "⑤ 후발조 출근 시각 / 옛 갱수 지정 패널 제거 · applyLateTime 로직 그대로"
             scenario_state(lambda b: b.get("2026-12-20", {}).pop("g", None))
             s = Session(browser, port); s.view("2026-12-20", "day")
             s.page.evaluate("()=>document.getElementById('leadBtn').click()")
@@ -6048,31 +6211,24 @@ def main():
             ui = s.page.evaluate(
                 """()=>{
                   const sh=document.getElementById('leadSheet'); if(!sh||sh.hidden) return null;
-                  const sel=sh.querySelector('select.ltpick[data-lth]');
-                  if(!sel) return {no:true};
-                  return {opts:Array.from(sel.options).map(o=>o.value).filter(v=>v),
-                          cur:sel.value,
+                  return {gear:!!document.getElementById('leadGang'),
+                          lth:!!sh.querySelector('select.ltpick[data-lth]'),
                           apply:!!sh.querySelector('[data-ltapply]'),
-                          cancel:(sh.querySelector('[data-lt="x"]')||{}).textContent||'',
-                          auto:(sh.querySelector('[data-lt=""]')||{}).textContent||'',
+                          ltc:sh.querySelectorAll('[data-lt]').length,
                           closeBtn:(document.getElementById('leadSheetClose')||{}).textContent||''};
                 }""")
-            if chk.add(bool(ui) and not ui.get("no"), G, "⚙️ 반장 설정에 [시각 ▼] 선택 상자 있음", str(ui)[:120]):
-                chk.add(ui["opts"] == ["08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "01", "02", "03", "04", "05", "06"], G,
-                        "시각 선택지 = 08시~익일 06시 전체 23개", str(ui["opts"]))
-                chk.add(ui["cur"] == "21", G, "현재 적용 시각(ICT 자동 21:00)이 기본 선택", str(ui["cur"]))
-                chk.add(ui["apply"], G, "[적용] 버튼 있음")
-                chk.add("본선 취소" in ui["cancel"] and "자동" in ui["auto"], G, "[본선 취소(휴식)] · [↺ 자동(ICT)] 버튼 있음", str(ui)[:160])
-                chk.add("닫기" in ui["closeBtn"], G, "설정 시트 닫기 버튼 있음(⚙️ 설정 하나로 통합)", ui["closeBtn"])
-                # 22시 선택 → [적용] → 화면에 바로 22:00 반영 + L.board.lt 저장
-                s.page.evaluate("""()=>{const sel=document.querySelector('#leadSheet select.ltpick[data-lth]'); sel.value='22'; document.querySelector('#leadSheet [data-ltapply]').click();}""")
-                s.page.wait_for_timeout(500)
-                dg2 = daegi_text(s.page)
-                s.go("n1")
-                lt2 = sunlate_texts(s.page)
-                saved = s.page.evaluate("()=>{const s=DP.state(); return (s.L.board&&s.L.board['2026-12-20']&&s.L.board['2026-12-20'].lt)||null;}")
-                chk.add(saved == "22", G, "[적용] → board[2026-12-20].lt = 22 저장", str(saved))
-                chk.add("22:00" in dg2 and bool(lt2) and "22:00" in lt2[-1], G, "[적용] → [주] 야간출근대기 · [야·전] 구분선에 22:00 즉시 반영", dg2[:80] + " | " + (lt2[-1] if lt2 else ""))
+            chk.add(bool(ui) and (not ui["gear"]) and (not ui["lth"]) and (not ui["apply"]) and ui["ltc"] == 0 and "닫기" in ui["closeBtn"], G,
+                    "⚙️ 설정 — 옛 후발조 출근 시각 [시각 ▼]·[적용]·[본선 취소]·[자동(ICT)] 버튼 없음 · 닫기 버튼 있음", str(ui))
+            s.page.evaluate("()=>document.getElementById('leadSheetClose').click()")
+            s.page.wait_for_timeout(200)
+            s.page.evaluate("()=>{DP.lateSet('2026-12-20', '22');}")
+            s.page.wait_for_timeout(500)
+            dg2 = daegi_text(s.page)
+            s.go("n1")
+            lt2 = sunlate_texts(s.page)
+            saved = s.page.evaluate("()=>{const s=DP.state(); return (s.L.board&&s.L.board['2026-12-20']&&s.L.board['2026-12-20'].lt)||null;}")
+            chk.add(saved == "22", G, "후발조 출근 시각 22 적용(applyLateTime) → board[2026-12-20].lt = 22 저장", str(saved))
+            chk.add("22:00" in dg2 and bool(lt2) and "22:00" in lt2[-1], G, "[적용] → [주] 야간출근대기 · [야·전] 구분선에 22:00 즉시 반영", dg2[:80] + " | " + (lt2[-1] if lt2 else ""))
             chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
             s.close()
 
@@ -6515,24 +6671,20 @@ def main():
             s.page.wait_for_timeout(400)
             ui = s.page.evaluate("""()=>{
               const sh=document.getElementById('leadSheet'); if(!sh||sh.hidden) return null;
-              return {btns:Array.from(sh.querySelectorAll('[data-n2mode]')).map(b=>[b.getAttribute('data-n2mode'),b.classList.contains('on'),b.textContent.trim()]),
-                      note:(sh.querySelector('.n2note')||{}).textContent||''};
+              return {gear:!!document.getElementById('leadGang'), n2mode:sh.querySelectorAll('[data-n2mode]').length, n2reset:sh.querySelectorAll('[data-n2reset]').length, note:sh.querySelectorAll('.n2note').length};
             }""")
-            ok_ui = bool(ui) and [b[0] for b in ui["btns"]] == ["same", "chg"] and ui["btns"][0][2] == "전반과 동일" and ui["btns"][1][2] == "후반만 변경"
-            chk.add(ok_ui, G, "⚙️ 반장 설정 야간 후반 영역에 [전반과 동일] ↔ [후반만 변경] 스위치", str(ui)[:200])
-            chk.add(bool(ui) and ui["btns"][1][1] is True and ui["btns"][0][1] is False, G,
-                    "12/21은 [후반만 변경]이 켜짐", str(ui["btns"]) if ui else "")
-            chk.add(bool(ui) and "기본 세팅" in ui["note"], G, "후반만 변경 안내 = 기본 세팅(21시 순번·카운트·전날 자리 회피·14↔6 분리)", ui["note"][:80] if ui else "")
-            s.page.evaluate("()=>document.querySelector('#leadSheet [data-n2mode=\"same\"]').click()")
+            chk.add(bool(ui) and (not ui["gear"]) and ui["n2mode"] == 0 and ui["n2reset"] == 0 and ui["note"] == 0, G,
+                    "⚙️ 설정 — 옛 후반 배차 방식 스위치([전반과 동일]↔[후반만 변경])·안내문·후반 자동으로 다시 버튼 없음", str(ui))
+            s.page.evaluate("()=>{DP.nightSegModeSet('2026-12-21', 'same');}")
             s.page.wait_for_timeout(600)
             r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {mode:c.seg2.mode, tg:c.teams.map(t=>[t.no,t.a,t.b,t.gt]), s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[], n2:DP.board('2026-12-21').n2};}""")
-            chk.add(r["mode"] == "same" and r["n2"] == "same", G, "[전반과 동일] 클릭 → mode same · board.n2=same 저장", f"{r['mode']} {r['n2']}")
+            chk.add(r["mode"] == "same" and r["n2"] == "same", G, "[전반과 동일] 적용(applyNightSeg2Mode same) → mode same · board.n2=same 저장", f"{r['mode']} {r['n2']}")
             chk.add(teams_sig(tdict(r["tg"])) == teams_sig(tdict(r["s2"])) and not r["retire"], G,
                     "12/21 [전반과 동일] → 후반 배차 = 전반 4줄 12명 그대로 · 24시 퇴근 없음", f"전반={r['tg']} 후반={r['s2']} retire={r['retire']}")
-            s.page.evaluate("()=>document.querySelector('#leadSheet [data-n2mode=\"chg\"]').click()")
+            s.page.evaluate("()=>{DP.nightSegModeSet('2026-12-21', 'chg');}")
             s.page.wait_for_timeout(600)
             r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {mode:c.seg2.mode, s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[], n2:DP.board('2026-12-21').n2, next:DP.earlyInfo('2026-12-21').next};}""")
-            chk.add(r["mode"] == "chg" and r["n2"] == "chg", G, "[후반만 변경] 클릭 → mode chg · board.n2=chg 저장", f"{r['mode']} {r['n2']}")
+            chk.add(r["mode"] == "chg" and r["n2"] == "chg", G, "[후반만 변경] 적용(applyNightSeg2Mode chg) → mode chg · board.n2=chg 저장", f"{r['mode']} {r['n2']}")
             chk.add(len(r["s2"]) == 2 and sorted(r["retire"]) == [10, 11, 12, 13, 14, 16], G,
                     "12/21 [후반만 변경] → 기본 세팅으로 후반 2줄 6명 자동 생성(24시 10~14,16번 퇴근)", f"후반={r['s2']} retire={r['retire']}")
             chk.add(r["next"] == 17, G, "12/21 후반만 변경 → 다음 야간(12/22) 21시 순번 17번(21시 퇴근 8·9 · 24시 퇴근 10~14·16 다음 후반 배차 첫 순번)", str(r["next"]))
@@ -6564,15 +6716,11 @@ def main():
             chk.add(r["next"] == 14, G, "후반 1줄에 14번을 직접 넣은 뒤 교체해도 다음 야간 21시 순번은 후반 배차에 서는 첫 순번 14번(반장 수정 반영)", str(r["next"]))
             badge = s.page.evaluate("()=>{const e=document.querySelector('#teams .seg2head'); return e?e.innerText.replace(/\\s+/g,' ').trim():'';}")
             chk.add("반장 수정" in badge, G, "후반 헤더에 '반장 수정' 배지 표시", badge[:80])
-            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
-            s.page.wait_for_timeout(300)
-            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
-            s.page.wait_for_timeout(400)
-            s.page.evaluate("()=>{const b=document.querySelector('#leadSheet [data-n2reset]'); if(b) b.click();}")
+            s.page.evaluate("()=>{DP.nightSegModeSet('2026-12-21', 'chg');}")
             s.page.wait_for_timeout(600)
             r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const b=DP.board('2026-12-21'); return {s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), retire:c.seg2.retire||[], t2:b.t2||null, manual:!!c.seg2.t2manual};}""")
             chk.add((not r["manual"]) and (r["t2"] is None) and sorted(r["retire"]) == [10, 11, 12, 13, 14, 16], G,
-                    "[↺ 후반 자동으로 다시] → 후반 수동 자리 지우고 기본 세팅 자동 편성으로", f"후반={r['s2']} retire={r['retire']}")
+                    "[↺ 후반 자동으로 다시](applyNightSeg2Mode chg) → 후반 수동 자리 지우고 기본 세팅 자동 편성으로", f"후반={r['s2']} retire={r['retire']}")
             chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
             s.close()
 
@@ -6796,9 +6944,9 @@ def main():
                     "반장이 12/25 2갱 지정 → ICT 자동 3갱을 덮어쓰고 2갱 · 6명 출근 · 10명 휴무",
                     str({k: r25g[k] for k in ("gangs", "src", "manual", "offB", "working")})[:240])
             s.page.evaluate("()=>document.getElementById('leadBtn').click()"); s.page.wait_for_timeout(400)
-            lg = s.page.evaluate("()=>{const e=document.getElementById('leadGang'); return e?(e.innerText||'').replace(/\\s+/g,' ').trim():'';}")
-            chk.add("반장 지정 · 2갱" in lg and "자동(ICT)" in lg, G,
-                    "⚙️ 반장 설정 갱수 지정에 '반장 지정 · 2갱 · 출근 6명'과 자동(ICT) 버튼 표시", lg[:120])
+            lg = s.page.evaluate("()=>({gear:!!document.getElementById('leadGang'), txt:(document.getElementById('settingsSheet').innerText||'').replace(/\\s+/g,' ').trim()})")
+            chk.add((not lg["gear"]) and "갱수 지정" not in lg["txt"], G,
+                    "⚙️ 설정(공휴일 12/25) — 옛 🔧 갱수 지정 패널 없음 · 반장 지정 상태는 배차·근거 줄에 그대로", lg["txt"][:100])
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
@@ -6858,11 +7006,9 @@ def main():
                     "후반 박스가 없어도 야드카는 전반·21시 줄 밑(#yardHome)에 그대로 표시",
                     f"yardInBoard={sbx1['yardInBoard']} visible={sbx1['yardCardVisible']}")
             lg1 = lead_gang_html(s.page)
-            chk.add('data-ngang-seg="2" data-ngang="0"' in lg1 and ">24시 퇴근(0)<" in lg1
-                    and "후반 종료 시각 · 24시 전원 퇴근" in lg1, G,
-                    "⚙️ 반장 설정에는 후반 0갱 버튼(24시 퇴근(0))·후반 종료 시각 24시 전원 퇴근이 그대로 남아 있음",
-                    "ngang0=" + str('data-ngang-seg="2" data-ngang="0"' in lg1) + " label=" + str(">24시 퇴근(0)<" in lg1)
-                    + " end=" + str("후반 종료 시각 · 24시 전원 퇴근" in lg1))
+            g1chk = s.page.evaluate("()=>({gear:!!document.getElementById('leadGang'), ngang:document.querySelectorAll('#settingsSheet [data-ngang-seg]').length, early:!!document.getElementById('earlyStart')})")
+            chk.add((not g1chk["gear"]) and g1chk["ngang"] == 0 and g1chk["early"] and "21시 퇴근 시작 순번" in lg1, G,
+                    "⚙️ 설정 — 옛 🔧 갱수 지정 패널(후반 0갱 버튼 포함) 없음 · 🕘 21시 퇴근 시작 순번 작은 카드만", str(g1chk) + " | " + lg1[:60])
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             s.close()
 
@@ -6881,7 +7027,8 @@ def main():
             chk.add("이적 30개(+1시간)" in r["basis"] and "익일 00:20" in r["basis"] and "후반 01:00 종료" in r["basis"]
                     and "후반(01:00~01:00)" in r["basis"], G, "근거 줄 = 이적 30개(+1시간) → 익일 00:20 → 후반 01:00 종료", r["basis"][-240:])
             lg = lead_gang_html(s.page)
-            chk.add("후반 종료 시각 · 01:00 (자동)" in lg, G, "⚙️ 반장 설정 = 후반 종료 시각 01:00 (자동)", str("후반 종료 시각 · 01:00 (자동)" in lg))
+            g2chk = s.page.evaluate("()=>({gear:!!document.getElementById('leadGang'), early:!!document.getElementById('earlyStart')})")
+            chk.add((not g2chk["gear"]) and g2chk["early"], G, "⚙️ 설정 — 옛 후반 종료 시각 버튼 없음 · 🕘 21시 퇴근 시작 순번 카드만", str(g2chk))
             chk.add("자동(ICT) 계산과 달라도 현장 사정이 있으면" in r["basis"] and "수리" not in (lg + r["basis"]), G,
                     "자동 계산과 달라도 갱수·종료 시각·출퇴근 지정·이름 편집으로 덮어쓸 수 있다는 일반 안내(특정 사유 라벨 없음)",
                     str("자동(ICT) 계산과 달라도 현장 사정이 있으면" in r["basis"]))
@@ -6957,15 +7104,12 @@ def main():
                     "[야·후] 후반 0갱 → '🌙 24:00 전원 퇴근 (후반 배차 없음)' 안내 카드만 (배차·야드카 없음)", str(n2txt)[:180])
             s.go("n1")
             lg5 = lead_gang_html(s.page)
-            chk.add('data-ngang-seg="2" data-ngang="0"' in lg5 and ">24시 퇴근(0)<" in lg5, G,
-                    "⚙️ 반장 설정에 후반 0갱 버튼(24시 퇴근(0)) 유지", str('data-ngang-seg="2" data-ngang="0"' in lg5))
-            # 반장이 ⚙️ 반장 설정에서 후반 갱수를 3갱으로 수동 지정하면 [야·후] 페이지에 후반 배차가 나타난다
-            s.page.evaluate("()=>{document.getElementById('leadBtn').click();}")
-            s.page.wait_for_timeout(350)
-            s.page.evaluate("()=>{document.querySelector('#leadSheet [data-ngang-seg=\"2\"][data-ngang=\"3\"]').click();}")
+            g5chk = s.page.evaluate("()=>({gear:!!document.getElementById('leadGang'), ngang:document.querySelectorAll('#settingsSheet [data-ngang-seg]').length, early:!!document.getElementById('earlyStart')})")
+            chk.add((not g5chk["gear"]) and g5chk["ngang"] == 0 and g5chk["early"], G,
+                    "⚙️ 설정 — 옛 갱수 지정 패널 없음 · 🕘 21시 퇴근 시작 순번 카드만", str(g5chk))
+            # 반장이 후반 갱수를 3갱으로 수동 지정하면(로직 그대로) [야·후] 페이지에 후반 배차가 나타난다
+            s.page.evaluate("()=>{DP.nightGangSet('2026-12-21', 2, 3);}")
             s.page.wait_for_timeout(700)
-            s.page.evaluate("()=>{const c=document.getElementById('leadSheetClose'); if(c) c.click();}")
-            s.page.wait_for_timeout(250)
             r5b = night_js(s.page, "2026-12-21")
             s.go("n2")
             sbx5b = seg2_box_state(s.page)
@@ -7015,10 +7159,9 @@ def main():
             chk.add(n2r == "🌙 24:00 전원 퇴근 (후반 배차 없음)", G, "[야·후] 야간 후반 0갱 → 24:00 전원 퇴근 안내 카드", n2r)
             chk.add(not s.errs, G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
             lg = lead_gang_html(s.page)
-            chk.add("야간 전반 끝나는 시간 · 21:00" in lg and "야간 후반 끝나는 시간 · 자동" in lg, G,
-                    "⚙️ 반장 설정 = 야간 전반 끝나는 시간 21:00 (자동) · 야간 후반 자동", str("야간 전반 끝나는 시간 · 21:00" in lg) + " / " + str("야간 후반 끝나는 시간 · 자동" in lg))
-            chk.add("자동(ICT) 계산과 달라도 현장 사정이 있으면" in lg and "수리" not in lg, G,
-                    "구간별 갱수·끝나는 시간·출퇴근 지정·이름 편집으로 덮어쓸 수 있다는 일반 안내(수리 라벨 없음)", str("자동(ICT) 계산과 달라도 현장 사정이 있으면" in lg))
+            g6chk = s.page.evaluate("()=>({gear:!!document.getElementById('leadGang'), sgang:document.querySelectorAll('#settingsSheet [data-sgang]').length, earlyHidden:!!(document.getElementById('earlySetCard')||{}).hidden, txt:(document.getElementById('settingsSheet').innerText||'').replace(/\\s+/g,' ').trim()})")
+            chk.add((not g6chk["gear"]) and g6chk["sgang"] == 0 and g6chk["earlyHidden"], G,
+                    "⚙️ 설정(주간조 일요일) — 옛 일요일 갱수 버튼·끝나는 시간 버튼 없음 · 21시 카드도 숨김", str({k: g6chk[k] for k in ("gear", "sgang", "earlyHidden")}))
             s.close()
 
             # ---------- N-7: 주간조 일요일 estDone 다음날 01:30 → 야간 후반까지 → 야간 전반 3갱 · 야간 후반 2갱 · 02:00 종료 ----------
