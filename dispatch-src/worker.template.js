@@ -336,7 +336,7 @@ function cleanSX(v) {
   });
   return out;
 }
-/* ✂ 분리 종료 구분선(board[iso].se · se2) — {k:'r'|'s', n:1..12, t:'HH:MM', m?:메모} */
+/* ✂ 분리 종료 구분선(board[iso].se · se2) — {k:'r'|'s', n:0..12, t:'HH:MM', m?:메모} · n=0 은 맨 위(첫 줄 앞) */
 function cleanSE(v) {
   if (!Array.isArray(v)) return [];
   const out = [], seen = {};
@@ -344,14 +344,14 @@ function cleanSE(v) {
     if (!x || typeof x !== 'object') return;
     const k = (x.k === 's') ? 's' : 'r';
     const n = Math.round(+x.n);
-    if (!(n >= 1 && n <= 12)) return;
+    if (!(n >= 0 && n <= 12)) return;
     const mm = /^(\d{1,2}):(\d{2})$/.exec(String(x.t == null ? '' : x.t).trim());
     if (!mm) return;
     const hh = Math.round(+mm[1]), mi = Math.round(+mm[2]);
     if (!(hh >= 0 && hh <= 23) || !(mi >= 0 && mi <= 59)) return;
     const key = k + ':' + n; if (seen[key]) return; seen[key] = 1;
     const e = { k: k, n: n, t: (hh < 10 ? '0' : '') + hh + ':' + (mi < 10 ? '0' : '') + mi };
-    const m = (typeof x.m === 'string') ? x.m.replace(/\s+/g, ' ').trim().slice(0, 24) : '';
+    const m = (typeof x.m === 'string') ? x.m.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
     if (m) e.m = m;
     out.push(e);
   });
