@@ -161,10 +161,11 @@ function pickState(d) {
  *  board[iso].g = "n0"|"n2"|"n3"|"n4"  ← 야간 평일 반장 갱수 지정(전·후반 같은 값)
  *  board[iso].g = "na-2"|"n0-3"|"n4-a"…  ← 야간 전반-후반 갱수를 따로 지정(a = 그 구간 자동(ICT))
  *  g만 있는 날은 t를 넣지 않으므로 배차 자동 편성에 영향을 주지 않는다. */
-/* 야간 갱수 코드 검사 — 앞이 전반(19~24시: a·0·2·3·4) · 뒤가 후반(24시~07시: a·0·2·3·4·5) */
+/* 야간 갱수 코드 검사 — 앞이 전반(19~24시: a·0·2·3·4·e) · 뒤가 후반(24시~07시: a·0·2·3·4·5·e)
+ *  🦅 e = 독수리만(배차 줄 0줄 + 단독 칸 sx2) — 2026-12-23 추가 */
 function nightGVal(raw) {
   if (typeof raw !== 'string') return null;
-  const m = /^n(a|[0-5])(?:-(a|[0-5]))?$/.exec(raw);
+  const m = /^n(a|[0-5]|e)(?:-(a|[0-5]|e))?$/.exec(raw);
   if (!m) return null;
   const a = m[1];
   if (a === '5') return null;                 /* 전반은 4갱(4~5갱)까지만 */
@@ -176,6 +177,7 @@ function sunGVal(raw) {
   return /^s(a|[0-6])(?:-(a|[0-6])){3}$/.test(raw) ? raw : null;
 }
 function gangCodeVal(raw) {
+  if (raw === 'e') return 'e';                /* 🦅 독수리만(휴일·일요일 주간) */
   return nightGVal(raw) || sunGVal(raw);
 }
 /* 후발조 출근 시각 지정(board[iso].lt) — "08"~"24" · "01"~"06"(두 자리 시) · "x"(본선 취소 · 후발조 휴식) */
@@ -1524,14 +1526,15 @@ function ictSunAutoEndsS(iso, ict) {
 }
 function nightCodeReadS(v) {
   if (typeof v !== 'string') return null;
-  const m = /^n(a|[0-5])(?:-(a|[0-5]))?$/.exec(v);
+  const m = /^n(a|[0-5]|e)(?:-(a|[0-5]|e))?$/.exec(v);
   if (!m) return null;
   if (m[1] === '5') return null;
-  const cv = function (x) { return (x === 'a') ? null : +x; };
+  const cv = function (x) { return (x === 'a') ? null : (x === 'e' ? 'e' : +x); };
   return { f: cv(m[1]), b: cv(m[2] === undefined ? m[1] : m[2]) };
 }
 function nightSegLabelS(g, seg2) {
   const s = String(g);
+  if (s === 'e') return '독수리만';
   if (!seg2) return s === '0' ? '본선없음(0갱)' : (s === '2' ? '2갱' : (s === '3' ? '3갱' : (s === '4' ? '4~5갱' : '')));
   return s === '0' ? '24시 전원 퇴근(0갱)' : (s === '2' ? '2갱(6명)' : (s === '3' ? '3갱(9명)' : (s === '4' ? '4갱(12명)' : (s === '5' ? '5갱(15명)' : ''))));
 }
@@ -1576,6 +1579,7 @@ async function nightInfoServer(env, iso) {
   const seg = function (i) {
     const seg2 = i === 1;
     const pick = nc ? (seg2 ? nc.b : nc.f) : null;
+    if (pick === 'e') return { g: 0, src: 'foreman', known: true, eagle: true };   /* 🦅 독수리만 */
     if (pick !== null && pick !== undefined) return { g: pick, src: 'foreman', known: true };
     if (cover) {
       const vs = ictVesselsEffIn(ict, wins[i]);
@@ -1586,9 +1590,10 @@ async function nightInfoServer(env, iso) {
   };
   const s1 = seg(0), s2 = seg(1);
   const src = (s1.src === s2.src) ? s1.src : ((s1.src === 'foreman' || s2.src === 'foreman') ? 'foreman' : 'mixed');
-  const endH = s2.g > 0 ? nightEndEffS(rec, ne) : null;
+  const eagle2 = !!s2.eagle;
+  const endH = (s2.g > 0 || eagle2) ? nightEndEffS(rec, ne) : null;
   const solo = s2.g > 0 && nightSoloRuleS(iso, endH, true);
-  return { g1: s1.g, g2: s2.g, src: src, known: (s1.known && s2.known), n1: s1.n, n2: s2.n, ict: !!ict, end: ne, endH: endH, solo: solo };
+  return { g1: s1.g, g2: s2.g, src: src, known: (s1.known && s2.known), n1: s1.n, n2: s2.n, ict: !!ict, end: ne, endH: endH, solo: solo, eagle2: eagle2 };
 }
 async function fetchLeaveStateRaw(env) {
   const init = { headers: { accept: 'application/json' }, cf: { cacheTtl: 0 } };
@@ -1842,6 +1847,7 @@ function lsNightRestWantS(iso, ict, state, rec) {
   const ne = cover ? ictNightEndCalc(iso, ict, false) : null;   /* 공휴일·토요일 밤 = 이적 없음 */
   const seg = function (i) {
     const pick = nc ? (i === 1 ? nc.b : nc.f) : null;
+    if (pick === 'e') return { g: 0, src: 'foreman', eagle: true };
     if (pick !== null && pick !== undefined) return { g: pick, src: 'foreman' };
     if (cover) return { g: i === 1 ? ne.g2 : ne.g1, src: 'ict' };
     if (cal !== '') return { g: +cal, src: 'cal' };
@@ -1849,7 +1855,7 @@ function lsNightRestWantS(iso, ict, state, rec) {
   };
   const s1 = seg(0), s2 = seg(1);
   const g = (nc && s1.src === 'foreman') ? s1.g : Math.max(s1.g, s2.g);
-  return { want: g, src: (s1.src === s2.src) ? s1.src : 'mixed', g1: s1.g, g2: s2.g };
+  return { want: g, src: (s1.src === s2.src) ? s1.src : 'mixed', g1: s1.g, g2: s2.g, eagle2: !!s2.eagle };
 }
 /* 그 날 휴일 순번 휴무(offB) — 앱 wePlanDay(iso, p, r) 의 교대조 1~17번 몫과 같은 계산.
  *  manualAssign = 반장이 직접 지정한 휴무(우리가 자동으로 쓴 값은 빼고 넘긴다). */
@@ -1866,7 +1872,8 @@ async function lsPlanRestOff(env, iso, p, state, ict, boardMap, manualAssign) {
   const gv = rec ? boardGangVal(rec) : null;
   const gNum = (typeof gv === 'number') ? Math.round(gv) : null;
   let want = null;
-  if (sh === 'day' && dow === 0 && !hol) {
+  if (gv === 'e') want = 0;                         /* 🦅 독수리만 — 갱수 0줄(단독 칸만) */
+  else if (sh === 'day' && dow === 0 && !hol) {
     const si = await sunInfoServer(env, iso);      /* 주간조 일요일 4구간 — 반장 지정(코드·숫자·취소) 포함 */
     want = si ? (si.maxPre != null ? si.maxPre : si.maxG) : ((gNum !== null) ? gNum : weAutoGangsS(iso, ict).gangs);
   } else if (gNum !== null) {
@@ -2170,16 +2177,19 @@ function nightRestGangsS(iso, ict, state, rec) {
   if (!(cal === '0' || cal === '2' || cal === '3' || cal === '4')) cal = '';
   const cover = !!(ict && ictNightCovers(iso, ict));
   const ne = cover ? ictNightEndCalc(iso, ict, false) : null;
-  let g1, g2, src;
+  if (gv === 'e') return { g1: 0, g2: 0, want: 0, src: 'foreman', end: ne, eagle2: true };   /* 🦅 독수리만(휴일 메인 페이지) */
+  let g1, g2, src, eagle2 = false;
   if (numG !== null) { g1 = numG; g2 = numG; src = 'foreman'; }
   else if (nc) {
-    g1 = (nc.f !== null && nc.f !== undefined) ? nc.f : (cover ? ne.g1 : (cal !== '' ? +cal : 4));
-    g2 = (nc.b !== null && nc.b !== undefined) ? nc.b : (cover ? ne.g2 : (cal !== '' ? +cal : 4));
+    const eb = (nc.b === 'e');
+    eagle2 = eb;
+    g1 = (nc.f !== null && nc.f !== undefined && nc.f !== 'e') ? nc.f : (cover ? ne.g1 : (cal !== '' ? +cal : 4));
+    g2 = eb ? 0 : ((nc.b !== null && nc.b !== undefined) ? nc.b : (cover ? ne.g2 : (cal !== '' ? +cal : 4)));
     src = 'foreman';
   } else if (cal !== '') { g1 = +cal; g2 = +cal; src = 'cal'; }
   else if (cover) { g1 = ne.g1; g2 = ne.g2; src = 'ict'; }
   else { g1 = 4; g2 = 4; src = 'default'; }
-  return { g1: g1, g2: g2, want: (nc && nc.f !== null && nc.f !== undefined) ? g1 : Math.max(g1, g2), src: src, end: ne };
+  return { g1: g1, g2: g2, want: (eagle2 ? g1 : ((nc && nc.f !== null && nc.f !== undefined) ? g1 : Math.max(g1, g2))), src: src, end: ne, eagle2: eagle2 };
 }
 /* 야간조 출근일(토·공휴일 야간) 후반 종료 시각 — 공휴일은 반장 지정 te[0] → 자동 e(2~7시) → 07:00, 토요일 야간은 e → 자동 e → 07:00 (앱 nightRestEndH 와 같은 규칙) */
 function nightRestEndHS(iso, rec, nr, state) {
@@ -2204,9 +2214,10 @@ function nightEndNoteS(ne, useShift) {
   s += ne.seg2 ? (' · 후반 ' + p2s(ne.e) + ':00 종료') : ' · 24시 전원 퇴근(후반 없음)';
   return s;
 }
-function nightSegsTxtS(g1, g2, e, solo) {
+function nightSegsTxtS(g1, g2, e, solo, eagle2) {
   return '전반 ' + nightSegLabelS(g1, false) + ' · ' +
-    (g2 > 0 ? ('후반 ' + (solo ? nightSeg2SoloTxtS(g2, e) : (nightSegLabelS(g2, true) + ' · 교대 배차' + (e ? (' · ' + p2s(e) + '시 종료') : '')))) : '24시 전원 퇴근(후반 없음)');
+    (eagle2 ? '후반 🦅 독수리(1인 1장비 단독) 배차' :
+      (g2 > 0 ? ('후반 ' + (solo ? nightSeg2SoloTxtS(g2, e) : (nightSegLabelS(g2, true) + ' · 교대 배차' + (e ? (' · ' + p2s(e) + '시 종료') : '')))) : '24시 전원 퇴근(후반 없음)'));
 }
 async function pushMsg2200(env, today) {
   const st = await readBoard(env);
@@ -2218,6 +2229,14 @@ async function pushMsg2200(env, today) {
     const ne = ni.end || null;
     const eh = nightEndEffS(rec, ne);
     const note = nightEndNoteS(ne, true);
+    if (ni.eagle2) {
+      return {
+        title: '\u{1F319} 야간 후반 독수리 배차 있어요',
+        body: (dateTxt + '01:00~' + p2s(eh) + ':00 야간 후반 독수리(1인 1장비 단독) 배차 — 배차 줄 없이 단독 칸만.' +
+          (note ? (' (' + note + ')') : '') + ' 눌러서 후반 줄을 확인하세요.').slice(0, 230),
+        url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'high'
+      };
+    }
     if (ni.g2 > 0) {
       const solo = !!ni.solo || nightSoloRuleS(today, eh, true);
       const desc = solo ? nightSeg2DescS(ni.g2, eh, true) : (nightSeg2DescS(ni.g2, eh, false) + ' · ' + eh + '시 종료');
@@ -2243,6 +2262,14 @@ async function pushMsg2200(env, today) {
     const nr = nightRestGangsS(today, ict, state, rec);
     const eh = nightRestEndHS(today, rec, nr, state);
     const note = nightEndNoteS(nr.end, false);
+    if (nr.eagle2) {
+      return {
+        title: '\u{1F319} 야간 후반 독수리 배차 있어요',
+        body: (dateTxt + '01:00~' + p2s(eh) + ':00 야간 후반 독수리(1인 1장비 단독) 배차 — 배차 줄 없이 단독 칸만.' +
+          (note ? (' (' + note + ')') : '') + ' 눌러서 확인하세요.').slice(0, 230),
+        url: '/?d=' + today + '&p=n2', tag: PUSH_TAG, urgency: 'high'
+      };
+    }
     if (nr.g2 > 0) {
       const solo = nightSoloRuleS(today, eh, false);
       const desc = solo ? nightSeg2DescS(nr.g2, eh, true) : (nightSeg2DescS(nr.g2, eh, false) + ' · ' + eh + '시 종료');
@@ -2294,9 +2321,9 @@ async function pushMsg1400(env, today, target) {
   if (ni) {
     const ne = ni.end || null;
     const rec = (st.board || {})[target] || null;
-    const eh = ni.g2 > 0 ? nightEndEffS(rec, ne) : null;
+    const eh = (ni.g2 > 0 || ni.eagle2) ? nightEndEffS(rec, ne) : null;
     const note = nightEndNoteS(ne, true);
-    body = dateTxt + '야간 배차 — ' + nightSegsTxtS(ni.g1, ni.g2, eh, ni.solo) + '. ' + (note ? (note + '. ') : '') + '눌러서 확인하세요.';
+    body = dateTxt + '야간 배차 — ' + nightSegsTxtS(ni.g1, ni.g2, eh, ni.solo, ni.eagle2) + '. ' + (note ? (note + '. ') : '') + '눌러서 확인하세요.';
     if (!isTomorrow) title = '\u{1F4CB} 오늘 야간 배차표 확인';
     else title = '\u{1F4CB} 내일 야간 배차표 확인';
     return { title: title, body: body.slice(0, 240), url: '/?d=' + target + '&p=n1', tag: PUSH_TAG, urgency: 'normal' };
@@ -2307,12 +2334,12 @@ async function pushMsg1400(env, today, target) {
   async function nightRestMsg() {
     const rec = (st.board || {})[target] || null;
     const nr = nightRestGangsS(target, ict, state, rec);
-    const eh = nr.g2 > 0 ? nightRestEndHS(target, rec, nr, state) : null;
+    const eh = (nr.g2 > 0 || nr.eagle2) ? nightRestEndHS(target, rec, nr, state) : null;
     const note = nightEndNoteS(nr.end, false);
     const nrSolo = nr.g2 > 0 && nightSoloRuleS(target, eh, false);
     return {
       title: isTomorrow ? '\u{1F4CB} 내일 야간 배차표 확인' : '\u{1F4CB} 오늘 야간 배차표 확인',
-      body: (dateTxt + '야간 배차(야간조 출근일) — ' + nightSegsTxtS(nr.g1, nr.g2, eh, nrSolo) + '. ' + (note ? (note + '. ') : '') + '눌러서 확인하세요.').slice(0, 240),
+      body: (dateTxt + '야간 배차(야간조 출근일) — ' + nightSegsTxtS(nr.g1, nr.g2, eh, nrSolo, nr.eagle2) + '. ' + (note ? (note + '. ') : '') + '눌러서 확인하세요.').slice(0, 240),
       url: '/?d=' + target + '&p=n1', tag: PUSH_TAG, urgency: 'normal'
     };
   }
@@ -2466,10 +2493,10 @@ function ictNightAmbig(out, iso, ne, rec, autoInfo, plannedAmb) {
     const nc = nightCodeReadS(rec.g);
     const gNum = (typeof rec.g === 'number' && rec.g >= 0 && rec.g <= 6) ? Math.round(rec.g) : null;
     const mf = nc ? nc.f : gNum, mb = nc ? nc.b : gNum;
-    if (mf !== null && mf !== undefined && +mf !== +autoInfo.g1) {
+    if (mf !== null && mf !== undefined && mf !== 'e' && +mf !== +autoInfo.g1) {
       out.ambiguous.push('반장 지정 전반 ' + mf + '갱이 ICT 자동 전반 ' + autoInfo.g1 + '갱과 달라요');
     }
-    if (mb !== null && mb !== undefined && +mb !== +autoInfo.g2) {
+    if (mb !== null && mb !== undefined && mb !== 'e' && +mb !== +autoInfo.g2) {
       out.ambiguous.push('반장 지정 후반 ' + mb + '갱이 ICT 자동 후반 ' + autoInfo.g2 + '갱과 달라요');
     }
     if (rec.e != null) {
@@ -2526,11 +2553,11 @@ async function dispatchCheck(env, slot, opts) {
       out.kind = 'night';
       const ne = ni.end || null;
       const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
-      const eh = ni.g2 > 0 ? nightEndEffS(rec, ne) : null;
+      const eh = (ni.g2 > 0 || ni.eagle2) ? nightEndEffS(rec, ne) : null;
       const nSolo = ni.g2 > 0 && nightSoloRuleS(target, eh, true);
-      out.result = { g1: ni.g1, g2: ni.g2, endHour: eh, solo: nSolo, soloPeople: nSolo ? 2 * ni.g2 : null, manual: { g: (rec && rec.g != null) ? rec.g : null, e: manE } };
+      out.result = { g1: ni.g1, g2: ni.g2, endHour: eh, solo: nSolo, soloPeople: nSolo ? 2 * ni.g2 : null, eagle2: !!ni.eagle2, manual: { g: (rec && rec.g != null) ? rec.g : null, e: manE } };
       out.analysis = ictNightSlim(ne);
-      out.summary = dateTxtS(target) + '야간 배차 — ' + nightSegsTxtS(ni.g1, ni.g2, eh, nSolo) + ' · ' + nightEndNoteS(ne, true);
+      out.summary = dateTxtS(target) + '야간 배차 — ' + nightSegsTxtS(ni.g1, ni.g2, eh, nSolo, ni.eagle2) + ' · ' + nightEndNoteS(ne, true);
       ictNightAmbig(out, target, ne, rec, { g1: ne ? ne.g1 : 0, g2: ne ? ne.g2 : 0, seg2: ne ? ne.seg2 : false, e: ne ? ne.e : null });
       ictEstVsSchedAmb(out, target, ict, ictNightWinS(target));
       out.message = await pushMsgFor(env, '1400', today, target);
@@ -2539,11 +2566,11 @@ async function dispatchCheck(env, slot, opts) {
     if (shiftOfS(target) === 'night' && dowOfS(target) !== 0 && (dowOfS(target) === 6 || isHolS(target, state))) {
       out.kind = 'night_rest';
       const nr = nightRestGangsS(target, ict, state, rec);
-      const eh = nr.g2 > 0 ? nightRestEndHS(target, rec, nr, state) : null;
+      const eh = (nr.g2 > 0 || nr.eagle2) ? nightRestEndHS(target, rec, nr, state) : null;
       const nrSolo = nr.g2 > 0 && nightSoloRuleS(target, eh, false);
-      out.result = { g1: nr.g1, g2: nr.g2, endHour: eh, src: nr.src, solo: nrSolo, soloPeople: nrSolo ? 2 * nr.g2 : null };
+      out.result = { g1: nr.g1, g2: nr.g2, endHour: eh, src: nr.src, solo: nrSolo, soloPeople: nrSolo ? 2 * nr.g2 : null, eagle2: !!nr.eagle2 };
       out.analysis = ictNightSlim(nr.end);
-      out.summary = dateTxtS(target) + '야간(야간조 출근일) 배차 — ' + nightSegsTxtS(nr.g1, nr.g2, eh, nrSolo) + ' · ' + nightEndNoteS(nr.end, false);
+      out.summary = dateTxtS(target) + '야간(야간조 출근일) 배차 — ' + nightSegsTxtS(nr.g1, nr.g2, eh, nrSolo, nr.eagle2) + ' · ' + nightEndNoteS(nr.end, false);
       ictNightAmbig(out, target, nr.end, rec, { g1: nr.end ? nr.end.g1 : 0, g2: nr.end ? nr.end.g2 : 0, seg2: nr.end ? nr.end.seg2 : false, e: nr.end ? nr.end.e : null });
       ictEstVsSchedAmb(out, target, ict, ictNightWinS(target));
       out.message = await pushMsgFor(env, '1400', today, target);
@@ -2589,11 +2616,11 @@ async function dispatchCheck(env, slot, opts) {
     out.kind = 'night';
     const ne = ni.end || null;
     const manE = (rec && Math.round(+rec.e) >= 1 && Math.round(+rec.e) <= 7) ? Math.round(+rec.e) : null;
-    const eh = ni.g2 > 0 ? nightEndEffS(rec, ne) : null;
+    const eh = (ni.g2 > 0 || ni.eagle2) ? nightEndEffS(rec, ne) : null;
     const nSolo = ni.g2 > 0 && nightSoloRuleS(today, eh, true);
-    out.result = { g1: ni.g1, g2: ni.g2, endHour: eh, secondHalf: ni.g2 > 0, solo: nSolo, soloPeople: nSolo ? 2 * ni.g2 : null };
+    out.result = { g1: ni.g1, g2: ni.g2, endHour: eh, secondHalf: (ni.g2 > 0 || !!ni.eagle2), eagle2: !!ni.eagle2, solo: nSolo, soloPeople: nSolo ? 2 * ni.g2 : null };
     out.analysis = ictNightSlim(ne);
-    out.summary = dateTxtS(today) + (ni.g2 > 0 ? ('야간 후반 배차 — 01:00~' + p2s(eh) + ':00 · ' + nightSeg2DescS(ni.g2, eh, nSolo) + (nSolo ? '' : (' · ' + p2s(eh) + '시 종료'))) : '야간 후반 배차 없음 — 전원 24:00 퇴근(전반 ' + nightSegLabelS(ni.g1, false) + '만 편성)') + ' · ' + nightEndNoteS(ne, true);
+    out.summary = dateTxtS(today) + (ni.eagle2 ? ('야간 후반 독수리 배차 — 01:00~' + p2s(eh) + ':00 · 🦅 독수리(1인 1장비 단독) 배차') : (ni.g2 > 0 ? ('야간 후반 배차 — 01:00~' + p2s(eh) + ':00 · ' + nightSeg2DescS(ni.g2, eh, nSolo) + (nSolo ? '' : (' · ' + p2s(eh) + '시 종료'))) : '야간 후반 배차 없음 — 전원 24:00 퇴근(전반 ' + nightSegLabelS(ni.g1, false) + '만 편성)')) + ' · ' + nightEndNoteS(ne, true);
     ictNightAmbig(out, today, ne, rec, { g1: ne ? ne.g1 : 0, g2: ne ? ne.g2 : 0, seg2: ne ? ne.seg2 : false, e: ne ? ne.e : null }, true);
     ictEstVsSchedAmb(out, today, ict, ictNightWinS(today));
     out.message = await pushMsgFor(env, '2200', today, today);
@@ -2602,11 +2629,11 @@ async function dispatchCheck(env, slot, opts) {
   if (shiftOfS(today) === 'night' && (dowOfS(today) === 6 || isHolS(today, state))) {
     out.kind = 'night_rest';
     const nr = nightRestGangsS(today, ict, state, rec);
-    const eh = nr.g2 > 0 ? nightRestEndHS(today, rec, nr, state) : null;
+    const eh = (nr.g2 > 0 || nr.eagle2) ? nightRestEndHS(today, rec, nr, state) : null;
     const nrSolo = nr.g2 > 0 && nightSoloRuleS(today, eh, false);
-    out.result = { g1: nr.g1, g2: nr.g2, endHour: eh, secondHalf: nr.g2 > 0, src: nr.src, solo: nrSolo, soloPeople: nrSolo ? 2 * nr.g2 : null };
+    out.result = { g1: nr.g1, g2: nr.g2, endHour: eh, secondHalf: (nr.g2 > 0 || !!nr.eagle2), eagle2: !!nr.eagle2, src: nr.src, solo: nrSolo, soloPeople: nrSolo ? 2 * nr.g2 : null };
     out.analysis = ictNightSlim(nr.end);
-    out.summary = dateTxtS(today) + (nr.g2 > 0 ? ('야간 후반 배차 — 01:00~' + p2s(eh) + ':00 · ' + nightSeg2DescS(nr.g2, eh, nrSolo) + (nrSolo ? '' : (' · ' + p2s(eh) + '시 종료'))) : '야간 후반 배차 없음 — 전원 24:00 퇴근') + ' · ' + nightEndNoteS(nr.end, false);
+    out.summary = dateTxtS(today) + (nr.eagle2 ? ('야간 후반 독수리 배차 — 01:00~' + p2s(eh) + ':00 · 🦅 독수리(1인 1장비 단독) 배차') : (nr.g2 > 0 ? ('야간 후반 배차 — 01:00~' + p2s(eh) + ':00 · ' + nightSeg2DescS(nr.g2, eh, nrSolo) + (nrSolo ? '' : (' · ' + p2s(eh) + '시 종료'))) : '야간 후반 배차 없음 — 전원 24:00 퇴근')) + ' · ' + nightEndNoteS(nr.end, false);
     ictNightAmbig(out, today, nr.end, rec, { g1: nr.end ? nr.end.g1 : 0, g2: nr.end ? nr.end.g2 : 0, seg2: nr.end ? nr.end.seg2 : false, e: nr.end ? nr.end.e : null }, true);
     ictEstVsSchedAmb(out, today, ict, ictNightWinS(today));
     out.message = await pushMsgFor(env, '2200', today, today);
