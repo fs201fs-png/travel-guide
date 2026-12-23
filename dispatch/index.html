@@ -1215,8 +1215,21 @@
     .chgbox.yard li{color:#c5f5ee}
   }
 
-  /* ---------- 반장 전용 — 반장 PIN 인증 기기에서만 보인다 ---------- */
+  /* ---------- 반장 전용 — 반장 화면(인증된 1·8·9번 기기의 [반장] 탭)에서만 보인다 ---------- */
   body:not(.islead) .leadonly{display:none!important}
+  /* ---------- 🔐 [반장] / [← 메인] 탭 — 배차표 글자 바로 오른쪽, 인증된 1·8·9번 기기에서만 보인다 ---------- */
+  .leadtab{flex:0 0 auto;min-height:28px;padding:0 8px;margin-left:2px;border-radius:9px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:#5b21b6;font-family:inherit;font-size:11.5px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;line-height:1}
+  .leadtab.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+  .leadtab[hidden]{display:none!important}
+  .leadtab:active{transform:scale(.96)}
+  /* 내 번호 · 비밀번호 인증 (⚙️ 설정 → 🔐 번호 인증 시트) */
+  .authwho{font-size:13px;font-weight:900;color:#1e293b;margin:2px 0 6px}
+  .authgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:188px;overflow:auto;padding:2px}
+  .authpick{min-height:40px;padding:0 4px;border-radius:10px;border:1.5px solid #cfd9e8;background:#fff;color:#1e293b;font-family:inherit;font-size:12.5px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .authpick.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+  .authpick:active{transform:scale(.97)}
+  .pwresetconfirm{margin-top:8px;padding:10px;border-radius:12px;background:#fff7ed;border:1.5px solid #fcd34d}
+  #pwSheet .pininput + .pininput{margin-top:6px}
   .lockbtn{flex:0 0 auto;width:32px;height:32px;padding:0;border-radius:9px;background:transparent;border:1px solid #dfe3ea;color:#a8b0bd;font-size:13px;line-height:1}
   .lockbtn.on{border-color:#f0b429;color:#a06a00;background:#fff8e1}
   /* ---------- 앱 알림(웹 푸시) ---------- */
@@ -1254,6 +1267,12 @@
     .pushnote b{color:#e5e9f0}
     .pusherr{background:#2a1517;border-color:#6b2b2b;color:#ffb4ab}
     .lockbtn{border-color:#26303f;color:#5b6879}
+    .leadtab{border-color:#6d28d9;background:#1e1636;color:#e9d5ff}
+    .leadtab.on{background:#7c3aed;border-color:#8b5cf6;color:#fff}
+    .authwho{color:#e5e9f0}
+    .authpick{background:#1c2737;border-color:#3a4a63;color:#e5e9f0}
+    .authpick.on{background:#7c3aed;border-color:#8b5cf6;color:#fff}
+    .pwresetconfirm{background:#2a2410;border-color:#8a6a12}
     .setmoderow .modebtn{background:#152238;border-color:#2f4670;color:#c7d5f2}
     .setmoderow .modebtn.lock{background:#2a1517;border-color:#6b2b2b;color:#ffb4ab}
     #leadSetCard .settitle{color:#d6c2ff}
@@ -1341,7 +1360,7 @@
   <!-- 배차표 6줄(자리 1·2·3번) — 주 화면 -->
   <section class="card" id="boardCard">
     <div class="sechead boardhead" id="boardHead">
-      <span class="bh-left"><span>배차표</span><span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><span class="tag preview leadonly" id="leadPrevTag" hidden>🔓 반장 미리보기</span><button type="button" class="leadonly" id="editModeBtn" hidden aria-pressed="false" aria-label="고정 또는 수정 모드 전환">🔒 고정</button></span>
+      <span class="bh-left"><span>배차표</span><button type="button" class="leadtab" id="leadTabBtn" hidden aria-label="반장 화면">반장</button><span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><span class="tag preview leadonly" id="leadPrevTag" hidden>🔓 반장 미리보기</span><button type="button" class="leadonly" id="editModeBtn" hidden aria-pressed="false" aria-label="고정 또는 수정 모드 전환">🔒 고정</button></span>
       <!-- ✏️ 수정 바로 오른쪽 — 갱수 · 21시 · 종료 위아래 ↕ 스크롤 선택기 (편집 ON 일 때만 보임) -->
       <span class="wheels" id="wheelBox" role="group" aria-label="갱수 · 21시 퇴근 · 종료 시각 선택" hidden></span>
       <span class="secsub" id="teamSub"></span>
@@ -1482,14 +1501,24 @@
       <button type="button" class="setx" id="settingsX" aria-label="설정 닫기">✕</button>
     </div>
     <div class="setscroll" id="settingsScroll">
-      <!-- 내 번호 · 내 자리 · 반장 인증 -->
+      <!-- 내 번호 · 내 자리 · 🔐 번호 비밀번호 인증 -->
       <section class="card setcard" id="setMeCard">
-        <div class="settitle">내 번호 · 내 자리</div>
+        <div class="settitle">내 번호 · 인증</div>
         <div class="summe"><span id="meName">내 자리</span><span class="badge" id="meBadge">—</span><button type="button" class="mynobtn" id="myNoBtn" aria-label="내 번호 변경">✏️ 내 번호</button></div>
-        <div class="setleadrow">
-          <span class="setleadlab">반장 인증</span>
+        <!-- 🔐 내 번호 · 비밀번호 인증 — 전 조원 1~22번 · 처음이면 1234 · 1·8·9번은 인증하면 [반장] 탭 -->
+        <div class="setleadrow" id="authRow">
+          <span class="setleadlab">비번 인증</span>
           <span class="lockstate" id="lockState">조원 화면</span>
-          <button type="button" class="lockbtn" id="lockBtn" aria-label="반장 인증">🔒</button>
+          <button type="button" class="lockbtn" id="lockBtn" aria-label="내 번호 비밀번호 인증">🔒</button>
+        </div>
+        <!-- 인증된 기기 — 내 비밀번호 변경 · 인증 해제 -->
+        <div class="setmoderow" id="authOkRow" hidden>
+          <button type="button" class="modebtn" id="authChangePwBtn">🔑 내 비밀번호 변경</button>
+          <button type="button" class="modebtn lock" id="authLogoutBtn">인증 해제</button>
+        </div>
+        <!-- 1·8·9번 인증 기기 전용 — 조원 비번 초기화(1234) -->
+        <div class="setmoderow" id="pwResetRow" hidden>
+          <button type="button" class="modebtn" id="pwResetBtn">🔑 조원 비번 초기화(1234)</button>
         </div>
         <!-- 반장 화면(인증됨) — 반원 화면 미리보기 · 반장 모드 나가기(잠금) -->
         <div class="setmoderow leadonly" id="leadModeRow">
@@ -1632,7 +1661,7 @@
             <li><b>조원 화면(🔒)</b>에서는 <b>주간 배차</b>는 연차달력 연동으로 <b>미래 날짜까지 모두</b> 볼 수 있어요.</li>
             <li><b>야간 배차(야·전 · 야·후)</b>는 본선 스케줄이 바뀔 수 있어 <b>현재 시점 기준 바로 다음 배차까지만</b> 열립니다 — KST 07:00~13:59에는 오늘 <b>야·전</b>까지(야·후 잠금), <b>14:00</b>부터 오늘 <b>야·후</b>까지, 22:00~익일 06:59는 현재 야간 후반까지 열려요. 그 이후의 야간 시점·미래 야간 날짜는 <b>⏳ 야간 배차 대기 중 — 본선 확정 후 14시(전반)·22시(후반)에 열립니다</b> 안내만 보입니다(00:00~06:59는 전날 야간의 연장으로 봅니다).</li>
             <li>이미 <b>발송된 확정본(알림 스냅샷 이력)</b>은 그 시점이 항상 열려 있고, 지난 날짜의 야간 배차도 그대로 볼 수 있어요. 잠긴 시점에서도 위의 <b>연차·휴무</b> 요약은 연차달력 기준으로 보여 줍니다.</li>
-            <li><b>반장 인증(🔓 1234)</b>을 마치면 이 제한 없이 <b>모든 미래 야간 배차를 미리 보고 수정</b>할 수 있고, <b>바로 편집 화면</b>으로 들어가요(배차표 제목 옆 <b>🔓 반장 미리보기</b> 배지).</li>
+            <li><b>반장 화면(🔓)</b>에서는 이 제한 없이 <b>모든 미래 야간 배차를 미리 보고 수정</b>할 수 있어요(배차표 제목 옆 <b>🔓 반장 미리보기</b> 배지). <b>1·8·9번</b>(반장 · 부반장)이 번호 · 비밀번호로 인증한 기기는 배차표 옆 <b>[반장]</b> 탭이 생기고, 그 탭을 누르면 반장 화면에 들어갑니다.</li>
           </ul>
           <b class="hd">자동 편성 원칙 (공정 순환 · 카운터)</b>
           <p class="rulekey">🔄 배차표 아래 <b>배차 바꿈</b>은 <b>이 폰의 내 번호(기본 8 최동경)</b> 님이 <b>상대 한 사람</b>과만 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 8 최동경(5줄 2번) ↔ 3 김철종(3줄 2번)</b>처럼 <b>당사자 쌍만</b> 남습니다. <b>배차 바꿈은 그날만</b>이고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>. 반면 <b>반장 편집</b>으로 고친 배차는 <b>그날 실제 배차</b>로 <b>다음 날 순환·연간 카운터에 이어집니다</b>.</p>
@@ -1648,7 +1677,7 @@
           </ul>
           <b class="hd">🔢 순번 수정 (반장 전용)</b>
           <ul>
-            <li><b>🔢 순번 수정</b>은 <b>반장 인증(🔒 1234)</b>한 기기의 <b>⚙️ 반장 설정</b> 안에 있습니다. <b>상시(2·3조) · 주간 토요일 3번 자리(왼쪽 아래) · 야간 21시 퇴근</b> 세 가지 순번의 <b>시작 번호</b>를 고른 날부터 바꿀 수 있어요.</li>
+            <li><b>🔢 순번 수정</b>은 <b>1·8·9번</b> 인증 기기의 <b>[반장] 탭 → ⚙️ 설정</b> 안 <b>🔧 반장 설정</b>에 있습니다. <b>상시(2·3조) · 주간 토요일 3번 자리(왼쪽 아래) · 야간 21시 퇴근</b> 세 가지 순번의 <b>시작 번호</b>를 고른 날부터 바꿀 수 있어요.</li>
             <li>바꾸면 <b>그 날부터 새 번호로 시작</b>하고 <b>그 뒤 근무일도 그 번호에서 자연스럽게 이어집니다</b>(상시는 다음 평일 주간, 토요일 순번은 다음 토요일, 21시는 다음 야간 근무일).</li>
             <li>저장한 내용은 <b>서버(BOARD_KV)</b>에 들어가 <b>모든 조원 폰에 같이</b> 반영되고, <b>자동</b>을 누르면 그 순번을 <b>기본 기준일 계산으로</b> 되돌리며, <b>순번 초기화</b>는 <b>세 가지를 한 번에</b> 되돌립니다.</li>
             <li><b>휴무 순번은 연차달력에 있어 여기서 다루지 않습니다</b>(연차달력의 휴무 순번 시작 번호 그대로). 반장 편집과 달리 순번 수정은 <b>그 다음 날부터 계속</b> 적용되는 기준입니다.</li>
@@ -1661,10 +1690,12 @@
             <li>여러 건 바꿀 수 있고, <b>배차표 밑 🔄 배차 바꿈 박스</b>의 각 항목 옆 <b>취소</b> 버튼(본인 <b>내 번호</b>가 포함된 바꿈 또는 <b>반장 편집</b> 모드)이나 <b>배차 바꿈</b> 시트 안 <b>지금까지 배차 바꿈</b>의 <b>되돌리기</b>로 원하는 건만 되돌릴 수 있습니다.</li>
             <li>바꾼 것은 <b>그날만</b>입니다. <b>다음 날 자리 순환(1→2→3→1)·상시 번호 순번·휴무 순번·연간 횟수 카운터</b>에는 <b>영향이 없습니다</b>(반장 배차·편집 기준 그대로).</li>
           </ul>
-          <b class="hd">🔒 반원 화면 · 🔧 반장 화면(인증 즉시 편집)</b>
+          <b class="hd">🔒 반원(메인) 화면 · 🔐 번호 비밀번호 인증 · [반장] 탭</b>
           <ul>
-            <li><b>반원 화면(기본)</b>은 날짜·시점 배지 → 연차·휴무 → 배차표(호기·야드카) → <b>[🔄 배차 바꿈]</b>·<b>[⚙️ 설정]</b>만 있는 깔끔한 보기 화면이에요. 편집 버튼·↕ 스크롤 선택기·알림 보내기·저장본 안내 줄은 보이지 않아요.</li>
-            <li><b>반장 인증</b>은 <b>⚙️ 설정</b>의 <b>🔒 자물쇠</b>를 누르고 코드(<b>1234</b>)를 넣으면 됩니다. 인증을 마치는 즉시 <b>바로 편집 화면</b>(↕ 스크롤 선택기·이름/호기/야드카 편집·배차 줄/단독 칸 −/＋·✂ 분리 종료)으로 들어가고, 하단에 <b>[🔄 배차 바꿈] · [🔔 조원에게 알림 보내기] · [⚙️ 설정]</b>이 나와요. 한 번 인증한 기기는 기억합니다. <b>⚙️ 설정</b>에서 <b>👀 반원 화면으로 보기</b>·<b>🔒 반장 모드 나가기(잠금)</b>를 고를 수 있어요.</li>
+            <li><b>앱을 열면(새로고침 포함) 언제나 반원(메인) 화면으로 시작</b>해요 — 날짜·시점 배지 → 연차·휴무 → 배차표(호기·야드카) → <b>[🔄 배차 바꿈]</b>·<b>[⚙️ 설정]</b>만 있는 깔끔한 보기 화면이고, 배차 줄 밑에 빈 점선 박스 없이 <b>바로 야드카</b>가 붙어요. 편집 버튼·↕ 스크롤 선택기·알림 보내기·저장본 안내 줄은 보이지 않아요.</li>
+            <li><b>🔐 번호 · 비밀번호 인증</b> — <b>⚙️ 설정</b> → <b>내 번호 · 인증</b>의 <b>🔒</b>를 누르고 <b>본인 번호(1~22)</b>를 고른 뒤 비밀번호를 넣어요. <b>처음이면 1234</b>를 입력하면 되고, 인증되면 그 자리에서 <b>새 비밀번호(4자 이상)</b>로 바꾸는 시트가 떠요(<b>[지금 변경]</b>·<b>[나중에]</b>). 비밀번호는 서버에 <b>해시</b>로만 저장되고, 인증한 기기는 <b>baecha.myNo.v1</b>·<b>baecha.authToken.v1</b> 로 기억해요. 나중에 <b>[🔑 내 비밀번호 변경]</b>으로 바꾸고 <b>[인증 해제]</b>로 로그아웃할 수 있어요.</li>
+            <li><b>[반장] 탭</b> — <b>1 김진호(반장) · 8 최동경(부반장) · 9 김희춘</b> 번호로 인증한 기기만 배차표 글자 바로 오른쪽에 <b>[반장]</b> 탭이 보여요(미인증·다른 번호는 숨김). 누르면 반장 화면(↕ 스크롤 선택기·이름/호기/야드카 편집·배차 줄/단독 칸 −/＋·✂ 분리 종료·🔔 알림 보내기)으로 들어가고, <b>같은 자리의 [← 메인]</b>을 누르면 언제든 반원 메인 화면으로 돌아와요(인증은 그대로 유지).</li>
+            <li><b>조원 비번 초기화(1234)</b> — 1·8·9번 인증 기기의 <b>⚙️ 설정</b>에 <b>[🔑 조원 비번 초기화(1234)]</b> 메뉴가 있어요. 비밀번호를 잊은 조원 번호를 골라 확인하면 그 번호의 비밀번호가 초기값 <b>1234</b>로 돌아갑니다.</li>
             <li><b>🔒 고정 ↔ ✏️ 수정</b> — 배차표 헤더의 버튼 하나로 바꿔요. <b>지난날(오늘 이전)</b>을 열면 실수로 바뀌지 않게 <b>🔒 고정</b>(읽기 전용: 이름·호기·메모·야드카 수정·조작 바·21시 인원수 모두 잠김)으로 시작하고, <b>✏️ 수정</b>을 누르면 편집 화면이 됩니다. 오늘·미래 날짜는 ✏️ 수정으로 시작해요.</li>
             <li><b>🕘 21시 퇴근 인원수(야간 평일 야·전)</b> — ✏️ 수정 화면 배차표 헤더 [✏️ 수정] 옆 <b>21시 ↕</b> 스크롤 선택기(<b>자동 · 0명 · 1명 … 6명</b>)를 위아래로 스크롤하거나 눌러서 그날 <b>21시 순번 시작 번호부터</b> 출근자 순서대로 정확히 N명을 21시 퇴근으로 정해요. [자동]은 갱수 기준으로 되돌립니다.</li>
             <li><b>⚙️ 설정</b>에는 내 번호·알림·기간별 횟수 카운터·앱·편성 설명과 함께, 반장 화면이면 <b>🔧 반장 설정</b>(이 날 배차 초기화(자동) · 🔢 순번 수정) · <b>🕘 21시 퇴근 시작 순번</b>과 <b>👀 반원 화면으로 보기</b> · <b>🔒 반장 모드 나가기(잠금)</b>이 들어 있어요. 갱수·21시·종료는 배차표 헤더의 <b>↕ 스크롤 선택기</b>에서 바로 고릅니다.</li>
@@ -1793,15 +1824,49 @@
   </div>
 </div>
 
+<!-- 🔐 내 번호 · 비밀번호 인증 — 본인 번호(1~22)를 고르고 비밀번호 입력 (처음이면 1234) -->
 <div class="sheet" id="pinSheet" hidden>
   <div class="sheetinner">
-    <h3>반장 코드</h3>
-    <div class="slotsub">반장님만 배차를 고칠 수 있어요. 코드를 넣으면 이 기기에서 기억합니다.</div>
-    <input class="pininput" id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••" aria-label="반장 코드">
+    <h3 id="pinTitle">내 번호 · 비밀번호 인증</h3>
+    <div class="slotsub" id="pinSub">본인 번호를 고르고 비밀번호를 넣어 주세요. <b>처음이면 1234 입력</b></div>
+    <div class="authwho">선택: <b id="pinWho">8 최동경</b></div>
+    <div class="authgrid" id="pinNoBody"></div>
+    <input class="pininput" id="pinInput" type="password" inputmode="numeric" maxlength="12" placeholder="비밀번호 (처음이면 1234)" aria-label="내 번호 비밀번호">
     <div class="pinrow">
       <button class="bigbtn" id="pinCancel">취소</button>
-      <button class="bigbtn primary" id="pinOk">확인</button>
+      <button class="bigbtn primary" id="pinOk">인증</button>
     </div>
+  </div>
+</div>
+
+<!-- 🔑 새 비밀번호로 변경 — 처음 1234로 인증하면 바로 유도 / 설정의 [내 비밀번호 변경] -->
+<div class="sheet" id="pwSheet" hidden>
+  <div class="sheetinner">
+    <h3 id="pwTitle">새 비밀번호로 변경</h3>
+    <div class="slotsub" id="pwSub">처음 비밀번호 <b>1234</b>로 인증했어요. 본인만 아는 <b>새 비밀번호(4자 이상)</b>로 바꿔 주세요.</div>
+    <input class="pininput" id="pwNew" type="password" inputmode="numeric" maxlength="12" placeholder="새 비밀번호 (4자 이상)" aria-label="새 비밀번호">
+    <input class="pininput" id="pwNew2" type="password" inputmode="numeric" maxlength="12" placeholder="새 비밀번호 한 번 더" aria-label="새 비밀번호 확인">
+    <div class="pinrow">
+      <button class="bigbtn" id="pwLater">나중에</button>
+      <button class="bigbtn primary" id="pwSave">지금 변경</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🔑 조원 비번 초기화(1234) — 1·8·9번 인증 기기 전용 -->
+<div class="sheet" id="pwResetSheet" hidden>
+  <div class="sheetinner">
+    <h3>🔑 조원 비번 초기화(1234)</h3>
+    <div class="slotsub">비밀번호를 잊은 조원의 번호를 골라 주세요. 초기화하면 그 번호의 비밀번호가 <b>1234</b> 로 돌아갑니다.</div>
+    <div class="authgrid" id="pwResetBody"></div>
+    <div class="pwresetconfirm" id="pwResetConfirm" hidden>
+      <div class="slotsub" id="pwResetMsg"></div>
+      <div class="pinrow">
+        <button class="bigbtn" id="pwResetCancel">취소</button>
+        <button class="bigbtn primary" id="pwResetGo">초기화</button>
+      </div>
+    </div>
+    <button class="bigbtn" id="pwResetClose">닫기</button>
   </div>
 </div>
 
@@ -1915,6 +1980,43 @@ function loadMyNo(){
   return (isFinite(v)&&v>=1&&v<=ALL_N)?v:8;
 }
 var ME=loadMyNo();
+/* ================= 🔐 번호 · 비밀번호 인증 (1~22번 · 처음이면 1234) =================
+ * 전 조원이 자기 번호 + 비밀번호로 인증한다. 서버(KV auth_v1)는 salt + SHA-256 해시만 저장(평문 저장 없음).
+ *   GET  /api/auth/status?no=N → {ok, changed} · POST /api/auth/login {no,pw} → {ok,no,isLead,changed,token}
+ *   POST /api/auth/change-pw {no,token,newPw} · POST /api/auth/reset-pw {actorNo,token,targetNo}
+ * 이 기기: baecha.authToken.v1(세션 토큰) · baecha.authNo.v1(인증한 번호). 로그인하면 baecha.myNo.v1 도 그 번호로 맞춘다.
+ * [반장] 탭은 인증된 1·8·9번(AUTH_LEAD_NOS) 기기에서만 보인다. 앱을 열면 항상 반원(메인) 화면으로 시작한다. */
+var AUTH_TOKEN_KEY="baecha.authToken.v1";
+var AUTH_NO_KEY="baecha.authNo.v1";
+var AUTH_LEAD_NOS=[1,8,9];
+var AUTH_SHEET={no:0};
+var PWR={target:0};
+function authTokenGet(){ try{ return String(localStorage.getItem(AUTH_TOKEN_KEY)||""); }catch(e){ return ""; } }
+function authNoGet(){ try{ var v=Math.round(+localStorage.getItem(AUTH_NO_KEY)); return (isFinite(v)&&v>=1&&v<=ALL_N)?v:0; }catch(e){ return 0; } }
+function authState(){
+  var tk=authTokenGet(), no=authNoGet();
+  if(!tk||!no) return null;
+  return {no:no, token:tk, isLead:AUTH_LEAD_NOS.indexOf(no)>=0};
+}
+function authSaveLocal(no, token){
+  try{ localStorage.setItem(AUTH_TOKEN_KEY, String(token||"")); localStorage.setItem(AUTH_NO_KEY, String(no||"")); }catch(e){}
+}
+function authClearLocal(){
+  try{ localStorage.removeItem(AUTH_TOKEN_KEY); localStorage.removeItem(AUTH_NO_KEY); }catch(e){}
+}
+/* [반장] 탭을 쓸 수 있는 기기인가 — 1·8·9번 인증 기기(또는 옛 PIN 인증 기기 L.lead) */
+function isLeadDevice(){
+  var a=authState();
+  if(a && a.isLead) return true;
+  return !!(typeof L!=="undefined" && L && L.lead===true);
+}
+function leadAuthHeaders(extra){
+  var h=extra||{};
+  h["x-board-pin"]=LEAD_PIN;
+  var a=authState();
+  if(a && a.token) h["x-auth-token"]=a.token;
+  return h;
+}
 var WEEK_ANCHOR="2026-11-16";     /* 이 주가 주간 근무 주 */
 var ANCHOR="2026-11-18";          /* 연차달력 순환휴무 기준일 */
 var COUNT_START="2026-12-01";     /* 기간별 횟수 카운터 실제 기록 시작일 — 이 날 전(또는 저장된 board[iso]가 없는 날)은 자동 생성 편성이어도 세지 않는다 */
@@ -2943,7 +3045,7 @@ function saveSlotMemo(iso,key,text){
   CYCLE.sig=null; CHAIN.sig=null; saveLocal(); render();
   toast(v?"메모를 저장했어요":"메모를 지웠어요");
   if(STATIC) return;
-  fetch("/api/board",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:JSON.stringify({date:iso,at:at,sm:sm})})
+  fetch("/api/board",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({date:iso,at:at,sm:sm})})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
       if(!j||!j.ok) throw new Error("bad");
@@ -6574,7 +6676,10 @@ var el={};
  "pushNoWarn","pushNoPick","pushErr",
  "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","seSheet","seTitle","seSub","seChips","seTimeIn","seMemoIn","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
  "leadModeRow","previewModeRow","leadSetCard","earlySetCard","earlyBox","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn",
- "editModeBtn"
+ "editModeBtn",
+ "leadTabBtn","pinWho","pinNoBody","pwSheet","pwTitle","pwSub","pwNew","pwNew2","pwLater","pwSave",
+ "pwResetSheet","pwResetBody","pwResetConfirm","pwResetMsg","pwResetCancel","pwResetGo","pwResetClose",
+ "authOkRow","authChangePwBtn","authLogoutBtn","pwResetRow","pwResetBtn"
 ].forEach(function(id){ el[id]=document.getElementById(id); });
 
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -7253,22 +7358,37 @@ function leadUiOn(){
   return !!LEAD.on;
 }
 function syncLeadUi(){
-  /* 반장 전용 UI 노출 — 반장 화면(인증됨 · LEAD.on)에서만 보인다. LEAD.preview = 인증은 유지한 채 반원 화면 미리보기 */
+  /* 반장 전용 UI 노출 — 반장 화면(인증된 1·8·9번 기기의 [반장] 탭 → LEAD.on)에서만 보인다. LEAD.preview = 인증은 유지한 채 반원 화면 미리보기 */
   var lu=leadUiOn();
   if(document.body){
     document.body.classList.toggle("islead",lu);
     document.body.classList.toggle("crewpreview",!document.body.classList.contains("snapmode") && !!LEAD.preview);
   }
+  /* 🔐 [반장] ↔ [← 메인] 탭 — 배차표 글자 바로 오른쪽. 인증된 1·8·9번 기기에서만 보인다 */
+  if(el.leadTabBtn){
+    el.leadTabBtn.hidden=!isLeadDevice();
+    el.leadTabBtn.textContent=lu?"← 메인":"반장";
+    el.leadTabBtn.className="leadtab"+(lu?" on":"");
+    el.leadTabBtn.setAttribute("aria-label",lu?"반원 메인 화면으로":"반장 화면");
+  }
+  /* 🔐 내 번호 · 비밀번호 인증 상태 */
+  var au=authState();
   if(el.lockBtn){
-    el.lockBtn.hidden=!!(LEAD.on||LEAD.preview);
-    el.lockBtn.textContent=LEAD.on?"🔓":"🔒";
-    el.lockBtn.className="lockbtn"+(LEAD.on?" on":"");
-    el.lockBtn.setAttribute("aria-label",LEAD.on?"반장 인증됨 — 눌러서 해제":(LEAD.preview?"반원 화면 미리보기 중":"반장 인증"));
+    el.lockBtn.hidden=!!au;
+    el.lockBtn.textContent=au?"🔓":"🔒";
+    el.lockBtn.className="lockbtn"+(au?" on":"");
+    el.lockBtn.setAttribute("aria-label",au?"인증됨":"내 번호 비밀번호 인증");
   }
   if(el.lockState){
-    el.lockState.textContent=LEAD.on?"반장 인증됨":(LEAD.preview?"반원 화면 미리보기":"조원 화면");
-    el.lockState.className="lockstate"+(LEAD.on?" on":"");
+    var lt="조원 화면", lon=false;
+    if(LEAD.preview){ lt="반원 화면 미리보기"; }
+    else if(au){ lon=true; lt="✓ "+au.no+" "+shortName(au.no)+(au.isLead?" · 반장 인증됨":" · 인증됨"); }
+    else if(typeof L!=="undefined" && L && L.lead===true){ lon=true; lt="반장 인증됨 (번호 인증하면 비번을 정할 수 있어요)"; }
+    el.lockState.textContent=lt;
+    el.lockState.className="lockstate"+(lon?" on":"");
   }
+  if(el.authOkRow) el.authOkRow.hidden=!au;
+  if(el.pwResetRow) el.pwResetRow.hidden=!(au && au.isLead);
   if(el.leadModeRow) el.leadModeRow.hidden=!LEAD.on;
   if(el.previewModeRow) el.previewModeRow.hidden=!LEAD.preview;
 }
@@ -7301,6 +7421,7 @@ var FRAME_ROWS={day:6,n1:5,n2:5};
 function fixedFrameCapOf(iso){ var pg=viewPage(iso); return FRAME_ROWS[pg]||6; }
 function applyFixedFrame(){
   var host=el.teams; if(!host || CUR_LOCKED) return;
+  if(!leadUiOn()) return;                                     /* 반원(메인) 화면 — 빈 점선 박스(고정 틀 빈 줄) 없이 야드카가 바로 붙는다 */
   if(host.querySelector('.restday,.nightlock')) return;      /* 쉬는 날·잠금 카드는 그대로 */
   /* 활성 줄 = 이 페이지의 모든 배차 줄(.team + 21시 퇴근 .r21team + 1인 1장비 단독 줄)을 모두 합산한다.
    * 예: 12/21 야·전 기본 3줄 + 21시 퇴근 2줄 = 5줄 → 빈 박스 0개 (21시 줄이 4·5 자리에 바로 이어짐) */
@@ -10169,18 +10290,52 @@ var SLOT={team:0,pos:""};
 var SLOT2={team:0,pos:""};       /* 야간 후반(후반만 변경) 편집 — 전반 SLOT 과 구분 */
 var SLOT_SX=0;                    /* 추가 단독 칸(board.sx) 편집 — 1부터 */
 var SLOT_SX2=0;                   /* 야간 후반 단독 칸(board.sx2) 편집 — 1부터 */
-var PENDING=null;                 /* PIN 인증 뒤에 실행할 동작(예: 갱수 지정) */
+var PENDING=null;                 /* 인증 뒤에 실행할 동작(호환용) */
+/* 🔐 내 번호 · 비밀번호 인증 시트 (처음이면 1234) — 1~22번 중 본인 번호를 고르고 비밀번호를 넣는다 */
+function renderAuthSheet(){
+  var no=AUTH_SHEET.no||ME;
+  if(el.pinWho) el.pinWho.textContent=no+" "+shortName(no);
+  var h="";
+  for(var n=1;n<=ALL_N;n++){
+    h+='<button type="button" class="authpick'+(n===no?" on":"")+'" data-authno="'+n+'">'+n+" "+esc(shortName(n))+'</button>';
+  }
+  if(el.pinNoBody) el.pinNoBody.innerHTML=h;
+}
 function openPinSheet(after){
   PENDING=after||null;
-  el.pinInput.value="";
+  AUTH_SHEET.no=ME;                /* 기본 선택 = 이 기기의 내 번호(ME) */
+  renderAuthSheet();
+  if(el.pinInput) el.pinInput.value="";
   el.pinSheet.hidden=false;
   setTimeout(function(){ try{ el.pinInput.focus(); }catch(e){} },60);
 }
-/* 반장 PIN 으로만 실행 — 이미 인증된 기기(LEAD.on)면 바로 실행, 아니면 PIN 시트를 먼저 띄운다 */
+/* 반장 화면에서만 할 수 있는 동작 — 이미 반장 화면(LEAD.on)이면 바로 실행 */
 function requireLead(after){
   if(LEAD.on){ if(after) after(); return true; }
-  openPinSheet(after);
+  toast("배차표 옆 [반장] 탭을 누른 반장 화면에서만 할 수 있어요");
   return false;
+}
+/* [반장] 탭 → 반장 화면(편집·관리) 진입. 발송 저장본을 보고 있었어도 그 시점의 실시간 화면으로 */
+function enterLeadScreen(){
+  if(!isLeadDevice()) return false;
+  var sp=viewSnap();
+  if(sp){ if(sp.p) L.page=sp.p; SNAP.sel=""; }
+  LEAD.preview=false; LEAD.on=true;
+  EDIT.on=(view()>=todayIso());
+  saveLocal();
+  closeSettings();
+  render();
+  try{ window.scrollTo({top:0,behavior:"auto"}); }catch(e){}
+  return true;
+}
+/* 같은 자리 [← 메인] → 반원 메인 화면 (인증은 그대로 유지 — [반장] 탭은 남아 있다) */
+function exitLeadScreen(){
+  LEAD.on=false; EDIT.on=false; LEAD.preview=false;
+  if(document.body) document.body.classList.remove("editing");
+  closeSettings();
+  render();
+  try{ window.scrollTo({top:0,behavior:"auto"}); }catch(e){}
+  toast("반원 메인 화면이에요");
 }
 
 /* ================= 반장 편집 — 이름 길게 눌러 집어 올려 손가락 따라다니며 다른 자리에 놓아 맞바꾸기 =================
@@ -11051,7 +11206,7 @@ function pushBoard(iso,snap){
   if(Array.isArray(snap.se2)) payload.se2=snap.se2;
   else if(snap.se2Clear) payload.se2=null;
   var body=JSON.stringify(payload);
-  fetch("/api/board",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:body})
+  fetch("/api/board",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:body})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
       if(!j||!j.ok) throw new Error("bad");
@@ -11095,7 +11250,7 @@ function clearBoard(iso){
       if(hadSx20) body.sx2=[];   /* 야간 후반 단독 칸도 함께 비운다 (전반 sx 와 독립) */
       if(normSeArr((boardOf(iso)||{}).se).length) body.se=null;
       if(normSeArr((boardOf(iso)||{}).se2).length) body.se2=null;
-      fetch("/api/board",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:JSON.stringify(body)})
+      fetch("/api/board",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify(body)})
         .then(function(r){ return r.json(); })
         .then(function(j){
           if(!j||!j.ok) return;
@@ -11105,7 +11260,7 @@ function clearBoard(iso){
         })
         .catch(function(){});
     }else{
-      fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:{"x-board-pin":LEAD_PIN}})
+      fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:leadAuthHeaders()})
         .then(function(r){ return r.json(); })
         .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; } })
         .catch(function(){});
@@ -11138,7 +11293,7 @@ function deleteBoardOnly(iso,msg){
   CYCLE.sig=null; WECH.sig=""; CHAIN.sig=null;
   saveLocal(); render();
   if(!STATIC){
-    fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:{"x-board-pin":LEAD_PIN}})
+    fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:leadAuthHeaders()})
       .then(function(r){ return r.json(); })
       .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; } })
       .catch(function(){ if(hadSrv) toast("지정 해제를 서버에 못 보냈어요 — 새로고침을 눌러 주세요"); });
@@ -11574,7 +11729,7 @@ function applyAnchor(kind,iso,n){
     toast(anchorToast(kind,iso,n)+" (미리보기 — 이 기기에만)");
     return;
   }
-  fetch("/api/seq",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:JSON.stringify({kind:kind,date:iso,no:n})})
+  fetch("/api/seq",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({kind:kind,date:iso,no:n})})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
       if(!j||!j.ok) throw new Error("bad");
@@ -11594,7 +11749,7 @@ function clearAnchors(){
     toast("순번을 세 가지 모두 자동 계산으로 되돌렸어요 (미리보기)");
     return;
   }
-  fetch("/api/seq?all=1",{method:"DELETE",headers:{"x-board-pin":LEAD_PIN}})
+  fetch("/api/seq?all=1",{method:"DELETE",headers:leadAuthHeaders()})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
       if(!j||!j.ok) throw new Error("bad");
@@ -11615,7 +11770,7 @@ function pushYard(iso,at){
   if(STATIC) return;
   var arr=yardArrOf(iso);
   var y=arr.map(function(x){ return {s:x.s,no:String(x.no||"").slice(0,6),w:x.w.slice(0,8),who:String(x.who||"").slice(0,24)}; });
-  fetch("/api/yard",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:JSON.stringify({date:iso,y:y,at:at})})
+  fetch("/api/yard",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({date:iso,y:y,at:at})})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
       if(!j||!j.ok) throw new Error("bad");
@@ -11631,7 +11786,7 @@ function pushHost(iso){
   var rec=hostRecOf(iso)||{h:{},at:new Date().toISOString()};
   var at=rec.at||new Date().toISOString();
   var h=hostOf(iso);
-  fetch("/api/host",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},body:JSON.stringify({date:iso,h:h,at:at})})
+  fetch("/api/host",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({date:iso,h:h,at:at})})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
       if(!j||!j.ok) throw new Error("bad");
@@ -12501,28 +12656,142 @@ el.pinSheet.addEventListener("click",function(ev){
   if(ev.target===el.pinSheet){ PENDING=null; el.pinSheet.hidden=true; }
 });
 el.pinCancel.addEventListener("click",function(){ PENDING=null; el.pinSheet.hidden=true; });
-el.pinOk.addEventListener("click",function(){
-  var v=(el.pinInput.value||"").trim();
-  if(v===LEAD_PIN){
-    /* 반장 인증 → 바로 편집 화면(✏️ 편집 토글 없음). 설정 시트는 닫고 배차표가 보이게 한다.
-     * 발송 저장본(보기 전용)을 보고 있었어도 그 시점의 실시간 편집 화면으로 바로 들어간다 */
-    var spP=viewSnap();
-    if(spP){ if(spP.p) L.page=spP.p; SNAP.sel=""; }
-    L.lead=true; LEAD.on=true; LEAD.preview=false; EDIT.on=(view()>=todayIso());
-    saveLocal();
-    el.pinSheet.hidden=true;
-    closeSettings();
-    render();
+if(el.pinNoBody) el.pinNoBody.addEventListener("click",function(ev){
+  var b=ev.target.closest?ev.target.closest("[data-authno]"):null;
+  if(!b) return;
+  AUTH_SHEET.no=Math.round(+b.getAttribute("data-authno"))||ME;
+  renderAuthSheet();
+});
+/* 내 번호 · 비밀번호 인증 (POST /api/auth/login) → 성공 시 baecha.myNo.v1 + baecha.authToken.v1 저장 */
+function onAuthLogin(j){
+  var no=Math.round(+j.no);
+  authSaveLocal(no, j.token);
+  L.lead=!!j.isLead;
+  ME=no; saveMyNo(no);
+  SWAP={a:ME,b:null};
+  el.pinSheet.hidden=true;
+  closeSettings();
+  render();
+  if(PENDING){
     var f=PENDING; PENDING=null;
-    if(f){ f(); }
-    else { toast("반장 인증 — "+(EDIT.on?"바로 편집 화면이에요":"지난날이라 🔒 고정으로 열렸어요 — ✏️ 수정을 누르면 고칠 수 있어요")); }
-  }else{
-    el.pinInput.value="";
-    try{ el.pinInput.focus(); }catch(e){}
-    toast("코드가 맞지 않아요");
+    if(j.isLead){ enterLeadScreen(); try{ f(); }catch(e){} }
+    return;
   }
+  if(j.changed===false){
+    /* 초기 1234 로 인증 — 바로 새 비밀번호 변경을 유도한다 */
+    openPwSheet("init", no);
+    toast("인증됐어요 — 처음 비밀번호예요. 새 비밀번호로 바꿔 주세요");
+  }else{
+    toast(no+"번 "+shortName(no)+" 인증됐어요"+(j.isLead?" — 배차표 옆 [반장] 탭을 누르면 반장 화면이에요":""));
+  }
+}
+el.pinOk.addEventListener("click",function(){
+  if(el.pinOk.disabled) return;
+  var no=AUTH_SHEET.no||ME;
+  var v=String(el.pinInput.value||"").trim();
+  if(!v){ toast("비밀번호를 넣어 주세요"+(no?(" — 처음이면 1234"):"")); return; }
+  el.pinOk.disabled=true;
+  fetch("/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({no:no,pw:v})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(j){
+      el.pinOk.disabled=false;
+      if(!j || !j.ok){
+        el.pinInput.value="";
+        try{ el.pinInput.focus(); }catch(e){}
+        toast(j && j.error==="bad_pw" ? "비밀번호가 맞지 않아요 — 처음이면 1234" : "인증하지 못했어요");
+        return;
+      }
+      onAuthLogin(j);
+    })
+    .catch(function(){ el.pinOk.disabled=false; toast("서버에 연결하지 못했어요"); });
 });
 el.pinInput.addEventListener("keydown",function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); el.pinOk.click(); } });
+
+/* ================= 🔑 비밀번호 변경 · 조원 비번 초기화(1234) ================= */
+var PW_MODE="init";
+function openPwSheet(mode, no){
+  PW_MODE=(mode==="change")?"change":"init";
+  var who=no||(authState()?authState().no:ME);
+  if(el.pwTitle) el.pwTitle.textContent=(PW_MODE==="init")?"새 비밀번호로 변경":"내 비밀번호 변경";
+  if(el.pwSub) el.pwSub.innerHTML=(PW_MODE==="init")
+    ? "처음 비밀번호 <b>1234</b>로 인증했어요. 이제 본인만 아는 <b>새 비밀번호(4자 이상)</b>로 바꿔 주세요."
+    : (who+"번 "+esc(shortName(who))+" — 새 비밀번호(4자 이상)를 입력해 주세요.");
+  if(el.pwLater) el.pwLater.textContent=(PW_MODE==="init")?"나중에":"취소";
+  if(el.pwSave) el.pwSave.textContent=(PW_MODE==="init")?"지금 변경":"변경";
+  if(el.pwNew) el.pwNew.value="";
+  if(el.pwNew2) el.pwNew2.value="";
+  el.pwSheet.hidden=false;
+  setTimeout(function(){ try{ el.pwNew.focus(); }catch(e){} },60);
+}
+if(el.pwLater) el.pwLater.addEventListener("click",function(){ el.pwSheet.hidden=true; });
+if(el.pwSheet) el.pwSheet.addEventListener("click",function(ev){ if(ev.target===el.pwSheet) el.pwSheet.hidden=true; });
+if(el.pwSave) el.pwSave.addEventListener("click",function(){
+  var a=authState();
+  if(!a){ toast("먼저 번호 인증을 해 주세요"); return; }
+  var nw=String(el.pwNew.value||""), nw2=String(el.pwNew2.value||"");
+  if(nw.length<4){ toast("새 비밀번호는 4자 이상으로 정해 주세요"); return; }
+  if(nw!==nw2){ toast("새 비밀번호가 서로 달라요 — 한 번 더 확인해 주세요"); return; }
+  if(el.pwSave.disabled) return;
+  el.pwSave.disabled=true;
+  fetch("/api/auth/change-pw",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({no:a.no,token:a.token,newPw:nw})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(j){
+      el.pwSave.disabled=false;
+      if(!j || !j.ok){
+        toast(j && j.error==="short_pw" ? "새 비밀번호는 4자 이상으로 정해 주세요" : "비밀번호를 바꾸지 못했어요 — 다시 인증해 주세요");
+        return;
+      }
+      el.pwSheet.hidden=true;
+      toast(a.no+"번 새 비밀번호로 바꿨어요");
+    })
+    .catch(function(){ el.pwSave.disabled=false; toast("서버에 연결하지 못했어요"); });
+});
+if(el.pwNew2) el.pwNew2.addEventListener("keydown",function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); if(el.pwSave) el.pwSave.click(); } });
+
+/* 1·8·9번 인증 기기 — 조원 비밀번호를 초기 1234 로 되돌린다 */
+function renderPwResetSheet(){
+  var h="";
+  for(var n=1;n<=ALL_N;n++){
+    h+='<button type="button" class="authpick'+(n===PWR.target?" on":"")+'" data-pwreset="'+n+'">'+n+" "+esc(shortName(n))+'</button>';
+  }
+  if(el.pwResetBody) el.pwResetBody.innerHTML=h;
+  if(el.pwResetConfirm) el.pwResetConfirm.hidden=!PWR.target;
+  if(PWR.target && el.pwResetMsg) el.pwResetMsg.innerHTML=PWR.target+"번 <b>"+esc(shortName(PWR.target))+"</b> 님의 비밀번호를 초기값 <b>1234</b>로 초기화할까요?";
+}
+function openPwResetSheet(){
+  var a=authState();
+  if(!(a && a.isLead)){ toast("1·8·9번 인증 기기에서만 초기화할 수 있어요"); return; }
+  PWR.target=0;
+  renderPwResetSheet();
+  el.pwResetSheet.hidden=false;
+}
+if(el.pwResetBtn) el.pwResetBtn.addEventListener("click",openPwResetSheet);
+if(el.pwResetBody) el.pwResetBody.addEventListener("click",function(ev){
+  var b=ev.target.closest?ev.target.closest("[data-pwreset]"):null;
+  if(!b) return;
+  PWR.target=Math.round(+b.getAttribute("data-pwreset"))||0;
+  renderPwResetSheet();
+});
+if(el.pwResetCancel) el.pwResetCancel.addEventListener("click",function(){ PWR.target=0; renderPwResetSheet(); });
+if(el.pwResetClose) el.pwResetClose.addEventListener("click",function(){ el.pwResetSheet.hidden=true; });
+if(el.pwResetSheet) el.pwResetSheet.addEventListener("click",function(ev){ if(ev.target===el.pwResetSheet) el.pwResetSheet.hidden=true; });
+if(el.pwResetGo) el.pwResetGo.addEventListener("click",function(){
+  var a=authState();
+  if(!(a && a.isLead) || !PWR.target) return;
+  var tn=PWR.target, nm=shortName(tn);
+  if(el.pwResetGo.disabled) return;
+  el.pwResetGo.disabled=true;
+  fetch("/api/auth/reset-pw",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({actorNo:a.no,token:a.token,targetNo:tn})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(j){
+      el.pwResetGo.disabled=false;
+      if(!j || !j.ok){ toast("초기화하지 못했어요 — 1·8·9번 인증을 다시 확인해 주세요"); return; }
+      el.pwResetSheet.hidden=true;
+      toast(tn+"번 "+nm+" 비밀번호를 초기 1234로 초기화했어요");
+      if(tn===a.no){ authClearLocal(); L.lead=false; LEAD.on=false; LEAD.preview=false; EDIT.on=false; saveLocal(); render(); }
+    })
+    .catch(function(){ el.pwResetGo.disabled=false; toast("서버에 연결하지 못했어요"); });
+});
 
 /* ================= 🔔 앱 알림 (Web Push) =================
  *  이 기기에서 알림을 한 번 켜면 그 기기의 PushSubscription 이 서버(BOARD_KV.pus_subs)에
@@ -12806,7 +13075,7 @@ function pushSendNow(){
   if(el.pushSendGo){ el.pushSendGo.disabled=true; el.pushSendGo.textContent="보내는 중…"; }
   var iso=view();
   var snapPay={p:viewPage(iso), sum:(el.teamSub&&el.teamSub.textContent||"").slice(0,120), ctx:buildSnapCtx(iso)};
-  fetch("/api/push/send",{method:"POST",headers:{"content-type":"application/json","x-board-pin":LEAD_PIN},
+  fetch("/api/push/send",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),
     body:JSON.stringify({title:title, body:body, target:target, date:iso, snap:snapPay})})
     .then(function(r){ return r.json(); })
     .then(function(j){
@@ -12838,20 +13107,36 @@ if(el.pushTargetBox) el.pushTargetBox.addEventListener("change",function(ev){
   var l=ev.target && ev.target.closest ? ev.target.closest("[data-pt]") : null;
   if(l) setPushTarget(l.getAttribute("data-pt"));
 });
-/* 🔒 작은 자물쇠 — 반장으로 들어가는 자리(조원 화면에는 눈에 띄지 않게) */
+/* 🔒 인증 해제 · 반장 모드 나가기(잠금) — 기기 기억(L.lead)과 번호 인증 토큰을 지운다 */
 function exitLeadMode(){
   L.lead=false; LEAD.on=false; LEAD.preview=false; EDIT.on=false;
-  closeSettings(); saveLocal(); render(); toast("반장 모드에서 나왔어요 — 반원 화면이에요");
+  authClearLocal();
+  if(document.body) document.body.classList.remove("editing");
+  closeSettings(); saveLocal(); render(); toast("인증을 해제했어요 — 반원 화면이에요");
 }
 function exitCrewPreview(){
   LEAD.preview=false; LEAD.on=true; EDIT.on=(view()>=todayIso());
   closeSettings(); render(); toast("반장 화면으로 돌아왔어요");
 }
+/* 🔒 자물쇠 — 내 번호 · 비밀번호 인증 시트를 연다 (이미 인증됐을 때는 설정의 [내 비밀번호 변경]) */
 if(el.lockBtn) el.lockBtn.addEventListener("click",function(){
-  if(LEAD.on){ exitLeadMode(); return; }
-  if(LEAD.preview){ exitCrewPreview(); return; }
-  openPinSheet(function(){ render(); toast("반장 인증 — 바로 편집 화면이에요"); });
+  if(authState()){ openSettings(); return; }
+  openPinSheet(null);
 });
+/* 🔐 [반장] ↔ [← 메인] 탭 — 배차표 글자 바로 오른쪽. 인증된 1·8·9번 기기에서만 보인다.
+ * 누르면 반장 편집·관리 화면으로, 반장 화면에서는 같은 자리 [← 메인]으로 반원 메인 화면으로 돌아온다. */
+if(el.leadTabBtn) el.leadTabBtn.addEventListener("click",function(){
+  if(LEAD.on){ exitLeadScreen(); return; }
+  if(LEAD.preview){ exitCrewPreview(); return; }
+  if(!isLeadDevice()) return;
+  if(!enterLeadScreen()) return;
+  toast(EDIT.on?"반장 화면 — 바로 편집할 수 있어요":"반장 화면 — 지난날이라 🔒 고정이에요. ✏️ 수정을 누르면 고칠 수 있어요");
+});
+if(el.authChangePwBtn) el.authChangePwBtn.addEventListener("click",function(){
+  var a=authState(); if(!a) return;
+  openPwSheet("change", a.no);
+});
+if(el.authLogoutBtn) el.authLogoutBtn.addEventListener("click",exitLeadMode);
 /* 👀 반원 화면으로 보기 — 반장 인증은 유지한 채 조원 화면 그대로 미리 보기(새로고침하면 반장 화면) */
 if(el.crewViewBtn) el.crewViewBtn.addEventListener("click",function(){
   if(!LEAD.on) return;
@@ -13146,7 +13431,8 @@ if("serviceWorker" in navigator && !STATIC){
   if(L.page && pageListOf(L.view).indexOf(L.page)<0) L.page=null;
   SNAP.sel=sn||null;                  /* ?snap=id — 그 발송 스냅샷 페이지로 바로 열기 */
   stripDateParam();
-  if(L.lead){ LEAD.on=true; EDIT.on=(view()>=todayIso()); }    /* 한 번 인증한 기기는 반장 화면으로 — 지난날은 🔒 고정으로 연다 */
+  /* 앱을 열면(새로고침 포함) 언제나 반원(메인) 화면으로 시작 — 반장 인증 기기(1·8·9)는 배차표 옆 [반장] 탭으로만 반장 화면에 들어간다 */
+  LEAD.on=false; EDIT.on=false; LEAD.preview=false;
   var c=loadCache();
   if(c){ LS=normalize(c.data); META={rev:(c.meta&&c.meta.rev)||0,savedAt:(c.meta&&c.meta.savedAt)||null,fetchedAt:(c.meta&&c.meta.fetchedAt)||null}; }
   loadIctCache();
@@ -13164,6 +13450,10 @@ if("serviceWorker" in navigator && !STATIC){
 /* 검수용 (앱 동작에는 영향 없음) */
 window.DP={
   state:function(){ return {LS:LS,META:META,L:L,view:view(),page:viewPage(),pages:pageListOf(view()),SB:SB,lead:LEAD.on,edit:EDIT.on,preview:LEAD.preview,frozen:!!FROZEN}; },
+  /* 검수용: 🔐 번호 · 비밀번호 인증 상태 */
+  auth:function(){ var a=authState(); return a?{no:a.no,isLead:a.isLead,token:a.token}:null; },
+  isLeadDevice:isLeadDevice, leadNos:AUTH_LEAD_NOS, myNo:function(){ return ME; },
+  enterLead:enterLeadScreen, exitLead:exitLeadScreen,
   compute:compute, text:function(iso){ return dispatchText(compute(iso||view())); },
   setView:setView, setPage:setPage, page:function(){ return viewPage(); }, pages:function(iso){ return pageListOf(iso||view()); },
   hist:function(iso){ return histItemsOf(iso||view()).map(function(x){ return {id:x.id,hhmm:x.hhmm,p:x.p,src:x.src,title:x.title,sum:x.sum}; }); },
