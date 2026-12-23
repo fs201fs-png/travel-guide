@@ -34,6 +34,7 @@
     font-size:16px; line-height:1.35;
     -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent;
     padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));
+    overscroll-behavior-x:none;   /* 배차표 좌우 슬라이드가 브라우저 뒤로가기 제스처에 먹히지 않게 */
   }
   button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
   input{font:inherit;color:inherit}
@@ -80,7 +81,8 @@
   .todaybtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 7px;border-radius:8px;background:#eef3ff;border:1px solid #c9d8f5;color:#1d4ed8;font-size:11px;font-weight:900;white-space:nowrap;letter-spacing:-.02em;line-height:1}
   .todaybtn:active{background:#dfe9ff}
   .dt-main .caret{font-size:13px;color:#c2c9d4;margin-left:4px;vertical-align:2px}
-  .dt-sub{font-size:12px;color:var(--sub);margin-top:1px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+  .dt-sub{font-size:12px;color:var(--sub);margin-top:1px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;min-width:0}
+  .dt-sub #hdrSub{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* 좁은 화면(360~390px)에서 [오늘] 배지가 잘리지 않게 부제가 먼저 줄어든다 */
   .dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0}
   .tagrow{display:flex;align-items:center;gap:7px;margin-top:8px;flex-wrap:wrap}
   .tag{font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
@@ -183,6 +185,7 @@
   .nmslot{
     display:flex;align-items:baseline;gap:4px;min-width:0;flex:1 1 0;width:100%;text-align:left;
     padding:1px 1px;border-radius:8px;border:1px solid transparent;background:none;min-height:36px;
+    position:relative;   /* ⚠️ 어제와 같음 배지(절대 위치) 기준 — 배지가 떠도 줄 높이가 바뀌지 않는다 */
   }
   .nmslot .no{flex:0 0 auto;font-size:12px;font-weight:900;color:#7c879b;font-variant-numeric:tabular-nums;min-width:13px;text-align:right}
   .nmslot .nm{font-size:20px;font-weight:800;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -193,6 +196,9 @@
   .nmslot.empty{background:#f6f8fc;border:1px dashed #cfd8e6}
   .nmslot .nmwrap{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;flex:1 1 0}
   .nmslot .resb{font-size:9.5px;font-weight:900;line-height:1.3;padding:0 4px;border-radius:5px;background:#dcefff;color:#075783;white-space:nowrap;letter-spacing:-.02em}
+  /* ⚠️ 어제와 같은 자리 경고 배지 — 반장 ✏️ 수정 모드에서만 (조원 화면·발송 저장본에는 없음)
+   *  자리 오른쪽 위 모서리에 떠 있는 작은 빨간 태그 — 절대 위치라 고정 틀의 줄 높이·간격을 바꾸지 않는다. */
+  .nmslot .samewarn{position:absolute;top:-8px;right:0;z-index:3;font-size:9px;font-weight:900;line-height:1.25;padding:0 4px;border-radius:5px;background:#e11d48;color:#fff;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}
   .nmslot:active{background:#eef2f9}
   .team.editing .nmslot{border-color:#c7d4e8;background:#f8fbff}
   .team.editing .nmslot.empty{border-style:dashed}
@@ -1714,7 +1720,7 @@
             <li><b>② 자리 순환은 1번 자리 → 2번 자리 → 3번 자리 → 1번 자리</b> 순서로 고정입니다. 전날 <b>1번 자리</b>(&gt; 담당)에 섰던 사람은 다음 날 <b>2번 자리</b>(앞1)로, <b>2번 자리</b>였던 사람은 <b>3번 자리</b>(앞2)로, <b>3번 자리</b>였던 사람은 <b>1번 자리</b>로 가는 것을 <b>가장 먼저</b> 지킵니다.</li>
             <li><b>③ 순환을 다 맞출 수 없는 날</b>(연차·휴무 복귀, 상시 인원 사정으로 같은 자리에 여러 명이 몰릴 때)은 <b>📊 연간 횟수 카운터</b>와 똑같은 집계로 정합니다. <b>상시 6명은 상시 1·2·3번 횟수</b>, <b>일반 12명은 일반 1·2·3번 횟수</b>에서 <b>그 자리에 덜 선 사람이 먼저</b> 서고, <b>이미 많이 선 사람이 양보</b>합니다. 누적 횟수까지 같으면 <b>그 자리에 마지막으로 선 날이 더 오래된 사람</b>이 먼저입니다. 난수는 쓰지 않으므로 <b>누구에게나 똑같이 적용되고 결과를 그대로 설명할 수 있습니다</b>.</li>
             <li><b>14 황병철 · 6 윤교태는 같은 줄(조)에 함께 들어가지 않게</b> 자동 편성합니다 — 자동 편성에서 두 사람이 같은 줄이 되면, 그 줄의 한 사람을 인접 줄의 같은 자리 인원과 맞바꿔 분리합니다(3번 자리 b 는 가급적 그대로, 주간 평일 상시 줄은 상시 줄끼리만). <b>반장이 직접 고친 배차·12/17 시작 기준 배차는 건드리지 않습니다.</b></li>
-            <li>위 기준을 지키는 범위 안에서 <b>어제와 같은 줄(조)</b>·<b>같은 자리</b>에 연속으로 서지 않게 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다).</li>
+            <li><b>전날 실제 배차와 같은 자리(1·2·3번)는 다음 날 절대 금지</b>입니다 — 다른 어떤 기준보다 <b>0순위(하드)</b>로 그 자리를 후보에서 제외합니다. 연차·결원 등으로 수학적으로 피할 수 없는 극단적인 날만 최후의 수단으로 예외로 두고(예외가 생기면 상태 데이터·콘솔에 기록), 일반 날은 같은 자리 0명입니다. 그 위에서 <b>어제와 같은 줄(조)</b>에 연속으로 서지 않게 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다). <b>✏️ 수정(반장 편집) 모드</b>에서 전날과 같은 자리에 사람을 넣으면 그 자리에 작은 빨간 <b>어제와 같음</b> 배지가 뜨지만 <b>저장은 막지 않습니다</b>(현장에서 급하면 그대로 저장). 조원(반원) 화면·발송 저장본에는 표시되지 않습니다.</li>
             <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 번호 순번으로 채웁니다 — 다음 주간 토요일은 <b>그날 실제 배차의 3번 자리에 마지막으로 들어간 번호 다음</b>부터 이어집니다(연차·휴무·지정 휴무·휴일 순번으로 빠지는 번호는 건너뜀). 예: 12/19(토) 3번 자리가 14·15·16·17·1이면 다음 주간 토요일 1/2(토)는 <b>2번부터</b>. 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
             <li><b>반장 배차·편집</b>은 <b>그날 실제 배차</b>입니다. 반장이 고친 배차표(<b>2026-12-17</b>은 사진으로 받은 배차표)를 시작 기준으로 삼아, <b>다음 날 자리 순환(1→2→3→1)</b>과 <b>연간 카운터</b>가 그 배차표에서부터 이어집니다. 상시 순번·휴무 순번은 연차달력 기준 그대로입니다.</li>
             <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
@@ -5600,6 +5606,7 @@ function dayData(iso){
  *   ③ 누적 횟수까지 같으면 그 자리에 마지막으로 선 날이 오래된 사람 → 그래도 같으면 번호 순.
  *      (난수 없음: 같은 날·같은 조건이면 누구나 설명할 수 있는 같은 결과가 나온다.)
  *   ④ 같은 조(같은 근무 형태)·같은 자리에 연속으로 서지 않는다(위 기준을 지키는 범위 안에서만).
+ *   ⓪ 전날 실제 배차와 같은 자리(1·2·3번)는 0순위 하드 금지 — 해가 없을 때만 예외(아래 W_NOSAME).
  *   ⑤ 결과는 최소비용 배정(헝가리안)으로 한 번에 정한다.
  */
 var HISTORY_DAYS=10;
@@ -5620,7 +5627,7 @@ function isNightAutoDay(iso){ return shiftOf(iso)==="night" && isWeekdayWork(iso
 function hungarian(cost){
   var n=cost.length; if(!n) return [];
   var m=cost[0].length; if(!m) return [];
-  var INF=1e15,i,j;
+  var INF=1e18,i,j;   /* W_NOSAME(1e15)×여러 행 보다 커야 한다 — 1e15 로 두면 전날 같은 자리 벌점이 INF 와 같아 매칭이 깨졌다 */
   var u=[],v=[],p=[],way=[];
   for(i=0;i<=n;i++) u[i]=0;
   for(j=0;j<=m;j++){ v[j]=0; p[j]=0; way[j]=0; }
@@ -5656,6 +5663,7 @@ function cycleReset(){
           cyear:"",cnt:{},lastAt:{},n21:{},lastN21:{}};
 }
 var CYCLE=cycleReset();
+var SEAT_EXN_WARNED={};     /* 전날 같은 자리 예외 console.warn 1회만(날짜별) */
 
 function posCount(no,pos){ var a=CYCLE.posH[no]; return a?(a[POSIDX[pos]]||0):0; }
 function teamCount(no,t){ var a=CYCLE.teamH[no]; return a?(a[t]||0):0; }
@@ -5711,9 +5719,10 @@ function pushCounters(r){
 }
 
 /* ---------- 배정 점수 가중치 (위계가 수학적으로 지켜지도록 크게 벌려 둔다) ----------
- *  1순위 자리 순환 1e12 > (여러 줄을 합쳐도) 2순위 누적 카운터 최대합 3.7e11
+ *  0순위 전날 같은 자리 1e15 > 1순위 자리 순환 1e12 > (여러 줄을 합쳐도) 2순위 누적 카운터 최대합 3.7e11
  *  2순위 누적 1e9/회 > 3순위 합계 최대 6e8
- *  3순위 최소 차이 2.4e5 > 4순위(마지막 배정·번호) 합계 최대 1.8e5                        */
+ *  3순위 최소 차이 2.4e5 > 4순위(마지막 배정·번호) 합계 최대 1.8e5                       */
+var W_NOSAME=1000000000000000; /* 0순위(하드): 전날 실제 배차와 같은 자리(1·2·3번) — 수학적으로 피할 수 없을 때만 최후 수단 */
 var W_ROT=1000000000000;   /* 1순위: 1→2→3→1 자리 순환을 어기면 이 값(다른 어떤 이득보다 크다) */
 var W_CNT=1000000000;      /* 2순위: 그 구분(일반/상시/야간) 그 자리 누적 횟수 1회당 */
 var W_SAMETEAM=20000000;   /* 3순위: 어제와 같은 줄(=조) */
@@ -5737,7 +5746,7 @@ function slotCost(iso,p,team,pos,kind){
   if(pv){
     if(pos!==nextPos(pv.p)) c+=W_ROT;                       /* ① 자리 순환 최우선 */
     if(pv.k===kind && pv.t===team) c+=W_SAMETEAM;           /* ④ 어제 같은 조 → 피한다 */
-    if(pv.p===pos) c+=W_SAMEPOS;                            /* ④ 어제 같은 자리 → 피한다 */
+    if(pv.p===pos) c+=W_NOSAME+W_SAMEPOS;                   /* ⓪ 전날 실제 배차와 같은 자리(1·2·3번) → 0순위 하드 회피(해가 없을 때만 예외) */
   }
   /* ② 순환을 다 맞출 수 없을 때의 공평 기준: 그 구분 그 자리에 덜 선 사람 먼저 */
   c+=slotCnt(p,g,pos)*W_CNT;
@@ -5857,7 +5866,7 @@ function assignSatDay(iso,dd){
   var present=dropSxFromPresent(iso,(dd.present||[]).slice().sort(function(a,b){ return a-b; }));
   var nTeams=present.length?Math.min(6,Math.max(1,Math.ceil(present.length/3))):0;
   var start=satBStartOf();
-  var bPick=pickSeqCyclic(present,start,nTeams);      /* 3번 자리(왼쪽 아래, b) 순번 */
+  var bPick=pickBSeqNoSame(present,start,nTeams);      /* 3번 자리(왼쪽 아래, b) 순번 — 어제 b 였던 사람은 건너뜀 */
   var bs={};
   bPick.forEach(function(n){ bs[n]=1; });
   var remaining=present.filter(function(n){ return !bs[n]; });
@@ -5898,6 +5907,19 @@ function pickSeqCyclic(present,start,count){
     if(present.indexOf(q)>=0 && out.indexOf(q)<0) out.push(q);
     q=wrapN(q+1,OFF_POOL);
   }
+  return out;
+}
+/* 3번 자리(b) 순번 뽑기 — 절대 원칙: 전날 같은 자리(b)였던 사람은 건너뛰고 다음 순번을 고른다.
+ *  순번 순서는 그대로 다만 어제 b 였던 사람만 빼는 것. 그렇게 해도 인원이 모자라는 극단적인 경우에만
+ *  (전원이 어제 b였던 경우 등) 기존 순번 순서 그대로 채우고, 그 예외는 sameSeatExn 에 남는다. */
+function pickBSeqNoSame(present,start,count){
+  var out=[],q=wrapN(start,OFF_POOL),g=0;
+  while(out.length<count && g++<OFF_POOL*3){
+    var pv=CYCLE.prev[q];
+    if(present.indexOf(q)>=0 && out.indexOf(q)<0 && !(pv && pv.p==="b")) out.push(q);
+    q=wrapN(q+1,OFF_POOL);
+  }
+  if(out.length<count) return pickSeqCyclic(present,start,count);
   return out;
 }
 /* 야간 평일 편성 — 21시 퇴근 순번 커서 → 각 줄 3번 자리(왼쪽 아래, b) 순번 → 나머지 1번 자리(> 담당, gt)·2번 자리(앞1, a)는 공정 순환·카운터 */
@@ -5982,7 +6004,7 @@ function assignNightDay(iso,dd,forceEarly){
     fixNoPairTeams(teams,"night");
     bPick=teams.map(function(x){ return x.b; }).filter(function(v){ return v!==null&&v!==undefined; });
   }else{
-    bPick=pickSeqCyclic(pool,afterEarly,nTeams);      /* 21시 퇴근 다음 순번 → 각 줄 3번 자리(왼쪽 아래, b) */
+    bPick=pickBSeqNoSame(pool,afterEarly,nTeams);      /* 21시 퇴근 다음 순번 → 각 줄 3번 자리(왼쪽 아래, b) — 어제 b 였던 사람은 건너뜀 */
     var bset={};
     bPick.forEach(function(n){ bset[n]=1; });
     var remaining=pool.filter(function(n){ return !bset[n]; });
@@ -6699,6 +6721,28 @@ function planDay(iso){
       r.satBNext=CYCLE.satBP;
     }
   }
+  /* ③-2 ⚠️ 전날 실제 배차와 같은 자리(1·2·3번) — 자동 편성 원안(autoR)에서 수학적으로 피할 수 없어
+   *      예외로 둔 사람만 기록한다(일반 날은 0명). CYCLE.prev 는 아직 전날 실제 배차(당사자 배차 바꿈 제외) 기준. */
+  (function(){
+    var ex=[], seen={};
+    function chkSeat(teams){
+      (teams||[]).forEach(function(tm){
+        POSN.forEach(function(p){
+          var n=tm[p]; if(n===null||n===undefined||seen[n]) return;
+          var pv=CYCLE.prev[n];
+          if(pv && pv.p===p){ seen[n]=1; ex.push({no:n, team:tm.no, pos:p, prevTeam:pv.t, prevPos:pv.p, prevKind:pv.k}); }
+        });
+      });
+    }
+    chkSeat(autoR.teams);
+    if(autoR.seg2 && !autoR.seg2.solo && !autoR.seg2.eagle) chkSeat(autoR.seg2.teams);
+    if(iso===START_ANCHOR) ex=[];   /* 12/17 시작 기준(사진으로 받은 고정 배차표)은 자동 편성이 아니다 */
+    r.sameSeatExn=ex;
+    if(ex.length && !SEAT_EXN_WARNED[iso]){
+      SEAT_EXN_WARNED[iso]=1;
+      try{ console.warn("[배차표] 전날과 같은 자리 예외("+iso+") "+ex.length+"명", ex); }catch(e){}
+    }
+  })();
   pushHist(baseR,baseR.kind);
   pushCounters(baseR);
   r.edited=!!(boardDiffers(r,autoR) || (r.swaps||[]).length || nightSeg2EditedOf(r.seg2));
@@ -6813,6 +6857,7 @@ function compute(iso){
     iso:iso,track:auto?"auto":(na?"night":"gang"),shift:sh,wk:wk,hol:hol,holName:hn,
     nightGang:g,nightInfo:ninfo,nightEarlyStart:earlyStart,nightEarlyPicked:earlyPicked,nightBPicked:bPicked,nightGtPicked:gtPicked,seg2:seg2,satBStart:satBStart,satBPicked:satBPicked,sun:sun,tcHol:tcHol,tcN1:tcN1,pool:dd.pool,teams:teams,extra:extra,blanks:blanks,working:working,
     autoTeams:autoTeams,autoExtra:autoExtra,baseTeams:baseTeams,baseExtra:baseExtra,
+    sameSeatExn:(CYCLE.days[iso]&&CYCLE.days[iso].sameSeatExn)?CYCLE.days[iso].sameSeatExn.map(function(x){ return Object.assign({},x); }):[],
     annual:dd.annual,off:dd.off,offX:offX,swaps:swaps,extraV:extraView({extra:extra,off:dd.off,annual:dd.annual,iso:iso}),absent:(t&&t.absent)?t.absent.map(function(e){ return Object.assign({},e); }):[],dd:dd,edited:edited,board:boardOf(iso),host:hostOf(iso),sx:sxArr,sx2:sx2Arr,sxPage:sxPageArr,sxW:sxWk,se:boardSeRawOf(iso,"main"),se2:boardSeRawOf(iso,"n2"),
     picks:(CYCLE.days[iso]&&CYCLE.days[iso].picks)?CYCLE.days[iso].picks.slice():[]
   };
@@ -7218,6 +7263,34 @@ function memoHead(c){
 
 var RES_SHOW={};          /* 그 날 주간 상주 보충으로 출근한 사람 → 주간 상주 순번 배지 */
 var CUR_ABSENT={};        /* 자리 비움(반차·조퇴)으로 비운 조 자리 → {n:..} (team|pos 키) */
+/* ================= ⚠️ 어제(전날 실제 배차)와 같은 자리 경고 =================
+ *  반장 ✏️ 수정 편집 모드에서만 표시한다 — 전날 실제 배차의 1·2·3번 자리와 같은 자리에 사람을 놓으면
+ *  자리 이름 밑에 작은 빨간 '어제와 같음' 배지를 단다. 저장은 막지 않는다(현장에서 급하면 그대로 저장).
+ *  조원(반원) 화면·발송 저장본에는 표시하지 않는다. */
+var SAME_WARN_CACHE={iso:"",sig:"",map:null};
+function sameSeatPrevMap(iso){
+  var sig="";
+  try{ sig=stateSig()+"|"+JSON.stringify(L.board||{})+"|"+JSON.stringify(L.ov||{})+"|"+JSON.stringify(L.anch||{})+"|"+JSON.stringify(L.seq||{})+"|"+JSON.stringify(L.early||{})+"|"+JSON.stringify(L.weG||{})+"|"+((SB&&SB.rev)||0)+"|"+((ICT&&ICT.at)||""); }catch(e){ sig=""; }
+  if(SAME_WARN_CACHE.iso===iso && SAME_WARN_CACHE.sig===sig) return SAME_WARN_CACHE.map;
+  var m={}, d=addDays(iso,-1), guard=0, found=0;
+  /* 사람마다 '가장 최근에 실제로 앉았던 1·2·3번 자리' — CYCLE.prev 와 같은 기준(당사자 배차 바꿈 제외).
+   *  전날 쉬었거나 21시 퇴근이었던 사람은 그 전 근무일의 자리를 그대로 쓴다. */
+  while(d>=ANCHOR && guard++<45 && found<ALL_N){
+    var pc=null;
+    try{ pc=compute(d); }catch(e){ pc=null; }
+    var tms=(pc && (pc.baseTeams||pc.teams))||[];
+    tms.forEach(function(tm){ POSN.forEach(function(p){ var n=tm[p]; if(n!==null&&n!==undefined&&m[n]===undefined){ m[n]=p; found++; } }); });
+    d=addDays(d,-1);
+  }
+  SAME_WARN_CACHE={iso:iso,sig:sig,map:m};
+  return m;
+}
+function sameSeatWarnOn(no,pos){
+  if(!(LEAD.on && EDIT.on && !FROZEN)) return false;
+  if(no===null||no===undefined) return false;
+  var m=sameSeatPrevMap(view());
+  return m[no]===pos;
+}
 function slotHtml(no,team,pos){
   var empty=(no===null||no===undefined);
   if(empty && CUR_ABSENT[team+"|"+pos]){
@@ -7229,9 +7302,10 @@ function slotHtml(no,team,pos){
   var cls="nmslot"+(empty?" empty":"")+((!empty&&no===ME)?" me":"");
   var txt=empty?(EDIT.on?"＋ 빈칸":"빈 자리"):esc(shortName(no));
   var rl=(!empty && RES_SHOW[no])?resLabel(no):"";
-  var al=(CUR_TRACK==="gang"?team+"갱":team+"번째 줄")+" "+POSLAB[pos]+(empty?" 빈 자리":" "+no+" "+shortName(no))+(rl?" · "+rl:"");
-  var inner=rl
-    ? '<span class="nmwrap"><span class="nm">'+txt+'</span><span class="resb">'+rl+'</span></span>'
+  var sw=sameSeatWarnOn(no,pos);
+  var al=(CUR_TRACK==="gang"?team+"갱":team+"번째 줄")+" "+POSLAB[pos]+(empty?" 빈 자리":" "+no+" "+shortName(no))+(rl?" · "+rl:"")+(sw?" · 어제와 같은 자리":"");
+  var inner=(rl||sw)
+    ? '<span class="nmwrap"><span class="nm">'+txt+'</span>'+(rl?'<span class="resb">'+rl+'</span>':'')+(sw?'<span class="samewarn">어제와 같음</span>':'')+'</span>'
     : '<span class="nm">'+txt+'</span>';
   return '<button type="button" class="'+cls+'" data-team="'+team+'" data-pos="'+pos+'" data-pno="'+(empty?"":no)+'" aria-label="'+esc(al)+'">'+
          '<span class="no">'+(empty?"":no)+'</span>'+inner+'</button>';
@@ -7285,9 +7359,13 @@ function seg2Cell(no,team,pos,edit){
   if(edit && team){
     var cls="nmslot"+(empty?" empty":"")+((!empty&&no===ME)?" me":"");
     var txt2=empty?"＋ 빈칸":esc(shortName(no));
-    var al2="후반 "+team+"줄 "+POSLAB[pos]+(empty?" 빈 자리":(" "+no+" "+shortName(no)))+" — 후반 자리 바꾸기(반장 편집)";
+    var sw2=sameSeatWarnOn(no,pos);
+    var al2="후반 "+team+"줄 "+POSLAB[pos]+(empty?" 빈 자리":(" "+no+" "+shortName(no)))+(sw2?" · 어제와 같은 자리":"")+" — 후반 자리 바꾸기(반장 편집)";
+    var inner2=sw2
+      ? '<span class="nmwrap"><span class="nm">'+txt2+'</span><span class="samewarn">어제와 같음</span></span>'
+      : '<span class="nm">'+txt2+'</span>';
     return '<button type="button" class="'+cls+'" data-s2team="'+team+'" data-s2pos="'+pos+'" data-pno="'+(empty?"":no)+'" aria-label="'+esc(al2)+'">'+
-           '<span class="no">'+(empty?"":no)+'</span><span class="nm">'+txt2+'</span></button>';
+           '<span class="no">'+(empty?"":no)+'</span>'+inner2+'</button>';
   }
   if(empty) return '<span class="nmslot empty"><span class="nm">빈 자리</span></span>';
   return '<span class="nmslot'+(no===ME?" me":"")+'"><span class="no">'+no+'</span><span class="nm">'+esc(shortName(no))+'</span></span>';
@@ -10195,6 +10273,182 @@ el.refreshBtn.addEventListener("click",function(){ sync(true); });
   });
   document.addEventListener("keydown",function(ev){ if(ev.key==="Escape") pageMenuClose(); });
 })();
+
+/* ================= ↔️ 좌우 슬라이드(스와이프)로 시점·날짜 넘기기 =================
+ *  날짜 화살표·시점 배지를 누르지 않고 손가락으로 좌우로 밀어
+ *  야·전 → (같은 날) 야·후 → (다음 날) 야·전 … 순서대로 넘긴다.
+ *   · 왼쪽으로 밀기(dx<0) = 다음 : 같은 날 다음 시점 → 없으면 다음 날 첫 시점(야·전 / 주)
+ *   · 오른쪽으로 밀기(dx>0) = 이전 : 같은 날 이전 시점 → 없으면 이전 날 마지막 시점(야·후 / 주)
+ *   · ✏️ 수정(편집) 모드 · 열린 시트 · 입력칸 · 가로 스크롤 요소 · 세로 스크롤 우세에서는 동작하지 않는다.
+ *   · prefers-reduced-motion 이면 움직임 없이 바로 전환한다.
+ *   · 반장이 고정(🔒)으로 보다가 넘겨도 고정 상태를 유지한다(setView 처럼 ✏️ 수정으로 바꾸지 않음). */
+var SWP={on:false,axis:"",x:0,y:0,dx:0,dy:0,t0:0,lastX:0,lastT:0,vx:0,busy:false,tok:0,swallow:false};
+var SWIPE_MIN=56, SWIPE_RATIO=1.4, SWIPE_DEAD=8, SWIPE_FLICK_V=0.35, SWIPE_FLICK_MIN=24;
+function swpMainEl(){ return document.querySelector("main"); }
+function swpReduced(){ try{ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){ return false; } }
+function swpClearStyle(m){ if(!m) return; m.style.transition=""; m.style.transform=""; m.style.opacity=""; }
+/* 발송 저장본(읽기 전용) 위에서는 반장이 편집 중이어도 넘길 수 있다 */
+function swpEditOn(){ return !!(EDIT.on && !viewSnap()); }
+function swpBlockedTarget(t){
+  if(!t || !t.closest) return true;
+  if(t.closest("input,textarea,select,[contenteditable],.sheet,#lpBar,#lpGhost,#seDropLine,#segDropLine")) return true;
+  if(!t.closest("main")) return true;
+  for(var e=t; e && e.nodeType===1 && e.tagName!=="MAIN"; e=e.parentElement){
+    var cs=null; try{ cs=window.getComputedStyle(e); }catch(err){}
+    if(cs && (cs.overflowX==="auto" || cs.overflowX==="scroll") && e.scrollWidth > e.clientWidth+2) return true;
+  }
+  return false;
+}
+function swpSheetOpen(){
+  var pt=document.getElementById("pageTabs"); if(pt && !pt.hidden) return true;
+  var sh=document.querySelectorAll(".sheet");
+  for(var i=0;i<sh.length;i++){ if(!sh[i].hidden && sh[i].getClientRects().length) return true; }
+  var lp=document.getElementById("lpBar"); if(lp && !lp.hidden && lp.getClientRects().length) return true;
+  return false;
+}
+function swpCanStart(t){
+  if(SWP.on) return false;
+  if(swpEditOn() || FROZEN) return false;
+  if(swpSheetOpen()) return false;
+  return !swpBlockedTarget(t);
+}
+/* 지금 보이는 (날짜, 시점) → 다음/이전 (날짜, 시점). 시점 목록이 없는 날(야간 주 일요일 전원 휴무)은 '주' 한 장으로 본다. */
+function swpPagesOf(iso){ var ps=pageListOf(iso); return (ps && ps.length)?ps:["day"]; }
+function swpTarget(iso, page, dir){
+  var ps=swpPagesOf(iso), i=ps.indexOf(page); if(i<0) i=0;
+  if(dir>0){
+    if(i<ps.length-1) return {iso:iso, page:ps[i+1]};
+    var nd=addDays(iso,1); return {iso:nd, page:swpPagesOf(nd)[0]};
+  }
+  if(i>0) return {iso:iso, page:ps[i-1]};
+  var pd=addDays(iso,-1), pp=swpPagesOf(pd); return {iso:pd, page:pp[pp.length-1]};
+}
+function swpSnapFor(iso, page){
+  var it=histItemsOf(iso);
+  for(var i=it.length-1;i>=0;i--){ if(it[i] && (it[i].p||"day")===page) return it[i]; }
+  return null;
+}
+/* 넘긴 자리로 이동 — 그 시점의 최신 발송본(있으면) / 없으면 실시간. 고정/편집 상태(EDIT.on)는 그대로 둔다. */
+function swpGo(t){
+  var tok=++SWP.tok;
+  L.view=t.iso; L.page=t.page;
+  var sn=swpSnapFor(t.iso, t.page);
+  SNAP.sel = sn ? sn.id : "";
+  render();
+  if(!HIST[t.iso] || (Date.now()-(HIST[t.iso].t||0))>=15000){
+    histLoad(t.iso,false).then(function(ok){
+      if(!ok || tok!==SWP.tok) return;
+      if(view()!==t.iso || viewPage(t.iso)!==t.page) return;
+      if(SNAP.sel==="" || SNAP.sel===null){
+        var sn2=swpSnapFor(t.iso, t.page);
+        if(sn2 && !viewSnap(t.iso)){ SNAP.sel=sn2.id; render(); }
+      }
+    });
+  }
+}
+function swpRun(dir){
+  var iso=view(), page=viewPage(iso);
+  var t=swpTarget(iso, page, dir);
+  SWP.busy=true;
+  SWP.on=false; SWP.axis="";
+  SWP.swallow=true; setTimeout(function(){ SWP.swallow=false; }, 420);   /* 넘긴 직후 따라오는 클릭 무시 */
+  var m=swpMainEl();
+  if(!m || swpReduced()){
+    try{ swpGo(t); }finally{ SWP.busy=false; }
+    return;
+  }
+  var W=Math.max(280, window.innerWidth||360);
+  m.style.transition="transform .15s ease-out, opacity .15s ease-out";
+  m.style.transform="translate3d("+(dir<0?-Math.round(W*0.4):Math.round(W*0.4))+"px,0,0)";
+  m.style.opacity="0.25";
+  var done=false;
+  var fin=function(){
+    if(done) return; done=true;
+    swpGo(t);
+    var m2=swpMainEl();
+    if(!m2 || swpReduced()){ swpClearStyle(m2); SWP.busy=false; return; }
+    var W2=Math.max(280, window.innerWidth||360);
+    m2.style.transition="none";
+    m2.style.transform="translate3d("+(dir<0?Math.round(W2*0.3):-Math.round(W2*0.3))+"px,0,0)";
+    m2.style.opacity="0.35";
+    void m2.offsetWidth;
+    m2.style.transition="transform .18s cubic-bezier(.2,.8,.2,1), opacity .18s ease-out";
+    m2.style.transform="translate3d(0,0,0)";
+    m2.style.opacity="1";
+    setTimeout(function(){ swpClearStyle(m2); SWP.busy=false; }, 200);
+  };
+  setTimeout(fin, 160);
+}
+function swpSnapBack(){
+  var m=swpMainEl();
+  if(m){
+    if(swpReduced()) swpClearStyle(m);
+    else{
+      m.style.transition="transform .18s cubic-bezier(.2,.8,.2,1), opacity .18s ease-out";
+      m.style.transform="translate3d(0,0,0)";
+      m.style.opacity="1";
+      setTimeout(function(){ if(!SWP.busy) swpClearStyle(m); }, 200);
+    }
+  }
+  SWP.on=false; SWP.axis="";
+}
+function swpStart(ev){
+  SWP.on=false; SWP.axis="";
+  if(SWP.busy) return;
+  var ts=ev.touches;
+  if(!ts || ts.length!==1) return;
+  var t0=ts[0];
+  SWP.x=t0.clientX; SWP.y=t0.clientY; SWP.dx=0; SWP.dy=0; SWP.vx=0;
+  SWP.t0=performance.now(); SWP.lastX=t0.clientX; SWP.lastT=SWP.t0;
+  SWP.on=swpCanStart(ev.target);
+}
+function swpMove(ev){
+  if(!SWP.on) return;
+  var ts=ev.touches;
+  if(!ts || ts.length!==1){
+    if(SWP.axis==="h" && ev.cancelable) ev.preventDefault();
+    SWP.on=false; SWP.axis=""; swpSnapBack(); return;   /* 두 손가락이면 취소 */
+  }
+  var t=ts[0], dx=t.clientX-SWP.x, dy=t.clientY-SWP.y;
+  SWP.dx=dx; SWP.dy=dy;
+  if(SWP.axis===""){
+    var adx=Math.abs(dx), ady=Math.abs(dy);
+    if(adx<SWIPE_DEAD && ady<SWIPE_DEAD) return;
+    if(ady>adx){ SWP.axis="v"; SWP.on=false; return; }   /* 세로 스크롤 우세 → 양보 */
+    if(adx>=ady*1.2) SWP.axis="h"; else return;
+  }
+  if(SWP.axis!=="h") return;
+  if(ev.cancelable) ev.preventDefault();
+  var now=performance.now(), dtms=now-SWP.lastT;
+  if(dtms>0){ SWP.vx=(t.clientX-SWP.lastX)/dtms; SWP.lastX=t.clientX; SWP.lastT=now; }
+  var m=swpMainEl();
+  if(m && !swpReduced()){
+    m.style.transition="none";
+    m.style.transform="translate3d("+Math.round(dx*0.55)+"px,0,0)";
+    m.style.opacity=String(Math.max(0.72, 1-Math.abs(dx)/700));
+  }
+}
+function swpEnd(ev, cancel){
+  if(!SWP.on) return;
+  var axis=SWP.axis, dx=SWP.dx, dy=SWP.dy;
+  SWP.on=false;
+  if(axis!=="h"){ SWP.axis=""; return; }
+  if(cancel){ swpSnapBack(); return; }
+  var dur=Math.max(1, performance.now()-SWP.t0);
+  var avgdx=Math.abs(dx)/dur;                                       /* 전체 평균 속도 px/ms */
+  var v=Math.abs(SWP.vx||0);                                        /* 마지막 구간 속도 px/ms */
+  var far=Math.abs(dx)>=SWIPE_MIN;
+  var flick=Math.abs(dx)>=SWIPE_FLICK_MIN && (v>=SWIPE_FLICK_V || avgdx>=SWIPE_FLICK_V*1.6);
+  var ratio=Math.abs(dx) > Math.abs(dy)*SWIPE_RATIO;
+  if((far || flick) && ratio){ SWP.axis=""; swpRun(dx<0?1:-1); }
+  else swpSnapBack();
+}
+document.addEventListener("touchstart",function(ev){ swpStart(ev); },{passive:true});
+document.addEventListener("touchmove",function(ev){ swpMove(ev); },{passive:false});
+document.addEventListener("touchend",function(ev){ swpEnd(ev,false); },{passive:true});
+document.addEventListener("touchcancel",function(ev){ swpEnd(ev,true); },{passive:true});
+document.addEventListener("click",function(ev){ if(SWP.swallow){ SWP.swallow=false; ev.preventDefault(); ev.stopPropagation(); } },true);
+
 /* 스냅샷(확정본) → 그 시점의 실시간 편집 화면으로 나가기 (배지 메뉴의 [✏️ 편집] · 저장본 위에서 누르는 동작)
  *  editOn===true 이고 반장 인증 기기면 ✏️ 편집 모드도 바로 켠다 — 저장본을 보다가 누르면 콘바로 수정할 수 있게. */
 function snapGoEdit(editOn){
@@ -13783,6 +14037,10 @@ window.DP={
   earlyCand:function(iso){ var i=iso||view(); compute(i); return {start:earlyStartOf(i), present:earlyPresentOf(i)}; },
   earlyCountSet:function(iso,n){ applyEarlyCount(iso,n); var c=compute(iso); return {x:(c.extra||[]).slice(), working:c.working.length, teams:c.teams.map(function(t){ return [t.a,t.b,t.gt]; })}; },
   editToggle:function(on){ if(typeof on==="boolean"){ EDIT.on=on; render(); } return EDIT.on; },
+  /* 검수용: ⚠️ 전날 실제 배차와 같은 자리(1·2·3번) 예외 — 자동 편성 원안 기준 */
+  sameSeatExn:function(iso){ var c=compute(iso||view()); return (c.sameSeatExn||[]).map(function(x){ return Object.assign({},x); }); },
+  sameSeatPrev:function(iso){ iso=iso||view(); var m=sameSeatPrevMap(iso), o={}; Object.keys(m).forEach(function(k){ o[k]=m[k]; }); return o; },
+  sameSeatWarnOn:function(no,pos){ return sameSeatWarnOn(no,pos); },
   /* 검수용: 🔢 순번 수정 */
   anchors:function(){ return {anch:L.anch,count:anchCount()}; },
   anchorSet:function(kind,iso,n){ setAnchLocal(kind,iso,n); CYCLE.sig=null; render(); return anchOf(kind); },

@@ -83,6 +83,8 @@
      카운터 표 21시 퇴근·휴일 휴무 열 제거(내부 n21·hoff 집계는 유지) · 날짜 입력칸 다크 가시성(color-scheme:dark · #1e293b · #f8fafc)
      · 390px에서 1행 [시작일]~[종료일] · 2행 [이번 달][올해][지난달] 컴팩트 배치
   참고: ㉕㉖ 묶음은 `python3 verify_rules.py --only-quickbar` / 생략은 `--skip-quickbar` 로도 돌릴 수 있다(기본 실행은 전부 포함).
+  ㉽ (2026-12-23 밤) ⚠️ 전날 같은 자리 절대 금지 — 자동 배차 연속일 같은 자리(1·2·3번) 0건(연차·결원 포함) · 불가피한 예외만 sameSeatExn/콘솔 · ✏️ 수정 화면 '어제와 같음' 빨간 배지(저장은 그대로) · 조원 화면 배지 없음 — `--part tail` 쪽에서 돌아간다.
+  ㉼ (2026-12-23 밤) ↔️ 배차표 좌우 슬라이드(스와이프) — 야·전 → 야·후 → 다음 날 야·전 · 오른쪽 역순 · 주간/휴일 경계 · 스냅샷 · ✏️ 수정 모드 비활성 · 세로 스크롤/짧은 터치 무시 · 빠른 플릭 · 반원·반장 고정 화면 · 390/412 가로 스크롤 0 · reduced-motion · [오늘] 배지 잘림 0 — `--part tail` 쪽에서 돌아간다.
   ㊿ (2026-12-23 17:22) 앱 열면 항상 반원 메인 화면 · [반장] 탭(인증된 1·8·9번만) ↔ [← 메인] · 메인 배차 밑 빈 점선 박스 없음 · 번호 비밀번호 인증(처음이면 1234 · KV 해시 · 조원 비번 초기화) — `--part head` 쪽에서 돌아간다.
 
 원리: 이 폴더의 app.html 을 로컬 검수 서버(verify_fixtures/*.json 고정 데이터)로 띄워
@@ -4627,15 +4629,15 @@ def check_1221b(chk, browser, port):
       out[iso]={g1:ni?ni.g1:null, g2:ni?ni.g2:null, teams:c.teams.map(t=>[t.no,t.a,t.b,t.gt]), bs:c.teams.map(t=>t.b).filter(v=>v!=null), extra:c.extra, ai:ai, s2:(sg.teams||[]).map(t=>[t.no,t.a,t.b,t.gt]), s2bs:(sg.teams||[]).map(t=>t.b).filter(v=>v!=null), from:sg.from, keep:(sg.keep||[]).slice(), retired:sg.retire||[]};}); return out;}""")
     k21 = k0["2026-12-21"]
     seq21 = [10, 11, 12, 13]
-    chk.add(k21["g2"] == 2 and k21["extra"] == [8, 9] and k21["bs"] == [17, 10, 11, 7] and k21["bs"] != seq21, G,
-            "후반 배차 있는 12/21 — 전반 3번 자리 [17·10·11·7] 카운터·자리 순환 배정(기존 순번 숫자열 10·11·12·13 아님)", f"bs={k21['bs']} g2={k21['g2']}")
-    chk.add(k21["s2bs"] == [5, 7] and k21["s2bs"] != [10, 11], G,
-            "후반 배차 줄의 3번 자리도 순번 숫자열이 아니라 카운터 배정(5·7)", str(k21["s2bs"]))
+    chk.add(k21["g2"] == 2 and k21["extra"] == [8, 9] and k21["bs"] == [11, 10, 6, 5] and k21["bs"] != seq21, G,
+            "후반 배차 있는 12/21 — 전반 3번 자리 [11·10·6·5] 카운터·자리 순환 배정(기존 순번 숫자열 10·11·12·13 아님 · 전날 같은 자리 금지 강화 뒤)", f"bs={k21['bs']} g2={k21['g2']}")
+    chk.add(k21["s2bs"] == [5, 6] and k21["s2bs"] != [10, 11], G,
+            "후반 배차 줄의 3번 자리도 순번 숫자열이 아니라 카운터 배정(5·6)", str(k21["s2bs"]))
     chk.add(k21["ai"]["early"] == [8, 9] and k21["ai"]["next"] == 17 and k0["2026-12-22"]["ai"]["start"] == 17, G,
             "21시 순번 커서(2026-12-22 규칙) — 12/21 후반 배차가 있는 날: 21시 퇴근 8·9 → 24시 퇴근 10~14·16 → 후반 배차 첫 순번 17번이 다음 날(12/22) 시작", str({"next": k21["ai"]["next"], "start22": k0["2026-12-22"]["ai"]["start"], "from": k21["from"], "keep": k21["keep"]}))
     k22 = k0["2026-12-22"]
-    chk.add(sorted(k22["extra"]) == [1, 17] and k22["bs"] == [2, 4, 8] and k22["ai"]["start"] == 17 and k22["ai"]["next"] == 17, G,
-            "24시 전원 퇴근(후반 0갱) 12/22 — 21시 퇴근 17·1번을 뽑아도 21시 순번이 넘어가지 않고 17번 그대로 유지(3번 자리는 21시 퇴근 다음 순번 2·4·8)", f"extra={k22['extra']} bs={k22['bs']} start={k22['ai']['start']} next={k22['ai']['next']}")
+    chk.add(sorted(k22["extra"]) == [1, 17] and k22["bs"] == [2, 9, 12] and k22["ai"]["start"] == 17 and k22["ai"]["next"] == 17, G,
+            "24시 전원 퇴근(후반 0갱) 12/22 — 21시 퇴근 17·1번을 뽑아도 21시 순번이 넘어가지 않고 17번 그대로 유지(3번 자리는 21시 퇴근 다음 순번 2·9·12 — 4·8은 전날 3번 자리라 건너뜀)", f"extra={k22['extra']} bs={k22['bs']} start={k22['ai']['start']} next={k22['ai']['next']}")
     k23 = k0["2026-12-23"]
     chk.add(k23["extra"] == [] and k23["ai"]["start"] == 17 and k23["ai"]["next"] == 17, G,
             "21시 퇴근자가 없는 날(12/23 5갱·후반 있음) — 17번 유지 · 후반 배차 첫 순번(17) 그대로", str(k23["ai"]))
@@ -5835,15 +5837,15 @@ def check_1222b(chk, browser, port):
     r1 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const b=DP.state().L.board['2026-12-21']||{};
       return {s2:c.seg2.teams.map(t=>[t.a,t.b,t.gt]), t:c.teams.map(t=>[t.a,t.b,t.gt]), sx:c.sx.slice(), n2:b.n2||null, t2:b.t2||null};}""")
     chk.add(st["ghost"] and "4번 유영훈" in st["txt"] and st["over"] and (not st["ghostAfter"])
-            and r1["s2"][0][0] == 4 and r1["sx"][0] == 17 and r1["n2"] == "chg" and bool(r1["t2"]), G,
-            "추가 단독 칸 4 유영훈을 후반 1줄 2번 자리로 드롭 → 두 자리 즉시 맞바꿈(후반 4 · 단독 칸 17) · [후반만 변경] 저장",
+            and r1["s2"][0][0] == 4 and r1["sx"][0] == 7 and r1["n2"] == "chg" and bool(r1["t2"]), G,
+            "추가 단독 칸 4 유영훈을 후반 1줄 2번 자리로 드롭 → 두 자리 즉시 맞바꿈(후반 4 · 단독 칸 7) · [후반만 변경] 저장",
             f"st={str(st)[:80]} s2={r1['s2'][:1]} sx={r1['sx']} n2={r1['n2']}")
-    chk.add(r1["t"][0][1] == 4, G, "전반 조에도 같은 사람이 서 있으면 전반 자리도 같이 맞바뀜(1줄 3번 17 → 4)", str(r1["t"][0]))
+    chk.add(r1["t"][3][2] == 4, G, "전반 조에도 같은 사람이 서 있으면 전반 자리도 같이 맞바뀜(4줄 1번 7 → 4)", str(r1["t"][3]))
     st2 = _lp_drag(s.page, '#teams .sxteam .nmslot[data-sx="2"]', '#teams .seg2team .nmslot[data-s2team="2"][data-s2pos="b"]')
     r2 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const sg=c.seg2;
       return {s2:sg.teams.map(t=>[t.a,t.b,t.gt]), sx:c.sx.slice()};}""")
-    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2["sx"][1] == 7 and r2["s2"][1][1] is None, G,
-            "雰 추가 단독 칸을 후반 2줄 3번 자리(7 이용호) 위에 드롭 → 7님이 단독 칸으로 이동 · 그 후반 자리는 빈 자리", f"sx={r2['sx']} s2={r2['s2']}")
+    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2["sx"][1] == 6 and r2["s2"][1][1] is None, G,
+            "雰 추가 단독 칸을 후반 2줄 3번 자리(6 윤교태) 위에 드롭 → 6님이 단독 칸으로 이동 · 그 후반 자리는 빈 자리", f"sx={r2['sx']} s2={r2['s2']}")
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -5856,12 +5858,12 @@ def check_1222b(chk, browser, port):
     s.page.wait_for_timeout(650)
     st = _lp_drag(s.page, '#teams .seg2team .nmslot[data-s2team="1"][data-s2pos="a"]', '#teams .seg2team .nmslot[data-s2team="3"][data-s2pos="a"]')
     r1 = s.page.evaluate("()=>DP.compute('2026-12-21').seg2.teams.map(t=>[t.a,t.b,t.gt])")
-    chk.add(st["ghost"] and st["over"] and r1[0][0] is None and r1[2][0] == 17, G,
+    chk.add(st["ghost"] and st["over"] and r1[0][0] is None and r1[2][0] == 7, G,
             "추가한 빈 후반 줄 위에 후반 1줄 사람을 드롭 → 그 사람이 빈 줄로 이동(이동 전 자리는 빈 자리)", str(r1))
     st2 = _lp_drag(s.page, '#teams .seg2team .nmslot[data-s2team="3"][data-s2pos="b"]', '#teams .seg2team .nmslot[data-s2team="2"][data-s2pos="b"]')
     r2 = s.page.evaluate("()=>DP.compute('2026-12-21').seg2.teams.map(t=>[t.a,t.b,t.gt])")
-    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2[1][1] is None and r2[2][1] == 7, G,
-            "추가한 빈 줄의 빈 자리에서 드래그해 후반 2줄 3번 자리(7) 위에 드롭 → 7님이 빈 줄로 이동", str(r2))
+    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2[1][1] is None and r2[2][1] == 6, G,
+            "추가한 빈 줄의 빈 자리에서 드래그해 후반 2줄 3번 자리(6) 위에 드롭 → 6님이 빈 줄로 이동", str(r2))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -5872,12 +5874,12 @@ def check_1222b(chk, browser, port):
     s.view("2026-12-21", "n1")
     st = _lp_drag(s.page, '#teams .sxteam .nmslot[data-sx="1"]', '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]')
     r1 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {t:c.teams.map(t=>[t.a,t.b,t.gt]), sx:c.sx.slice(), extra:c.extra.slice()};}""")
-    chk.add(st["ghost"] and st["over"] and r1["t"][0][0] == 4 and r1["sx"][0] == 13, G,
-            "단독 칸 4를 전반 1줄 2번 자리(13) 위에 드롭 → 전반 4 · 단독 칸 13으로 맞바꿈", str(r1)[:200])
+    chk.add(st["ghost"] and st["over"] and r1["t"][0][0] == 4 and r1["sx"][0] == 16, G,
+            "단독 칸 4를 전반 1줄 2번 자리(16) 위에 드롭 → 전반 4 · 단독 칸 16으로 맞바꿈", str(r1)[:200])
     st2 = _lp_drag(s.page, '#teams [data-xslot="1:b"]', '#teams .team[data-team="3"] .nmslot[data-team="3"][data-pos="a"]')
     r2 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {t:c.teams.map(t=>[t.a,t.b,t.gt]), extra:c.extra.slice()};}""")
-    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2["extra"] == [8, 14] and r2["t"][2][0] is None, G,
-            "21시 퇴근 줄의 빈 자리(1번째 줄 3번 자리)를 전반 3줄 2번 자리(14) 위에 드롭 → 14님이 21시 퇴근 명단에 들어가고 그 자리는 빈 자리",
+    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2["extra"] == [8, 13] and r2["t"][2][0] is None, G,
+            "21시 퇴근 줄의 빈 자리(1번째 줄 3번 자리)를 전반 3줄 2번 자리(13) 위에 드롭 → 13님이 21시 퇴근 명단에 들어가고 그 자리는 빈 자리",
             str(r2)[:220])
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
@@ -5889,11 +5891,11 @@ def check_1222b(chk, browser, port):
     s.view("2026-12-21", "n1")
     st = _lp_drag(s.page, '#teams .team[data-team="2"] .nmslot[data-team="2"][data-pos="a"]', '#teams [data-xslot="1:b"]')
     r1 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {t:c.teams.map(t=>[t.a,t.b,t.gt]), extra:c.extra.slice()};}""")
-    chk.add(st["ghost"] and st["over"] and r1["extra"] == [8, 1] and r1["t"][1][0] is None, G,
-            "전반 2줄 2번 자리(1)를 21시 퇴근 줄의 빈 자리 위에 드롭 → 21시 퇴근 명단에 1님이 들어가고 그 자리는 빈 자리", str(r1)[:200])
+    chk.add(st["ghost"] and st["over"] and r1["extra"] == [8, 14] and r1["t"][1][0] is None, G,
+            "전반 2줄 2번 자리(14)를 21시 퇴근 줄의 빈 자리 위에 드롭 → 21시 퇴근 명단에 14님이 들어가고 그 자리는 빈 자리", str(r1)[:200])
     st2 = _lp_drag(s.page, '#teams .sxteam .nmslot[data-sx="1"]', '#teams [data-xswap="8"]')
     r2 = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {sx:c.sx.slice(), extra:c.extra.slice()};}""")
-    chk.add(st2["ghost"] and st2["over"] and r2["sx"][0] == 8 and r2["extra"] == [4, 1], G,
+    chk.add(st2["ghost"] and st2["over"] and r2["sx"][0] == 8 and r2["extra"] == [4, 14], G,
             "단독 칸 4를 21시 퇴근 8번 위에 드롭 → 8님이 단독 칸으로 · 21시 퇴근 명단 그 자리에 4님", str(r2))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
@@ -5907,12 +5909,12 @@ def check_1222b(chk, browser, port):
     s.page.wait_for_timeout(650)
     st = _lp_drag(s.page, '#teams .team[data-team="1"] .nmslot[data-team="1"][data-pos="a"]', '#teams .team[data-team="5"] .nmslot[data-team="5"][data-pos="a"]')
     r1 = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
-    chk.add(st["ghost"] and st["over"] and r1[0][0] is None and r1[4][0] == 13, G,
-            "추가한 빈 전반 줄 위에 전반 1줄 2번 자리(13)를 드롭 → 13님이 빈 줄로 이동 · 원래 자리는 빈 자리", str(r1))
+    chk.add(st["ghost"] and st["over"] and r1[0][0] is None and r1[4][0] == 16, G,
+            "추가한 빈 전반 줄 위에 전반 1줄 2번 자리(16)를 드롭 → 16님이 빈 줄로 이동 · 원래 자리는 빈 자리", str(r1))
     st2 = _lp_drag(s.page, '#teams .team[data-team="5"] .nmslot[data-team="5"][data-pos="b"]', '#teams .team[data-team="2"] .nmslot[data-team="2"][data-pos="a"]')
     r2 = s.page.evaluate("()=>DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt])")
-    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2[1][0] is None and r2[4][1] == 1, G,
-            "추가한 빈 줄의 빈 자리에서 드래그해 전반 2줄 2번 자리(1) 위에 드롭 → 1님이 빈 줄로 이동", str(r2))
+    chk.add(st2["ghost"] and "빈 자리" in st2["txt"] and st2["over"] and r2[1][0] is None and r2[4][1] == 14, G,
+            "추가한 빈 줄의 빈 자리에서 드래그해 전반 2줄 2번 자리(14) 위에 드롭 → 14님이 빈 줄로 이동", str(r2))
     chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
@@ -7365,6 +7367,452 @@ def check_ui_1223f(chk, browser, port):
     s.close()
 
 
+def check_ui_1223g(chk, browser, port):
+    """(2026-12-23 밤 추가) ↔️ 배차표 좌우 슬라이드(스와이프)로 시점·날짜 넘기기 —
+    야·전 → (같은 날) 야·후 → (다음 날) 야·전 · 오른쪽 역순 · 주간/휴일 단일 슬롯 경계 · 스냅샷 위에서도 동작 ·
+    ✏️ 수정 모드 비활성 · 열린 시트·시점 메뉴 비활성 · 세로 스크롤 우세/짧은 터치 무시 · 빠른 플릭/거리 임계치 ·
+    반원(조원) 메인·반장 고정(🔒) 화면 · 390/412px 가로 스크롤 0 · prefers-reduced-motion · 헤더 [오늘] 배지 잘림 0"""
+    def sw_cdp(s):
+        cdp = s.ctx.new_cdp_session(s.page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
+        s._swp_cdp = cdp
+        return cdp
+
+    def sw_point(s):
+        return s.page.evaluate("""()=>{const cands=[document.querySelector('#teams .team'), document.querySelector('#nightLock'), document.querySelector('#teams .restday'), document.getElementById('boardCard'), document.getElementById('yardCard')];
+          for(const el of cands){ if(!el) continue; const b=el.getBoundingClientRect(); if(b.height<20) continue; const y=b.top+Math.min(b.height/2,50); if(y>150 && y<innerHeight-120) return {x:innerWidth/2, y:y}; }
+          const b=document.getElementById('boardCard').getBoundingClientRect(); return {x:innerWidth/2, y:Math.max(170,Math.min(b.top+40,innerHeight-140))};}""")
+
+    def sw_touch(s, dx, dy=0, steps=5, step_ms=16, wait=560, x0=None, y0=None, probe=False):
+        p = sw_point(s)
+        xx = (p["x"] - dx / 2.0) if x0 is None else x0
+        yy = p["y"] if y0 is None else y0
+        cdp = s._swp_cdp
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": xx, "y": yy, "id": 1}]})
+        mid = None
+        for i in range(1, steps + 1):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": xx + dx * i / steps, "y": yy + dy * i / steps, "id": 1}]})
+            s.page.wait_for_timeout(step_ms)
+            if probe and i == steps:
+                mid = s.page.evaluate("()=>{const m=document.querySelector('main'); return {tr:m.style.transform, op:m.style.opacity};}")
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        s.page.wait_for_timeout(wait)
+        return mid
+
+    def sw_state(s):
+        return s.page.evaluate("""()=>{const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();
+          const m=document.querySelector('main'); const sn=DP.viewSnap();
+          return {view:DP.state().view, page:DP.state().page, lead:DP.state().lead, edit:DP.state().edit,
+            snap:sn?sn.id:null, badge:T(document.getElementById('pageBadgeTxt')), hdr:T(document.getElementById('hdrDate')),
+            tr:(m&&m.style.transform)||'', op:(m&&m.style.opacity)||'',
+            body:[document.body.scrollWidth, innerWidth], doc:[document.documentElement.scrollWidth, innerWidth],
+            sheet:!!document.querySelector('.sheet:not([hidden])')};}""")
+
+    # ============ ㉼-1 반원(조원) 메인 — 12/23 야·전 → 야·후 → 12/24 야·전 → 오른쪽 역순 ============
+    G = "㉼ ↔️ 좌우 슬라이드 / 반원(조원) 메인 12-23(수) 야간 — 야·전 → 야·후 → 12/24 야·전 · 오른쪽 역순"
+    scenario_state(None)
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 412, "height": 900})
+    sw_cdp(s)
+    s.view("2026-12-23", "n1")
+    r0 = sw_state(s)
+    chk.add(r0["view"] == "2026-12-23" and r0["page"] == "n1" and r0["badge"] == "야·전" and r0["hdr"] == "12월 23일 (수)" and (not r0["lead"]),
+            G, "출발 — 12/23(수) 야·전 · 조원 메인 화면", str(r0)[:200])
+    mid = sw_touch(s, -150, probe=True)
+    r1 = sw_state(s)
+    chk.add(r1["view"] == "2026-12-23" and r1["page"] == "n2" and r1["badge"] == "야·후" and r1["hdr"] == "12월 23일 (수)",
+            G, "왼쪽 슬라이드 → 같은 날 야·후 (상단 배지·날짜 즉시 갱신)", str(r1)[:220])
+    chk.add(mid and mid["tr"] and "translate3d(-" in mid["tr"] and r1["tr"] == "" and r1["op"] == "",
+            G, "끄는 동안 배차표가 손가락을 따라 왼쪽으로 살짝 이동(translate3d) · 놓은 뒤 인라인 transform/opacity 정리",
+            str(mid)[:160] + " / after " + str(r1["tr"]))
+    sw_touch(s, -150)
+    r2 = sw_state(s)
+    chk.add(r2["view"] == "2026-12-24" and r2["page"] == "n1" and r2["badge"] == "야·전" and r2["hdr"] == "12월 24일 (목)",
+            G, "한 번 더 왼쪽 → 다음 날 12/24(목) 야·전", str(r2)[:220])
+    sw_touch(s, 150)
+    r3 = sw_state(s)
+    chk.add(r3["view"] == "2026-12-23" and r3["page"] == "n2" and r3["badge"] == "야·후" and r3["hdr"] == "12월 23일 (수)",
+            G, "오른쪽 슬라이드 → 이전 12/23 야·후", str(r3)[:220])
+    sw_touch(s, 150)
+    r4 = sw_state(s)
+    chk.add(r4["view"] == "2026-12-23" and r4["page"] == "n1" and r4["badge"] == "야·전",
+            G, "한 번 더 오른쪽 → 같은 날 야·전", str(r4)[:220])
+    chk.add(all(x["body"][0] <= x["body"][1] + 1 and x["doc"][0] <= x["doc"][1] + 1 for x in (r1, r2, r3, r4)),
+            G, "전환 뒤 412px 가로 스크롤 0", str([x["body"] for x in (r1, r2, r3, r4)]))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(조원 슬라이드)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉼-2 주간/휴일 단일 슬롯 경계 — 12/18 → 12/19 → 12/20(일) 주 → 야·전 → 야·후 → 12/21 야·전 ============
+    G = "㉼ 주간/휴일 단일 슬롯 경계 — 12/18(금) 주 → 12/19(토) 주 → 12/20(일) 주·야·전·야·후 → 12/21(월) 야·전 · 야간 주 일요일(12/27) 전원 휴무"
+    s = Session(browser, port, lead=False, now_kst="2026-12-20 10:00")
+    s.page.set_viewport_size({"width": 412, "height": 900})
+    sw_cdp(s)
+    s.view("2026-12-18", "day")
+    seq = []
+    for _ in range(5):
+        sw_touch(s, -150)
+        r = sw_state(s)
+        seq.append((r["view"], r["page"]))
+    chk.add(seq == [("2026-12-19", "day"), ("2026-12-20", "day"), ("2026-12-20", "n1"), ("2026-12-20", "n2"), ("2026-12-21", "n1")],
+            G, "왼쪽 5번 — 12/19 주 → 12/20 주 → 12/20 야·전 → 12/20 야·후 → 12/21(월) 야·전", str(seq))
+    back = []
+    for _ in range(3):
+        sw_touch(s, 150)
+        r = sw_state(s)
+        back.append((r["view"], r["page"]))
+    chk.add(back == [("2026-12-20", "n2"), ("2026-12-20", "n1"), ("2026-12-20", "day")],
+            G, "오른쪽 3번 — 12/20 야·후 → 12/20 야·전 → 12/20 주", str(back))
+    rr = []
+    for iso, pg, dx in (("2026-12-26", "n2", -150), ("2026-12-27", "day", -150), ("2026-12-28", "day", 150), ("2026-12-27", "day", 150)):
+        s.page.evaluate("(a)=>{DP.setView(a.iso); DP.setPage(a.pg);}", {"iso": iso, "pg": pg})
+        s.page.wait_for_timeout(320)
+        sw_touch(s, dx)
+        r = sw_state(s)
+        rr.append((r["view"], r["page"]))
+    chk.add(rr == [("2026-12-27", "day"), ("2026-12-28", "day"), ("2026-12-27", "day"), ("2026-12-26", "n2")],
+            G, "야간 주 토 12/26 야·후 ↔ 일 12/27(전원 휴무·한 장) ↔ 월 12/28 주 — 양방향 정상", str(rr))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(주간/휴일 경계)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉼-3 ✏️ 수정(편집) 모드에서는 슬라이드 비활성 ============
+    G = "㉼ ✏️ 수정(편집) 모드에서는 슬라이드 비활성 — 반장 편집 중 12/23 야·전 그대로 · 시트 안 열림"
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 390, "height": 844})
+    sw_cdp(s)
+    s.view("2026-12-23", "n1")
+    e0 = sw_state(s)
+    sw_touch(s, -150)
+    e1 = sw_state(s)
+    chk.add(e0["edit"] and e1["view"] == "2026-12-23" and e1["page"] == "n1" and e1["badge"] == "야·전" and e1["edit"] and (not e1["sheet"]) and e1["tr"] == "",
+            G, "✏️ 수정 ON 에서 왼쪽 슬라이드 — 날짜·시점 그대로 · 시트 안 열림 · transform 없음", str(e1)[:220])
+    sw_touch(s, 150)
+    e2 = sw_state(s)
+    chk.add(e2["view"] == "2026-12-23" and e2["page"] == "n1" and e2["edit"], G, "✏️ 수정 ON 에서 오른쪽 슬라이드도 그대로", str(e2)[:200])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(편집 모드)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉼-4 반장 고정(🔒) 보기 화면 — 같은 순서로 넘어가고 고정 상태 유지 ============
+    G = "㉼ 반장 고정(🔒) 보기 화면 — 12/23 야·전 → 야·후 → 12/24 야·전 → 역순 · 고정 상태 유지"
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 390, "height": 844})
+    sw_cdp(s)
+    s.view("2026-12-23", "n1")
+    s.page.evaluate("()=>{const b=document.getElementById('editModeBtn'); if(b && DP.state().edit) b.click();}")
+    s.page.wait_for_timeout(350)
+    f0 = sw_state(s)
+    sw_touch(s, -150); f1 = sw_state(s)
+    sw_touch(s, -150); f2 = sw_state(s)
+    sw_touch(s, 150); f3 = sw_state(s)
+    sw_touch(s, 150); f4 = sw_state(s)
+    chk.add((not f0["edit"]) and f1["view"] == "2026-12-23" and f1["page"] == "n2" and (not f1["edit"]) and f1["lead"],
+            G, "🔒 고정 12/23 야·전 — 왼쪽 → 야·후 (✏️ 수정으로 바뀌지 않고 고정 유지)", str(f1)[:200])
+    chk.add(f2["view"] == "2026-12-24" and f2["page"] == "n1" and (not f2["edit"])
+            and f3["view"] == "2026-12-23" and f3["page"] == "n2" and f4["view"] == "2026-12-23" and f4["page"] == "n1",
+            G, "한 번 더 왼쪽 → 12/24 야·전 · 오른쪽 → 12/23 야·후 → 12/23 야·전 (모두 고정)",
+            str([(x["view"], x["page"], x["edit"]) for x in (f2, f3, f4)]))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(반장 고정)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉼-5 세로 스크롤 우세 · 짧은 터치 무시 · 빠른 플릭/거리 임계치 ============
+    G = "㉼ 세로 스크롤 우세 · 짧은 터치 무시 · 빠른 플릭/거리 임계치 — 12/23 야·전"
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 412, "height": 900})
+    sw_cdp(s)
+    s.view("2026-12-23", "n1")
+    sw_touch(s, -40, steps=5, step_ms=45)
+    v1 = sw_state(s)
+    chk.add(v1["view"] == "2026-12-23" and v1["page"] == "n1" and v1["tr"] == "" and v1["op"] == "",
+            G, "짧고 느린 터치(40px) → 이동 없음 · 원위치(transform/opacity 비움)", str(v1)[:200])
+    sw_touch(s, -120, dy=230, steps=5, step_ms=20)
+    v2 = sw_state(s)
+    chk.add(v2["view"] == "2026-12-23" and v2["page"] == "n1" and v2["tr"] == "",
+            G, "세로 이동이 우세(|dy|>|dx|) → 슬라이드 포기 · 날짜 그대로", str(v2)[:200])
+    sw_touch(s, -36, steps=2, step_ms=8, wait=600)
+    v3 = sw_state(s)
+    chk.add(v3["view"] == "2026-12-23" and v3["page"] == "n2",
+            G, "짧아도 빠른 플릭(36px · 2스텝 8ms) → 다음 시점 야·후 로 이동", str(v3)[:200])
+    sw_touch(s, -90, steps=9, step_ms=45, wait=600)
+    v4 = sw_state(s)
+    chk.add(v4["view"] == "2026-12-24" and v4["page"] == "n1",
+            G, "느려도 이동 거리 56px 이상(90px) → 다음 날 12/24 야·전", str(v4)[:200])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(임계치)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉼-6 스냅샷(발송 저장본) 위에서 슬라이드 ============
+    G = "㉼ 스냅샷(발송 저장본) 위에서 슬라이드 — 22:01 야·후 ↔ 14:00 야·전 ↔ 12/24 14:00 야·전 · 저장본 없는 시점은 라이브"
+    scenario_state(None)
+    tmp = Session(browser, port, lead=True, now_kst="2026-12-23 20:03")
+    tmp.view("2026-12-23", "n1"); c23n1 = tmp.page.evaluate("()=>DP.snapCtx('2026-12-23')")
+    tmp.view("2026-12-23", "n2"); c23n2 = tmp.page.evaluate("()=>DP.snapCtx('2026-12-23')")
+    tmp.view("2026-12-24", "n1"); c24n1 = tmp.page.evaluate("()=>DP.snapCtx('2026-12-24')")
+    tmp.view("2026-12-22", "n2"); c22n2 = tmp.page.evaluate("()=>DP.snapCtx('2026-12-22')")
+    tmp.close()
+
+    def seed_swhist(h):
+        h["2026-12-23"] = {"rev": 2, "date": "2026-12-23", "items": [
+            {"id": "sw23n1", "at": "2026-12-23T05:00:54.000Z", "hhmm": "14:00", "date": "2026-12-23", "p": "n1", "src": "auto1400", "by": None, "title": "배차", "body": "", "sum": "", "ctx": copy.deepcopy(c23n1)},
+            {"id": "sw23n2", "at": "2026-12-23T13:01:00.000Z", "hhmm": "22:01", "date": "2026-12-23", "p": "n2", "src": "auto2200", "by": None, "title": "배차", "body": "", "sum": "", "ctx": copy.deepcopy(c23n2)}]}
+        h["2026-12-24"] = {"rev": 1, "date": "2026-12-24", "items": [
+            {"id": "sw24n1", "at": "2026-12-23T05:00:54.000Z", "hhmm": "14:00", "date": "2026-12-24", "p": "n1", "src": "auto1400", "by": None, "title": "배차", "body": "", "sum": "", "ctx": copy.deepcopy(c24n1)}]}
+        h["2026-12-22"] = {"rev": 1, "date": "2026-12-22", "items": [
+            {"id": "sw22n2", "at": "2026-12-22T03:43:00.000Z", "hhmm": "12:43", "date": "2026-12-22", "p": "n2", "src": "saved", "by": "반장", "title": "배차", "body": "", "sum": "", "ctx": copy.deepcopy(c22n2)}]}
+    scenario_state(None, hist_mut=seed_swhist)
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 412, "height": 900})
+    sw_cdp(s)
+    s.page.evaluate("()=>DP.setView('2026-12-23')")
+    s.page.wait_for_timeout(800)
+    p0 = sw_state(s)
+    chk.add(p0["view"] == "2026-12-23" and p0["page"] == "n2" and p0["snap"] == "sw23n2" and p0["badge"] == "22:01 야·후",
+            G, "날짜 기본 열기 — 최신 발송본 22:01 야·후 스냅샷", str(p0)[:200])
+    sw_touch(s, 150); p1 = sw_state(s)
+    chk.add(p1["view"] == "2026-12-23" and p1["page"] == "n1" and p1["snap"] == "sw23n1" and p1["badge"] == "14:00 야·전",
+            G, "오른쪽 → 같은 날 야·전의 최신 저장본 14:00 야·전", str(p1)[:200])
+    sw_touch(s, -150); p2 = sw_state(s)
+    chk.add(p2["view"] == "2026-12-23" and p2["page"] == "n2" and p2["snap"] == "sw23n2" and p2["badge"] == "22:01 야·후",
+            G, "왼쪽 → 다시 22:01 야·후", str(p2)[:200])
+    sw_touch(s, -150); p3 = sw_state(s)
+    chk.add(p3["view"] == "2026-12-24" and p3["page"] == "n1" and p3["snap"] == "sw24n1" and p3["badge"] == "14:00 야·전" and p3["hdr"] == "12월 24일 (목)",
+            G, "한 번 더 왼쪽 → 다음 날 12/24 야·전의 저장본 14:00 야·전", str(p3)[:200])
+    sw_touch(s, -150); p4 = sw_state(s)
+    chk.add(p4["view"] == "2026-12-24" and p4["page"] == "n2" and p4["snap"] is None and p4["badge"] == "야·후",
+            G, "12/24 야·전 저장본에서 왼쪽 → 12/24 야·후(저장본 없음 → 실시간/라이브 기준)", str(p4)[:200])
+    sw_touch(s, 150); p5 = sw_state(s)
+    chk.add(p5["view"] == "2026-12-24" and p5["page"] == "n1" and p5["snap"] == "sw24n1",
+            G, "오른쪽 → 12/24 야·전 저장본으로 복귀", str(p5)[:200])
+    t = Session(browser, port, lead=True, now_kst="2026-12-23 20:03")
+    t.page.set_viewport_size({"width": 412, "height": 900})
+    sw_cdp(t)
+    t.view("2026-12-23", "n1")
+    t.page.evaluate("()=>DP.setSnap('sw23n1')")
+    t.page.wait_for_timeout(500)
+    q0 = sw_state(t)
+    sw_touch(t, -150)
+    q1 = sw_state(t)
+    chk.add(q0["snap"] == "sw23n1" and q0["edit"] and q1["snap"] == "sw23n2" and q1["page"] == "n2" and q1["edit"] and (not q1["sheet"]),
+            G, "반장(편집 상태)이 저장본 14:00 야·전을 보다가 왼쪽 → 22:01 야·후 · 시트 안 열림 · 편집 상태 유지", str(q1)[:200])
+    chk.add(not [e for e in s.errs if "405" not in e] and not [e for e in t.errs if "405" not in e], G,
+            "화면 JS 오류 없음(스냅샷 슬라이드)", "; ".join((s.errs + t.errs)[:3]))
+    t.close(); s.close()
+
+    # ============ ㉼-7 열린 시트 · 시점 메뉴에서는 슬라이드 비활성 ============
+    G = "㉼ 열린 시트 · 시점 메뉴에서는 슬라이드 비활성 — ⚙️ 설정 열림 · 배지 메뉴 열림"
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 412, "height": 900})
+    sw_cdp(s)
+    s.view("2026-12-23", "n1")
+    s.page.evaluate("()=>document.getElementById('settingsBtn').click()")
+    s.page.wait_for_timeout(500)
+    sw_touch(s, -150, y0=420)
+    o1 = sw_state(s)
+    chk.add(o1["view"] == "2026-12-23" and o1["page"] == "n1" and o1["sheet"],
+            G, "⚙️ 설정 시트가 열려 있으면 슬라이드해도 그대로(시트 유지)", str(o1)[:200])
+    s.page.evaluate("()=>{const c=document.getElementById('settingsClose'); if(c) c.click();}")
+    s.page.wait_for_timeout(450)
+    s.page.evaluate("()=>document.getElementById('pageBadge').click()")
+    s.page.wait_for_timeout(250)
+    sw_touch(s, -150)
+    o2 = sw_state(s)
+    o2m = s.page.evaluate("()=>!document.getElementById('pageTabs').hidden")
+    chk.add(o2["view"] == "2026-12-23" and o2["page"] == "n1" and o2m,
+            G, "시점 배지 메뉴가 열려 있으면 슬라이드해도 그대로(메뉴 유지)", str(o2)[:200] + f" menu={o2m}")
+    s.page.keyboard.press("Escape")
+    s.page.wait_for_timeout(200)
+    sw_touch(s, -150)
+    o3 = sw_state(s)
+    chk.add(o3["view"] == "2026-12-23" and o3["page"] == "n2",
+            G, "메뉴를 닫은 뒤에는 다시 슬라이드 동작(야·전 → 야·후)", str(o3)[:200])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(시트·메뉴)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉼-8 390/412px 가로 스크롤 0 · prefers-reduced-motion · [오늘] 배지 잘림 0 ============
+    G = "㉼ 390/412px 전환 가로 스크롤 0 · prefers-reduced-motion 즉시 전환 · [오늘] 배지 잘림 0(저장본 배지 12:43 야·후)"
+    for w in (390, 412):
+        s = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+        s.page.set_viewport_size({"width": w, "height": 844})
+        sw_cdp(s)
+        s.view("2026-12-23", "n1")
+        sw_touch(s, -150)
+        r = sw_state(s)
+        chk.add(r["view"] == "2026-12-23" and r["page"] == "n2" and r["tr"] == "" and r["op"] == ""
+                and r["body"][0] <= r["body"][1] + 1 and r["doc"][0] <= r["doc"][1] + 1,
+                f"{G} ({w}px)", f"{w}px 슬라이드 뒤 야·후 · transform/opacity 정리 · 본문·문서 가로 넘침 0", str(r)[:220])
+        s.close()
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 412, "height": 900})
+    sw_cdp(s)
+    s.page.emulate_media(reduced_motion="reduce")
+    s.view("2026-12-23", "n1")
+    sw_touch(s, -150, wait=200)
+    r = sw_state(s)
+    rm = s.page.evaluate("()=>matchMedia('(prefers-reduced-motion: reduce)').matches")
+    chk.add(rm and r["view"] == "2026-12-23" and r["page"] == "n2" and r["tr"] == "",
+            G, "prefers-reduced-motion — 움직임 없이 바로 야·후 전환 · transform 비움", str(r)[:200])
+    s.close()
+    s = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+    for w in (360, 390, 412):
+        s.page.set_viewport_size({"width": w, "height": 844})
+        s.page.evaluate("()=>DP.setView('2026-12-22')")
+        s.page.wait_for_timeout(700)
+        hd = s.page.evaluate("""()=>{const R=(e)=>{const b=e.getBoundingClientRect(); return {l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1)};};
+          const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();
+          const dt=document.querySelector('.dt'), tb=document.getElementById('todayBtn'), hs=document.getElementById('hdrSub'), pb=document.getElementById('pageBadge');
+          return {badge:T(pb), dt:R(dt), tb:R(tb), tbTxt:T(tb), tbVis:!!(tb&&tb.getClientRects().length), hsw:[hs.scrollWidth,hs.clientWidth], bs:[document.body.scrollWidth, innerWidth]};}""")
+        chk.add(hd["badge"].startswith("12:43 야·후") and hd["tbVis"] and hd["tbTxt"] == "오늘"
+                and hd["tb"]["r"] <= hd["dt"]["r"] + 0.5 and hd["tb"]["l"] >= hd["dt"]["l"] - 0.5 and hd["bs"][0] <= hd["bs"][1] + 1,
+                f"{G} ({w}px)", f"{w}px 12/22 12:43 야·후 배지 + [오늘] — 오늘 버튼이 날짜 칸 안에 온전히(오른쪽 잘림 0)", str(hd)[:240])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(헤더)", "; ".join(s.errs[:3]))
+    s.close()
+
+
+def check_ui_1223h(chk, browser, port):
+    """(2026-12-23 밤 추가) ⚠️ 절대 원칙 — 전날 실제 배차와 같은 자리(1·2·3번)는 다음 날 금지.
+    ① 자동 배차 연속일 같은 자리 0건(기본 픽스처 11/18~1/10 · 12/17 시작 기준 제외 · 불가피한 예외 12/21 7:a 1명만)
+    ② 연차·결원 섞인 조건에서도 중복 0건(불가피한 예외 12/21·12/28만)
+    ③ ✏️ 수정(반장 편집) 화면에서 강제로 어제와 같은 자리에 넣으면 빨간 '어제와 같음' 배지 · 저장은 그대로 됨
+    ④ 조원(반원) 화면에는 같은 데이터라도 경고 배지 없음"""
+    SCAN_JS = """()=>{
+      const add=(d,n)=>{const p=d.split('-').map(Number); const t=new Date(Date.UTC(p[0],p[1]-1,p[2]+n)); return t.toISOString().slice(0,10);};
+      const out={days:0, same:[], exn:[]};
+      let prev=null;
+      for(let d='2026-11-18'; d<='2027-01-10'; d=add(d,1)){
+        const c=DP.compute(d);
+        const auto=DP.auto(d);
+        const ex=DP.sameSeatExn(d)||[];
+        if(ex.length) out.exn.push({d:d, ex:ex.map(x=>(x.no+':'+x.pos))});
+        if(auto){
+          out.days++;
+          if(d!=='2026-12-17'){
+            const list=[];
+            auto.forEach(t=>['a','b','gt'].forEach(p=>{ if(t[p]!=null && prev && prev[t[p]]===p) list.push(t[p]+':'+p); }));
+            if(list.length) out.same.push({d:d, list:list});
+          }
+        }
+        const m={};
+        (c.teams||[]).forEach(t=>['a','b','gt'].forEach(p=>{ if(t[p]!=null) m[t[p]]=p; }));
+        if(Object.keys(m).length) prev=m;
+      }
+      return out;
+    }"""
+
+    # ============ ㉽-1 자동 배차 연속일 같은 자리 0건 (기본 픽스처) ============
+    G = "㉽ ⚠️ 전날 같은 자리 금지 — 자동 배차 연속일 같은 자리(1·2·3번) 0건 (기본 데이터 11/18~1/10)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 20:03")
+    r1 = s.page.evaluate(SCAN_JS)
+    chk.add(r1["days"] >= 40 and r1["same"] == [],
+            G, "자동 편성일 " + str(r1["days"]) + "일 — 어제 실제 배차와 같은 자리에 앉은 사람 0명(12/17 시작 기준 제외)",
+            str(r1["same"])[:300])
+    chk.add(r1["exn"] == [{"d": "2026-12-21", "ex": ["7:a"]}],
+            G, "수학적으로 피할 수 없어 예외로 둔 날은 12/21 야·후반 7번(2번 자리) 1명뿐 — 상태 데이터(sameSeatExn)·콘솔 경고로 표시",
+            str(r1["exn"])[:260])
+    ex1 = s.page.evaluate("()=>DP.sameSeatExn('2026-12-21')")
+    chk.add(isinstance(ex1, list) and len(ex1) == 1 and ex1[0]["no"] == 7 and ex1[0]["pos"] == "a" and ex1[0]["prevPos"] == "a",
+            G, "DP.sameSeatExn('2026-12-21') = {no:7, pos:'a', prevPos:'a'} — 예외 상세(사람·자리·전날 자리)",
+            str(ex1)[:240])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(기본 데이터 스캔)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉽-2 연차·결원 섞인 조건에서도 중복 0건 ============
+    G = "㉽ ⚠️ 전날 같은 자리 금지 — 연차·결원 섞인 조건(12/22 [3,12] · 12/23 [8,9,14] · 12/24 [1,2,5] · 12/29 [4] · 12/30 [6,7])"
+    def leave_mut(d):
+        for iso, extra in (("2026-12-22", [3, 12]), ("2026-12-23", [8, 9, 14]), ("2026-12-24", [1, 2, 5]),
+                           ("2026-12-29", [4]), ("2026-12-30", [6, 7])):
+            d["days"][iso] = sorted(set(d["days"].get(iso, []) + extra))
+    scenario_state(None, leave_mut=leave_mut)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 20:03")
+    r2 = s.page.evaluate(SCAN_JS)
+    exn_dates = sorted(x["d"] for x in r2["exn"])
+    chk.add(r2["days"] >= 40 and r2["same"] == [],
+            G, "자동 편성일 " + str(r2["days"]) + "일 — 연차로 결원이 바뀐 연속일에도 같은 자리 0명",
+            str(r2["same"])[:300])
+    chk.add(all(d in ("2026-12-21", "2026-12-28") for d in exn_dates),
+            G, "예외(수학적으로 불가피)만 12/21 · 12/28 — 그 밖 날짜는 예외 0", str(r2["exn"])[:260])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(연차 조건 스캔)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉽-3 ✏️ 수정 화면 — 어제와 같은 자리에 강제로 넣으면 '어제와 같음' 배지 · 저장은 그대로 ============
+    G = "㉽ ⚠️ ✏️ 수정 화면 — 어제와 같은 자리로 바꾸면 빨간 '어제와 같음' 배지 · 저장은 막지 않음 (12/24 야·전 · 12/23 자리 기준)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-23 20:03")
+    s.page.set_viewport_size({"width": 412, "height": 900})
+    s.view("2026-12-24", "n1")
+    w0 = s.page.evaluate("""()=>{const pm=DP.sameSeatPrev('2026-12-24');
+      const rows=[]; document.querySelectorAll('#teams .nmslot[data-team][data-pos]').forEach(e=>{const n=+e.getAttribute('data-pno'); const p=e.getAttribute('data-pos'); if(n>=1&&n<=22) rows.push({t:+e.getAttribute('data-team'), p:p, no:n, prev:pm[n]||null});});
+      return {edit:DP.state().edit, rows:rows, warn:document.querySelectorAll('#teams .samewarn').length};}""")
+    chk.add(w0["edit"] and w0["warn"] == 0 and len(w0["rows"]) >= 12,
+            G, "✏️ 수정 ON 12/24 야·전 출발 — 자동 편성에는 이미 같은 자리 0명(배지 0개)", str({"edit": w0["edit"], "warn": w0["warn"], "rows": len(w0["rows"])}))
+    tg = next((r for r in w0["rows"] if r["prev"] and r["prev"] != r["p"]), None)
+    q = next((r for r in w0["rows"] if tg and r["prev"] == tg["p"] and r["no"] != tg["no"]), None)
+    chk.add(bool(tg and q), G, "준비 — 대상 자리와 '어제 그 자리였던 사람' 확인", str({"tg": tg, "q": q})[:200])
+    if tg and q:
+        s.page.evaluate("(a)=>document.querySelector('#teams .nmslot[data-team=\"'+a.t+'\"][data-pos=\"'+a.p+'\"]').click()", tg)
+        s.page.wait_for_timeout(450)
+        sh = s.page.evaluate("(n)=>{const b=document.querySelector('#slotBody [data-put=\"'+n+'\"]'); return {open:!document.getElementById('slotSheet').hidden, n:document.querySelectorAll('#slotBody [data-put]').length, has:!!b};}", q["no"])
+        chk.add(sh["open"] and sh["n"] == 22 and sh["has"], G, "자리 교체 시트 열림 — 전 반원 22명 · 바꿀 사람 있음", str(sh))
+        s.page.evaluate("(n)=>document.querySelector('#slotBody [data-put=\"'+n+'\"]').click()", q["no"])
+        s.page.wait_for_timeout(750)
+        wa = s.page.evaluate("""(a)=>{const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();
+          const ws=Array.from(document.querySelectorAll('#teams .samewarn')).map(e=>{const sl=e.closest('.nmslot'); return {txt:T(e), team:sl?sl.getAttribute('data-team'):null, pos:sl?sl.getAttribute('data-pos'):null, no:sl?sl.getAttribute('data-pno'):null, aria:sl?sl.getAttribute('aria-label'):null};});
+          const b=DP.state().L.board['2026-12-24']||{}; const row=b.t&&b.t[a.t-1]?b.t[a.t-1].slice():null;
+          const idx={a:0,b:1,gt:2}[a.p];
+          return {warn:ws, savedRow:row, savedNo:row?row[idx]:null, sheetHidden:document.getElementById('slotSheet').hidden, toast:T(document.getElementById('toast'))};}""", tg)
+        chk.add(len(wa["warn"]) == 1 and wa["warn"][0]["txt"] == "어제와 같음" and wa["warn"][0]["team"] == str(tg["t"]) and wa["warn"][0]["pos"] == tg["p"]
+                and wa["warn"][0]["no"] == str(q["no"]) and "어제와 같은 자리" in (wa["warn"][0]["aria"] or ""),
+                G, f"어제({tg['prev']})와 같은 자리 '{tg['p']}' 에 {q['no']}번을 넣으니 그 자리에 빨간 '어제와 같음' 배지 1개 · aria-label 도 안내",
+                str(wa["warn"])[:300])
+        chk.add(wa["savedNo"] == q["no"] and wa["sheetHidden"] and "저장" in wa["toast"],
+                G, "저장은 막지 않는다 — 반장 편집 저장 그대로(L.board 12/24 t 줄에 교체된 번호 저장 · 시트 닫힘 · 저장 토스트)",
+                str({"savedNo": wa["savedNo"], "toast": wa["toast"], "sheetHidden": wa["sheetHidden"]})[:240])
+        # 야·후(후반) 페이지에서도 같은 기준으로 배지가 붙는다(있으면) — 화면 자리와 prev map 이 일치하는지
+        s.page.evaluate("()=>DP.setPage('n2')")
+        s.page.wait_for_timeout(450)
+        n2v = s.page.evaluate("""()=>{const pm=DP.sameSeatPrev('2026-12-24'); let exp=0, tot=0;
+          document.querySelectorAll('#teams .nmslot').forEach(e=>{const n=+e.getAttribute('data-pno'); const p=e.getAttribute('data-pos')||e.getAttribute('data-s2pos'); if(n>=1&&n<=22&&p){ tot++; if(pm[n]===p) exp++; }});
+          return {tot:tot, exp:exp, got:document.querySelectorAll('#teams .samewarn').length, edit:DP.state().edit};}""")
+        chk.add(n2v["tot"] >= 0 and n2v["got"] == n2v["exp"],
+                G, "야·후(후반) 줄도 같은 기준 — 1·2·3번 자리마다 전날과 같으면 '어제와 같음' 배지(기대 수 == 표시 수)", str(n2v))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(편집 경고)", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ============ ㉽-4 조원(반원) 화면에는 경고 배지가 보이지 않는다 ============
+    G = "㉽ ⚠️ 조원(반원) 화면 — 같은 데이터라도 '어제와 같음' 경고 배지 없음 (12/23 실제로 어제와 같은 자리 배차 · now 12/24)"
+    scenario_state(None)
+    tmp = Session(browser, port, lead=False, now_kst="2026-12-23 20:03")
+    t22 = tmp.page.evaluate("()=>DP.compute('2026-12-22').teams.map(t=>[t.a,t.b,t.gt])")
+    tmp.close()
+    def seed_same(b):
+        b["2026-12-23"] = {"t": copy.deepcopy(t22), "x": [], "o": [], "s": [], "at": "2026-12-23T08:00:00.000Z", "by": "반장"}
+    scenario_state(seed_same)
+    c = Session(browser, port, lead=False, now_kst="2026-12-24 10:00")
+    c.page.set_viewport_size({"width": 412, "height": 900})
+    c.page.evaluate("()=>{DP.setView('2026-12-23'); DP.setPage('n1');}")
+    c.page.wait_for_timeout(500)
+    cr = c.page.evaluate("""()=>{const T=(e)=>((e.innerText||e.textContent)||''); const pm=DP.sameSeatPrev('2026-12-23');
+      const slots=Array.from(document.querySelectorAll('#teams .nmslot[data-team][data-pos]')).map(e=>({n:+e.getAttribute('data-pno'), p:e.getAttribute('data-pos')})).filter(x=>x.n>=1&&x.n<=22);
+      const sameSlots=slots.filter(x=>pm[x.n]===x.p);
+      const one=sameSlots[0]||null;
+      return {edit:DP.state().edit, lead:DP.state().lead, slots:slots.length, sameSlots:sameSlots.length, one:one,
+        warn:document.querySelectorAll('.samewarn').length, hasText:T(document.body).indexOf('어제와 같음')>=0,
+        hook: one ? DP.sameSeatWarnOn(one.n, one.p) : null, rows:document.querySelectorAll('#teams .team').length};}""")
+    chk.add((not cr["edit"]) and (not cr["lead"]) and cr["rows"] > 0 and cr["sameSlots"] >= 1 and cr["warn"] == 0 and (not cr["hasText"]) and cr["hook"] is False,
+            G, "조원 화면 — 어제와 같은 자리 " + str(cr["sameSlots"]) + "곳이 실제 배차인데도 경고 배지 0개 · '어제와 같음' 글자 없음 · 경고 판정 꺼짐",
+            str({k: cr[k] for k in ("edit", "lead", "rows", "sameSlots", "warn", "hasText", "hook")})[:260])
+    chk.add(not [e for e in c.errs if "405" not in e], G, "화면 JS 오류 없음(조원 화면)", "; ".join(c.errs[:3]))
+    c.close()
+    # 같은 데이터를 반장 ✏️ 수정 화면으로 보면 배지가 뜬다(대조)
+    l = Session(browser, port, lead=True, now_kst="2026-12-24 10:00")
+    l.page.set_viewport_size({"width": 412, "height": 900})
+    l.view("2026-12-23", "n1")
+    lw = l.page.evaluate("""()=>{const pm=DP.sameSeatPrev('2026-12-23');
+      const slots=Array.from(document.querySelectorAll('#teams .nmslot[data-team][data-pos]')).map(e=>({n:+e.getAttribute('data-pno'), p:e.getAttribute('data-pos')})).filter(x=>x.n>=1&&x.n<=22);
+      const exp=slots.filter(x=>pm[x.n]===x.p).length;
+      return {edit:DP.state().edit, exp:exp, got:document.querySelectorAll('#teams .samewarn').length};}""")
+    chk.add(lw["edit"] and lw["exp"] >= 1 and lw["got"] == lw["exp"],
+            G, "같은 데이터를 반장 ✏️ 수정 화면으로 보면 — 어제와 같은 자리 수만큼 '어제와 같음' 배지 표시(대조)", str(lw))
+    l.close()
+
+
 def run_part(part, args):
     """--part head/tail — 전체 검증을 두 번에 나눠 돌릴 때(실행 시간 300초 제한)"""
     global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ
@@ -7380,6 +7828,8 @@ def run_part(part, args):
             browser = pw.chromium.launch(env=dict(os.environ), args=["--no-sandbox"])
             check_role_split(chk, browser, port)
             check_ui_1223f(chk, browser, port)   # ㉻ ✂ 분리 종료 팝업 단순화 · 🦅 독수리만 (tail 빠른 조각 — quickbar 와 따로)
+            check_ui_1223g(chk, browser, port)   # ㉼ ↔️ 좌우 슬라이드(스와이프)
+            check_ui_1223h(chk, browser, port)   # ㉽ ⚠️ 전날 같은 자리 금지 · 어제와 같음 경고
             if not args.skip_quickbar:
                 check_quickbar_sx(chk, browser, port)   # 안에 check_1221b 포함
             browser.close()
@@ -7966,7 +8416,7 @@ def main():
                 chk.add("1~2번" in ts2 and "남은 4명" in ts2 and "07:00 종료" in ts2, G,
                         "한 줄 설명 = 🕒 03:00 1~2번 퇴근 · 남은 4명 07:00 종료", ts2)
                 after2 = [f for f in flow[ti[0] + 1:] if f["t"] == "row"]
-                chk.add(len(after2) == 1 and after2[0]["nums"] == [1, 2], G,
+                chk.add(len(after2) == 1 and sorted(after2[0]["nums"]) == [1, 2], G,
                         "03:00에 퇴근하는 1~2번은 구분선 아래 따로 1줄(다른 사람과 섞이지 않음)", f"이후 줄={[f['nums'] for f in after2]}")
                 before2 = [f for f in flow[:ti[0]] if f["t"] == "row"]
                 nums_b2 = sorted(n for f in before2 for n in f["nums"])
@@ -8007,7 +8457,7 @@ def main():
                 chk.add(len(late["rows"]) == 4 and bool(sp6) and len(sp6["rows"]) == 1 and len(rows) == 5 and nums == sorted(W5_1220), G,
                         "01:00~06:00 5줄 15명 (8·9·10번 포함) — 위 4줄 = 07:00까지 남는 12명, 설명 뒤 5번째 카드 = 06:00에 퇴근하는 8·9·10번", f"앞={len(late['rows'])} 뒤={len(sp6['rows']) if sp6 else -1} 인원={nums}")
                 chk.add(sorted(n for r in late["rows"] for n in r["nums"]) == sorted(set(W5_1220) - {8, 9, 10})
-                        and bool(sp6) and sp6["rows"][0]["nums"] == [10, 8, 9], G,
+                        and bool(sp6) and sorted(sp6["rows"][0]["nums"]) == [8, 9, 10], G,
                         "06:00 구분선 위 4줄은 8·9·10번을 뺀 12명끼리 · 구분선 아래 1줄은 퇴근하는 8·9·10번끼리",
                         str([r["nums"] for r in late["rows"]]) + " | " + str(sp6["rows"][0]["nums"] if sp6 and sp6["rows"] else None))
                 chk.add(all(len(r["hosts"]) == 2 and r["ghosts"] == 0 for r in rows), G,
@@ -8063,7 +8513,7 @@ def main():
             s.page.evaluate("""()=>{const b=document.querySelector('#slotBody [data-put="16"]'); if(b) b.click();}""")
             s.page.wait_for_timeout(500)
             sv = s.page.evaluate("""()=>{const s=DP.state(); const b=s.L.board['2026-12-20']||{}; return {t:b.t, tc:b.tc||null, g:b.g};}""")
-            chk.add(sv["t"] == [[11, 14, 15], [1, 2, 17], [5, 4, 3], [10, 8, 9], [16, 12, 13]]
+            chk.add(sv["t"] == [[11, 14, 15], [1, 2, 17], [5, 3, 4], [9, 10, 8], [16, 13, 12]]
                     and sv["g"] == "sa-a-a-5" and len(sv["tc"] or []) == 1, G,
                     "16번 넣기 → board.t 저장(5번째 줄 2번 자리 11↔1번째 줄 16) · 갱수·출퇴근 지정 유지", str(sv)[:220])
             bl2 = tc_blocks(s.page)
@@ -8072,9 +8522,9 @@ def main():
             rows_after = (late2[0]["rows"] + sp62[0]["rows"]) if (late2 and sp62) else []
             ok_re = bool(late2) and bool(sp62) and len(late2[0]["rows"]) == 4 and len(sp62[0]["rows"]) == 1 \
                 and len(rows_after) == 5 \
-                and rows_after[0]["nums"] == [11, 14, 15] and rows_after[-1]["nums"] == [10, 8, 9] \
-                and rows_after[3]["nums"] == [16, 12, 13]
-            chk.add(ok_re, G, "편집 뒤 기준 5줄에 바뀐 자리 반영(1줄 11·14·15 / 4줄 16·12·13 / 5줄 8·9·10번) · 06:00 설명은 4줄 뒤 그대로",
+                and rows_after[0]["nums"] == [11, 14, 15] and rows_after[-1]["nums"] == [9, 10, 8] \
+                and rows_after[3]["nums"] == [16, 13, 12]
+            chk.add(ok_re, G, "편집 뒤 기준 5줄에 바뀐 자리 반영(1줄 11·14·15 / 4줄 16·13·12 / 5줄 9·10·8번) · 06:00 설명은 4줄 뒤 그대로",
                     (str(rows_after[0]["nums"]) + " / " + str(rows_after[-1]["nums"]) + " / note rows=" + str(len(sp62[0]["rows"]))) if rows_after else str(bl2)[:200])
             chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
             s.close()
@@ -8196,8 +8646,8 @@ def main():
             if sp22:
                 chk.add("8~10번" in sp22["s"] and "남은 12명" in sp22["s"] and "24:00 종료" in sp22["s"], G,
                         "한 줄 설명 문구 = 🕒 22:00 8~10번 퇴근 · 남은 12명 24:00 종료", sp22["s"])
-                chk.add(len(sp22["rows"]) == 1 and sp22["rows"][0]["nums"] == [10, 8, 9], G,
-                        "22:00 설명 아래 1줄 = 먼저 퇴근하는 8~10번끼리(10·8·9) — 남는 12명끼리의 카드를 또 그리지 않음", f"뒤 rows={[r['nums'] for r in sp22['rows']]}")
+                chk.add(len(sp22["rows"]) == 1 and sorted(sp22["rows"][0]["nums"]) == [8, 9, 10], G,
+                        "22:00 설명 아래 1줄 = 먼저 퇴근하는 8~10번끼리(8·9·10번) — 남는 12명끼리의 카드를 또 그리지 않음", f"뒤 rows={[r['nums'] for r in sp22['rows']]}")
                 idx = bl.index(sp22)
                 pre_rows = [r for x in bl[:idx] for r in x["rows"]]
                 all_rows22 = pre_rows + sp22["rows"]
@@ -8309,7 +8759,7 @@ def main():
             s2bl = [x for x in bl if x["t"] == "tcsplit" and "03:00" in x["s"]]
             if chk.add(bool(s2bl), G, "12/21 후반 03:00 한 줄 설명 블록 있음", " | ".join(x["s"] for x in bl if x["t"] == "tcsplit")):
                 chk.add("1~2번" in s2bl[0]["s"] and "남은 4명" in s2bl[0]["s"], G, "설명 = 🕒 03:00 1~2번 퇴근 남은 4명 07:00 종료", s2bl[0]["s"])
-                chk.add(len(s2bl[0]["rows"]) == 1 and s2bl[0]["rows"][0]["nums"] == [1, 2], G, "03:00 설명 아래 1줄 = 퇴근하는 1~2번끼리", f"rows={[r['nums'] for r in s2bl[0]['rows']]}")
+                chk.add(len(s2bl[0]["rows"]) == 1 and sorted(s2bl[0]["rows"][0]["nums"]) == [1, 2], G, "03:00 설명 아래 1줄 = 퇴근하는 1~2번끼리", f"rows={[r['nums'] for r in s2bl[0]['rows']]}")
                 s2e = s.page.evaluate("""()=>Array.from(document.querySelectorAll('#teams .seg2team')).map(e=>({
                     nums:Array.from(e.querySelectorAll('.nmslot .no')).map(x=>x.textContent.trim()).filter(Boolean).map(Number),
                     s2:Array.from(e.querySelectorAll('button.nmslot[data-s2team]')).map(b=>b.getAttribute('data-s2team')+b.getAttribute('data-s2pos'))}))""")
@@ -8319,7 +8769,7 @@ def main():
                 s.page.wait_for_timeout(300)
                 st = s.page.evaluate("()=>document.getElementById('slotTitle').textContent")
                 ss = s.page.evaluate("()=>document.getElementById('slotSub').textContent")
-                chk.add("후반 2줄" in st and "1 김진호" in ss, G, "기준 후반 2줄 1 김진호 이름 클릭 → 후반 2줄 자리 시트", st + " / " + ss)
+                chk.add("후반 2줄" in st and "2 서경성" in ss, G, "기준 후반 2줄 2 서경성 이름 클릭 → 후반 2줄 자리 시트", st + " / " + ss)
             chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음(저장 POST 405는 검수 서버 제한)", "; ".join(s.errs[:3]))
             s.close()
 
@@ -8392,13 +8842,13 @@ def main():
             chk.add(r["s2"][0][1] == 14 and r["manual"] and bool(r["t2"]), G,
                     "후반 1줄 2번 자리에 14번 넣기 → board.t2 저장 · 반장 수정", f"후반={r['s2']} t2={r['t2']}")
             chk.add(teams_sig(tdict(r["tg"])) == teams_sig(tdict(tg_before)), G, "후반 칸 수정 → 전반 배차는 그대로", f"{tg_before} → {r['tg']}")
-            chk.add(17 in r["retire"] and 14 not in r["retire"], G, "후반에서 빠진 17번은 24시 퇴근 · 넣은 14번은 후반 잔류", str(r["retire"]))
+            chk.add(7 in r["retire"] and 14 not in r["retire"], G, "후반에서 빠진 7번은 24시 퇴근 · 넣은 14번은 후반 잔류", str(r["retire"]))
             s.page.evaluate("()=>document.querySelector('#teams .seg2team .nmslot[data-s2team=\"2\"][data-s2pos=\"b\"]').click()")
             s.page.wait_for_timeout(300)
             s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); const b=c.seg2.teams[0].b; const btn=document.querySelector('#slotBody [data-s2put="'+b+'"]'); if(btn) btn.click();}""")
             s.page.wait_for_timeout(400)
             r = s.page.evaluate("""()=>{const c=DP.compute('2026-12-21'); return {s2:c.seg2.teams.map(t=>[t.no,t.a,t.b,t.gt]), next:DP.earlyInfo('2026-12-21').next};}""")
-            chk.add(r["s2"][0][2] == 7 and r["s2"][1][2] == 5, G, "후반 자리끼리 맞바꾸기(1줄 b 5 ↔ 2줄 b 7) 반영", str(r["s2"]))
+            chk.add(r["s2"][0][2] == 6 and r["s2"][1][2] == 5, G, "후반 자리끼리 맞바꾸기(1줄 b 5 ↔ 2줄 b 6) 반영", str(r["s2"]))
             chk.add(r["next"] == 14, G, "후반 1줄에 14번을 직접 넣은 뒤 교체해도 다음 야간 21시 순번은 후반 배차에 서는 첫 순번 14번(반장 수정 반영)", str(r["next"]))
             badge = s.page.evaluate("()=>{const e=document.querySelector('#teams .seg2head'); return e?e.innerText.replace(/\\s+/g,' ').trim():'';}")
             chk.add("반장 수정" in badge, G, "후반 헤더에 '반장 수정' 배지 표시", badge[:80])
@@ -8562,8 +9012,8 @@ def main():
             chk.add("📊 오늘 배차 근거" in b21["t"] and "21시 순번 8번부터" in b21["t"] and "24시 10~14, 16번 퇴근" in b21["t"]
                     and "3번 자리 포함 자리 배정 = 순번 대신 올해 적은 횟수" in b21["t"], G,
                     "12/21 근거: 21시 순번 8번부터 · 후반 2갱 · 24시 10~14,16번 퇴근 · 3번 자리 카운터 배정(후반 배차 있는 날)", b21["t"][:260])
-            chk.add("야드카 19시 5" in b21["t"] and "야드카 최저 횟수" in b21["t"], G,
-                    "12/21 근거: 야드카 19시 5 … — 그 시각 휴식 자리 중 올해 최저 횟수(12/1 실제 기록부터 누적)", b21["t"][150:380])
+            chk.add("야드카 19시 7" in b21["t"] and "야드카 최저 횟수" in b21["t"], G,
+                    "12/21 근거: 야드카 19시 7 … — 그 시각 휴식 자리 중 올해 최저 횟수(12/1 실제 기록부터 누적)", b21["t"][150:380])
             b23 = basis_of("2026-12-23")
             chk.add("전반과 동일" in b23["t"], G, "12/23 근거: 후반은 전반과 동일(변경 없음)", b23["t"][:180])
             b17 = basis_of("2026-12-17")
@@ -8943,6 +9393,10 @@ def main():
                 check_role_split(chk, browser, port)
                 # ㉻ ✂ 분리 종료 팝업 단순화 · 🦅 독수리만 (quickbar 와 따로 — 300초 안에 돌게)
                 check_ui_1223f(chk, browser, port)
+                # ㉼ ↔️ 좌우 슬라이드(스와이프)
+                check_ui_1223g(chk, browser, port)
+                # ㉽ ⚠️ 전날 같은 자리 금지 · 어제와 같음 경고
+                check_ui_1223h(chk, browser, port)
                 # 인라인 갱수 빠른 지정 바 · 추가 단독 칸(㉕㉖) · ㉗~㉛ — --skip-quickbar 로 생략 가능
                 if not args.skip_quickbar:
                     check_quickbar_sx(chk, browser, port)
