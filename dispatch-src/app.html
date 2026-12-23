@@ -46,21 +46,24 @@
     padding:calc(8px + env(safe-area-inset-top,0px)) 12px 9px;
     box-shadow:0 1px 8px rgba(15,22,35,.07);
   }
-  .navrow{display:flex;align-items:center;gap:6px}
+  .navrow{display:flex;align-items:center;gap:5px}
   .iconbtn{
-    width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:#f3f5f9;
+    width:46px;height:48px;flex:0 0 46px;border-radius:14px;background:#f3f5f9;
     font-size:28px;line-height:1;font-weight:700;color:#39465c;
     display:flex;align-items:center;justify-content:center;
   }
   .iconbtn:active{background:#e6eaf2}
   .dtwrap{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;position:relative}
-  /* 날짜 옆 컴팩트 시점 배지 — 주 · 야·전 · 야·후 / 발송 이력은 누르면 전환 */
-  .pbwrap{position:relative;flex:0 0 auto;align-self:flex-start;margin-top:5px}
-  .pbadge{display:inline-flex;align-items:center;gap:2px;height:24px;padding:0 6px;border-radius:9px;background:#eef3ff;border:1.5px solid #c9d8f5;color:#1d4ed8;font-size:12px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  /* 시점 선택 알약 — 배차표 제목 바로 오른쪽 (2026-12-24: 날짜 옆 → 배차표 옆 · '야·' 빼고 큰 글씨) */
+  .pbwrap{position:relative;flex:0 0 auto;align-self:center}
+  .pbadge{display:inline-flex;align-items:center;gap:3px;height:32px;padding:0 11px;border-radius:10px;background:#eef3ff;border:1.5px solid #c9d8f5;color:#1d4ed8;font-size:15px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
   .pbadge:active{transform:scale(.97)}
   .pbadge.snap{background:#e9f9f3;border-color:#8fdbc6;color:#0f6b58}
   .pbadge.static{background:#f1f4f9;border-color:#dbe2ec;color:#39465c;cursor:default}
-  .pbadge .pbcaret{font-size:9px;line-height:1;opacity:.75;margin-left:1px}
+  .pbadge .pbcaret{font-size:11px;line-height:1;opacity:.75;margin-left:1px}
+  /* 🔐 [반장] ↔ [← 메인] — 날짜 바로 오른쪽(날짜 옆 시점 알약이 있던 자리) · 인증된 1·8·9번 기기에서만 */
+  .dtwrap .leadtab{flex:0 0 auto;align-self:flex-start;margin:3px 0 0 2px;min-height:30px;padding:0 9px;border-radius:10px;font-size:13.5px;letter-spacing:-.02em}
+  .dtwrap .leadtab.on{box-shadow:0 2px 8px rgba(124,58,237,.35)}
   .pmenu{position:absolute;top:calc(100% + 4px);right:0;z-index:60;min-width:176px;max-width:min(78vw,260px);max-height:62vh;overflow:auto;padding:5px;background:#fff;border:1px solid #dbe2ec;border-radius:13px;box-shadow:0 10px 26px rgba(15,22,35,.22)}
   .pmenu .pmgroup{font-size:10.5px;font-weight:900;color:#7c879b;padding:5px 8px 3px;letter-spacing:-.01em;white-space:nowrap}
   .pmenu .pmsep{height:1px;background:#e6ebf3;margin:4px 2px}
@@ -78,10 +81,10 @@
   .dt{flex:0 1 auto;min-width:0;text-align:center;position:relative;overflow:hidden;border-radius:12px;padding:2px 0}
   .dt:active{background:#f3f5f9}
   .dt-main{font-size:21px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
-  .todaybtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 7px;border-radius:8px;background:#eef3ff;border:1px solid #c9d8f5;color:#1d4ed8;font-size:11px;font-weight:900;white-space:nowrap;letter-spacing:-.02em;line-height:1}
+  .todaybtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 6px;border-radius:7px;background:#eef3ff;border:1px solid #c9d8f5;color:#1d4ed8;font-size:11px;font-weight:900;white-space:nowrap;letter-spacing:-.02em;line-height:1}
   .todaybtn:active{background:#dfe9ff}
   .dt-main .caret{font-size:13px;color:#c2c9d4;margin-left:4px;vertical-align:2px}
-  .dt-sub{font-size:12px;color:var(--sub);margin-top:1px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;min-width:0}
+  .dt-sub{font-size:11.5px;color:var(--sub);margin-top:1px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-width:0}
   .dt-sub #hdrSub{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* 좁은 화면(360~390px)에서 [오늘] 배지가 잘리지 않게 부제가 먼저 줄어든다 */
   .dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0}
   .tagrow{display:flex;align-items:center;gap:7px;margin-top:8px;flex-wrap:wrap}
@@ -108,7 +111,8 @@
   .refreshbtn:active{background:#eef2f9}
   @media (max-width:374px){
     .dt-main{font-size:19.5px}
-    .pbadge{font-size:11px;height:22px;padding:0 5px}
+    .pbadge{font-size:13.5px;height:28px;padding:0 8px}
+    .dtwrap .leadtab{font-size:12px;padding:0 8px;min-height:28px}
     .refreshbtn{width:32px;height:32px;font-size:15px}
   }
 
@@ -120,10 +124,12 @@
   .sechead .cnt{margin-left:auto;font-weight:800;color:var(--brand);font-size:13.5px}
   .sechead .sp{flex:1}
   .secsub{font-size:14px;font-weight:800;color:var(--brand);margin:-5px 0 9px}
-  /* 배차표 제목 + 출근 인원 부제 — 한 줄(왼쪽: 배차표·반장 수정 칩, 오른쪽: 부제) */
+  /* 배차표 제목 + 시점 알약 + 출근 인원 부제 — 한 줄(왼쪽: 배차표·전반/후반 알약·반장 수정 칩, 오른쪽: 부제) */
   .sechead.boardhead{align-items:center;justify-content:space-between;gap:5px;margin-bottom:10px}
-  .sechead.boardhead .bh-left{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden}
+  .sechead.boardhead .bh-left{display:flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:visible}
   .sechead.boardhead .bh-left>span:first-child{flex:0 0 auto;font-size:16px;letter-spacing:-.03em}
+  .sechead.boardhead .pbwrap{align-self:center}
+  .sechead.boardhead .pmenu{left:0;right:auto}   /* 알약이 왼쪽이라 메뉴도 왼쪽 기준으로 펼친다 */
   .boardhead .tag{flex:0 0 auto;font-size:10.5px;padding:2px 6px;letter-spacing:-.03em}
   /* 배차표 아랫줄 — 왼쪽 🔓 반장 미리보기(박스·테두리 없이 글씨만 크게) · 오른쪽 출근 인원 요약 */
   .sechead.boardhead .bh-sub{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;margin-left:auto;white-space:nowrap}
@@ -496,7 +502,7 @@
   .team.solo .tnames{gap:0}
   .team.solo .nmline{min-height:44px}
   /* ✏️ 편집 ON — [✏️ 수정] 바로 오른쪽 버튼 3개 (갱수 · 21시 · 종료) — 누르면 큰 글씨 휠 선택 시트가 열린다 (2026-12-23 저녁 요청) */
-  .wheels{display:flex;align-items:stretch;gap:4px;flex:1 1 0;min-width:0;justify-content:flex-end}
+  .wheels{display:flex;align-items:stretch;gap:4px;flex:1 1 auto;min-width:max-content;max-width:100%;justify-content:flex-end}
   .wheels[hidden]{display:none}
   .wbtn{flex:1 1 0;min-width:0;max-width:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 3px 3px;min-height:44px;border-radius:11px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:#4c1d95;font-family:inherit;line-height:1.05;overflow:hidden}
   .wbtn .wl{display:block;font-size:10px;font-weight:900;letter-spacing:-.02em;color:#6d28d9;white-space:nowrap;line-height:12px}
@@ -526,9 +532,9 @@
   #wheelSheet .wact:active{transform:scale(.98)}
   #wheelSheet.early .wband{background:rgba(234,88,12,.28);border-color:rgba(251,146,60,.75)}
   #wheelSheet.end .wband{background:rgba(37,99,235,.3);border-color:rgba(96,165,250,.75)}
-  #boardHead.wheelon,#boardHead.hasprev{flex-wrap:wrap;justify-content:space-between;row-gap:3px}
-  #boardHead.wheelon .bh-left{flex:0 0 auto;overflow:hidden}
-  #boardHead.wheelon .bh-sub,#boardHead.hasprev .bh-sub{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between}
+  #boardHead.wheelon,#boardHead.hasprev{flex-wrap:wrap;justify-content:space-between;row-gap:8px}
+  #boardHead.wheelon .bh-left{flex:0 0 auto;overflow:visible}
+  #boardHead.wheelon .bh-sub,#boardHead.hasprev .bh-sub{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between;padding-top:1px;line-height:1.35}
   #boardHead.wheelon .secsub{min-width:0;margin:0 0 0 auto;font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--brand)}
   #boardHead.hasprev .secsub{min-width:0;margin:0 0 0 auto;line-height:1.25}
   /* 🔓 수정 옆 갱수·21시·종료 버튼 — 글자가 1px도 잘리지 않게 최소 폭을 지킨다 */
@@ -1374,13 +1380,8 @@
         <div class="dt-sub"><span id="hdrSub">&nbsp;</span><button type="button" class="todaybtn" id="todayBtn">오늘</button></div>
         <input type="date" id="dateInput" aria-label="날짜 선택">
       </label>
-      <!-- 컴팩트 시점 배지 — 날짜 바로 옆. 누르면 시점(주·야·전·야·후)과 발송 이력을 고른다 -->
-      <div class="pbwrap" id="pageBadgeWrap" hidden>
-        <button type="button" class="pbadge" id="pageBadge" aria-haspopup="menu" aria-expanded="false" aria-controls="pageTabs" aria-label="시점 선택">
-          <span id="pageBadgeTxt">—</span><span class="pbcaret" id="pageBadgeCaret" hidden>▾</span>
-        </button>
-        <div class="pmenu" id="pageTabs" role="menu" aria-label="시점 · 발송 이력 선택" hidden></div>
-      </div>
+      <!-- 🔐 [반장] ↔ [← 메인] — 날짜 바로 오른쪽(날짜 옆 시점 알약이 있던 자리). 인증된 1·8·9번 기기에서만 -->
+      <button type="button" class="leadtab" id="leadTabBtn" hidden aria-label="반장 화면">반장</button>
     </div>
     <button type="button" class="refreshbtn" id="refreshBtn" aria-label="새로고침" title="새로고침">🔄</button>
     <button id="nextDay" class="iconbtn" aria-label="다음 날짜">›</button>
@@ -1398,7 +1399,15 @@
   <!-- 배차표 6줄(자리 1·2·3번) — 주 화면 -->
   <section class="card" id="boardCard">
     <div class="sechead boardhead" id="boardHead">
-      <span class="bh-left"><span>배차표</span><button type="button" class="leadtab" id="leadTabBtn" hidden aria-label="반장 화면">반장</button><span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><button type="button" class="leadonly" id="editModeBtn" hidden aria-pressed="false" aria-label="고정 또는 수정 모드 전환">🔒 고정</button></span>
+      <span class="bh-left"><span>배차표</span>
+        <!-- 시점 선택 알약 — 배차표 제목 바로 오른쪽. 누르면 시점(주간·전반·후반)과 발송 이력을 고른다 -->
+        <div class="pbwrap" id="pageBadgeWrap" hidden>
+          <button type="button" class="pbadge" id="pageBadge" aria-haspopup="menu" aria-expanded="false" aria-controls="pageTabs" aria-label="시점 선택">
+            <span id="pageBadgeTxt">—</span><span class="pbcaret" id="pageBadgeCaret" hidden>▾</span>
+          </button>
+          <div class="pmenu" id="pageTabs" role="menu" aria-label="시점 · 발송 이력 선택" hidden></div>
+        </div>
+        <span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><button type="button" class="leadonly" id="editModeBtn" hidden aria-pressed="false" aria-label="고정 또는 수정 모드 전환">🔒 고정</button></span>
       <!-- ✏️ 수정 바로 오른쪽 — 갱수 · 21시 · 종료 위아래 ↕ 스크롤 선택기 (편집 ON 일 때만 보임) -->
       <span class="wheels" id="wheelBox" role="group" aria-label="갱수 · 21시 퇴근 · 종료 시각 선택" hidden></span>
       <!-- 배차표 아랫줄 — 왼쪽 🔓 반장 미리보기 배지 · 오른쪽 출근 인원 요약 -->
@@ -1711,7 +1720,7 @@
             <li><b>조원 화면(🔒)</b>에서는 <b>주간 배차</b>는 연차달력 연동으로 <b>미래 날짜까지 모두</b> 볼 수 있어요.</li>
             <li><b>야간 배차(야·전 · 야·후)</b>는 본선 스케줄이 바뀔 수 있어 <b>현재 시점 기준 바로 다음 배차까지만</b> 열립니다 — KST 07:00~13:59에는 오늘 <b>야·전</b>까지(야·후 잠금), <b>14:00</b>부터 오늘 <b>야·후</b>까지, 22:00~익일 06:59는 현재 야간 후반까지 열려요. 그 이후의 야간 시점·미래 야간 날짜는 <b>⏳ 야간 배차 대기 중 — 본선 확정 후 14시(전반)·22시(후반)에 열립니다</b> 안내만 보입니다(00:00~06:59는 전날 야간의 연장으로 봅니다).</li>
             <li>이미 <b>발송된 확정본(알림 스냅샷 이력)</b>은 그 시점이 항상 열려 있고, 지난 날짜의 야간 배차도 그대로 볼 수 있어요. 잠긴 시점에서도 위의 <b>연차·휴무</b> 요약은 연차달력 기준으로 보여 줍니다.</li>
-            <li><b>반장 화면(🔓)</b>에서는 이 제한 없이 <b>모든 미래 야간 배차를 미리 보고 수정</b>할 수 있어요(배차표 제목 <b>아랫줄 왼쪽의 큰 글씨 🔓 반장 미리보기</b> 배지). <b>1·8·9번</b>(반장 · 부반장)이 번호 · 비밀번호로 인증한 기기는 배차표 옆 <b>[반장]</b> 탭이 생기고, 그 탭을 누르면 반장 화면에 들어갑니다.</li>
+            <li><b>반장 화면(🔓)</b>에서는 이 제한 없이 <b>모든 미래 야간 배차를 미리 보고 수정</b>할 수 있어요(배차표 제목 <b>아랫줄 왼쪽의 큰 글씨 🔓 반장 미리보기</b> 배지). <b>1·8·9번</b>(반장 · 부반장)이 번호 · 비밀번호로 인증한 기기는 상단 날짜 옆 <b>[반장]</b> 탭이 생기고, 그 탭을 누르면 반장 화면에 들어갑니다.</li>
           </ul>
           <b class="hd">자동 편성 원칙 (공정 순환 · 카운터)</b>
           <p class="rulekey">🔄 배차표 아래 <b>배차 바꿈</b>은 <b>이 폰의 내 번호(기본 8 최동경)</b> 님이 <b>상대 한 사람</b>과만 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 8 최동경(5줄 2번) ↔ 3 김철종(3줄 2번)</b>처럼 <b>당사자 쌍만</b> 남습니다. <b>배차 바꿈은 그날만</b>이고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>. 반면 <b>반장 편집</b>으로 고친 배차는 <b>그날 실제 배차</b>로 <b>다음 날 순환·연간 카운터에 이어집니다</b>.</p>
@@ -1742,17 +1751,17 @@
           </ul>
           <b class="hd">🔒 반원(메인) 화면 · 🔐 번호 비밀번호 인증 · [반장] 탭</b>
           <ul>
-            <li><b>앱을 열면(새로고침 포함) 언제나 반원(메인) 화면으로 시작</b>해요 — 날짜·시점 배지 → 연차·휴무 → 배차표(호기·야드카) → <b>[🔄 배차 바꿈]</b>·<b>[⚙️ 설정]</b>만 있는 깔끔한 보기 화면이고, 배차 줄 밑에 빈 점선 박스 없이 <b>바로 야드카</b>가 붙어요. 편집 버튼·↕ 스크롤 선택기·알림 보내기·저장본 안내 줄은 보이지 않아요.</li>
+            <li><b>앱을 열면(새로고침 포함) 언제나 반원(메인) 화면으로 시작</b>해요 — 날짜 → 연차·휴무 → 배차표(제목 오른쪽에 시점 알약 · 호기·야드카) → <b>[🔄 배차 바꿈]</b>·<b>[⚙️ 설정]</b>만 있는 깔끔한 보기 화면이고, 배차 줄 밑에 빈 점선 박스 없이 <b>바로 야드카</b>가 붙어요. 편집 버튼·↕ 스크롤 선택기·알림 보내기·저장본 안내 줄은 보이지 않아요.</li>
             <li><b>🔐 번호 · 비밀번호 인증</b> — <b>⚙️ 설정</b> → <b>내 번호 · 인증</b>의 <b>🔒</b>를 누르고 <b>본인 번호(1~22)</b>를 고른 뒤 비밀번호를 넣어요. <b>처음이면 1234</b>를 입력하면 되고, 인증되면 그 자리에서 <b>새 비밀번호(4자 이상)</b>로 바꾸는 시트가 떠요(<b>[지금 변경]</b>·<b>[나중에]</b>). 비밀번호는 서버에 <b>해시</b>로만 저장되고, 인증한 기기는 <b>baecha.myNo.v1</b>·<b>baecha.authToken.v1</b> 로 기억해요. 나중에 <b>[🔑 내 비밀번호 변경]</b>으로 바꾸고 <b>[인증 해제]</b>로 로그아웃할 수 있어요.</li>
-            <li><b>[반장] 탭</b> — <b>1 김진호(반장) · 8 최동경(부반장) · 9 김희춘</b> 번호로 인증한 기기만 배차표 글자 바로 오른쪽에 <b>[반장]</b> 탭이 보여요(미인증·다른 번호는 숨김). 누르면 반장 화면(↕ 스크롤 선택기·이름/호기/야드카 편집·배차 줄/단독 칸 −/＋·✂ 분리 종료·🔔 알림 보내기)으로 들어가고, <b>같은 자리의 [← 메인]</b>을 누르면 언제든 반원 메인 화면으로 돌아와요(인증은 그대로 유지).</li>
+            <li><b>[반장] 탭</b> — <b>1 김진호(반장) · 8 최동경(부반장) · 9 김희춘</b> 번호로 인증한 기기만 상단 날짜 바로 오른쪽에 <b>[반장]</b> 탭이 보여요(미인증·다른 번호는 숨김). 누르면 반장 화면(↕ 스크롤 선택기·이름/호기/야드카 편집·배차 줄/단독 칸 −/＋·✂ 분리 종료·🔔 알림 보내기)으로 들어가고, <b>같은 자리의 [← 메인]</b>을 누르면 언제든 반원 메인 화면으로 돌아와요(인증은 그대로 유지).</li>
             <li><b>조원 비번 초기화(1234)</b> — 1·8·9번 인증 기기의 <b>⚙️ 설정</b>에 <b>[🔑 조원 비번 초기화(1234)]</b> 메뉴가 있어요. 비밀번호를 잊은 조원 번호를 골라 확인하면 그 번호의 비밀번호가 초기값 <b>1234</b>로 돌아갑니다.</li>
             <li><b>🔒 고정 ↔ ✏️ 수정</b> — 배차표 헤더의 버튼 하나로 바꿔요. <b>지난날(오늘 이전)</b>을 열면 실수로 바뀌지 않게 <b>🔒 고정</b>(읽기 전용: 이름·호기·메모·야드카 수정·조작 바·21시 인원수 모두 잠김)으로 시작하고, <b>✏️ 수정</b>을 누르면 편집 화면이 됩니다. 오늘·미래 날짜는 ✏️ 수정으로 시작해요.</li>
             <li><b>🕘 21시 퇴근 인원수(야간 평일 야·전)</b> — ✏️ 수정 화면 배차표 헤더 [✏️ 수정] 옆 <b>21시 ↕</b> 스크롤 선택기(<b>자동 · 0명 · 1명 … 6명</b>)를 위아래로 스크롤하거나 눌러서 그날 <b>21시 순번 시작 번호부터</b> 출근자 순서대로 정확히 N명을 21시 퇴근으로 정해요. [자동]은 갱수 기준으로 되돌립니다.</li>
             <li><b>⚙️ 설정</b>에는 내 번호·알림·기간별 횟수 카운터·앱·편성 설명과 함께, 반장 화면이면 <b>🔧 반장 설정</b>(이 날 배차 초기화(자동) · 🔢 순번 수정) · <b>🕘 21시 퇴근 시작 순번</b>과 <b>👀 반원 화면으로 보기</b> · <b>🔒 반장 모드 나가기(잠금)</b>이 들어 있어요. 갱수·21시·종료는 배차표 헤더의 <b>↕ 스크롤 선택기</b>에서 바로 고릅니다.</li>
             <li><b>반장 화면</b>에서는 이름을 눌러 그 자리를 <b>맞바꾸기 / 다른 사람 넣기 / 비우기</b> 할 수 있어요. 주간·야간·주말·공휴일 모든 자리가 됩니다. <b>이름을 길게 누르면(약 0.3초)</b> 그 이름이 집혀 <b>반투명하게 흐려지고</b>, <b>손가락을 따라다니는 이름 칩</b>이 다른 이름·빈 자리 위로 가면 그 자리가 파랗게 표시돼요. 그 자리에서 <b>손을 떼면 시트 없이 바로 두 자리가 맞바꿔져요</b>(같은 자리·빈 곳에서 놓거나 [취소]·Esc로 취소). 짧게 탭하면 기존처럼 전 반원 22명 교체 시트가 열리고, 교대자 없는 단독 줄(21시 퇴근·1인 1장비 단독) 이름 오른쪽의 <b>메모</b> 칸을 누르면 그 자리 메모를 바로 입력·저장할 수 있고, 조원 화면에는 메모가 있는 자리만 표시돼요.</li>
-            <li><b>갱수 · 21시 · 종료 ↕ 스크롤 선택기</b> — ✏️ 수정 화면이면 배차표 헤더의 <b>[✏️ 수정]</b> 바로 오른쪽에 작은 위아래 <b>↕ 스크롤 선택기 3칸</b>(<b>갱수 · 21시 · 종료</b>)이 한 줄로 나와요. <b>갱수</b> 칸은 지금 페이지(주 · 야·전 · 야·후)에 맞는 <b>본선없음(0) · 2갱 · 3갱 · 4~5갱(야·후는 4갱·5갱)</b>(주간은 6갱까지)이고, 칸을 위아래로 돌려 멈추거나 눌러서 고르면 기존 수동 자리 배치를 비우고 <b>새 갱수 기준으로 순번 규칙을 그대로 살려 자동 배차를 다시 짠 뒤 바로 저장</b>되어, 그 상태에서 이름을 눌러/드래그해서 고치면 돼요(<b>board[iso].g</b> 저장 경로). <b>21시</b> 칸은 야간 평일 야·전 전용(자동·0~6명), <b>종료</b> 칸은 야·전 <b>20~24시</b>(기본 24:00) · 야·후 <b>01~07시</b>(기본 07:00)예요. 🔒 고정·조원 화면에서는 선택기가 숨고 헤더 아래 <b>출근 N명 · 🕘 21시 N명</b> 요약만 보여요. 주간 평일은 갱수 지정이 없어 표시되지 않아요.</li>
-            <li><b>종료 시각 1분 올림 · 분리 종료(끌어다 놓기)</b> — <b>종료 시각이 1분이라도 넘기면 다음 정시</b>로 봐요(06:30 종료 → 07:00 · 03:00 → 03:00 · 03:10 → 04:00). 그래서 <b>✂ 06:30 종료</b> 구분선이 있으면 헤더에 <b>후반 배차 (01:00~07:00)</b> · <b>07:00 전원 퇴근</b>으로 표시돼요(반장이 종료 칸으로 직접 정한 시각이 우선, 그 외에는 ✂ 분리 종료 시각 올림과 ICT 자동 중 늦은 쪽). 야간 평일 종료 시각은 헤더 <b>종료 ↕</b> 칸에서 고르고(야·전 <b>20~24시</b>(기본 24:00) · 야·후 <b>01~07시</b>(기본 07:00) — 전반 종료 시각은 표시만 바꾸고 조 편성·21시 퇴근·후반 규칙은 그대로예요), 일요일·공휴일은 구간 녹색 바 오른쪽 <b>종료 시각 칩</b>에서 고를 수 있어요. 배차표 아래 <b>[✂ 분리 종료]</b> 바를 <b>길게 눌러(약 0.3초) 배차 줄 사이로 끌어다 놓으면</b> 첫째 줄 뒤·둘째 줄 뒤… 원하는 줄 경계에 노란 삽입선이 뜨고, 손을 떼면 <b>시각 칩</b>이 열려 한 번 탭으로 확정돼요 — <b>그 줄 아래쪽 조는 그 시각에 먼저 분리 퇴근</b>하고 위쪽 조는 그대로 근무해요(야간 평일은 야·전 = 전반 20~23시 · 야·후 = 후반 02~06시, 공휴일·일요일은 구간 시각). 이미 놓인 <b>🕒 분리 종료 안내 줄</b>도 길게 눌러 다른 줄 사이로 옮기거나 맨 아래로 끌어 빼거나 <b>✕</b>로 뺄 수 있어요. 바를 짧게 누르면 기존처럼 <b>시각 · ○번~○번 · 출근/퇴근</b> 직접 지정 상자가 열려요(⚙️ 반장 설정의 출퇴근 지정과 같은 저장).</li>
-            <li><b>발송 저장본(보기 전용)에서 편집으로</b> — 날짜 옆 배지에 <code>14:00 야·전</code>처럼 발송 저장본이 열려 있을 때는 읽기 전용이에요(안내 박스 없이 깔끔하게). 반장 화면에서는 <b>이름·호기·야드카·배지 메뉴 [✏️ 편집]·🔄 배차 바꿈·⚙️ 설정</b>을 누르면 <b>실시간 편집 화면으로 바로 전환</b>되어 그 자리에서 수정할 수 있어요. 반원 화면에서는 배지 메뉴의 <b>[🕒 실시간 보기]</b>로 실시간 화면을 봅니다.</li>
+            <li><b>갱수 · 21시 · 종료 ↕ 스크롤 선택기</b> — ✏️ 수정 화면이면 배차표 헤더의 <b>[✏️ 수정]</b> 바로 오른쪽에 작은 위아래 <b>↕ 스크롤 선택기 3칸</b>(<b>갱수 · 21시 · 종료</b>)이 한 줄로 나와요. <b>갱수</b> 칸은 지금 페이지(주 · 야·전 · 야·후)에 맞는 <b>본선없음(0) · 2갱 · 3갱 · 4~5갱(야·후는 4갱·5갱)</b>(주간은 6갱까지)이고, 칸을 위아래로 돌려 멈추거나 눌러서 고르면 기존 수동 자리 배치를 비우고 <b>새 갱수 기준으로 순번 규칙을 그대로 살려 자동 배차를 다시 짠 뒤 바로 저장</b>되어, 그 상태에서 이름을 눌러/드래그해서 고치면 돼요(<b>board[iso].g</b> 저장 경로). <b>21시</b> 칸은 야간 평일 야·전 전용(자동·0~6명), <b>종료</b> 칸은 야·전 <b>20~24시</b>(기본 24:00) · 야·후 <b>01~07시</b>(기본 07:00) · 공휴일 <b>자동 + 공휴일 주간 09~18시 · 야간 20~24·01~07시</b>(board[iso].te[0] · 기존 녹색 바 종료 칩을 이 버튼으로 통일)예요. 🔒 고정·조원 화면에서는 선택기가 숨고 헤더 아래 <b>출근 N명 · 🕘 21시 N명</b> 요약만 보여요. 주간 평일은 갱수 지정이 없어 표시되지 않아요.</li>
+            <li><b>종료 시각 1분 올림 · 분리 종료(끌어다 놓기)</b> — <b>종료 시각이 1분이라도 넘기면 다음 정시</b>로 봐요(06:30 종료 → 07:00 · 03:00 → 03:00 · 03:10 → 04:00). 그래서 <b>✂ 06:30 종료</b> 구분선이 있으면 헤더에 <b>후반 배차 (01:00~07:00)</b> · <b>07:00 전원 퇴근</b>으로 표시돼요(반장이 종료 칸으로 직접 정한 시각이 우선, 그 외에는 ✂ 분리 종료 시각 올림과 ICT 자동 중 늦은 쪽). 야간 평일 종료 시각은 헤더 <b>종료 ↕</b> 칸에서 고르고(야·전 <b>20~24시</b>(기본 24:00) · 야·후 <b>01~07시</b>(기본 07:00) — 전반 종료 시각은 표시만 바꾸고 조 편성·21시 퇴근·후반 규칙은 그대로예요), 공휴일은 같은 헤더 <b>종료 ↕</b> 칸(자동 + 공휴일 주간·야간 시각), 일요일은 구간 녹색 바 오른쪽 <b>종료 시각 칩</b>에서 고를 수 있어요. 배차표 아래 <b>[✂ 분리 종료]</b> 바를 <b>길게 눌러(약 0.3초) 배차 줄 사이로 끌어다 놓으면</b> 첫째 줄 뒤·둘째 줄 뒤… 원하는 줄 경계에 노란 삽입선이 뜨고, 손을 떼면 <b>시각 칩</b>이 열려 한 번 탭으로 확정돼요 — <b>그 줄 아래쪽 조는 그 시각에 먼저 분리 퇴근</b>하고 위쪽 조는 그대로 근무해요(야간 평일은 야·전 = 전반 20~23시 · 야·후 = 후반 02~06시, 공휴일·일요일은 구간 시각). 이미 놓인 <b>🕒 분리 종료 안내 줄</b>도 길게 눌러 다른 줄 사이로 옮기거나 맨 아래로 끌어 빼거나 <b>✕</b>로 뺄 수 있어요. 바를 짧게 누르면 기존처럼 <b>시각 · ○번~○번 · 출근/퇴근</b> 직접 지정 상자가 열려요(⚙️ 반장 설정의 출퇴근 지정과 같은 저장).</li>
+            <li><b>발송 저장본(보기 전용)에서 편집으로</b> — 배차표 옆 시점 알약이 <code>14:00 전반</code>처럼 발송 저장본을 보여 줄 때는 읽기 전용이에요(안내 박스 없이 깔끔하게). 반장 화면에서는 <b>이름·호기·야드카·배지 메뉴 [✏️ 편집]·🔄 배차 바꿈·⚙️ 설정</b>을 누르면 <b>실시간 편집 화면으로 바로 전환</b>되어 그 자리에서 수정할 수 있어요. 반원 화면에서는 배지 메뉴의 <b>[🕒 실시간 보기]</b>로 실시간 화면을 봅니다.</li>
             <li><b>✂ 분리 종료 구분선(배차 줄·단독 칸 사이 어느 위치에나)</b> — 편집 화면 배차표 아래 <b>[＋ ✂ 분리 종료]</b>를 누르면 맨 마지막 칸 아래에 <b>✂ HH:MM 종료</b> 구분선이 끼워지고 시각 시트가 열려요. 구분선을 누르면 시각(30분 칩·직접 입력)과 <b>번호 메모</b>(예: 10~13번 퇴근)를 바꿀 수 있고, 구분선을 <b>길게 눌러(약 0.3초)나 ⠿ 손잡이를 잡고</b> 배차 줄 사이 · 배차 줄과 단독 칸 사이 · 단독 칸 사이 · 맨 위(첫 줄 앞) · 맨 아래 어디든 자유롭게 끌어다 놓으면 그 자리에 바로 저장돼요(마우스·터치 모두). <b>14~16</b> 처럼 번호만 적은 메모는 그 구분선 <b>아래쪽 배차 줄·단독 칸 인원</b>에 맞춰 자동으로 다시 계산돼요. <b>✕</b>로 빼고, 조원 화면에도 <b>✂ 06:30 종료</b> 처럼 그대로 보여요(예: 12/22 야·후 — 3줄 아래 ✂ 06:30 종료 · 단독 4칸 아래 ✂ 03:00 종료). 전반(주·야·전)과 후반(야·후) 구분선은 따로 저장돼요.</li>
             <li><b>배차 줄 · 단독 칸 자유 조절(주간 12대 · 야간 10대)</b> — 편집 화면 배차표 아래 <b>배차 줄 −/＋ · 단독 칸 −/＋</b>로 배차 줄(2장비)과 단독 칸(1장비) 개수를 각각 따로 늘리고 줄일 수 있어요. 최소 제한은 없어서 <b>단독 1칸만</b>(0줄+1단독) · <b>배차 1줄만</b>(1줄+0단독) · <b>2줄+2단독</b> · <b>3줄+4단독</b> 등 어떤 조합도 되고, 상한은 <b>주간 12대 · 야간 10대</b>(배차줄×2 + 단독칸 ≤ 상한)뿐이에요 — <b>장비 10/10대 (배차 3줄 + 단독 4칸)</b> 배지가 표시되고 상한에 닿으면 ＋가 잠겨요. 단독 칸은 빈 칸을 눌러 전 반원 22명 중에서 넣고 이름 오른쪽 <b>메모</b>를 쓰며, 빈 칸은 <b>✕</b>로 빼요. <b>야간 후반(야·후) 단독 칸은 전반과 따로</b> 저장·표시되고(전반 sx·호기 sx_1a… · 후반 sx2·호기 s2x_1a…), 단독 칸 왼쪽 <b>호기</b> 버튼도 일반 줄처럼 눌러 장비 번호를 넣을 수 있어요. 빈 배차 줄·추가한 단독 칸·21시 퇴근 줄의 빈 자리까지 <b>모든 자리</b>를 길게 눌러 다른 자리 위에 끌어다 놓으면 즉시 맞바뀌거나 이동해요. 추가한 단독 칸에 들어 있는 사람은 그날 <b>출근 인원</b>(상단 <b>출근 N명</b> · 야·후 <b>전반과 동일 · N명 그대로</b> · 근거 줄)에도 함께 세어요(이미 조 줄에 있는 번호는 한 번만). 일요일 구간 자동 편성·1인 1장비 단독 배차·후반 배차 없는 날은 배차 줄 ＋가 잠겨요.</li>
             <li>고친 배차는 <b>그날 실제 배차</b>로 날짜별로 저장됩니다. 반장이 고친 내역은 반장이 이미 알고 있고 <b>화면에 따로 표시하지 않습니다</b>. <b>다음 날 순환·연간 카운터</b>도 이 고친 배차에서 이어집니다.</li>
@@ -1776,7 +1785,7 @@
           </ul>
           <b class="hd">배차 (6줄 · 자리 1 · 2 · 3번)</b>
           <ul>
-            <li><b>화면 구성</b>: 날짜 바로 옆의 작은 <b>시점 배지</b>(주 · 야·전 · 야·후)를 누르면 시점과 <b>발송 이력(📌 HH:MM 확정본)</b>을 고르는 메뉴가 열립니다(긴 탭 줄·상단 배너 없음). 배차표는 <b>수기 노트형 고정 틀</b>로, <b>주간은 6줄(장비 12대) · 야간은 5줄(장비 10대)</b> 틀을 갱수와 관계없이 그대로 두고 <b>입력된 갱수만큼만 줄이 채워지며</b> 나머지는 빈 줄로 남습니다. 야드카는 배차표 맨 아래에 한 줄로 컴팩트하게 표시합니다.</li>
+            <li><b>화면 구성</b>: <b>배차표</b> 제목 바로 오른쪽의 큰 <b>시점 알약</b>(주간 · 전반 · 후반 — 24시간 근무하는 일요일만 주간 · 야·전 · 야·후)을 누르면 시점과 <b>발송 이력(📌 HH:MM 확정본)</b>을 고르는 메뉴가 열립니다(긴 탭 줄·상단 배너 없음). 날짜 밑에 이미 주간/야간 근무 주가 나오므로 야간 근무 주는 <b>전반 · 후반</b>으로만 표기해요. 배차표는 <b>수기 노트형 고정 틀</b>로, <b>주간은 6줄(장비 12대) · 야간은 5줄(장비 10대)</b> 틀을 갱수와 관계없이 그대로 두고 <b>입력된 갱수만큼만 줄이 채워지며</b> 나머지는 빈 줄로 남습니다. 야드카는 배차표 맨 아래에 한 줄로 컴팩트하게 표시합니다.</li>
             <li>각 줄의 <b>오른쪽 칸 = 1번 자리</b>(&gt; 담당), <b>왼쪽 위 = 2번 자리</b>(앞1), <b>왼쪽 아래 = 3번 자리</b>(앞2)입니다.</li>
             <li><b>주간 평일</b>: 1~22번(2교대 17명 + 주간상주 5명) 중 연차·휴무를 뺀 <b>출근 18명</b>을 <b>6줄</b>로 편성합니다.</li>
             <li><b>상시(2·3조)</b>는 22명 순번대로 하루 <b>6명</b>씩 돌고, 다음 근무일은 <b>그 다음 번호부터</b> 이어집니다. 현장에서 2·3조 연장 순번을 <b>상시</b>라고 부르며, <b>2026-12-17(목)</b>부터는 <b>20번</b>으로 시작하도록 맞춰져 있습니다.</li>
@@ -3853,6 +3862,9 @@ function wheelOn(iso){
 }
 /* 야간 평일 페이지의 종료 시각을 헤더 종료 버튼 대신 휠 선택기가 맡는다 */
 function wheelEndOn(iso){ return wheelOn(iso) && isNightAutoDay(iso); }
+/* 공휴일(주간·야간 모두) 종료 시각(te[0] · holEndEff)도 헤더 [종료 ↕] 휠 버튼이 맡는다 — 2026-12-24 통일 */
+function holWheelEndOn(iso){ return !!(wheelOn(iso) && isHoliday(iso) && !isSunNightWeek(iso)); }
+function holWheelEndVal(iso){ var he=holEndEff(iso); return (he===null||he===undefined)?"자동":(p2(he)+"시"); }
 /* 갱수 선택기의 현재값 — 반장 지정이 없으면(auto) 화면에 실제로 적용된 갱수를 보여 준다 */
 function wheelGangEff(iso,m){
   if(m.cur!==undefined && m.cur!==null && String(m.cur)!=="") return String(m.cur);
@@ -3901,10 +3913,12 @@ function renderWheels(c){
     var mn=nightEarlyManualN(iso);
     h+=wheelBtnHtml("early","21시",(mn===null?"자동":(mn+"명")),"21시 퇴근 인원 선택");
   }
-  /* ③ 종료 시각 — 야간 평일 전반(20~24시) · 후반(01~07시) */
+  /* ③ 종료 시각 — 야간 평일 전반(20~24시) · 후반(01~07시) · 공휴일(holEndEff: 야간 20~24·01~07 / 주간 09~18 + 자동) */
   if(isNightAutoDay(iso)){
     if(pg==="n1"){ var e1=Math.max(20,Math.min(24,nightEnd1Hour(iso))); h+=wheelBtnHtml("end","종료",p2(e1)+"시","전반 종료 시각 선택"); }
     else if(pg==="n2"){ var eh=Math.max(1,Math.min(7,nightEndHour(iso))); h+=wheelBtnHtml("end","종료",p2(eh)+"시","후반 종료 시각 선택"); }
+  }else if(holWheelEndOn(iso)){
+    h+=wheelBtnHtml("end","종료",holWheelEndVal(iso),"종료 시각 선택");
   }
   if(!h){ host.hidden=true; host.innerHTML=""; if(el.boardHead) el.boardHead.classList.remove("wheelon"); return; }
   host.innerHTML=h;
@@ -3938,18 +3952,33 @@ function wheelSheetModel(kind){
     return out;
   }
   if(kind==="end"){
-    if(!isNightAutoDay(iso)) return null;
     out.cls=" end";
-    if(pg==="n1"){
-      var e1=Math.max(20,Math.min(24,nightEnd1Hour(iso)));
-      out.title="전반 종료 시각";
-      [20,21,22,23,24].forEach(function(hr,i){ out.opts.push({text:p2(hr)+"시",attrs:'data-e1end="'+hr+'"'}); if(hr===e1) out.sel=i; });
-      return out;
+    if(isNightAutoDay(iso)){
+      if(pg==="n1"){
+        var e1=Math.max(20,Math.min(24,nightEnd1Hour(iso)));
+        out.title="전반 종료 시각";
+        [20,21,22,23,24].forEach(function(hr,i){ out.opts.push({text:p2(hr)+"시",attrs:'data-e1end="'+hr+'"'}); if(hr===e1) out.sel=i; });
+        return out;
+      }
+      if(pg==="n2"){
+        var eh=Math.max(1,Math.min(7,nightEndHour(iso)));
+        out.title="후반 종료 시각";
+        for(var hr2=1;hr2<=7;hr2++){ out.opts.push({text:p2(hr2)+"시",attrs:'data-bend="'+hr2+'"'}); if(hr2===eh) out.sel=hr2-1; }
+        return out;
+      }
+      return null;
     }
-    if(pg==="n2"){
-      var eh=Math.max(1,Math.min(7,nightEndHour(iso)));
-      out.title="후반 종료 시각";
-      for(var hr2=1;hr2<=7;hr2++){ out.opts.push({text:p2(hr2)+"시",attrs:'data-bend="'+hr2+'"'}); if(hr2===eh) out.sel=hr2-1; }
+    if(isHoliday(iso) && !isSunNightWeek(iso)){
+      /* 공휴일 — 기존 녹색 바의 가로 종료 칩(holEndChipsHtml)과 같은 옵션: 자동 + endHoursFor(공휴일 주간 09~18 · 야간 20~24·01~07) */
+      var curH=holEndOv(iso), hc=endHoursCurOf(false,0,iso);
+      out.title=(shiftOf(iso)==="day")?"주간 종료 시각":"야간 종료 시각";
+      out.sub="공휴일이 끝나는 시간 — 자동은 작업현황·본선 스케줄 기준";
+      out.opts.push({text:"자동",attrs:'data-bendte="0" data-teh=""'});
+      hc.hours.forEach(function(hr,i){
+        out.opts.push({text:p2(hr)+"시",attrs:'data-bendte="0" data-teh="'+hr+'"'});
+        if(curH!==null && String(curH)===String(hr)) out.sel=i+1;
+      });
+      if(curH!==null && hc.hours.indexOf(curH)<0) out.sel=out.opts.length-1;
       return out;
     }
     return null;
@@ -4032,6 +4061,13 @@ function wheelPick(opt){
   if(e1v!==null){ requestNightEnd1(iso, Math.round(+e1v)); return; }
   var bd=opt.getAttribute("data-bend");
   if(bd!==null){ requestNightEnd(iso, Math.round(+bd)); return; }
+  var bte=opt.getAttribute("data-bendte");
+  if(bte!==null){
+    var bi=Math.round(+bte)||0, bv=opt.getAttribute("data-teh");
+    var blbl=isSunDayWeek(iso)?(["주간 전반","주간 후반","야간 전반","야간 후반"][bi]||""):(isHoliday(iso)?"공휴일":"");
+    requestTimeEnd(iso, bi, (bv===""||bv===null)?null:Math.round(+bv), blbl);
+    return;
+  }
 }
 function lateTimeLabel(t){ return t==="19:00"?"19:00 합류":(t+" 출근"); }
 function lateOptLabel(v){ return v==="x"?"본선 취소(휴식)":(v?(v+":00 출근"):"자동(ICT)"); }
@@ -6904,7 +6940,17 @@ function view(){ return isIso(L.view)?L.view:todayIso(); }
  *   p=day(주) · p=n1(야·전) · p=n2(야·후)
  *   평일 주간(월~토 주간)=주 / 평일·주말 야간(야간 근무일)=야·전 · 야·후
  *   주간조 일요일=주 · 야·전 · 야·후 / 야간 주 일요일(쉬는 날)은 페이지 없음 */
-var PAGE_LABEL={day:"주",n1:"야·전",n2:"야·후"};
+/* 시점 알약·메뉴 라벨 (2026-12-24) — 날짜 밑 부제에 주간/야간 주가 이미 나오므로
+ *  야간 근무 주 평일·토요일·공휴일은 '야·'을 빼고 '전반'/'후반'으로 크게 보여 준다.
+ *  24시간 근무하는 주간조 일요일(주간 + 야간 전반 + 야간 후반 = 24시간)만 주간/야간을 구분해 '주간' · '야·전' · '야·후'. */
+var PAGE_LABEL={day:"주간",n1:"전반",n2:"후반"};
+function isSun24hDay(iso){ return isSunDayWeek(iso); }
+function pageLabelOf(iso,p){
+  p=p||"day";
+  if(p==="day") return "주간";
+  if(isSun24hDay(iso)) return (p==="n1")?"야·전":"야·후";
+  return (p==="n1")?"전반":"후반";
+}
 function pageListOf(iso){
   iso=iso||view();
   if(isSunNightWeek(iso)) return [];
@@ -7079,7 +7125,7 @@ function renderPageTabs(iso){
     h+='<div class="pmgroup">📨 발송 이력</div>';
     h+=items.map(function(it){
       var on=!!(sp && sp.id===it.id);
-      var lab=esc(it.hhmm||"")+" "+PAGE_LABEL[it.p||"day"].replace("·","\u200a·\u200a");
+      var lab=esc(it.hhmm||"")+" "+pageLabelOf(iso, it.p||"day").replace("·","\u200a·\u200a");
       return '<button type="button" class="ptab hist'+(on?' on':'')+'" role="menuitemradio" aria-checked="'+(on?'true':'false')+'" aria-selected="'+(on?'true':'false')+'" data-snap="'+esc(it.id)+'" data-snap-p="'+(it.p||"day")+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
     }).join("");
   }
@@ -7093,7 +7139,7 @@ function renderPageTabs(iso){
     else if(ps.length>1) h+='<div class="pmgroup">시점</div>';
     h+=ps.map(function(p){
       var on=(p===cur);
-      var lab=((items.length&&leadUiOn())?("✏️ "+PAGE_LABEL[p]):PAGE_LABEL[p]).replace("·","\u200a·\u200a");
+      var lab=((items.length&&leadUiOn())?("✏️ "+pageLabelOf(iso, p)):pageLabelOf(iso, p)).replace("·","\u200a·\u200a");
       return '<button type="button" class="ptab'+(on?' on':'')+(items.length?' live':'')+'" role="menuitemradio" aria-checked="'+(on?'true':'false')+'" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
     }).join("");
   }
@@ -7103,14 +7149,14 @@ function renderPageTabs(iso){
   /* 배지 표시 — 실시간: 주/야·전/야·후 · 발송 이력(확정본): HH:MM 시점 */
   var txt, title, cls="pbadge";
   if(sp){
-    var pgL=PAGE_LABEL[sp.p||"day"];
+    var pgL=pageLabelOf(iso, sp.p||"day");
     var full=PAGE_FULL[sp.p||"day"]||"주간";
     var kind=(sp.src==="saved")?"저장본":"발송 확정본";
     txt=(sp.hhmm?sp.hhmm+" ":"")+pgL;
     title="📌 "+(sp.hhmm||"")+" "+kind+" · "+full+" · 읽기 전용 — 눌러서 시점·이력 바꾸기";
     cls+=" snap";
   }else{
-    txt=PAGE_LABEL[cur]||"주";
+    txt=pageLabelOf(iso, cur)||"주간";
     title="시점: "+(PAGE_FULL[cur]||"주간")+(items.length?(" · 발송 이력 "+items.length+"건"):"")+" — 눌러서 바꾸기";
   }
   var interactive=(items.length>0 || ps.length>1 || !!sp);
@@ -7396,22 +7442,22 @@ function p1HeadHtml(c){
     (ed?endChipsHtml("종료", (boardE1Of(c.iso)||24), "data-e1end", [20,21,22,23,24]):(' · <b>'+(info?nightGangShort(info.g1,false):"—")+'</b>'))+
     '</div>';
 }
-/* 주간·야간 주말(공휴일) 배차 맨 위 — 실제 근무 · 식사 시간 */
+/* 주간·야간 주말(공휴일) 배차 맨 위 — 실제 근무 · 식사 시간
+ *  공휴일 종료 시각도 2026-12-24부터 헤더 [종료 ↕] 휠 버튼으로 통일 — 녹색 바 안 가로 종료 칩은 그리지 않는다. */
 function dayHeadHtml(c){
   var iso=c.iso;
   if(isNightAutoDay(iso) || c.sun || isSunNightWeek(iso)) return "";
-  var edHol=(editEndChipsOn() && isHoliday(iso));
   if(shiftOf(iso)==="day"){
     var endTxt="18:00";
     if(isHoliday(iso)){ var he=holEndEff(iso); if(he!==null) endTxt=p2(he)+":00"; }
-    return '<div class="seg1head">☀️ 주간 배차 · 전반 08:00~12:00 · 후반 13:00~'+endTxt+' <span>식사 12:00~13:00</span>'+(edHol?holEndChipsHtml(iso):'')+'</div>';
+    return '<div class="seg1head">☀️ 주간 배차 · 전반 08:00~12:00 · 후반 13:00~'+endTxt+' <span>식사 12:00~13:00</span></div>';
   }
   var eTxt="07:00";
   if(isHoliday(iso)){
     var hn=holEndEff(iso);
     if(hn!==null){ eTxt=((hn>=19)?p2(hn):p2(hn))+":00"; }
   }
-  return '<div class="seg1head">🌙 야간 배차 · 전반 19:00~24:00 · 후반 01:00~'+eTxt+' <span>식사 24:00~01:00</span>'+(edHol?holEndChipsHtml(iso):'')+'</div>';
+  return '<div class="seg1head">🌙 야간 배차 · 전반 19:00~24:00 · 후반 01:00~'+eTxt+' <span>식사 24:00~01:00</span></div>';
 }
 function seg2Html(c){
   var sg=c.seg2;
@@ -7589,13 +7635,12 @@ function nightRestHeadHtml(c,pg){
   var hol=isHoliday(iso);
   if(pg==="n1"){
     return '<div class="seg1head">🌙 전반 배차 (19:00~24:00)'+
-      (ed?'':(' · <b>'+esc(gTxt)+'</b>'))+' <span>식사 24:00~01:00</span>'+
-      (ed?(hol?holEndChipsHtml(iso):''):'')+'</div>';
+      (ed?'':(' · <b>'+esc(gTxt)+'</b>'))+' <span>식사 24:00~01:00</span></div>';
   }
   return '<div class="seg2head">🕛 후반 배차 (01:00~'+p2(endH)+':00)'+
     (ed?'':(' · <b>'+esc(gTxt)+'</b>'))+
     ((hol&&holEndOv(iso)===null)?' <span>자동</span>':'')+
-    (ed?(hol?holEndChipsHtml(iso):endChipsHtml("종료", endH, "data-bend", [1,2,3,4,5,6,7])):'')+'</div>';
+    (ed&&!hol?endChipsHtml("종료", endH, "data-bend", [1,2,3,4,5,6,7]):'')+'</div>';
 }
 /* 주간조 일요일 — 그 시점 페이지(야·전=k2 · 야·후=k3)에 보여 줄 야간 배차가 있는지 */
 function sunPageHasBand(sun, pg){
@@ -7649,18 +7694,8 @@ function syncLeadUi(){
 }
 /* ================= 수기 노트형 고정 틀 — 주간 6줄(12대) · 야간 5줄(10대) =================
  * 갱수가 4·3·2갱 등으로 달라져도 배차표 틀(줄 수·높이·야드카 위치)은 그대로 둔다.
- * 입력된 갱수만큼만 활성 줄(.team)이 채워지고, 나머지는 빈 줄(.tblank)로 남아 틀을 지킨다. */
-function holEndChipsHtml(iso){
-  var cur=holEndOv(iso);
-  var hrs=endHoursFor(false,0,iso);
-  var h='<span class="endchips" role="group" aria-label="종료 시간"><span class="echl">종료</span>';
-  h+='<button type="button" class="eendbtn'+(cur===null?" on":"")+'" data-bendte="0" data-teh="" aria-pressed="'+(cur===null?"true":"false")+'">자동</button>';
-  hrs.forEach(function(hr){
-    var on=(cur!==null && String(hr)===String(cur));
-    h+='<button type="button" class="eendbtn'+(on?" on":"")+'" data-bendte="0" data-teh="'+hr+'" aria-pressed="'+(on?"true":"false")+'">'+p2(hr)+'시</button>';
-  });
-  return h+'</span>';
-}
+ * 입력된 갱수만큼만 활성 줄(.team)이 채워지고, 나머지는 빈 줄(.tblank)로 남아 틀을 지킨다.
+ * (공휴일 종료 시각 칩 holEndChipsHtml 은 2026-12-24 제거 — 헤더 [종료 ↕] 휠 버튼으로 통일) */
 function sunEndChipsHtml(iso,k){
   var cur=teOvOf(iso,k);
   var hrs=endHoursFor(true,k,iso);
@@ -10749,7 +10784,7 @@ function openPinSheet(after){
 /* 반장 화면에서만 할 수 있는 동작 — 이미 반장 화면(LEAD.on)이면 바로 실행 */
 function requireLead(after){
   if(LEAD.on){ if(after) after(); return true; }
-  toast("배차표 옆 [반장] 탭을 누른 반장 화면에서만 할 수 있어요");
+  toast("날짜 옆 [반장] 탭을 누른 반장 화면에서만 할 수 있어요");
   return false;
 }
 /* [반장] 탭 → 반장 화면(편집·관리) 진입. 발송 저장본을 보고 있었어도 그 시점의 실시간 화면으로 */
@@ -13220,7 +13255,7 @@ function onAuthLogin(j){
     openPwSheet("init", no);
     toast("인증됐어요 — 처음 비밀번호예요. 새 비밀번호로 바꿔 주세요");
   }else{
-    toast(no+"번 "+shortName(no)+" 인증됐어요"+(j.isLead?" — 배차표 옆 [반장] 탭을 누르면 반장 화면이에요":""));
+    toast(no+"번 "+shortName(no)+" 인증됐어요"+(j.isLead?" — 날짜 옆 [반장] 탭을 누르면 반장 화면이에요":""));
   }
 }
 el.pinOk.addEventListener("click",function(){
