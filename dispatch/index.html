@@ -604,9 +604,19 @@
   .sechips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}
   .sechip{min-height:42px;border-radius:11px;border:1.5px solid #f5d08a;background:#fff7e6;color:#92400e;font-size:14px;font-weight:900}
   .sechip.on{background:#d97706;border-color:#b45309;color:#fff}
-  .sefield{display:flex;align-items:center;gap:6px;margin:6px 0}
-  .sefield label{font-size:12px;font-weight:900;color:#475569;white-space:nowrap}
-  .sefield input{flex:1 1 0;min-width:0;height:38px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;padding:0 8px;font-size:14px;font-weight:800}
+  /* 🔢 번호 범위 스크롤 선택 [시작 번호 ↕] ~ [끝 번호 ↕] — 시각 입력칸·번호 글자칸 대신 (2026-12-23 저녁 요청) */
+  .senumcap{text-align:center;margin:2px 0 0;font-size:12px;font-weight:900;color:#475569}
+  .senums{display:flex;align-items:center;gap:6px;margin:4px 0 2px}
+  .senumcol{flex:1 1 0;min-width:0}
+  .senumtilde{flex:0 0 auto;font-size:20px;font-weight:900;color:#64748b;padding-top:18px}
+  .senumwrap{position:relative;height:168px;border-radius:14px;border:1.5px solid #cbd5e1;background:#f8fafc;overflow:hidden;touch-action:pan-y}
+  .senumband{position:absolute;left:6px;right:6px;top:56px;height:56px;border-radius:11px;background:rgba(217,119,6,.16);border:1.5px solid #d97706;pointer-events:none;z-index:1}
+  .senumsc{position:relative;z-index:2;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;outline:none}
+  .senumsc::-webkit-scrollbar{display:none}
+  .senumlist{padding:56px 0}
+  .senumopt{display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin:0;padding:0;border:0;background:transparent;scroll-snap-align:center;font-family:inherit;font-size:22px;font-weight:900;letter-spacing:-.03em;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .senumopt.on{color:#0f172a}
+  .senumopt:active{color:#b45309}
   .seacts{display:flex;gap:6px;margin-top:8px}
   .seacts button{flex:1 1 0;min-height:44px;border-radius:11px;font-size:14px;font-weight:900}
   .sesave{background:#2563eb;border:1.5px solid #1d4ed8;color:#fff}
@@ -651,6 +661,10 @@
   .s2none{font-size:12px;font-weight:800;color:#7c5fb3}
   .restday{margin:6px 0 2px;padding:16px 12px;border-radius:12px;background:#eef2f8;color:#2b3a55;font-size:13.5px;font-weight:800;text-align:center;line-height:1.55}
   .restday b{color:#1d4ed8}
+  .restday .eagleadd{display:inline-flex;align-items:center;justify-content:center;margin:8px 0 0;min-height:40px;padding:0 14px;border-radius:11px;border:1.5px solid #f59e0b;background:#fff7e6;color:#92400e;font-family:inherit;font-size:13.5px;font-weight:900;letter-spacing:-.02em}
+  .restday .eagleadd:active{transform:scale(.98)}
+  .seg2head.eagle{color:#92400e}
+  .seg2head.eagle b{color:#b45309}
   /* 🔒 조원 화면 — 아직 열리지 않은 야간 배차 대기 카드 */
   .nightlock{margin:8px 0 2px;padding:20px 14px 17px;border-radius:14px;background:#eef2f8;border:1px dashed #c3cfdf;text-align:center;line-height:1.55}
   .nightlock .nl-t{font-size:17px;font-weight:900;color:#1d4ed8;letter-spacing:-.02em}
@@ -903,6 +917,9 @@
     .card{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.4)}
     .restday{background:#1b2533;color:#c9d4e6}
     .restday b{color:#93c5fd}
+    .restday .eagleadd{background:#3a2c0b;border-color:#6b4e12;color:#fcd34d}
+    .seg2head.eagle{color:#fcd34d}
+    .seg2head.eagle b{color:#fbbf24}
     .nightlock{background:#182334;border-color:#33445a}
     .nightlock .nl-t{color:#93c5fd}
     .nightlock .nl-s{color:#cbd5e1}
@@ -1015,8 +1032,12 @@
     .segmark .sedel{background:#3a1d1d;border-color:#7f1d1d;color:#fca5a5}
     .sechip{background:#3a2c0b;border-color:#6b4e12;color:#fcd34d}
     .sechip.on{background:#d97706;border-color:#f59e0b;color:#fff}
-    .sefield label{color:#94a5bd}
-    .sefield input{background:#101823;border-color:#60a5fa;color:#e6edf8;color-scheme:dark}
+    .senumcap{color:#94a5bd}
+    .senumwrap{background:#101823;border-color:#60a5fa}
+    .senumband{background:rgba(217,119,6,.28);border-color:#f59e0b}
+    .senumopt{color:#7c8ca3}
+    .senumopt.on{color:#f8fafc}
+    .senumtilde{color:#94a5bd}
     .sesave{background:#2563eb;border-color:#3b82f6;color:#fff}
     .sedelbig{background:#3a1d1d;border-color:#7f1d1d;color:#fca5a5}
     .rowdel{background:#3a1d1d;border-color:#7f1d1d;color:#fca5a5}
@@ -1436,8 +1457,19 @@
     <h3 id="seTitle">✂ 분리 종료</h3>
     <div class="slotsub" id="seSub"></div>
     <div class="sechips" id="seChips"></div>
-    <div class="sefield"><label for="seTimeIn">시각</label><input type="time" id="seTimeIn" step="60" aria-label="분리 종료 시각"></div>
-    <div class="sefield"><label for="seMemoIn">번호</label><input type="text" id="seMemoIn" maxlength="40" placeholder="예: 10~13번 퇴근 (선택)" aria-label="퇴근 번호 메모"></div>
+    <!-- 🔢 번호(선택) — 글자 입력칸 대신 [시작 번호 ↕] ~ [끝 번호 ↕] 스크롤 선택 -->
+    <div class="senumcap">번호 <small>(선택 · 없음 가능)</small></div>
+    <div class="senums" id="seNums">
+      <div class="senumcol">
+        <div class="senumwrap"><div class="senumband" aria-hidden="true"></div><div class="senumsc" id="seStartSc" role="listbox" tabindex="0" aria-label="시작 번호"></div></div>
+        <div class="senumcap">시작 번호 ↕</div>
+      </div>
+      <div class="senumtilde" aria-hidden="true">~</div>
+      <div class="senumcol">
+        <div class="senumwrap"><div class="senumband" aria-hidden="true"></div><div class="senumsc" id="seEndSc" role="listbox" tabindex="0" aria-label="끝 번호"></div></div>
+        <div class="senumcap">끝 번호 ↕</div>
+      </div>
+    </div>
     <div class="seacts"><button type="button" class="sesave" id="seSave">저장</button><button type="button" class="sedelbig" id="seDel">빼기</button></div>
     <button class="bigbtn" id="seClose">닫기</button>
   </div>
@@ -3235,16 +3267,80 @@ function openSeSheet(pg,k,n,curTime){
   SEEDIT={pg:pg,k:k,n:n};
   var cur=boardSeRawOf(view(),pg).filter(function(x){ return x.k===k&&x.n===n; })[0]||{t:curTime||""};
   if(el.seTitle) el.seTitle.textContent="✂ 분리 종료 — "+sePosLabel(k,n);
-  if(el.seSub) el.seSub.innerHTML="<b>"+esc(sePosLabel(k,n))+"</b>에 놓이는 구분선이에요. 시각을 고르면 조원 화면에도 <b>✂ HH:MM 종료</b> 로 그대로 보여요.";
+  if(el.seSub) el.seSub.innerHTML="<b>"+esc(sePosLabel(k,n))+"</b>에 놓이는 구분선이에요. 위의 시각 칩을 누르면 바로 저장되고, 아래 <b>시작 번호 ~ 끝 번호</b>를 위아래로 굴려 퇴근 번호를 고른 뒤 [저장]해요.";
   var chips=seTimeChips(pg);
   if(el.seChips) el.seChips.innerHTML=chips.map(function(t){
     return '<button type="button" class="sechip'+(t===cur.t?" on":"")+'" data-setime="'+t+'">'+t+'</button>';
   }).join("");
-  if(el.seTimeIn) el.seTimeIn.value=(cur.t||"");
-  if(el.seMemoIn) el.seMemoIn.value=(cur.m||"");
+  /* 번호 범위 휠 — 기존 메모('14~16' · '9')는 그대로 맞춰 선택, 글자가 섞인 커스텀 메모는
+   * 휠을 건드리지 않으면 원래 글이 그대로 보존된다. */
+  var pm=seNumParse(cur.m);
+  SE_SEL={start:(pm.start||0), end:(pm.end||0), dirty:false, time:(cur.t||curTime||""), orig:(cur.m||"")};
   if(el.seSheet) el.seSheet.hidden=false;
+  seBuildWheel(el.seStartSc, SE_SEL.start);
+  seBuildWheel(el.seEndSc, SE_SEL.end);
 }
 function closeSeSheet(){ SEEDIT=null; if(el.seSheet) el.seSheet.hidden=true; }
+/* ---------- ✂ 분리 종료 번호 범위 스크롤 휠 ([시작 번호 ↕] ~ [끝 번호 ↕]) ----------
+ *  옵션: 맨 앞 '없음'(0) + 1~22(ALL_N). 행 높이 56px = CSS .senumopt height */
+var SE_ROW=56;
+var SE_SEL={start:0,end:0,dirty:false,time:"",orig:""};
+function seNumLabel(i){ return i<=0?"없음":String(i); }
+function seNumParse(m){
+  var s=String(m||"").trim(), hit={start:null,end:null,parsed:false};
+  if(!s){ hit.parsed=true; return hit; }
+  var r=/^(\d{1,2})(?:\s*[~\-]\s*(\d{1,2}))?$/.exec(s);
+  if(r){
+    var a=Math.round(+r[1]), b=Math.round(+(r[2]||r[1]));
+    if(a>=1&&a<=ALL_N&&b>=1&&b<=ALL_N){ if(a>b){ var t=a; a=b; b=t; } hit.start=a; hit.end=b; hit.parsed=true; }
+  }
+  return hit;
+}
+function seWheelMark(sc, idx){
+  if(!sc) return idx;
+  var opts=sc.querySelectorAll(".senumopt"); if(!opts.length) return idx;
+  idx=Math.max(0,Math.min(opts.length-1,idx));
+  Array.prototype.forEach.call(opts,function(o,i){ o.classList.toggle("on",i===idx); o.setAttribute("aria-selected",i===idx?"true":"false"); });
+  return idx;
+}
+function seBuildWheel(sc, idx){
+  if(!sc) return;
+  var h='<div class="senumlist">';
+  for(var i=0;i<=ALL_N;i++) h+='<button type="button" class="senumopt" data-senum="'+i+'" role="option" aria-selected="false">'+seNumLabel(i)+'</button>';
+  sc.innerHTML=h+'</div>';
+  sc._selk=true;
+  sc.scrollTop=idx*SE_ROW;
+  seWheelMark(sc,idx);
+  setTimeout(function(){ sc._selk=false; },160);
+}
+function seWheelScroll(sc, which){
+  if(!sc || SEEDIT===null) return;
+  if(sc._stimer) clearTimeout(sc._stimer);
+  sc._stimer=setTimeout(function(){
+    if(SEEDIT===null || !sc.isConnected || sc._selk) return;
+    var opts=sc.querySelectorAll(".senumopt"); if(!opts.length) return;
+    var idx=Math.max(0,Math.min(opts.length-1,Math.round(sc.scrollTop/SE_ROW)));
+    seWheelMark(sc,idx);
+    if(SE_SEL[which]!==idx){ SE_SEL[which]=idx; SE_SEL.dirty=true; }
+  },70);
+}
+function seWheelPick(sc, which, idx){
+  if(!sc) return;
+  sc._selk=true;
+  sc.scrollTop=idx*SE_ROW;
+  seWheelMark(sc,idx);
+  if(SE_SEL[which]!==idx){ SE_SEL[which]=idx; SE_SEL.dirty=true; }
+  setTimeout(function(){ sc._selk=false; },160);
+}
+function seMemoFromWheels(){
+  var a=SE_SEL.start, b=SE_SEL.end;
+  if(!a && !b) return "";
+  if(!a) a=b; if(!b) b=a;
+  if(a>b){ var t=a; a=b; b=t; }
+  return (a===b)?String(a):(a+"~"+b);
+}
+/* 시트의 번호 메모 값 — 휠을 건드리지 않았으면 원래 메모(글자가 섞인 커스텀 메모 포함)를 그대로 보존 */
+function seMemoValue(){ if(!SE_SEL.dirty) return SE_SEL.orig||""; return seMemoFromWheels(); }
 function seUpdate(iso,pg,k,n,t,m,msg){
   var tt=normSeTime(t);
   if(!tt){ toast("시각을 HH:MM 형식으로 골라 주세요"); return false; }
@@ -3554,6 +3650,7 @@ function subSxSlot(iso){
   var key=(pg==="n2")?"sx2":"sx";
   var arr=normSxArr(s[key]);
   if(!arr.length){ toast("빼낼 단독 칸이 없어요"); return; }
+  if((pg==="n2" && c.seg2 && c.seg2.eagle || (pg!=="n2" && isEagleOnly(iso))) && arr.length<=1){ toast("🦅 독수리 배차는 단독 칸이 최소 1칸 필요해요"); return; }
   arr.pop();
   s[key]=arr;
   saveBoard(iso,s,"마지막 단독 칸을 뺐어요");
@@ -3683,6 +3780,7 @@ function doSxDel(iso,idx,pg){
     var a2=normSxArr(s2.sx2);
     if(idx<1||idx>a2.length) return;
     if(a2[idx-1]!==null && a2[idx-1]!==undefined){ toast("사람이 있는 단독 칸은 먼저 비워 주세요"); return; }
+    if(c2.seg2 && c2.seg2.eagle && a2.length<=1){ toast("🦅 독수리 배차는 단독 칸이 최소 1칸 필요해요"); return; }
     a2.splice(idx-1,1); s2.sx2=a2;
     saveBoard(iso,s2,"빈 후반 단독 칸을 뺐어요");
     return;
@@ -3691,6 +3789,7 @@ function doSxDel(iso,idx,pg){
   var arr=normSxArr(s.sx);
   if(idx<1||idx>arr.length) return;
   if(arr[idx-1]!==null && arr[idx-1]!==undefined){ toast("사람이 있는 단독 칸은 먼저 비워 주세요"); return; }
+  if(isEagleOnly(iso) && arr.length<=1){ toast("🦅 독수리 배차는 단독 칸이 최소 1칸 필요해요"); return; }
   arr.splice(idx-1,1);
   s.sx=arr;
   saveBoard(iso,s,"빈 단독 칸을 뺐어요");
@@ -3706,7 +3805,7 @@ function quickGangModel(iso){
     if(pg==="n2"){
       var s2=info.seg2||{};
       return {kind:"night", seg:2, cur:(s2.src==="foreman")?String(s2.g):"", label:"후반",
-        opts:[["0","본선없음"],["2","2갱"],["3","3갱"],["4","4갱"],["5","5갱"]]};
+        opts:[["0","본선없음"],["e","🦅 독수리만"],["2","2갱"],["3","3갱"],["4","4갱"],["5","5갱"]]};
     }
     var s1=info.seg1||{};
     return {kind:"night", seg:1, cur:(s1.src==="foreman")?String(s1.g):"", label:"전반",
@@ -3720,14 +3819,14 @@ function quickGangModel(iso){
     var vs=idxs.map(vOf);
     var same=vs.every(function(x){ return String(x)===String(vs[0]); });
     var optsS=[["0","본선없음"],["2","2갱"],["3","3갱"],["4","4갱"],["5","5갱"]];
-    if(pg==="day") optsS.push(["6","6갱"]);
-    return {kind:"sun", idxs:idxs, cur:(same && vs[0]!==null)?String(vs[0]):"", label:(pg==="n1"?"야전":(pg==="n2"?"야후":"주간")), opts:optsS};
+    if(pg==="day"){ optsS.splice(1,0,["e","🦅 독수리만"]); optsS.push(["6","6갱"]); }
+    return {kind:"sun", idxs:idxs, cur:isEagleOnly(iso)?"e":((same && vs[0]!==null)?String(vs[0]):""), label:(pg==="n1"?"야전":(pg==="n2"?"야후":"주간")), opts:optsS};
   }
   if(isSunNightWeek(iso)) return null;
   if(isRest(iso)){
     var e=weOffOf(iso), pl=e?e.plan:null; if(!pl) return null;
-    var curR=(pl.src!=="auto" && pl.manual!==null && pl.manual!==undefined)?String(pl.manual):"";
-    var optsR=[["0","본선없음"],["2","2갱"],["3","3갱"],["4","4갱"],["5","5갱"]];
+    var curR=isEagleOnly(iso)?"e":((pl.src!=="auto" && pl.manual!==null && pl.manual!==undefined)?String(pl.manual):"");
+    var optsR=[["0","본선없음"],["e","🦅 독수리만"],["2","2갱"],["3","3갱"],["4","4갱"],["5","5갱"]];
     if(pl.day) optsR.push(["6","6갱"]);
     return {kind:"rest", cur:curR, label:(pl.day?"주간":"야간"), opts:optsR};
   }
@@ -3787,7 +3886,7 @@ function renderWheels(c){
   var gm=quickGangModel(iso);
   if(gm){
     var gcur=wheelGangEff(iso,gm), glabel="";
-    gm.opts.forEach(function(o){ if(String(o[0])===String(gcur)) glabel=o[1]; });
+    gm.opts.forEach(function(o){ if(String(o[0])===String(gcur)) glabel=(String(o[0])==="e")?"독수리만":o[1]; });
     if(!glabel) glabel=(gcur!==""?String(gcur):"자동");
     h+=wheelBtnHtml("gang","갱수",glabel,"갱수 선택");
   }
@@ -3908,13 +4007,17 @@ function wheelPick(opt){
   if(!(LEAD.on && EDIT.on)) return;
   var iso=view(), k=opt.getAttribute("data-qkind");
   if(k){
-    var v=opt.getAttribute("data-qg"), g=(v==="")?null:Math.round(+v);
-    if(g!==null && !isFinite(g)) return;
+    var v=opt.getAttribute("data-qg"), g=(v==="")?null:((v==="e")?"e":Math.round(+v));
+    if(g!==null && g!=="e" && !isFinite(g)) return;
     if(k==="night") applyNightGang(iso, Math.round(+opt.getAttribute("data-qseg"))||1, g);
     else if(k==="sun"){
+      if(g==="e"){ applyEagleOnly(iso); return; }   /* 🦅 독수리만(일요일 주간) */
       var idxs=String(opt.getAttribute("data-qidxs")||"0").split(",").map(function(x){ return Math.round(+x)||0; });
       applySunGang(iso, idxs, g);
-    }else applyGang(iso, g);
+    }else{
+      if(g==="e"){ applyEagleOnly(iso); return; }   /* 🦅 독수리만(휴일 주간·야간) */
+      applyGang(iso, g);
+    }
     return;
   }
   var ec=opt.getAttribute("data-ecnt");
@@ -4087,10 +4190,12 @@ function wePlanDay(iso,p,r){
   }
   var gs=gangSrcOf(iso);
   var nightRest=(shiftOf(iso)==="night" && isRest(iso) && !isSunNightWeek(iso));
+  var eagleW=(boardRawGOf(iso)==="e");   /* 🦅 독수리만 — 갱수 0줄(배차 줄 없음) + 단독 칸(sx), 2026-12-23 */
   var auto=(isDayWeekend(iso)||(day&&isHoliday(iso)))?weAutoGangs(iso):(nightRest?weAutoGangsNight(iso):null);
   var si=isSunDayWeek(iso)?sunInfo(iso):null;
   var want;
-  if(si) want=si.maxG;                     /* 주간조 일요일: 4구간 중 가장 큰 갱수 = 출근 인원 */
+  if(eagleW) want=0;
+  else if(si) want=si.maxG;                     /* 주간조 일요일: 4구간 중 가장 큰 갱수 = 출근 인원 */
   else {
     want=gs.g;
     if(want===null && nightRest){
@@ -4107,6 +4212,7 @@ function wePlanDay(iso,p,r){
     }
     if(want===null && auto) want=auto.gangs;
   }
+  if(eagleW){ want=0; }
   var gangs=null,need=null,offB=[],supp=[],nextR=r;
   if(want===null){
     gangs=bAvail.length?Math.min(6,Math.max(1,Math.ceil(bAvail.length/3))):0;
@@ -4132,7 +4238,7 @@ function wePlanDay(iso,p,r){
   return {iso:iso,day:day,ann:ann,assign:asg,pool:OFF_POOL,
     bAvail:bAvail,rPool:rPool,rAvail:rAvail,
     want:want,gangs:gangs,need:need,offB:offB,offR:offR,supp:supp,
-    off:offB.concat(offR),start:p,rStart:r,nextR:nextR,src:(si?si.src:gs.src),manual:(si?(si.src==="foreman"?si.maxG:null):gs.g),auto:auto,sun:si};
+    off:offB.concat(offR),start:p,rStart:r,nextR:nextR,src:(eagleW?"foreman":(si?si.src:gs.src)),manual:(eagleW?"e":(si?(si.src==="foreman"?si.maxG:null):gs.g)),auto:auto,sun:si};
 }
 var WECH={sig:"",end:"",data:{}};
 function weSig(){
@@ -4256,11 +4362,13 @@ function nightGangLabel(g){
 }
 function nightGangTitle(g){
   var s=String(g);
+  if(s==="e") return "독수리만";
   return s==="0"?"본선 없음(0갱)":(s==="2"?"2갱":(s==="3"?"3갱":(s==="4"?"4~5갱":(s==="5"?"5갱":""))));
 }
 /* 구간별 표기 — 전반 4는 4~5갱, 후반은 0을 '24시 전원 퇴근', 4·5를 인원까지 */
 function nightSegLabel(g,seg2){
   var s=String(g);
+  if(s==="e") return "독수리만";
   if(!seg2) return s==="0"?"본선없음(0갱)":(s==="2"?"2갱":(s==="3"?"3갱":(s==="4"?"4~5갱":"")));
   return s==="0"?"24시 전원 퇴근(0갱)":(s==="2"?"2갱(6명)":(s==="3"?"3갱(9명)":(s==="4"?"4갱(12명)":(s==="5"?"5갱(15명)":""))));
 }
@@ -4502,8 +4610,11 @@ function nightGangNeed21(g){
 /* 후반(24:00 이후) 필요 인원 = 줄 수×3 — 0갱(24시 퇴근) 0 / 2갱 6 / 3갱 9 / 4갱 12 / 5갱 15 */
 function nightSeg2Need(g){
   var s=String(g);
+  if(s==="e") return 0;    /* 🦅 독수리만 — 배차 줄 0줄(단독 칸은 sx2) */
   return s==="0"?0:(s==="2"?6:(s==="3"?9:(s==="4"?12:(s==="5"?15:0))));
 }
+/* 후반 배차가 있는 날인가 — 후반 갱수>0 또는 🦅 독수리만(e) */
+function nightHasSeg2(g2){ return g2==="e" || nightSeg2Need(g2)>0; }
 /* 야간 평일 갱수별 전반 조 줄 수 — 0갱·2갱 3줄 · 3갱 4줄 · 4~5갱 5줄.
  * 출근자가 정원(줄×3)보다 적어도 줄 수는 그대로 두고, 모자란 자리는 빈 자리로 둔다(장비 한 타임 감소). */
 function nightGangLines(g){
@@ -4552,10 +4663,11 @@ function trimBlankSlots(slots,peopleCount,nTeams){
 /* 야간 갱수 코드 — "n2"(전·후반 모두 2갱) · "na-2"(전반 자동·후반 2갱) · "n0-3" · "n4-a"(후반 자동) */
 function nightCodeRead(v){
   if(typeof v!=="string") return null;
-  var m=/^n(a|[0-5])(?:-(a|[0-5]))?$/.exec(v);
+  /* 🦅 'e' = 독수리만(배차 줄 0줄 + 단독 칸) — 2026-12-23 추가 */
+  var m=/^n(a|[0-5]|e)(?:-(a|[0-5]|e))?$/.exec(v);
   if(!m) return null;
   var a=m[1], b=(m[2]===undefined)?m[1]:m[2];
-  function cv(x){ return (x==="a")?null:+x; }
+  function cv(x){ return (x==="a")?null:((x==="e")?"e":+x); }
   var f=cv(a), s=cv(b);
   if(f===5) return null;                 /* 전반은 4갱(4~5갱)까지만 */
   return {raw:v,f:f,b:s};
@@ -4571,7 +4683,7 @@ function boardRawGOf(iso){
   if(!b) return null;
   var v=b.g;
   if(v===undefined||v===null||v==="") return null;
-  if(typeof v==="string") return (nightCodeRead(v)||sunCodeRead(v))?v:null;
+  if(typeof v==="string") return (v==="e"||nightCodeRead(v)||sunCodeRead(v))?v:null;
   var n=Math.round(+v);
   if(isFinite(n)&&n>=0&&n<=6) return n;
   return null;
@@ -4588,7 +4700,7 @@ function nightSegGang(iso,i,nc,wins,cover,cal,ne){
   if(pick!==null && pick!==undefined){
     var vsF=cover?ictVesselsEffIn(wins[i]):[];
     return {seg:seg2?2:1,g:pick,src:"foreman",known:true,vessels:vsF,
-            reason:"반장 지정 · "+nightSegLabel(pick,seg2)+(vsF.length?(" · 본선 "+vsF.length+"척"):"")};
+            reason:"반장 지정 · "+nightSegLabel(pick,seg2)+(pick==="e"?"":(vsF.length?(" · 본선 "+vsF.length+"척"):""))};
   }
   if(cover){
     if(!ne) ne=ictNightEndCalc(iso,true);
@@ -4621,9 +4733,11 @@ function nightGangInfo(iso){
   var s2=nightSegGang(iso,1,nc,wins,cover,cal,ne);
   /* 전반 출근 인원(줄 수)을 정하는 갱수(eff)
    *  · 반장이 전반 갱수를 직접 지정(전반 2갱 등) → 전반은 그 갱수 그대로(2갱 = 3줄 9명 + 21시 4명)
-   *  · 전반이 자동(ICT)일 때만 → 후반 필요 인원이 더 크면 전반 인원을 후반에 맞춰 늘린다 */
-  var effF=(s1.src==="foreman");
-  var eff=effF?s1.g:Math.max(s1.g,s2.g);
+   *  · 전반이 자동(ICT)일 때만 → 후반 필요 인원이 더 크면 전반 인원을 후반에 맞춰 늘린다
+   *  · 후반이 🦅 독수리만(e)이면 후반 갱수 0으로 보고 전반(eff)만 정한다 */
+  var n1v=(s1.g==="e")?0:s1.g, n2v=(s2.g==="e")?0:s2.g;
+  var effF=(s1.src==="foreman") && (s1.g!=="e");
+  var eff=effF?s1.g:Math.max(n1v,n2v);
   var src=(s1.src===s2.src)?s1.src:((s1.src==="foreman"||s2.src==="foreman")?"foreman":"mixed");
   var seen={}, all=[];
   (s1.vessels||[]).concat(s2.vessels||[]).forEach(function(v){
@@ -4632,6 +4746,7 @@ function nightGangInfo(iso){
     seen[k]=1; all.push(v);
   });
   return {g:eff,effG:eff,effFrom:(effF?"seg1":"max"),g1:s1.g,g2:s2.g,seg1:s1,seg2:s2,src:src,
+    eagle2:(s2.g==="e"),
     known:(s1.known&&s2.known),vessels:all,code:(nc?nc.raw:null),end:ne,
     reason:"전반 "+s1.reason+" · 후반 "+s2.reason};
 }
@@ -5855,7 +5970,7 @@ function assignNightDay(iso,dd,forceEarly){
   /* 후반 배차가 있는 날(야간 후반 갱수>0) — 3번 자리(b)를 순번으로 강제하지 않고
    * 1·2·3번 자리 전체를 카운터·자리 순환(solveSlots)으로 정한다(동점이면 21시 퇴근 다음 순번 우선).
    * 후반 배차가 없는 날(전반만)은 기존대로 21시 퇴근 다음 순번 → 각 줄 3번 자리. */
-  var hasSeg2=(nightSeg2Need(ni.g2)>0);
+  var hasSeg2=(nightHasSeg2(ni.g2));
   var teams=[],restSlots=[],bPick=[];
   for(var t=1;t<=nTeams;t++) teams.push({no:t,a:null,b:null,gt:null});
   if(hasSeg2){
@@ -5931,6 +6046,17 @@ function nightSeg2Plan(iso,teams,afterEarly,g2,mode,solo){
   solo=!!solo;
   var n1=work.length, n2=solo?nightSeg2SoloNeed(g2):nightSeg2Need(g2), diff=Math.max(0,n1-n2);
   var start=wrapN(afterEarly||1,OFF_POOL);
+  /* 🦅 독수리만 — 배차 줄 0줄(t2:[]) + 단독 칸(sx2)만. 전반 출근자 중 단독 칸에 선 사람은
+   * 후반 근무(keep), 나머지는 24시 퇴근(retire). 다음 21시 순번은 단독 칸 인원 중 첫 번호부터
+   * 이어진다(soloNums — 후반 배차가 있는 날로 본다). */
+  if(g2==="e" || mode==="eagle"){
+    var sxE=normSxArr(boardSxOf(iso,"n2")), soloE=[];
+    sxE.forEach(function(n){ if(n!==null&&n!==undefined&&n>=1&&n<=ALL_N&&soloE.indexOf(n)<0) soloE.push(n); });
+    var orderE=work.length?pickSeqCyclic(work,start,work.length):[];
+    var retE=orderE.filter(function(n){ return soloE.indexOf(n)<0; }).sort(function(a,b){ return a-b; });
+    return {g:"e",need:Math.max(1,sxE.length||1),n1:n1,diff:retE.length,retire:retE,keep:soloE.slice(),teams:[],b:[],gt:[],
+            from:start,same:false,copied:false,mode:"eagle",solo:false,eagle:true,soloNums:soloE.slice()};
+  }
   /* 1인 1장비 단독 배차 — 전반(3인 1조) 줄을 복사할 수 없으므로 항상 '후반만 변경' 방식으로 2×N명을 단독 배치한다 */
   if(solo && n2>0){
     var ordS=work.length?pickSeqCyclic(work,start,work.length):[];
@@ -5997,7 +6123,7 @@ function nightSeg2Plan(iso,teams,afterEarly,g2,mode,solo){
 function applyNightSeg2Manual(iso,s2,mode){
   var b=boardOf(iso);
   if(!s2) return s2;
-  if((mode!=="chg" && !s2.solo) || !s2.need || !b || !Array.isArray(b.t2)) return s2;   /* 1인 1장비 단독 배차도 반장이 바꾼 자리(t2) 반영 · 빈 t2 [] = 0줄 */
+  if((mode!=="chg" && mode!=="eagle" && !s2.solo) || !s2.need || !b || !Array.isArray(b.t2)) return s2;   /* 1인 1장비 단독 배차·🦅 독수리만도 반장이 바꾼 자리(t2) 반영 · 빈 t2 [] = 0줄 */
   var teams=[];
   b.t2.slice(0,6).forEach(function(row){
     if(!Array.isArray(row)) return;
@@ -6036,7 +6162,7 @@ function applyNightSeg2Tc(iso,seg2,dispTeams){
       for(var n=e.f;n<=e.t;n++) if(inNums.indexOf(n)<0) inNums.push(n);
     }
   });
-  if(seg2.solo){ seg2.tcSplit=null; return seg2; }   /* 단독 배차는 자리(1·2·3번) phase 분할 없이 퇴근·출근 시각만 알려 준다 */
+  if(seg2.solo || seg2.eagle){ seg2.tcSplit=null; return seg2; }   /* 단독 배차·독수리만은 자리(1·2·3번) phase 분할 없이 퇴근·출근 시각만 알려 준다 */
   if(inNums.length && seg2.teams){
     var add=[];
     inNums.forEach(function(n){
@@ -6356,9 +6482,10 @@ function nightSegFirstNo(sg){
  * 후반 순번 시작(sg.from)부터 1~17 순환 순서로 첫 번호. 다음 야간 21시 퇴근 순번이 여기서 이어진다.
  * (24시 전원 퇴근 = 후반 배차 없음 → 21시 순번은 넘어가지 않고 그대로) */
 function nightSegFirstSeqNo(sg){
-  if(!sg || !sg.need || !sg.teams || !sg.teams.length) return null;
+  if(!sg || !sg.need) return null;
   var nums=[];
   (sg.teams||[]).forEach(function(t){ POSN.forEach(function(p){ var v=t[p]; if(v!==null&&v!==undefined&&nums.indexOf(v)<0) nums.push(v); }); });
+  (sg.soloNums||[]).forEach(function(v){ if(v!==null&&v!==undefined&&nums.indexOf(v)<0) nums.push(v); });   /* 🦅 독수리만 — 단독 칸 인원도 후반 근무자 */
   if(!nums.length) return null;
   var first=pickSeqCyclic(nums,wrapN(sg.from||1,OFF_POOL),1);
   return first.length?wrapN(first[0],OFF_POOL):null;
@@ -6463,11 +6590,12 @@ function planDay(iso){
     }else{
       from2=wrapN(eStart0,OFF_POOL);
     }
-    var solo2=nightSoloRuleOf(iso, nightEndHour(iso));
+    var eagle2=!!(n2g==="e");   /* 🦅 독수리만 — 후반 배차 줄 0줄 + 단독 칸(sx2) */
+    var solo2=!eagle2 && nightSoloRuleOf(iso, nightEndHour(iso));
     var autoMd=solo2?"solo":nightSeg2AutoMode(w1.length,n2g);
     var ovMd=solo2?null:nightSeg2Override(iso);
-    var md=solo2?"solo":(ovMd||autoMd);
-    if(!(n2g>0)) md="chg";
+    var md=eagle2?"eagle":(solo2?"solo":(ovMd||autoMd));
+    if(!eagle2 && !(n2g>0)) md="chg";
     var s2=nightSeg2Plan(iso,r.teams,from2,n2g,md,solo2 && n2g>0);
     s2.mode=md; s2.autoMode=autoMd; s2.override=ovMd; s2.from=from2;
     s2.all=w1.slice();
@@ -6478,9 +6606,9 @@ function planDay(iso){
       if(r.legacyNext!=null) CYCLE.earlyP=r.legacyNext;
     }else{
       /* 다음 야간 21시 퇴근 시작 번호 —
-       *  · 후반 배차가 있는 날(야간 후반 갱수 > 0): 그 후반 배차의 첫 순번(후반 배차에 서는 사람 중 순번 순서로 첫 번호)부터 이어진다
+       *  · 후반 배차가 있는 날(야간 후반 갱수 > 0 · 🦅 독수리만 포함): 그 후반 배차의 첫 순번부터 이어진다
        *  · 24시 전원 퇴근(후반 0갱): 21시 순번이 넘어가지 않고 그대로 유지된다 */
-      if(n2g>0){
+      if(eagle2 || n2g>0){
         var nxtE=nightSegFirstSeqNo(s2);
         CYCLE.earlyP=(nxtE!==null)?nxtE:wrapN(eStart0,OFF_POOL);
       }else{
@@ -6492,7 +6620,7 @@ function planDay(iso){
   }
   /* ②-2 주간조 일요일 — 4구간(주간 전·후반 / 야간 전·후반) 구간별 팀. 가장 큰 갱수 구간은 기본 편성을 쓰고
         갱수가 작은 구간은 휴일 순번 순서대로 빠진 인원을 뺀 팀을 따로 편성한다(그날 보기용 · 카운터 누적은 기본 편성만) */
-  if(isSunDayWeek(iso)){
+  if(isSunDayWeek(iso) && !isEagleOnly(iso)){
     var siS=sunInfo(iso);
     if(siS){
       var bdS=boardOf(iso);
@@ -6715,7 +6843,7 @@ var el={};
  "pushBanner","pushBannerGo","pushBannerX","pushCard","pushCnt","pushState","pushToggle","pushNote",
  "pushLeadBox","pushSendBtn","pushSheet","pushSheetSub","pushTitleIn","pushBodyIn","pushTargetBox","pushSheetNote","pushSendGo","pushSheetClose","lockBtn",
  "pushNoWarn","pushNoPick","pushErr",
- "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","seSheet","seTitle","seSub","seChips","seTimeIn","seMemoIn","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
+ "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","seSheet","seTitle","seSub","seChips","seStartSc","seEndSc","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
  "leadModeRow","previewModeRow","leadSetCard","earlySetCard","earlyBox","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn",
  "editModeBtn",
  "leadTabBtn","pinWho","pinNoBody","pwSheet","pwTitle","pwSub","pwNew","pwNew2","pwLater","pwSave",
@@ -7238,11 +7366,18 @@ function seg2Html(c){
   var headLabel=sg.solo?nightSeg2HeadLabel(sg.g,true):((sg.mode==="same")?("전반과 동일"+(teams.length?(" · "+sameN+"명 그대로"):"")):(info?nightSegLabel(info.g2,true):sg.g));
   var edEnd=editEndChipsOn() && !wheelEndOn(c.iso);   /* ✏️ 수정 중엔 종료 칩 대신 헤더 ↕ 종료 선택기 */
   var showGangLbl=!(edEnd && sg.mode!=="same" && !sg.solo);      /* ✏️ 편집 ON — 중복되는 갱수 표시 대신 종료 시각 칩 */
-  h+='<div class="seg2head">🕛 후반 배차 (01:00~'+p2(endH)+':00)'+
-     (showGangLbl?(' · <b>'+headLabel+'</b>'):'')+
-     (sg.t2manual?'<em class="s2fit">반장 수정</em>':"")+
-     ((sg.mode!=="same" && sg.need&&sg.n1&&sg.need>sg.n1)?('<em class="s2fit">전반 인원 '+sg.n1+'명 기준</em>'):"")+endBits+
-     (edEnd?endChipsHtml("종료", endH, "data-bend", [1,2,3,4,5,6,7]):'')+'</div>';
+  if(sg.eagle){
+    /* 🦅 독수리만 — 후반 배차 줄 0줄 + 단독 칸(sx2)만. 예: 🕛 후반 독수리 배차 · 단독 3명 (01:00~07:00) */
+    var eagN=normSxArr(c.sxPage).length;
+    h+='<div class="seg2head eagle">🕛 후반 독수리 배차 · <b>단독 '+eagN+'명</b> (01:00~'+p2(endH)+':00)'+
+       (edEnd?endChipsHtml("종료", endH, "data-bend", [1,2,3,4,5,6,7]):'')+'</div>';
+  }else{
+    h+='<div class="seg2head">🕛 후반 배차 (01:00~'+p2(endH)+':00)'+
+       (showGangLbl?(' · <b>'+headLabel+'</b>'):'')+
+       (sg.t2manual?'<em class="s2fit">반장 수정</em>':"")+
+       ((sg.mode!=="same" && sg.need&&sg.n1&&sg.need>sg.n1)?('<em class="s2fit">전반 인원 '+sg.n1+'명 기준</em>'):"")+endBits+
+       (edEnd?endChipsHtml("종료", endH, "data-bend", [1,2,3,4,5,6,7]):'')+'</div>';
+  }
   var tcS=(sg.tcSplit && sg.tcSplit.hasTc)?sg.tcSplit:null;
   /* [전반과 동일] 상태에서도 ✏️ 편집 ON 이면 후반 이름·빈 자리를 눌러/드래그해 고칠 수 있다 —
    * 첫 수정(doS2Put·doS2Clear·doS2Swap)이 s2BaseSnap 으로 자동으로 [후반만 변경](n2:'chg', t2 저장)으로 전환한다. */
@@ -7565,11 +7700,12 @@ function renderTeams(c){
     c.teams.forEach(function(t){ h+=rowHtmlT(t)+seMarkHtml(c,"r",t.no); });
   }
   var YARDHOME='<div id="yardHome" class="yardhome"></div>';
-  var NOCARD='<div class="restday">🌙 <b>24:00 전원 퇴근</b> (후반 배차 없음)</div>';
+  var NOCARD=noCardHtml(c.iso);
   el.teams.innerHTML=(function(){
     if(isSunNightWeek(c.iso)) return '<div class="restday">🌙 <b>야간조 쉬는 날</b> — 오늘은 근무가 없어요 (전원 휴무)</div>';
-    /* 0갱(전원 휴무) 휴일 — 본선이 없어 출근 인원이 0명일 때 (예: 야간 주 공휴일·토요일 자동 0갱) */
-    if(isRest(c.iso) && !c.sun && c.dd && c.dd.we && c.dd.we.plan && c.dd.we.plan.gangs===0 && !c.teams.length){
+    /* 0갱(전원 휴무) 휴일 — 본선이 없어 출근 인원이 0명일 때 (예: 야간 주 공휴일·토요일 자동 0갱).
+     * 🦅 독수리만(g='e')이면 단독 칸(sx)을 보여 줘야 하므로 빈 휴무 카드를 띄우지 않는다. */
+    if(isRest(c.iso) && !c.sun && c.dd && c.dd.we && c.dd.we.plan && c.dd.we.plan.gangs===0 && !c.teams.length && !isEagleOnly(c.iso)){
       var nr0=(shiftOf(c.iso)==="night");
       if(nr0 && pg==="n2") return NOCARD;
       return (nr0?nightRestHeadHtml(c,"n1"):dayHeadHtml(c))+'<div class="restday">'+(nr0?'🌙':'☀️')+' <b>전원 휴무</b> — '+(nr0?'야간':'주간')+' 본선이 없어 출근 0명(0갱)이에요</div>';
@@ -7586,7 +7722,7 @@ function renderTeams(c){
     }
     if(isNightRestWork(c.iso)){
       if(pg==="n2" && c.seg2 && c.seg2.solo) return seg2Html(c)+YARDHOME;
-      if(pg==="n2" && !nightRestHasN2(c.iso)) return NOCARD;
+      if(pg==="n2" && !nightRestHasN2(c.iso) && !isEagleOnly(c.iso)) return NOCARD;
       return nightRestHeadHtml(c,pg)+h+YARDHOME;
     }
     /* 주간 페이지(평일·토요일·공휴일 주간) — ☀️ 주간 배차 + 주간 야드카 */
@@ -7895,7 +8031,7 @@ function yardPlanEntries(c){
   }
   if(isNightAutoDay(iso)){
     var seg2t=(c.seg2&&c.seg2.teams)||[];
-    var hasLate=!!(seg2t.length);
+    var hasLate=!!(seg2t.length) || !!(c.seg2 && c.seg2.eagle);
     addSlots(19,24,"main",["n1"],{last:!hasLate,nightEarly:true,cap0:1,berth:true});
     if(hasLate){
       var endAbs=24+Math.max(1,Math.min(7,nightEndHour(iso)));
@@ -8275,7 +8411,7 @@ function todayBasisHtml(c){
     var st=(cd&&cd.earlyStart!=null)?cd.earlyStart:null;
     var l1n1=teamNumsOf(c.teams), l1sw=sxExtraNumsOf(c,l1n1).length;
     var l1='🌙 전반 '+nightGangShort(ni.g1,false)+'('+segSrcShort(ni.seg1)+') — '+c.teams.length+'줄 '+l1n1.length+'명'+(l1sw?(' + 단독 '+l1sw+'명'):'');
-    var hasS2=(isNightAutoDay(iso) && nightSeg2Need(ni.g2)>0);
+    var hasS2=(isNightAutoDay(iso) && nightHasSeg2(ni.g2));
     l1+=ex.length?(' · 21시 퇴근 '+seqRangeTxt(ex)+' = 21시 순번 '+(st!=null?(st+'번부터 '):'')+'순번대로'):' · 21시 퇴근 없음';
     if(sg.mode==="same" && sg.g!=="0"){
       l1+=' · 후반은 전반과 동일(변경 없음) 그대로 이어서';
@@ -8577,6 +8713,7 @@ function segMark(s){
 /* 짧은 표기 — 0갱은 구간에 따라 '본선 없음' / '24시 전원 퇴근' */
 function nightGangShort(g,seg2){
   var s=String(g);
+  if(s==="e") return "독수리만";
   if(s==="0") return seg2?"24시 전원 퇴근":"본선 없음";
   return nightGangTitle(s);
 }
@@ -9627,7 +9764,8 @@ function pageSubTxt(c){
       (c.sun.bands||[]).forEach(function(b){ if((b.keys||[]).indexOf(3)>=0 && b.g>0 && b.teams){ var tn=teamNumsOf(b.teams); if(tn.length>n2N.length) n2N=tn; } });
       if(n2N.length) sub.push("출근 "+sxCount(n2N,"n2")+"명"); else sub.push("후반 배차 없음");
     }else if(isNightRestWork(iso)){
-      if(nightRestHasN2(iso) && c.teams.length) sub.push("출근 "+sxCount(teamNumsOf(c.teams))+"명"); else sub.push("후반 배차 없음");
+      if(isEagleOnly(iso)) sub.push("출근 "+c.working.length+"명");
+      else if(nightRestHasN2(iso) && c.teams.length) sub.push("출근 "+sxCount(teamNumsOf(c.teams))+"명"); else sub.push("후반 배차 없음");
     }else sub.push("출근 "+c.working.length+"명");
   }
   return sub.join(" · ");
@@ -11222,7 +11360,7 @@ function normBoardSnap(snap){
   } else if(snap.lt!==undefined){ delete snap.lt; }
   if(snap.gClear){ delete snap.g; snap.gClear=true; }
   else if(snap.g!==undefined && snap.g!==null){
-    if(typeof snap.g==="string" && (/^n(a|[0-5])(?:-(a|[0-5]))?$/.test(snap.g)||/^s(a|[0-6])(?:-(a|[0-6])){3}$/.test(snap.g))){ /* 야간·일요일 갱수 코드 유지 */ }
+    if(typeof snap.g==="string" && (snap.g==="e"||/^n(a|[0-5]|e)(?:-(a|[0-5]|e))?$/.test(snap.g)||/^s(a|[0-6])(?:-(a|[0-6])){3}$/.test(snap.g))){ /* 야간·일요일 갱수 코드 · 🦅 독수리만(e) 유지 */ }
     else{
       var gg=Math.round(+snap.g);
       if(isFinite(gg)&&gg>=0&&gg<=6) snap.g=gg;
@@ -11419,6 +11557,37 @@ function recHasContent(rec){
   if(Array.isArray(rec.se2) && rec.se2.length) return true;
   return false;
 }
+/* ================= 🦅 독수리만 모드 (2026-12-23 저녁 추가) =================
+ *  · 휴일(토·일·공휴일 주간·야간)·일요일 메인 페이지: board[iso].g = "e" · t:[] · sx:[...] (배차 줄 0줄 + 단독 칸)
+ *  · 야간 평일 후반(야·후): board[iso].g = "n{f}-e" · n2:"chg" · t2:[] · sx2:[...] (후반 줄 0줄 + 후반 단독 칸)
+ *  · 반장 편집 화면의 기존 #sxBar(배차 줄 −/＋ · 단독 칸 −/＋ · ＋ ✂ 분리 종료)로 그대로 조절한다. */
+function isEagleOnly(iso){ return boardRawGOf(iso)==="e"; }
+/* 🌙 24:00 전원 퇴근 (후반 배차 없음) 카드 — ✏️ 반장 편집 중이면 [＋ 🦅 독수리 배차] 버튼을 넣는다 */
+function noCardHtml(iso){
+  var ed=!!(LEAD.on && EDIT.on && !FROZEN && !CUR_LOCKED);
+  var btn=ed?'<button type="button" class="eagleadd" id="eagleAddBtn" data-eagleadd="1" aria-label="독수리 배차 추가">＋ 🦅 독수리 배차</button>':"";
+  return '<div class="restday nocard">🌙 <b>24:00 전원 퇴근</b> (후반 배차 없음)'+btn+'</div>';
+}
+/* [＋ 🦅 독수리 배차] — 지금 보고 있는 페이지에 맞게 독수리만 모드로 전환 */
+function addEagleHere(iso){
+  if(!(LEAD.on && EDIT.on)){ toast("반장 화면에서만 독수리 배차를 넣을 수 있어요"); return; }
+  iso=iso||view();
+  if(isNightAutoDay(iso) && viewPage(iso)==="n2"){ applyNightGang(iso,2,"e"); return; }
+  applyEagleOnly(iso);
+}
+/* 휴일·일요일 메인 페이지 독수리만 — 배차 줄 0줄(t:[]) + 단독 칸(sx) 기본 1칸(있던 sx 는 그대로) */
+function applyEagleOnly(iso){
+  if(!(LEAD.on && EDIT.on)){ toast("반장 화면에서만 바꿀 수 있어요"); return; }
+  iso=iso||view();
+  var rec=boardMeta(iso);
+  var sx=normSxArr((boardOf(iso)||{}).sx);
+  resetSeatsForGang(rec);
+  rec.g="e";
+  rec.t=[];
+  if(!sx.length) sx=[null];
+  rec.sx=sx;
+  saveBoard(iso,rec,"🦅 독수리만 — 배차 줄 0줄 + 단독 "+sx.length+"칸으로 바꿨어요");
+}
 function applyGang(iso,g){
   var b0=boardOf(iso), hadSeats=boardHasBoard(b0);
   var rec=boardMeta(iso);
@@ -11441,11 +11610,18 @@ function applyNightGang(iso,seg,g){
   var rec=boardMeta(iso);
   var nc=boardNightCodeOf(iso)||{f:null,b:null};
   var fv=nc.f, bv=nc.b;
-  if(seg===2) bv=(g===null?null:Math.round(g)); else fv=(g===null?null:Math.round(g));
+  var isEag=(g==="e");
+  if(seg===2) bv=isEag?"e":(g===null?null:Math.round(g)); else fv=isEag?"e":(g===null?null:Math.round(g));
   var code=(fv===null&&bv===null)?null:nightCodeMake(fv,bv);
   if(code!==null) rec.g=code; else { delete rec.g; rec.gClear=true; }
+  /* 🦅 독수리만(후반)을 고르면 지금 후반 단독 칸(sx2 · 없으면 sx)을 확인해 둔다 — 리셋은 sx/sx2 를 건드리지 않지만 0칸이면 1칸으로 */
+  var oldSx2=isEag?normSxArr(boardSxOf(iso,"n2")):null;
   resetSeatsForGang(rec);
-  var segTxt=(seg===2?"후반":"전반")+" "+(code===null?"자동(ICT)":nightSegLabel(g,seg===2));
+  if(isEag && seg===2){
+    rec.n2="chg"; rec.t2=[];
+    rec.sx2=oldSx2.length?oldSx2:[null];
+  }
+  var segTxt=(seg===2?"후반":"전반")+" "+(code===null?"자동(ICT)":(isEag?"🦅 독수리만":nightSegLabel(g,seg===2)));
   var msg=(code===null?"야간 반장 갱수 지정을 해제했어요 — 자동(ICT)으로 다시 맞췄어요":("반장 지정 · "+segTxt+" — 새 갱수로 자동 배차를 다시 짰어요"));
   if(!recHasContent(rec)){ deleteBoardOnly(iso, code===null?"야간 반장 갱수 지정을 해제했어요 — 자동(ICT)으로 돌아갑니다":("반장 지정 · "+segTxt+"으로 저장했어요")); return; }
   if(hadSeats){ saveBoard(iso,rec,msg); return; }
@@ -12419,14 +12595,31 @@ if(el.seChips) el.seChips.addEventListener("click",function(ev){
   var b=ev.target.closest?ev.target.closest("[data-setime]"):null;
   if(!b || !SEEDIT) return;
   var t=b.getAttribute("data-setime"), se=SEEDIT;
-  var ok=seUpdate(view(), se.pg, se.k, se.n, t, (el.seMemoIn?el.seMemoIn.value:""), "✂ 분리 종료 · "+t+" 종료");
+  var ok=seUpdate(view(), se.pg, se.k, se.n, t, seMemoValue(), "✂ 분리 종료 · "+t+" 종료");
   if(ok) closeSeSheet();
 });
 if(el.seSave) el.seSave.addEventListener("click",function(){
   if(!SEEDIT) return;
   var se=SEEDIT;
-  var ok=seUpdate(view(), se.pg, se.k, se.n, (el.seTimeIn?el.seTimeIn.value:""), (el.seMemoIn?el.seMemoIn.value:""), null);
+  var ok=seUpdate(view(), se.pg, se.k, se.n, (SE_SEL.time||""), seMemoValue(), null);
   if(ok) closeSeSheet();
+});
+/* 번호 범위 스크롤 휠 — 스크롤이 멈추면 가운데 옵션 선택, 옵션 탭·↑↓ 키로도 고른다 */
+[['seStartSc','start'],['seEndSc','end']].forEach(function(pair){
+  var sc=el[pair[0]], which=pair[1];
+  if(!sc) return;
+  sc.addEventListener("scroll",function(){ if(!sc._selk) seWheelScroll(sc, which); });
+  sc.addEventListener("click",function(ev){
+    var o=ev.target.closest?ev.target.closest(".senumopt"):null; if(!o) return;
+    seWheelPick(sc, which, Math.round(+o.getAttribute("data-senum"))||0);
+  });
+  sc.addEventListener("keydown",function(ev){
+    if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){
+      ev.preventDefault();
+      var cur=SE_SEL[which]||0, nx=Math.max(0,Math.min(ALL_N,cur+(ev.key==="ArrowDown"?1:-1)));
+      seWheelPick(sc, which, nx);
+    }else if(ev.key==="Enter"){ ev.preventDefault(); if(el.seSave) el.seSave.click(); }
+  });
 });
 if(el.seDel) el.seDel.addEventListener("click",function(){
   if(!SEEDIT) return;
@@ -12446,6 +12639,9 @@ if(el.segTimeSheet) el.segTimeSheet.addEventListener("click",function(ev){ if(ev
 el.leadReset.addEventListener("click",function(){ if(!LEAD.on){ toast("반장 PIN 후에 할 수 있어요"); return; } clearBoard(view()); });
 el.teams.addEventListener("click",function(ev){
   if(LP.swallow){ LP.swallow=false; ev.preventDefault(); ev.stopPropagation(); return; }   /* 롱프레스 직후 따라오는 클릭 무시 */
+  /* 🦅 [＋ 독수리 배차] — 24:00 전원 퇴근 (후반 배차 없음) 카드 안 버튼(반장 편집 중) */
+  var egb=ev.target.closest?ev.target.closest("[data-eagleadd]"):null;
+  if(egb){ addEagleHere(view()); return; }
   /* 빈 배차 줄 ✕ 빼기 · 분리 종료 안내 줄 ✕ 빼기 */
   var rdb=ev.target.closest?ev.target.closest("[data-rowdel]"):null;
   if(rdb){ clearLpSel(true); var rdv=String(rdb.getAttribute("data-rowdel")||"").split(":"); doRowDel(view(), rdv[0], Math.round(+rdv[1])); return; }
