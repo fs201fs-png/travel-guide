@@ -191,6 +191,11 @@
   }
   .hostbtn.on{background:#0f766e;border:1.5px solid #0f766e;color:#fff;font-size:15px}
   .hostbtn:active{transform:scale(.96)}
+  /* 🚜 ✏️ 수정 — 호기 버튼을 손가락으로 끌어 다른 호기 칸에 놓아 맞바꾸기/이동 (2026-12-24) */
+  body.editing #teams button.hostbtn[data-host]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .hostbtn.hostdrag{opacity:.35!important;border:2px dashed #f0b429!important;background:transparent!important;box-shadow:none!important}
+  .hostbtn.drop-over{border:2px solid #0ea5e9!important;background:rgba(14,165,233,.18)!important;box-shadow:0 0 0 3px rgba(56,189,248,.45)!important;color:#0b4f6c!important}
+  #lpGhost.hostghost{background:linear-gradient(135deg,#0f766e,#0d9488);box-shadow:0 10px 26px rgba(2,8,23,.6),0 0 0 2px #5eead4 inset,0 2px 0 rgba(255,255,255,.18) inset}
   .nmslot{
     display:flex;align-items:baseline;gap:4px;min-width:0;flex:1 1 0;width:100%;text-align:left;
     padding:1px 1px;border-radius:8px;border:1px solid transparent;background:none;min-height:36px;
@@ -518,6 +523,15 @@
   #hoqiSheet .hqhead h3{margin:0;font-size:19px;font-weight:900;letter-spacing:-.02em}
   #hoqiSheet .hqsub{font-size:12.5px;font-weight:800;color:#5b6b82;line-height:1.35;white-space:normal;word-break:keep-all}
   #hoqiSheet .hqcount{align-self:center;padding:5px 14px;border-radius:999px;background:#ecfeff;border:1.5px solid #5eead4;color:#0e7490;font-size:14.5px;font-weight:900;font-variant-numeric:tabular-nums}
+  /* 호기 배차 시트 — 지금 페이지에서 호기를 넣을 장비 칸 목록(빈 자리 + 빈칸 제외 · 위→아래 순서 · 칸별 사람·호기) */
+  #hoqiSheet .hqslots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-height:78px;overflow:auto;padding:1px 0 0}
+  #hoqiSheet .hqslot{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:11.5px;font-weight:800;white-space:nowrap}
+  #hoqiSheet .hqslot i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;border-radius:999px;background:#e2e8f0;color:#475569;font-size:10.5px;font-weight:900}
+  #hoqiSheet .hqslot b{font-weight:900;color:#0f172a}
+  #hoqiSheet .hqslot em{font-style:normal;font-weight:900;color:#0e7490}
+  #hoqiSheet .hqslot em.none{color:#94a3b8;font-weight:800}
+  #hoqiSheet .hqslot.on{border-color:#5eead4;background:#ecfeff;color:#0e7490}
+  #hoqiSheet .hqslot.on i{background:#0e7490;color:#fff}
   #hoqiSheet .hqgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 8px;overflow:auto;min-height:0;padding-top:7px}
   #hoqiSheet .hqopt{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;border-radius:13px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-family:inherit;padding:4px 2px}
   #hoqiSheet .hqopt b{font-size:22px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -1047,6 +1061,8 @@
     .nmslot.lpsel{background:#1e3a5f!important;border-color:#fbbf24!important}
     .nmslot.lpdrag{background:transparent!important;border-color:#fbbf24!important;box-shadow:none!important}
     .nmslot.drop-over{background:rgba(56,189,248,.22)!important;border-color:#7dd3fc!important}
+    .hostbtn.hostdrag{background:transparent!important;border-color:#fbbf24!important;box-shadow:none!important}
+    .hostbtn.drop-over{background:rgba(56,189,248,.22)!important;border-color:#7dd3fc!important;color:#e0f2fe!important}
     .wbtn{border-color:#6d28d9;background:#1e1636;color:#f3e8ff}
     .wbtn .wl{color:#c4b5fd}
     .wbtn.wbtn-early{border-color:#b45309;background:#2a1a0c;color:#ffedd5}
@@ -1058,6 +1074,13 @@
     #hoqiSheet .hqsheet{background:#141c29;color:#eef4ff}
     #hoqiSheet .hqsub{color:#93a4bd}
     #hoqiSheet .hqcount{background:#0c2a2c;border-color:#0f766e;color:#67e8f9}
+    #hoqiSheet .hqslot{background:#1c2737;border-color:#3a4a63;color:#cbd5e1}
+    #hoqiSheet .hqslot.on{background:#0c2a2c;border-color:#0f766e;color:#a5f3fc}
+    #hoqiSheet .hqslot i{background:#334155;color:#cbd5e1}
+    #hoqiSheet .hqslot.on i{background:#2dd4bf;color:#083344}
+    #hoqiSheet .hqslot b{color:#f1f5f9}
+    #hoqiSheet .hqslot em{color:#67e8f9}
+    #hoqiSheet .hqslot em.none{color:#7d8da4}
     #hoqiSheet .hqopt{background:#1c2737;border-color:#3a4a63;color:#f2f6fc}
     #hoqiSheet .hqopt.on{border-color:#2dd4bf;background:#0c2a2c;color:#a5f3fc}
     #hoqiSheet .hqopt .hqord{background:#2dd4bf;color:#083344}
@@ -1559,6 +1582,7 @@
   <div class="sheetinner hqsheet">
     <div class="hqhead"><h3 id="hoqiTitle">🚜 호기 배차</h3><div class="hqsub" id="hoqiSub">누른 순서대로 위에서부터 장비 칸에 지정돼요</div></div>
     <div class="hqcount" id="hoqiCount">현재 배정 0 / 0칸</div>
+    <div class="hqslots" id="hoqiSlots" aria-label="호기를 지정할 장비 칸 순서"></div>
     <div class="hqgrid" id="hoqiGrid" role="group" aria-label="호기 1호부터 14호"></div>
     <div class="hqacts">
       <button type="button" class="hqact" id="hoqiReset">초기화</button>
@@ -4156,12 +4180,12 @@ function wheelPick(opt){
  *  · 시트를 열면 지금 그 페이지에 저장된 호기를 칸 순서대로 미리 골라 둔 상태로 시작한다(초기화 → 전부 비움).
  *  · [적용] → 기존 호기 저장 API(POST /api/host · saveHostMap) 그대로 저장, 화면 즉시 반영(푸시 없음).
  *    마지막 칸들에 남는 호기는 지워진다(누른 목록이 곧 전체 지정). 🔒 고정·조원·잠금·스냅샷 화면에서는 버튼·시트 숨김. */
-var HQ={open:false, iso:null, keys:[], sel:[]};
+var HQ={open:false, iso:null, keys:[], rows:[], sel:[]};
 function hoqiBtnHtml(){
   return '<button type="button" class="wbtnx wbtn-hoqi" id="hoqiBtn" data-hoqi="open" aria-haspopup="dialog" aria-label="호기 배차 — 1호부터 14호를 누른 순서대로 이 페이지 장비 칸에 위에서부터 지정">'+
     '<span class="wl">호기</span><span class="wv">배차</span></button>';
 }
-function hoqiSlotsNow(){                 /* 지금 페이지에 보이는 호기 칸(호기 버튼이 있는 칸만 · 화면 위→아래 순서) */
+function hoqiSlotsNow(){                 /* 지금 페이지에 보이는 호기 칸(호기 버튼이 있는 칸만 · 화면 위→아래 순서 · 빈 자리 + 빈칸 ghost 제외) */
   var out=[];
   Array.prototype.forEach.call(document.querySelectorAll("#teams button.hostbtn[data-host]"), function(b){
     var k=b.getAttribute("data-host");
@@ -4169,11 +4193,30 @@ function hoqiSlotsNow(){                 /* 지금 페이지에 보이는 호기
   });
   return out;
 }
+function hoqiSlotRowsNow(){              /* 위 호기 칸들의 자리 이름·사람 이름 — 시트에 "어느 칸에 몇 호"인지 분명히 보여 준다 */
+  var out=[];
+  Array.prototype.forEach.call(document.querySelectorAll("#teams button.hostbtn[data-host]"), function(b){
+    var k=b.getAttribute("data-host"); if(!k) return;
+    var al=String(b.getAttribute("aria-label")||"").split(" 장비 호기")[0].trim();
+    var nm=(b.parentNode?b.parentNode.querySelector(".nmslot .nm"):null);
+    out.push({key:k, label:al||k, who:nm?String(nm.textContent||"").trim():""});
+  });
+  return out;
+}
 function hoqiCountTxt(){ return "현재 배정 "+HQ.sel.length+" / "+HQ.keys.length+"칸"; }
 function renderHoqiSheet(){
   if(!el.hoqiGrid) return;
   if(el.hoqiCount) el.hoqiCount.textContent=hoqiCountTxt();
-  if(el.hoqiSub) el.hoqiSub.textContent="누른 순서대로 위에서부터 장비 칸 "+HQ.keys.length+"개에 지정돼요 · 다시 누르면 해제";
+  if(el.hoqiSub) el.hoqiSub.textContent="빈 자리(+ 빈칸)는 빼고 장비 칸 "+HQ.keys.length+"개 · 누른 순서대로 위에서부터 지정돼요 · 다시 누르면 해제";
+  if(el.hoqiSlots){
+    var sh="";
+    HQ.keys.forEach(function(k,i){
+      var r=(HQ.rows&&HQ.rows[i])||{}, hn=HQ.sel[i];
+      sh+='<span class="hqslot'+(hn?" on":"")+'" data-hqslot="'+esc(k)+'"><i>'+(i+1)+'</i>'+esc(r.label||k)+(r.who?' <b>'+esc(r.who)+'</b>':'')+
+          ' <em'+(hn?'':' class="none"')+'>'+(hn?hn+'호':'비움')+'</em></span>';
+    });
+    el.hoqiSlots.innerHTML=sh;
+  }
   var h="";
   for(var n=1;n<=HOST_MAX;n++){
     var ix=HQ.sel.indexOf(n);
@@ -4184,11 +4227,11 @@ function renderHoqiSheet(){
 }
 function openHoqiSheet(){
   if(!wheelOn(view())) return;
-  var iso=view(), keys=hoqiSlotsNow();
+  var iso=view(), keys=hoqiSlotsNow(), rows=hoqiSlotRowsNow();
   if(!keys.length){ toast("지금 페이지에 호기를 넣을 장비 칸이 없어요"); return; }
   var h=hostOf(iso), sel=[];
   keys.forEach(function(k){ var n=h[k]; if(n>=1&&n<=HOST_MAX && sel.indexOf(n)<0) sel.push(n); });
-  HQ={open:true, iso:iso, keys:keys, sel:sel};
+  HQ={open:true, iso:iso, keys:keys, rows:rows, sel:sel};
   renderHoqiSheet();
   if(el.hoqiSheet) el.hoqiSheet.hidden=false;
 }
@@ -4206,7 +4249,7 @@ function hoqiApply(){
   if(iso!==view() || !wheelOn(iso)){ closeHoqiSheet(); return null; }
   var keys=hoqiSlotsNow();
   if(keys.join(",")!==HQ.keys.join(",")){        /* 그사이 배차 칸(줄·단독 칸)이 바뀌면 시트를 새로 고친다 */
-    HQ.keys=keys; renderHoqiSheet(); toast("배차 칸이 바뀌어 다시 골라 주세요"); return null;
+    HQ.keys=keys; HQ.rows=hoqiSlotRowsNow(); renderHoqiSheet(); toast("배차 칸이 바뀌어 다시 골라 주세요"); return null;
   }
   var map=hostOf(iso), sel=HQ.sel.slice(), put=[];
   keys.forEach(function(k,i){ if(i<sel.length){ map[k]=sel[i]; put.push(sel[i]); } else delete map[k]; });
@@ -7159,7 +7202,7 @@ var el={};
  "pushBanner","pushBannerGo","pushBannerX","pushCard","pushCnt","pushState","pushToggle","pushNote",
  "pushLeadBox","pushSendBtn","pushSheet","pushSheetSub","pushTitleIn","pushBodyIn","pushTargetBox","pushSheetNote","pushSendGo","pushSheetClose","lockBtn",
  "pushNoWarn","pushNoPick","pushErr",
- "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","earlyLeaveBtn","hoqiSheet","hoqiTitle","hoqiSub","hoqiCount","hoqiGrid","hoqiReset","hoqiClose","hoqiApply","seSheet","seTitle","seSub","seChips","seStartSc","seEndSc","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
+ "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","earlyLeaveBtn","hoqiSheet","hoqiTitle","hoqiSub","hoqiCount","hoqiSlots","hoqiGrid","hoqiReset","hoqiClose","hoqiApply","seSheet","seTitle","seSub","seChips","seStartSc","seEndSc","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
  "leadModeRow","previewModeRow","leadSetCard","earlySetCard","earlyBox","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn",
  "editModeBtn",
  "leadTabBtn","pinWho","pinNoBody","pwSheet","pwTitle","pwSub","pwNew","pwNew2","pwLater","pwSave",
@@ -11346,6 +11389,141 @@ function lpPressEnd(){
   }
 }
 
+/* ================= 🚜 호기 버튼 끌어서 자리 바꾸기 · 빈 호기 칸으로 이동 (2026-12-24) =================
+ *  · ✏️ 수정 화면(LEAD.on && EDIT.on && !FROZEN && !viewSnap && !CUR_LOCKED)에서만 동작
+ *  · button.hostbtn[data-host] (1호·6호·13호 또는 빈 "호기" 버튼)을 6px 넘게 끌면 드래그 시작 — 이름 드래그와 같은 고스트 칩(#lpGhost)
+ *  · 원래 버튼 흐리게(.hostdrag) · 손가락 아래 다른 호기 버튼에 .drop-over 하이라이트
+ *  · 놓으면 두 칸의 호기를 맞바꾼다 — 한쪽이 빈 "호기"면 그쪽으로 이동(원래 칸은 비워짐)
+ *  · 짧은 탭(움직임 6px 이하)은 기존 그대로 openHostPicker 호기 고르기 시트 · 드래그 뒤 클릭은 캡처 단계에서 막는다
+ *  · 저장은 기존 saveHostMap → POST /api/host (푸시 없음) · 토스트 "호기 바꿈 · 6호 ↔ 7호" / "호기 이동 · 13호 → 4번째 줄 3번"
+ *  · 🔒 고정·조원·스냅샷·야간 잠금 화면에서는 button 이 아니라 span 이거나 wheelOn 이 false 라 시작하지 않는다 */
+var HDRAG={active:false,pid:null,el:null,key:"",label:"",x:0,y:0,over:null,swallow:false};
+function hdCanDrag(){ return !!(LEAD.on && EDIT.on && !FROZEN && !CUR_LOCKED && !viewSnap()); }
+function hdBtnOf(target){
+  if(!hdCanDrag() || !target || !target.closest) return null;
+  var b=target.closest("button.hostbtn[data-host]");
+  if(!b || !el.teams || !el.teams.contains(b)) return null;
+  if(!b.getAttribute("data-host")) return null;
+  return b;
+}
+function hdSlotLabel(b){
+  var al=(b && b.getAttribute)?String(b.getAttribute("aria-label")||""):"";
+  al=al.split(" 장비 호기")[0].trim();
+  return al||"다른 칸";
+}
+function hdCleanup(){
+  if(HDRAG.el){ try{ HDRAG.el.classList.remove("hostdrag"); }catch(e){} }
+  if(HDRAG.over){ try{ HDRAG.over.classList.remove("drop-over"); }catch(e){} }
+  lpGhostRemove();
+  if(document.body) document.body.classList.remove("lpdragging");
+  if(el.lpBar) el.lpBar.hidden=true;
+  if(el.lpTxt) el.lpTxt.textContent="";
+  var sw=HDRAG.swallow;
+  HDRAG={active:false,pid:null,el:null,key:"",label:"",x:0,y:0,over:null,swallow:sw};
+}
+function hdOverAt(x,y){
+  var e=document.elementFromPoint(x,y);
+  if(!e || !e.closest) return null;
+  var b=e.closest("button.hostbtn[data-host]");
+  if(!b || !el.teams || !el.teams.contains(b)) return null;
+  if(b===HDRAG.el || b.getAttribute("data-host")===HDRAG.key) return null;
+  return b;
+}
+function hdBeginDrag(x,y){
+  var b=HDRAG.el; if(!b) return;
+  HDRAG.active=true; HDRAG.x=x; HDRAG.y=y;
+  b.classList.add("hostdrag");
+  var txt=(b.textContent||"").trim()||"호기";
+  lpGhostMake(txt);
+  if(LP.ghost) LP.ghost.classList.add("hostghost");
+  lpGhostMove(x,y);
+  if(LP.ghost){ var g=LP.ghost; requestAnimationFrame(function(){ if(LP.ghost===g && HDRAG.active) g.classList.add("on"); }); }
+  document.body.classList.add("lpdragging");
+  if(el.lpTxt) el.lpTxt.textContent=(HDRAG.label?HDRAG.label+" · ":"")+"호기 옮기는 중 — 다른 호기 칸에 놓으면 바꿔요";
+  if(el.lpBar) el.lpBar.hidden=false;
+  try{ if(navigator.vibrate) navigator.vibrate(18); }catch(e){}
+}
+function hdStart(ev){
+  if(HDRAG.active) return true;
+  if(ev.pointerType==="mouse" && ev.button!==0) return false;
+  var b=hdBtnOf(ev.target);
+  if(!b) return false;
+  HDRAG={active:false,pid:(ev.pointerId===undefined?null:ev.pointerId),el:b,key:b.getAttribute("data-host")||"",label:hdSlotLabel(b),x:ev.clientX,y:ev.clientY,over:null,swallow:HDRAG.swallow};
+  return true;
+}
+function hdMoveXY(x,y,preventFn){
+  if(!HDRAG.el) return false;
+  if(!HDRAG.active){
+    if(Math.abs(x-HDRAG.x)<=6 && Math.abs(y-HDRAG.y)<=6) return true;
+    if(!hdCanDrag()){ hdCleanup(); return true; }
+    hdBeginDrag(x,y);
+  }
+  if(preventFn) preventFn();
+  lpGhostMove(x,y);
+  var want=hdOverAt(x,y);
+  if(HDRAG.over!==want){
+    if(HDRAG.over){ try{ HDRAG.over.classList.remove("drop-over"); }catch(e){} }
+    HDRAG.over=want;
+    if(want) want.classList.add("drop-over");
+  }
+  return true;
+}
+function hdMove(ev){
+  if(!HDRAG.el) return false;
+  if(HDRAG.pid!==null && ev.pointerId!==undefined && ev.pointerId!==HDRAG.pid) return false;
+  return hdMoveXY(ev.clientX,ev.clientY,function(){ if(ev.cancelable) ev.preventDefault(); });
+}
+function hdApply(srcBtn,dstBtn){
+  var iso=view();
+  if(!hdCanDrag() || !srcBtn || !dstBtn || srcBtn===dstBtn) return;
+  var sk=srcBtn.getAttribute("data-host")||"", dk=dstBtn.getAttribute("data-host")||"";
+  if(!sk || !dk || sk===dk) return;
+  var h=hostOf(iso), a=h[sk], b=h[dk];
+  if(a===undefined && b===undefined){ toast("두 칸 모두 호기가 비어 있어요"); return; }
+  if(a===b){ toast("같은 호기예요 — 다른 칸에 놓아 주세요"); return; }
+  var nh={};
+  Object.keys(h).forEach(function(k){ nh[k]=h[k]; });
+  if(b===undefined) delete nh[sk]; else nh[sk]=b;
+  if(a===undefined) delete nh[dk]; else nh[dk]=a;
+  var msg;
+  if(a!==undefined && b!==undefined) msg="호기 바꿈 · "+a+"호 ↔ "+b+"호";
+  else if(a!==undefined) msg="호기 이동 · "+a+"호 → "+hdSlotLabel(dstBtn);
+  else msg="호기 이동 · "+b+"호 → "+hdSlotLabel(srcBtn);
+  saveHostMap(iso,nh,msg);
+}
+function hdEndAt(x,y,cancel){
+  if(!HDRAG.el) return false;
+  var wasActive=HDRAG.active, srcBtn=HDRAG.el;
+  var dst=(!cancel && wasActive)?hdOverAt(x,y):null;
+  hdCleanup();
+  if(wasActive){
+    HDRAG.swallow=true;
+    setTimeout(function(){ HDRAG.swallow=false; }, 360);
+    if(!cancel && dst) hdApply(srcBtn,dst);
+  }
+  return wasActive;
+}
+function hdEnd(ev,cancel){
+  if(!HDRAG.el) return false;
+  if(ev && HDRAG.pid!==null && ev.pointerId!==undefined && ev.pointerId!==HDRAG.pid) return false;
+  return hdEndAt(ev?ev.clientX:0, ev?ev.clientY:0, cancel);
+}
+function hdCancelDrag(){
+  if(!HDRAG.el) return false;
+  var was=HDRAG.active;
+  var src=HDRAG.el;
+  if(src){ try{ src.classList.remove("hostdrag"); }catch(e){} }
+  if(HDRAG.over){ try{ HDRAG.over.classList.remove("drop-over"); }catch(e){} }
+  lpGhostRemove();
+  if(document.body) document.body.classList.remove("lpdragging");
+  if(el.lpBar) el.lpBar.hidden=true;
+  if(el.lpTxt) el.lpTxt.textContent="";
+  var sw=HDRAG.swallow;
+  HDRAG={active:false,pid:null,el:null,key:"",label:"",x:0,y:0,over:null,swallow:sw};
+  if(was){ HDRAG.swallow=true; setTimeout(function(){ HDRAG.swallow=false; }, 360); }
+  return was;
+}
+
 /* ================= ✂ 분리 종료를 길게 눌러 배차 줄 사이에 끌어다 놓기 =================
  *  · 반장 인증 + ✏️ 편집 ON(EDIT.on) 에서만 동작 — 반원 화면(비인증)에는 핸들·✕·드래그가 없다
  *  · 하단 [✂ 분리 종료] 바를 300ms 이상 누르면 고스트 칩(#lpGhost.seg)이 손가락을 따라다니고,
@@ -12580,12 +12758,12 @@ function pushYard(iso,at){
     })
     .catch(function(){ toast("야드카를 이 기기에만 저장했어요 — 서버 전송 실패"); });
 }
-/* 장비 호기 저장(이 기기 + 서버) */
-function pushHost(iso){
+/* 장비 호기 저장(이 기기 + 서버) — 방금 저장한 h·at 을 직접 넘긴다(기기 시계가 서버 저장본보다 느려도 방금 바꾼 호기가 옛 값으로 되돌아가지 않게) */
+function pushHost(iso,hMap,atVal){
   if(STATIC) return;
   var rec=hostRecOf(iso)||{h:{},at:new Date().toISOString()};
-  var at=rec.at||new Date().toISOString();
-  var h=hostOf(iso);
+  var at=atVal||rec.at||new Date().toISOString();
+  var h=(hMap&&typeof hMap==="object")?hMap:hostOf(iso);
   fetch("/api/host",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({date:iso,h:h,at:at})})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
@@ -12609,7 +12787,7 @@ function saveHostMap(iso,h,msg){
   saveLocal();
   render();
   if(msg) toast(msg);
-  pushHost(iso);
+  pushHost(iso,clean,at);
 }
 var yardTimer=null;
 function pushYardSoon(iso){
@@ -13298,11 +13476,13 @@ el.teams.addEventListener("keydown",function(ev){
 });
 /* 롱프레스(320ms) → 손가락 따라다니는 드래그 · 드래그 중 이동/놓기/취소 */
 el.teams.addEventListener("pointerdown",function(ev){
-  if(LP.active) return;
+  if(HDRAG.active || LP.active) return;
   if(ev.pointerType==="mouse" && ev.button!==0) return;
+  if(hdStart(ev)) return;                    /* 호기 버튼(button.hostbtn[data-host]) — 끌면 드래그 · 탭이면 아래 click 에서 호기 시트 */
   lpStartPress(ev.target,ev.clientX,ev.clientY,ev.pointerId);
 });
 document.addEventListener("pointermove",function(ev){
+  if(HDRAG.el){ hdMove(ev); return; }
   if(LP.active){
     if(ev.cancelable) ev.preventDefault();
     lpDragMove(ev.clientX,ev.clientY);
@@ -13312,6 +13492,7 @@ document.addEventListener("pointermove",function(ev){
   if(LP.el && (Math.abs(ev.clientX-LP.x)>10 || Math.abs(ev.clientY-LP.y)>10)){ LP.dragCancel=true; lpCancelPress(); }
 });
 document.addEventListener("pointerup",function(ev){
+  if(HDRAG.el){ hdEnd(ev,false); return; }
   if(LP.active){
     lpEndDrag(ev.clientX,ev.clientY,false);
     LP.swallow=true;
@@ -13320,7 +13501,8 @@ document.addEventListener("pointerup",function(ev){
   }
   lpPressEnd();
 });
-document.addEventListener("pointercancel",function(){
+document.addEventListener("pointercancel",function(ev){
+  if(HDRAG.el){ hdEnd(ev,true); return; }
   if(LP.active){
     lpEndDrag(0,0,true);
     LP.swallow=true;
@@ -13331,32 +13513,35 @@ document.addEventListener("pointercancel",function(){
   lpCancelPress();
 });
 /* 드래그 중에는 손가락 스크롤이 가로채지 않게 touchmove 기본 동작 취소 */
-el.teams.addEventListener("touchmove",function(ev){ if(LP.active && ev.cancelable) ev.preventDefault(); },{passive:false});
+el.teams.addEventListener("touchmove",function(ev){ if((LP.active || HDRAG.active) && ev.cancelable) ev.preventDefault(); },{passive:false});
 el.teams.addEventListener("contextmenu",function(ev){
-  if(LEAD.on && EDIT.on && ev.target && ev.target.closest && ev.target.closest(".nmslot")) ev.preventDefault();
+  if(LEAD.on && EDIT.on && ev.target && ev.target.closest && ev.target.closest(".nmslot, button.hostbtn[data-host]")) ev.preventDefault();
 });
 if(!window.PointerEvent){
   el.teams.addEventListener("touchstart",function(ev){
-    if(ev.touches && ev.touches.length===1){ var t0=ev.touches[0]; lpStartPress(ev.target,t0.clientX,t0.clientY); }
+    if(ev.touches && ev.touches.length===1){ var t0=ev.touches[0]; if(hdStart({target:ev.target,clientX:t0.clientX,clientY:t0.clientY,pointerId:null,button:0})) return; lpStartPress(ev.target,t0.clientX,t0.clientY); }
   },{passive:true});
   el.teams.addEventListener("touchmove",function(ev){
+    if(HDRAG.el){ var th=ev.touches&&ev.touches[0]; if(th) hdMoveXY(th.clientX,th.clientY,function(){ if(ev.cancelable) ev.preventDefault(); }); return; }
     if(LP.active){ if(ev.cancelable) ev.preventDefault(); var tm0=ev.touches&&ev.touches[0]; if(tm0) lpDragMove(tm0.clientX,tm0.clientY); return; }
     if(LP.fired || (!LP.timer && !LP.el)) return;
     var t1=ev.touches && ev.touches[0];
     if(LP.el && t1 && (Math.abs(t1.clientX-LP.x)>10 || Math.abs(t1.clientY-LP.y)>10)){ LP.dragCancel=true; lpCancelPress(); }
   },{passive:false});
   el.teams.addEventListener("touchend",function(ev){
+    if(HDRAG.el){ var th2=ev.changedTouches&&ev.changedTouches[0]; hdEndAt(th2?th2.clientX:0,th2?th2.clientY:0,false); return; }
     if(LP.active){ var t2=ev.changedTouches&&ev.changedTouches[0]; lpEndDrag(t2?t2.clientX:0,t2?t2.clientY:0,false); LP.swallow=true; setTimeout(function(){ LP.swallow=false; }, 350); return; }
     lpPressEnd();
   });
-  el.teams.addEventListener("touchcancel",function(){
+  el.teams.addEventListener("touchcancel",function(ev){
+    if(HDRAG.el){ hdCancelDrag(); return; }
     if(LP.active){ lpEndDrag(0,0,true); LP.swallow=true; setTimeout(function(){ LP.swallow=false; }, 350); return; }
     if(LP.timer){ clearTimeout(LP.timer); LP.timer=0; } lpCancelPress();
   });
 }
 /* 드래그로 놓은 직후 따라오는 클릭은 캡처 단계에서 먼저 막는다(교체 시트 중복 방지) */
 document.addEventListener("click",function(ev){
-  if(LP.swallow){ LP.swallow=false; ev.preventDefault(); ev.stopPropagation(); }
+  if(LP.swallow || HDRAG.swallow){ LP.swallow=false; HDRAG.swallow=false; ev.preventDefault(); ev.stopPropagation(); }
 },true);
 document.addEventListener("click",function(ev){
   if(!LPSEL || LP.active) return;
@@ -13365,10 +13550,14 @@ document.addEventListener("click",function(ev){
   clearLpSel(true);
 });
 document.addEventListener("keydown",function(ev){
-  if(ev.key==="Escape" && (LPSEL || LP.active)){ if(LP.timer){ clearTimeout(LP.timer); LP.timer=0; } clearLpSel(true); }
+  if(ev.key==="Escape" && (LPSEL || LP.active || HDRAG.el || HDRAG.active)){
+    if(LP.timer){ clearTimeout(LP.timer); LP.timer=0; }
+    clearLpSel(true);
+    hdCancelDrag();
+  }
 });
 if(el.lpBar) el.lpBar.addEventListener("click",function(ev){
-  if(ev.target && ev.target.closest && ev.target.closest("[data-lpcancel]")){ ev.stopPropagation(); clearLpSel(true); }
+  if(ev.target && ev.target.closest && ev.target.closest("[data-lpcancel]")){ ev.stopPropagation(); clearLpSel(true); hdCancelDrag(); }
 });
 /* 21시 퇴근(단독) 카드 ↔ 조 자리 교체 (반장 편집 모드) */
 var XA=0;
