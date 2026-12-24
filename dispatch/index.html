@@ -61,6 +61,23 @@
   .pbadge.snap{background:#e9f9f3;border-color:#8fdbc6;color:#0f6b58}
   .pbadge.static{background:#f1f4f9;border-color:#dbe2ec;color:#39465c;cursor:default}
   .pbadge .pbcaret{font-size:11px;line-height:1;opacity:.75;margin-left:1px}
+  /* 📨 발송 이력 — 시점 알약 옆 작은 버튼 (2026-12-25: 알약 메뉴에서 이력·실시간 보기를 떼어내 따로 분리) */
+  .histbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 8px;border-radius:8px;background:#f1fbf7;border:1.5px solid #b7e4d6;color:#0f6b58;font-size:11.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;line-height:1}
+  .histbtn:active{background:#dff5ee}
+  .histbtn[hidden]{display:none!important}
+  .sechead.boardhead .histbtn{align-self:center}
+  /* 📨 발송 이력 시트 */
+  .hssub{font-size:12px;font-weight:800;color:var(--sub);line-height:1.4}
+  .hslist{display:flex;flex-direction:column;gap:7px;overflow:auto;min-height:0}
+  .hsi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 11px;border-radius:12px;background:#f7f9fc;border:1.5px solid #dbe2ec;color:#233046;font-weight:800}
+  .hsi:active{background:#eef2f9}
+  .hsi.on{background:#0f766e;border-color:#0f766e;color:#fff}
+  .hsi .hsi-t{font-size:15px;font-weight:900;white-space:nowrap}
+  .hsi .hsi-s{font-size:11.5px;font-weight:700;opacity:.8;margin-left:auto;text-align:right;line-height:1.3}
+  .hsback{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;border-radius:12px;background:#e6fbf5;border:1.5px solid #8fdbc6;color:#0f6b58;font-size:14px;font-weight:900}
+  .hsback:active{background:#d5f5ec}
+  .hsback[hidden]{display:none!important}
+  .hsnote{font-size:11.5px;font-weight:700;color:var(--sub);line-height:1.45}
   /* 🔐 [반장] ↔ [← 메인] — 날짜 바로 오른쪽(날짜 옆 시점 알약이 있던 자리) · 인증된 1·8·9번 기기에서만 */
   /* 🔐 [반장] ↔ [← 메인] — 2026-12-24 크게: 높이 42px · 글씨 15px 900 · 좌우 여백 11px (터치하기 편하게) */
   .dtwrap .leadtab{flex:0 0 auto;align-self:center;margin:0 0 0 3px;min-height:42px;padding:0 10px;border-radius:12px;font-size:15px;letter-spacing:-.02em;box-shadow:0 1px 4px rgba(124,58,237,.16)}
@@ -947,6 +964,13 @@
     .pbadge{background:#16233a;border-color:#2f4870;color:#a7c6ff}
     .pbadge.snap{background:#12332e;border-color:#2b6e60;color:#8fe3cf}
     .pbadge.static{background:#1d2735;border-color:#3a4a63;color:#c3d0e2}
+    .histbtn{background:#12332e;border-color:#2b6e60;color:#8fe3cf}
+    .histbtn:active{background:#17443c}
+    .hsi{background:#18212e;border-color:#33445a;color:#e6edf8}
+    .hsi:active{background:#243247}
+    .hsi.on{background:#0f766e;border-color:#0f766e;color:#fff}
+    .hsback{background:#12332e;border-color:#2b6e60;color:#8fe3cf}
+    .hsback:active{background:#17443c}
     .pmenu{background:#18212e;border-color:#33445a;box-shadow:0 10px 28px rgba(0,0,0,.5)}
     .pmenu .pmgroup{color:#8497b0}
     .pmenu .pmsep{background:#2a3646}
@@ -1472,8 +1496,10 @@
           <button type="button" class="pbadge" id="pageBadge" aria-haspopup="menu" aria-expanded="false" aria-controls="pageTabs" aria-label="시점 선택">
             <span id="pageBadgeTxt">—</span><span class="pbcaret" id="pageBadgeCaret" hidden>▾</span>
           </button>
-          <div class="pmenu" id="pageTabs" role="menu" aria-label="시점 · 발송 이력 선택" hidden></div>
+          <div class="pmenu" id="pageTabs" role="menu" aria-label="시점 선택" hidden></div>
         </div>
+        <!-- 📨 발송 이력 — 그 날 발송·저장 기록(hist)이 있을 때만 보이는 작은 버튼. 누르면 발송 이력 시트가 열린다 -->
+        <button type="button" class="histbtn" id="histBtn" hidden aria-haspopup="dialog" aria-controls="histSheet" aria-label="발송 이력 — 알림 보낸 시점의 배차 보기" title="📨 발송 이력">이력</button>
         <span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><button type="button" class="leadonly" id="editModeBtn" hidden aria-pressed="false" aria-label="고정 또는 수정 모드 전환">🔒 고정</button></span>
       <!-- ✏️ 수정 바로 오른쪽 — 갱수 · 21시 · 종료 위아래 ↕ 스크롤 선택기 (편집 ON 일 때만 보임) -->
       <span class="wheels" id="wheelBox" role="group" aria-label="갱수 · 21시 퇴근 · 종료 시각 선택" hidden></span>
@@ -1574,6 +1600,17 @@
 </div>
 
 <!-- ✏️ 수정 — 갱수 · 21시 · 종료 큰 글씨 위아래 휠 선택 바텀시트 (2026-12-23 저녁 요청) -->
+<!-- 📨 발송 이력 — 알림 보낸 시점의 배차 스냅샷(hist). 2026-12-25: 시점 알약 메뉴에서 분리한 작은 '이력' 버튼으로만 연다 -->
+<div class="sheet" id="histSheet" hidden>
+  <div class="sheetinner hssheet">
+    <div class="setshead"><h3 id="histTitle">📨 발송 이력</h3><button type="button" class="setx" id="histClose" aria-label="발송 이력 닫기">✕</button></div>
+    <div class="hssub" id="histSub"></div>
+    <button type="button" class="hsback" id="histBack" hidden>↩️ 실시간(최신)으로 돌아가기</button>
+    <div class="hslist" id="histList" role="listbox" aria-label="발송 이력 목록"></div>
+    <div class="hsnote">알림 보낸 순간의 배차표를 그대로 저장해 둔 기록이에요. 평소 화면은 항상 지금 실시간 배차를 보여 줘요.</div>
+  </div>
+</div>
+
 <div class="sheet" id="wheelSheet" hidden>
   <div class="sheetinner wsheet">
     <div class="whead"><h3 id="wheelTitle">갱수 선택</h3><div class="wsub" id="wheelSub">위아래로 굴리거나 눌러서 고른 뒤 적용하세요</div></div>
@@ -6531,11 +6568,28 @@ function nightSeg2Plan(iso,teams,afterEarly,g2,mode,solo){
   }
   return {g:String(g2),need:n2,n1:n1,diff:diff,retire:retire,keep:keep.slice(),teams:teams2,b:b2.slice(),gt:b2.slice(),from:start,mode:"chg",solo:false};
 }
+/* 과거 근무일의 '마지막 발송 기록' 배차 — hist 마지막 항목(ctx.board) 중 t(전반) 또는 t2(후반)를 가진 것.
+ *  2026-12-25: 과거 날짜 화면은 board → 없으면 마지막 hist → 자동 순서로 흔들림 없이 보여 준다(스냅샷 보기 모드로 여는 것이 아니다). */
+function histLastBoardOf(iso, field){
+  if(!iso || iso >= shiftDayIsoNow()) return null;
+  var items=histItemsOf(iso), best=null;
+  for(var i=0;i<items.length;i++){
+    var it=items[i], cb=it&&it.ctx&&it.ctx.board; if(!cb) continue;
+    if(field==="t2"){ if(!Array.isArray(cb.t2)) continue; }
+    else { if(!Array.isArray(cb.t)) continue; }
+    if(!best || String(it.at||"")>String(best.at||"")) best={at:it.at, board:cb};
+  }
+  return best? best.board : null;
+}
 /* 반장이 [후반만 변경]에서 이름을 눌러 고친 후반 자리(board[iso].t2)를 덮어쓴다 — 전반 배차는 그대로.
  * 24시 퇴근·후반 잔류 인원은 실제 후반 배차(전반 출근자 중 후반 줄에 없는 사람 = 24시 퇴근)로 다시 맞춘다. */
 function applyNightSeg2Manual(iso,s2,mode){
   var b=boardOf(iso);
   if(!s2) return s2;
+  if(!b || !Array.isArray(b.t2)){
+    var hb2=histLastBoardOf(iso,"t2");
+    if(hb2) b=Object.assign({}, b||{}, {t2:hb2.t2, n2:"chg"});
+  }
   if((mode!=="chg" && mode!=="eagle" && !s2.solo) || !s2.need || !b || !Array.isArray(b.t2)) return s2;   /* 1인 1장비 단독 배차·🦅 독수리만도 반장이 바꾼 자리(t2) 반영 · 빈 t2 [] = 0줄 */
   var teams=[];
   b.t2.slice(0,6).forEach(function(row){
@@ -6705,6 +6759,16 @@ function boardHasBoard(b){
 }
 function applyBoardIn(r){
   var b=boardOf(r.iso);
+  /* 2026-12-25: 과거 근무일은 수동 배차가 저장돼 있지 않으면 '마지막 발송 기록'(hist 마지막 항목의 그 순간 배차)을 그대로 쓴다
+   *   순서: board → 없으면 마지막 hist → 자동. 나중 연차·ICT 보정이 와도 이미 지난 날 배차가 흔들리지 않는다. */
+  if(!b || !Array.isArray(b.t)){
+    var hb=histLastBoardOf(r.iso,"t");
+    if(hb){
+      var mb=Object.assign({}, hb);
+      if(b) Object.keys(b).forEach(function(k){ if(k==="t"||k==="x"||k==="o"||k==="s"||k==="v") return; mb[k]=b[k]; });
+      b=mb;
+    }
+  }
   if(!boardHasBoard(b)) return;
   /* 이 기록에 직접 저장된 '배차 자리(t)'가 있는지 — 갱수(g)·추가 단독 칸(sx)·메모(sm)만 있는 기록은
    * 자동 편성(조 줄·21시 퇴근 명단)을 그대로 둔다(빈 여유(x:[])로 자동 21시 퇴근 명단을 지우지 않게). */
@@ -7009,6 +7073,8 @@ function planDay(iso){
     var ovMd=solo2?null:nightSeg2Override(iso);
     var md=eagle2?"eagle":(solo2?"solo":(ovMd||autoMd));
     if(!eagle2 && !(n2g>0)) md="chg";
+    /* 과거 날짜: 저장된 후반 배차(t2)가 없으면 마지막 발송 기록의 후반 배차를 그대로 보여 준다(board → hist → 자동) */
+    if(md!=="chg" && md!=="eagle" && !solo2 && !nightT2Out(iso) && histLastBoardOf(iso,"t2")) md="chg";
     var s2=nightSeg2Plan(iso,r.teams,from2,n2g,md,solo2 && n2g>0);
     s2.mode=md; s2.autoMode=autoMd; s2.override=ovMd; s2.from=from2;
     s2.all=w1.slice();
@@ -7316,6 +7382,16 @@ function pageListOf(iso){
   return ["n1","n2"];
 }
 function kstHourNow(){ var d=new Date(Date.now()+9*3600000); return d.getUTCHours()+d.getUTCMinutes()/60; }
+/* 현재 근무일(교대 기준) — 00:00~06:59 는 전날 야간 근무의 연장이라 '어제'가 현재 근무일이다 */
+function shiftDayIsoNow(nowKst){
+  var kp=kstNowParts(nowKst||new Date());
+  return (kp.h<7)?addDays(kp.iso,-1):kp.iso;
+}
+/* 야간 후반 배차가 이미 저장돼 있는지 — 반장이 [후반만 변경]으로 짠 후반 자리(t2)가 있는지 */
+function nightT2Out(iso){
+  var b=boardOf(iso);
+  return !!(b && Array.isArray(b.t2) && b.t2.length>0);
+}
 function defaultPageFor(iso, isToday, h){
   var ps=pageListOf(iso);
   if(!ps.length) return "day";
@@ -7326,11 +7402,25 @@ function defaultPageFor(iso, isToday, h){
     if(h<21) return "n1";
     return "n2";
   }
-  return h<21 ? "n1" : "n2";                      /* 야간 근무일: 21시~ 야·후 */
+  var hEff=(h<7)?(h+24):h;                        /* 00~06시는 전날 야간의 연속(24~30시) */
+  return hEff<21 ? "n1" : "n2";                   /* 야간 근무일: 21시~ 야·후(00~07시도 후반) */
 }
+/* 기본 시점 — '현재 근무일'(00~06시는 어제)이면 야간 후반 시간대이거나 후반 배차(t2·후반 발송본)가 이미 나와 있으면 후반으로 연다.
+ * 2026-12-25: 자정이 지나면(00~07시) iso!==todayIso() 가 되어 전반(n1)이 먼저 열리던 문제 수정. */
 function defaultPage(iso){
   iso=iso||view();
-  return defaultPageFor(iso, iso===todayIso(), kstHourNow());
+  var kp=kstNowParts(new Date());
+  var sd=(kp.h<7)?addDays(kp.iso,-1):kp.iso;
+  var h=kstHourNow();
+  var pg=defaultPageFor(iso, iso===sd, h);
+  if(iso===sd){
+    var ps=pageListOf(iso);
+    if(ps.indexOf("n2")>=0 && ps[0]!=="day"){
+      var hEff=(h<7)?(h+24):h;
+      if(hEff>=21 || nightT2Out(iso) || histHasPage(HIST[iso],"n2")) pg="n2";
+    }
+  }
+  return pg;
 }
 /* ================= 🔒 야간 배차 공개 범위 (조원 화면) =================
  * 조원 화면(🔒 !LEAD.on)은 주간 배차는 연차달력 연동으로 미래 날짜까지 모두 열고,
@@ -7388,15 +7478,16 @@ function nightLockHtml(){
 /* ================= 🗂️ 발송 시점 스냅샷 이력 (hist:{iso}) =================
  * 알림이 나간 순간마다 그 시점의 배차표를 1페이지로 hist:{iso} 에 쌓는다(14:00 · 22:00 · 반장 수동).
  *   HIST[iso] = { rev, items:[{id, at, hhmm, date, p, src, title, body, sum, ctx}], t }
- *   SNAP.sel  = null(자동: 이력이 있으면 가장 최근 발송본 — 단 board[iso].at 이 그 스냅샷 at 보다 최신이면 실시간 최신 board) · ""(편집: 실시간) · "<id>"(그 스냅샷)
+ *   SNAP.sel  = null(자동 — 스냅샷 없음: 항상 실시간) · ""(편집: 실시간 → 스냅샷에서 나감) · "<id>"(이력에서 직접 고른 그 스냅샷)
+ * 2026-12-25: 발송 스냅샷은 메인 화면에 자동으로 끼어들지 않는다 — 오직 '이력' 버튼으로 연 발송 이력 시트에서
+ *             직접 고를 때만(SNAP.sel=<id>) 보이고, 보는 중에는 시트 맨 위 '↩️ 실시간(최신)으로 돌아가기'로 나간다.
  * 스냅샷 페이지는 ctx(그 순간의 연차달력·ICT·반차배·야드카·호기·순번)로 그대로 다시 그리는 읽기 전용 페이지다. */
 var HIST={};
 var SNAP={sel:null};
 function histItemsOf(iso){ var h=HIST[iso]; return (h && Array.isArray(h.items))?h.items:[]; }
 function findHist(iso,id){ var a=histItemsOf(iso); for(var i=0;i<a.length;i++) if(a[i] && a[i].id===id) return a[i]; return null; }
 /* board[iso].at 이 그 스냅샷 at 보다 최신인가 — 반장이 발송 뒤에 배차를 고친 날(2026-12-25 추가).
- * 자동 선택(SNAP.sel===null)에서는 옛 스냅샷 대신 이 최신 board 화면(실시간)을 먼저 보여 준다.
- * 사용자가 발송 이력 목록에서 그 스냅샷을 직접 고르면(SNAP.sel=<id>) 그대로 그 스냅샷을 본다. */
+ * (참고용 비교 헬퍼 — 기본 화면은 이제 항상 실시간 board 이므로 스냅샷 자동 선택에는 쓰지 않는다) */
 function boardNewerThanSnap(iso,it){
   if(!it || !it.at) return false;
   var b=boardOf(iso);
@@ -7406,16 +7497,11 @@ function boardNewerThanSnap(iso,it){
   if(isFinite(bt) && isFinite(st)) return bt>st;
   return ba>String(it.at);
 }
-/* 지금 보이는 스냅샷(없으면 null → 실시간 편집 페이지) */
+/* 지금 보이는 스냅샷 — 이력에서 직접 고른 스냅샷(SNAP.sel=<id>)일 때만. 자동으로 띄우는 경우는 없다(항상 실시간). */
 function viewSnap(iso){
   iso=iso||view();
-  var items=histItemsOf(iso);
-  if(!items.length) return null;
-  if(SNAP.sel==="") return null;
-  if(SNAP.sel) return findHist(iso,SNAP.sel);
-  var last=items[items.length-1];
-  if(boardNewerThanSnap(iso,last)) return null;   /* 반장 수정(board.at)이 발송본보다 최신 → 최신 실서버 board 화면 */
-  return last;
+  if(!SNAP.sel) return null;                 /* null(자동)·""(실시간) → 스냅샷 없음 */
+  return findHist(iso,SNAP.sel);
 }
 function histLoad(iso,force){
   if(STATIC || !isIso(iso)) return Promise.resolve(false);
@@ -7423,6 +7509,7 @@ function histLoad(iso,force){
   return fetch("/api/hist?date="+encodeURIComponent(iso),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
     if(!j || !j.ok) return false;
     HIST[iso]={rev:j.rev||0, items:(Array.isArray(j.items)?j.items:[]), t:Date.now()};
+    CYCLE.sig=null;          /* 과거 날짜 기록 대체(board → 없으면 마지막 hist → 자동)에 hist 가 쓰이므로 다시 계산 */
     if(view()===iso){
       if(SNAP.sel && !findHist(iso,SNAP.sel)) SNAP.sel="";
       render();
@@ -7443,12 +7530,6 @@ function viewPage(iso){
   if(!ps.length) return "day";
   var p=L.page;
   if(p && ps.indexOf(p)>=0) return p;
-  /* board.at 이 최신이라 옛 스냅샷 대신 실시간을 볼 때도, 기본 시점은 가장 최근 발송본이던 시점(예: 22:01 후반)을 그대로 잇는다 */
-  if(SNAP.sel===null){
-    var it=histItemsOf(iso);
-    var last=it.length?it[it.length-1]:null;
-    if(last && last.p && ps.indexOf(last.p)>=0 && boardNewerThanSnap(iso,last)) return last.p;
-  }
   return defaultPage(iso);
 }
 function setPage(p){
@@ -7464,9 +7545,9 @@ function setPage(p){
 /* 야드카 슬롯이 어느 시점 페이지에 속하는지 — 08~18시=주 · 19~24시=야·전 · 01~06시=야·후 */
 function yardSlotPage(s){ var h=Math.round(+s); if(h>=8&&h<=18) return "day"; if(h>=19&&h<=24) return "n1"; return "n2"; }
 /* ================= 날짜 옆 컴팩트 시점 배지 =================
- * 긴 탭 줄을 없앴다 — 날짜 바로 옆 배지(주 · 야·전 · 야·후 / 발송 이력은 HH:MM 시점)를 누르면
- * 작은 메뉴가 열려 시점(주·야·전·야·후)과 발송 이력(확정본)·실시간 편집을 고릅니다.
- * 메뉴 항목은 기존과 같은 .ptab · data-page · data-snap · data-edit 를 그대로 씁니다. */
+ * 2026-12-25: 알약은 '시점 전환'만 한다 — 누르면 작은 메뉴로 그날 시점(주간·전반·후반)만 고른다.
+ *   예전의 📨 발송 이력 · 실시간 보기 혼합 메뉴는 없앴다 → 발송 이력은 알약 옆 작은 '이력' 버튼으로 여는 발송 이력 시트에서만 본다.
+ * 메뉴 항목은 기존과 같은 .ptab · data-page 를 그대로 씁니다. */
 var PAGE_FULL={day:"주간",n1:"야간 전반",n2:"야간 후반"};
 var BADGE={interactive:false};
 function pageMenuClose(){
@@ -7482,6 +7563,13 @@ function pageMenuToggle(){
   menu.hidden=!open;
   btn.setAttribute("aria-expanded", open?"true":"false");
 }
+/* 작은 '이력' 버튼 — 그 날 발송·저장 기록(hist)이 있을 때만 보인다 */
+function renderHistBtn(iso, items){
+  var hb=document.getElementById("histBtn"); if(!hb) return;
+  var n=(items||histItemsOf(iso||view())).length;
+  hb.hidden=!(n>0);
+  if(n>0) hb.setAttribute("title","📨 발송 이력 "+n+"건 — 눌러서 보기");
+}
 function renderPageTabs(iso){
   var host=document.getElementById("pageTabs"); if(!host) return;
   var wrap=document.getElementById("pageBadgeWrap"), btn=document.getElementById("pageBadge"),
@@ -7489,7 +7577,8 @@ function renderPageTabs(iso){
   var ps=pageListOf(iso);
   var items=histItemsOf(iso);
   var sp=viewSnap(iso);
-  if(!ps.length && !items.length){
+  renderHistBtn(iso, items);
+  if(!ps.length){
     host.innerHTML=""; host.hidden=true;
     if(wrap) wrap.hidden=true;
     BADGE.interactive=false;
@@ -7498,46 +7587,30 @@ function renderPageTabs(iso){
   }
   var cur=viewPage(iso);
   var h="";
-  if(items.length){
-    h+='<div class="pmgroup">📨 발송 이력</div>';
-    h+=items.map(function(it){
-      var on=!!(sp && sp.id===it.id);
-      var lab=esc(it.hhmm||"")+" "+pageLabelOf(iso, it.p||"day").replace("·","\u200a·\u200a");
-      return '<button type="button" class="ptab hist'+(on?' on':'')+'" role="menuitemradio" aria-checked="'+(on?'true':'false')+'" aria-selected="'+(on?'true':'false')+'" data-snap="'+esc(it.id)+'" data-snap-p="'+(it.p||"day")+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
-    }).join("");
-  }
-  if(sp){
-    /* 스냅샷(확정본)을 보는 중에는 항목 하나만 — 누르면 그 시점의 실시간 화면(반장은 편집 화면)으로 */
-    if(items.length) h+='<div class="pmsep"></div>';
-    h+='<div class="pmgroup">'+(leadUiOn()?'실시간 편집':'실시간 보기')+'</div>';
-    h+='<button type="button" class="ptab live" role="menuitem" aria-selected="false" data-edit="1">'+(leadUiOn()?'✏️ 편집':'🕒 실시간 보기')+'</button>';
-  }else{
-    if(items.length) h+='<div class="pmsep"></div><div class="pmgroup">'+(leadUiOn()?'✏️ 실시간 편집':'실시간 보기')+'</div>';
-    else if(ps.length>1) h+='<div class="pmgroup">시점</div>';
-    h+=ps.map(function(p){
-      var on=(p===cur);
-      var lab=((items.length&&leadUiOn())?("✏️ "+pageLabelOf(iso, p)):pageLabelOf(iso, p)).replace("·","\u200a·\u200a");
-      return '<button type="button" class="ptab'+(on?' on':'')+(items.length?' live':'')+'" role="menuitemradio" aria-checked="'+(on?'true':'false')+'" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
-    }).join("");
-  }
+  if(ps.length>1) h+='<div class="pmgroup">시점</div>';
+  h+=ps.map(function(p){
+    var on=(p===cur);
+    var lab=pageLabelOf(iso, p).replace("·","\u200a·\u200a");
+    return '<button type="button" class="ptab'+(on?' on':'')+'" role="menuitemradio" aria-checked="'+(on?'true':'false')+'" aria-selected="'+(on?'true':'false')+'" data-page="'+p+'"'+(on?' aria-current="page"':'')+'>'+lab+'</button>';
+  }).join("");
   host.innerHTML=h;
   host.hidden=true;
   if(wrap) wrap.hidden=false;
-  /* 배지 표시 — 실시간: 주/야·전/야·후 · 발송 이력(확정본): HH:MM 시점 */
+  /* 배지 표시 — 실시간: 주간/전반/후반 · 이력에서 직접 고른 스냅샷을 보는 중: HH:MM 시점(초록) */
   var txt, title, cls="pbadge";
   if(sp){
     var pgL=pageLabelOf(iso, sp.p||"day");
     var full=PAGE_FULL[sp.p||"day"]||"주간";
     var kind=(sp.src==="saved")?"저장본":"발송 확정본";
     txt=(sp.hhmm?sp.hhmm+" ":"")+pgL;
-    title="📌 "+(sp.hhmm||"")+" "+kind+" · "+full+" · 읽기 전용 — 눌러서 시점·이력 바꾸기";
+    title="📌 "+(sp.hhmm||"")+" "+kind+" · "+full+" · 읽기 전용(이력) — 눌러서 실시간 시점 고르기";
     cls+=" snap";
   }else{
     txt=pageLabelOf(iso, cur)||"주간";
-    title="시점: "+(PAGE_FULL[cur]||"주간")+(items.length?(" · 발송 이력 "+items.length+"건"):"")+" — 눌러서 바꾸기";
+    title="시점: "+(PAGE_FULL[cur]||"주간")+(ps.length>1?" — 눌러서 시점 바꾸기":"");
   }
-  var interactive=(items.length>0 || ps.length>1 || !!sp);
-  if(!interactive){ cls+=" static"; title="시점: "+(PAGE_FULL[cur]||"주간"); }
+  var interactive=(ps.length>1 || !!sp);
+  if(!interactive){ cls+=" static"; }
   BADGE.interactive=interactive;
   if(bt) bt.textContent=txt;
   if(bc) bc.hidden=!interactive;
@@ -7546,6 +7619,38 @@ function renderPageTabs(iso){
     btn.setAttribute("aria-label", title);
     btn.setAttribute("title", title);
     btn.setAttribute("aria-expanded","false");
+  }
+}
+/* ================= 📨 발송 이력 시트 (2026-12-25) =================
+ * '이력' 버튼을 누르면 열린다 — 저장된 스냅샷(HH:MM 전반/후반 …) 목록 + 스냅샷을 보는 중이면 맨 위
+ * '↩️ 실시간(최신)으로 돌아가기' 버튼. 스냅샷은 여기서 직접 고를 때만 보인다(메인 화면 자동 표시 없음). */
+function histSheetOpen(){
+  var sh=document.getElementById("histSheet"); if(!sh) return;
+  pageMenuClose();
+  renderHistSheet();
+  sh.hidden=false;
+}
+function histSheetClose(){
+  var sh=document.getElementById("histSheet"); if(!sh || sh.hidden) return;
+  sh.hidden=true;
+}
+function histKindTxt(it){ return (it && (it.src==="auto1400"||it.src==="auto2200"))?"발송 확정본":"저장본"; }
+function renderHistSheet(){
+  var iso=view(), items=histItemsOf(iso), sp=viewSnap(iso);
+  var sub=document.getElementById("histSub"), list=document.getElementById("histList"), back=document.getElementById("histBack");
+  if(sub) sub.textContent=fmtDate(iso)+" · 저장된 기록 "+items.length+"건"+(sp?(" · 지금 "+(sp.hhmm||"")+" "+pageLabelOf(iso, sp.p||"day")+" 보는 중 (읽기 전용)"):"");
+  if(back) back.hidden=!sp;
+  if(list){
+    var h="";
+    items.forEach(function(it){
+      if(!it) return;
+      var on=!!(sp && sp.id===it.id);
+      var lab=esc(it.hhmm||"")+" "+pageLabelOf(iso, it.p||"day");
+      var extra=histKindTxt(it)+(it.sum?("<br>"+esc(it.sum)):"");
+      h+='<button type="button" class="hsi'+(on?' on':'')+'" role="option" aria-selected="'+(on?'true':'false')+'" data-snap="'+esc(it.id)+'" data-snap-p="'+(it.p||"day")+'">'+
+         '<span class="hsi-t">📌 '+lab+'</span><span class="hsi-s">'+extra+'</span></button>';
+    });
+    list.innerHTML=h || '<div class="hsnote">아직 저장된 발송 이력이 없어요.</div>';
   }
 }
 
@@ -10680,21 +10785,29 @@ el.refreshBtn.addEventListener("click",function(){ sync(true); });
   if(badge) badge.addEventListener("click",function(ev){ ev.stopPropagation(); pageMenuToggle(); });
   var tabs=document.getElementById("pageTabs");
   if(tabs) tabs.addEventListener("click",function(ev){
-    var ed=ev.target.closest("[data-edit]");
-    if(ed){ pageMenuClose(); snapGoEdit(!!LEAD.on); return; }
-    var hs=ev.target.closest("[data-snap]");
-    if(hs){ var sid=hs.getAttribute("data-snap"); pageMenuClose(); if(sid && !(viewSnap() && viewSnap().id===sid)) selectSnap(sid); return; }
     var b=ev.target.closest("[data-page]"); if(!b) return;
     var p=b.getAttribute("data-page");
     pageMenuClose();
     if(!viewSnap() && p===viewPage()) return;
     setPage(p);
   });
+  /* 📨 이력 버튼 → 발송 이력 시트 (스냅샷 선택 · ↩️ 실시간으로 돌아가기) */
+  var hb=document.getElementById("histBtn");
+  if(hb) hb.addEventListener("click",function(ev){ ev.stopPropagation(); histSheetOpen(); });
+  var hsheet=document.getElementById("histSheet");
+  if(hsheet) hsheet.addEventListener("click",function(ev){
+    if(ev.target===hsheet || ev.target.closest("#histClose")){ histSheetClose(); return; }
+    if(ev.target.closest("#histBack")){ histSheetClose(); snapGoEdit(false); return; }
+    var b=ev.target.closest("[data-snap]"); if(!b) return;
+    var sid=b.getAttribute("data-snap"); if(!sid) return;
+    histSheetClose();
+    if(!(viewSnap() && viewSnap().id===sid)) selectSnap(sid);
+  });
   document.addEventListener("click",function(ev){
     var wrap=document.getElementById("pageBadgeWrap");
     if(wrap && ev.target && !wrap.contains(ev.target)) pageMenuClose();
   });
-  document.addEventListener("keydown",function(ev){ if(ev.key==="Escape") pageMenuClose(); });
+  document.addEventListener("keydown",function(ev){ if(ev.key==="Escape"){ pageMenuClose(); histSheetClose(); } });
 })();
 
 /* ================= ↔️ 좌우 슬라이드(스와이프)로 시점·날짜 넘기기 =================
@@ -10751,23 +10864,12 @@ function swpSnapFor(iso, page){
   for(var i=it.length-1;i>=0;i--){ if(it[i] && (it[i].p||"day")===page) return it[i]; }
   return null;
 }
-/* 넘긴 자리로 이동 — 그 시점의 최신 발송본(있으면) / 없으면 실시간. 고정/편집 상태(EDIT.on)는 그대로 둔다. */
+/* 넘긴 자리로 이동 — 항상 그 시점의 실시간 배차(발송 스냅샷은 이력에서 직접 고를 때만 보인다). 고정/편집 상태(EDIT.on)는 그대로 둔다. */
 function swpGo(t){
-  var tok=++SWP.tok;
   L.view=t.iso; L.page=t.page;
-  var sn=swpSnapFor(t.iso, t.page);
-  SNAP.sel = (sn && !boardNewerThanSnap(t.iso, sn)) ? sn.id : "";   /* board.at 이 더 최신이면 옛 스냅샷 대신 실시간 */
+  SNAP.sel="";                       /* 2026-12-25: 좌우 슬라이드도 스냅샷을 자동으로 고르지 않는다 — 항상 실시간 */
   render();
-  if(!HIST[t.iso] || (Date.now()-(HIST[t.iso].t||0))>=15000){
-    histLoad(t.iso,false).then(function(ok){
-      if(!ok || tok!==SWP.tok) return;
-      if(view()!==t.iso || viewPage(t.iso)!==t.page) return;
-      if(SNAP.sel==="" || SNAP.sel===null){
-        var sn2=swpSnapFor(t.iso, t.page);
-        if(sn2 && !boardNewerThanSnap(t.iso, sn2) && !viewSnap(t.iso)){ SNAP.sel=sn2.id; render(); }
-      }
-    });
-  }
+  histLoad(t.iso,false);
 }
 function swpRun(dir){
   var iso=view(), page=viewPage(iso);
@@ -12386,13 +12488,15 @@ function deleteBoardOnly(iso,msg){
   }
   toast(msg);
 }
-/* 갱수를 바꾸면 그날 수동 자리 덮어쓰기(t·x·o·s·v·t2·n2)를 비우고 새 갱수 기준 자동 편성(순번 규칙 전체)으로 다시 짠다.
- *  메모(sm) · 추가 단독 칸(sx) · 끝나는 시간(e·te) · 출퇴근(tc) · 후발조(lt) 지정은 그대로 둔다. */
-function resetSeatsForGang(rec){
+/* 갱수를 바꾸면 그날 수동 자리 덮어쓰기를 비우고 새 갱수 기준 자동 편성(순번 규칙 전체)으로 다시 짠다.
+ *  메모(sm) · 추가 단독 칸(sx) · 끝나는 시간(e·te) · 출퇴근(tc) · 후발조(lt) 지정은 그대로 둔다.
+ *  2026-12-25: part 를 주면 그 파트만 비운다 — "n2"(후반 갱수 변경): t2·n2 만 · "n1"(전반 갱수 변경): t·x·o·s·v·ec 만
+ *  → 후반 갱수만 바꿔도 이미 저장된 전반 배차(t)가 자동 재계산으로 바뀌지 않는다. */
+function resetSeatsForGang(rec, part){
   if(!rec) return rec;
-  ["t","x","o","s","v","t2","n2","ec"].forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
-  if(rec.t2Clear) delete rec.t2Clear;
-  if(rec.n2Clear) delete rec.n2Clear;
+  var keys=(part==="n2")?["t2","n2"]:((part==="n1")?["t","x","o","s","v","ec"]:["t","x","o","s","v","t2","n2","ec"]);
+  keys.forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
+  if(part!=="n1"){ if(rec.t2Clear) delete rec.t2Clear; if(rec.n2Clear) delete rec.n2Clear; }
   return rec;
 }
 function recHasContent(rec){
@@ -12471,12 +12575,19 @@ function applyNightGang(iso,seg,g){
   var nc=boardNightCodeOf(iso)||{f:null,b:null};
   var fv=nc.f, bv=nc.b;
   var isEag=(g==="e");
-  if(seg===2) bv=isEag?"e":(g===null?null:Math.round(g)); else fv=isEag?"e":(g===null?null:Math.round(g));
+  var nv=isEag?"e":(g===null?null:Math.round(g));
+  var prevSeg=(seg===2)?bv:fv;
+  /* 2026-12-25: 같은 갱수를 다시 골랐으면 아무것도 바꾸지 않는다 — 저장된 전반(t)·후반(t2)을 헛되이 지우지 않게 */
+  if(prevSeg===nv){
+    toast("이미 "+((seg===2)?"후반 ":"전반 ")+(isEag?"🦅 독수리만":(nv===null?"자동":nightSegLabel(nv,seg===2)))+"이에요 — 배차는 그대로 둬요");
+    return;
+  }
+  if(seg===2) bv=nv; else fv=nv;
   var code=(fv===null&&bv===null)?null:nightCodeMake(fv,bv);
   if(code!==null) rec.g=code; else { delete rec.g; rec.gClear=true; }
   /* 🦅 독수리만(후반)을 고르면 지금 후반 단독 칸(sx2 · 없으면 sx)을 확인해 둔다 — 리셋은 sx/sx2 를 건드리지 않지만 0칸이면 1칸으로 */
   var oldSx2=isEag?normSxArr(boardSxOf(iso,"n2")):null;
-  resetSeatsForGang(rec);
+  resetSeatsForGang(rec, seg===2?"n2":"n1");   /* 그 파트의 자리만 비운다 — 다른 파트에 저장된 배차(t / t2)는 그대로 */
   if(isEag && seg===2){
     rec.n2="chg"; rec.t2=[];
     rec.sx2=oldSx2.length?oldSx2:[null];
@@ -13330,6 +13441,9 @@ function getAt2(s,team,pos){ var row=s.t2[team-1]; return row?(row[POSIDX[pos]]=
 function setAt2(s,team,pos,v){ var row=s.t2[team-1]; if(row) row[POSIDX[pos]]=(v===undefined?null:v); }
 function s2BaseSnap(iso){
   var c=compute(iso), s=snapOf(c);
+  /* 2026-12-25: 후반 편집 저장은 이미 저장된 전반(t)을 그대로 쓴다 — 지난·전반 배차를 자동 재계산으로 흔들지 않는다 */
+  var b=boardOf(iso);
+  if(b && Array.isArray(b.t)) s.t=b.t.map(function(r){ return Array.isArray(r)?r.map(numOrNull):r; });
   var arr=normT2Arr(s.t2);
   if(!arr) arr=s2ArrOf(c);
   s.t2=arr;
@@ -14659,6 +14773,7 @@ window.DP={
   seqNext:function(kind,iso){ return seqNextOf(kind,iso||view()); },
   weSeq:function(iso){ return {now:weSeqNowOf(iso||view()), next:weSeqNextOf(iso||view())}; },
   nightGangSet:function(iso,seg,g){ applyNightGang(iso,seg,g); return boardRawGOf(iso); },
+  s2Swap:function(iso,a,b){ doS2Swap(iso||view(),a,b); },   /* 검수용: 후반 자리 맞바꿈 저장(doS2Swap) */
   sunInfo:function(iso){ return sunInfo(iso||view()); },
   fixNoPair:fixNoPairTeams,
   sunGangSet:function(iso,i,g){ applySunGang(iso,i,g); return boardRawGOf(iso); },
