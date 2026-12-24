@@ -584,8 +584,11 @@
   .sxgrp{margin-top:6px}
   .sxteam .nmline{display:flex;align-items:center;gap:5px}
   .sxdel{flex:0 0 auto;min-width:34px;min-height:34px;border-radius:9px;border:1.5px solid #fca5a5;background:#fee2e2;color:#b91c1c;font-size:14px;font-weight:900}
-  .sxbar{margin-top:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px;align-items:stretch}
+  /* ⏰ 조기퇴근 배차 (2026-12-24) — #sxBar 2×2 배치: 왼쪽 열 [배차 줄 / 단독 칸], 오른쪽 열 [⏰ 조기퇴근 배차 / ＋ ✂ 분리 종료], 아래 장비 배지 */
+  .sxbar{margin-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:stretch}
   .sxbar[hidden]{display:none}
+  .sxcol{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .sxcol>*{flex:1 1 auto;width:100%;box-sizing:border-box}
   /* 🎛️ 장비 칸 자유 조절 — 배차 줄(2장비)·단독 칸(1장비) −/＋ 스테퍼 + 장비 N/10대 배지 */
   .sxctl{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 5px;border-radius:11px;border:1.5px solid #93c5fd;background:#eff6ff}
   .sxctl .sxctl-l{font-size:11px;font-weight:900;color:#1d4ed8;white-space:nowrap}
@@ -596,11 +599,14 @@
   .sxctl.rowctl{border-color:#fcd34d;background:#fffbeb}
   .sxctl.rowctl .sxctl-l,.sxctl.rowctl .sxctl-v{color:#92400e}
   .sxctl.rowctl .sxstep{border-color:#fcd34d;color:#92400e}
-  .sxbadge{flex:1 1 100%;min-height:30px;display:flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:10px;border:1px solid #bfdbfe;background:#fff;color:#1e3a8a;font-size:12px;font-weight:900;letter-spacing:-.02em;text-align:center}
+  .sxbadge{grid-column:1 / -1;min-height:30px;display:flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:10px;border:1px solid #bfdbfe;background:#fff;color:#1e3a8a;font-size:12px;font-weight:900;letter-spacing:-.02em;text-align:center}
   .sxbadge.full{background:#fef3c7;border-color:#fcd34d;color:#92400e}
   .sxaddbtn{min-height:40px;border-radius:11px;border:1.5px dashed #93c5fd;background:#eff6ff;color:#1d4ed8;font-size:13.5px;font-weight:900;letter-spacing:-.02em;padding:0 10px;white-space:nowrap}
   .sxaddbtn:disabled{opacity:.55}
   .seaddbtn{border-color:#f5d08a;background:#fff7e6;color:#92400e}
+  .sxcolR .sxaddbtn{font-size:12.5px;padding:0 4px;letter-spacing:-.04em}
+  .sxaddbtn.earlybtn{border:1.5px solid #ea580c;background:linear-gradient(180deg,#fb923c,#f97316);color:#fff;text-shadow:0 1px 0 rgba(124,45,18,.35);box-shadow:0 2px 6px rgba(234,88,12,.28)}
+  .sxaddbtn.earlybtn:active{transform:scale(.98);filter:brightness(.97)}
   /* ✂ 분리 종료 구분선 — 배차 줄·단독 칸 사이 어느 위치에나 (예: ✂ 06:30 종료) */
   .segmark{display:flex;align-items:center;gap:6px;margin:5px 0;padding:2px 4px;color:#92400e;font-size:12px;font-weight:900;letter-spacing:-.02em}
   .segmark .segln{flex:1 1 0;height:0;border-top:2px dashed #f59e0b;border-radius:2px}
@@ -1037,6 +1043,7 @@
     .sxbadge{background:#16243a;border-color:#33517a;color:#bfdbfe}
     .sxbadge.full{background:#3a2f12;border-color:#8a6a12;color:#fcd34d}
     .seaddbtn{background:#3a2c0b;border-color:#6b4e12;color:#fcd34d}
+    .sxaddbtn.earlybtn{background:linear-gradient(180deg,#ea580c,#c2410c);border-color:#fb923c;color:#fff7ed;text-shadow:0 1px 0 rgba(0,0,0,.35);box-shadow:0 2px 6px rgba(0,0,0,.35)}
     .segmark{color:#fcd34d}
     .segmark .segt{background:#3a2c0b;border-color:#6b4e12;color:#fcd34d}
     .segmark .segln{border-top-color:#b45309}
@@ -1417,9 +1424,14 @@
     <div id="extra"></div>
     <div id="boardChg"></div>
     <div id="sxBar" class="sxbar" hidden>
-      <span class="sxctl rowctl" data-ctl="rows"><span class="sxctl-l">배차 줄</span><button type="button" class="sxstep" id="rowSubBtn" aria-label="배차 줄 줄이기">−</button><b class="sxctl-v" id="rowCount">0줄</b><button type="button" class="sxstep sxplus" id="rowAddBtn" aria-label="배차 줄 늘리기">＋</button></span>
-      <span class="sxctl" data-ctl="sx"><span class="sxctl-l">단독 칸</span><button type="button" class="sxstep" id="sxSubBtn" aria-label="단독 칸 줄이기">−</button><b class="sxctl-v" id="sxCount">0칸</b><button type="button" class="sxstep sxplus" id="sxAddBtn" aria-label="단독 칸 늘리기">＋</button></span>
-      <button type="button" class="sxaddbtn seaddbtn" id="seAddBtn">＋ ✂ 분리 종료</button>
+      <div class="sxcol sxcolL">
+        <span class="sxctl rowctl" data-ctl="rows"><span class="sxctl-l">배차 줄</span><button type="button" class="sxstep" id="rowSubBtn" aria-label="배차 줄 줄이기">−</button><b class="sxctl-v" id="rowCount">0줄</b><button type="button" class="sxstep sxplus" id="rowAddBtn" aria-label="배차 줄 늘리기">＋</button></span>
+        <span class="sxctl" data-ctl="sx"><span class="sxctl-l">단독 칸</span><button type="button" class="sxstep" id="sxSubBtn" aria-label="단독 칸 줄이기">−</button><b class="sxctl-v" id="sxCount">0칸</b><button type="button" class="sxstep sxplus" id="sxAddBtn" aria-label="단독 칸 늘리기">＋</button></span>
+      </div>
+      <div class="sxcol sxcolR">
+        <button type="button" class="sxaddbtn earlybtn" id="earlyLeaveBtn" aria-label="조기퇴근 배차 — 3번 자리를 21시 순번대로 배정" title="지금 보는 배차 줄의 3번 자리를 이 날 21시 순번 순서대로 배정">⏰ 조기퇴근 배차</button>
+        <button type="button" class="sxaddbtn seaddbtn" id="seAddBtn">＋ ✂ 분리 종료</button>
+      </div>
       <span class="sxbadge" id="slotBadge">장비 0/10대 (배차 0줄 + 단독 0칸)</span>
     </div>
   </section>
@@ -1764,6 +1776,7 @@
             <li><b>발송 저장본(보기 전용)에서 편집으로</b> — 배차표 옆 시점 알약이 <code>14:00 전반</code>처럼 발송 저장본을 보여 줄 때는 읽기 전용이에요(안내 박스 없이 깔끔하게). 반장 화면에서는 <b>이름·호기·야드카·배지 메뉴 [✏️ 편집]·🔄 배차 바꿈·⚙️ 설정</b>을 누르면 <b>실시간 편집 화면으로 바로 전환</b>되어 그 자리에서 수정할 수 있어요. 반원 화면에서는 배지 메뉴의 <b>[🕒 실시간 보기]</b>로 실시간 화면을 봅니다.</li>
             <li><b>✂ 분리 종료 구분선(배차 줄·단독 칸 사이 어느 위치에나)</b> — 편집 화면 배차표 아래 <b>[＋ ✂ 분리 종료]</b>를 누르면 맨 마지막 칸 아래에 <b>✂ HH:MM 종료</b> 구분선이 끼워지고 시각 시트가 열려요. 구분선을 누르면 시각(30분 칩·직접 입력)과 <b>번호 메모</b>(예: 10~13번 퇴근)를 바꿀 수 있고, 구분선을 <b>길게 눌러(약 0.3초)나 ⠿ 손잡이를 잡고</b> 배차 줄 사이 · 배차 줄과 단독 칸 사이 · 단독 칸 사이 · 맨 위(첫 줄 앞) · 맨 아래 어디든 자유롭게 끌어다 놓으면 그 자리에 바로 저장돼요(마우스·터치 모두). <b>14~16</b> 처럼 번호만 적은 메모는 그 구분선 <b>아래쪽 배차 줄·단독 칸 인원</b>에 맞춰 자동으로 다시 계산돼요. <b>✕</b>로 빼고, 조원 화면에도 <b>✂ 06:30 종료</b> 처럼 그대로 보여요(예: 12/22 야·후 — 3줄 아래 ✂ 06:30 종료 · 단독 4칸 아래 ✂ 03:00 종료). 전반(주·야·전)과 후반(야·후) 구분선은 따로 저장돼요.</li>
             <li><b>배차 줄 · 단독 칸 자유 조절(주간 12대 · 야간 10대)</b> — 편집 화면 배차표 아래 <b>배차 줄 −/＋ · 단독 칸 −/＋</b>로 배차 줄(2장비)과 단독 칸(1장비) 개수를 각각 따로 늘리고 줄일 수 있어요. 최소 제한은 없어서 <b>단독 1칸만</b>(0줄+1단독) · <b>배차 1줄만</b>(1줄+0단독) · <b>2줄+2단독</b> · <b>3줄+4단독</b> 등 어떤 조합도 되고, 상한은 <b>주간 12대 · 야간 10대</b>(배차줄×2 + 단독칸 ≤ 상한)뿐이에요 — <b>장비 10/10대 (배차 3줄 + 단독 4칸)</b> 배지가 표시되고 상한에 닿으면 ＋가 잠겨요. 단독 칸은 빈 칸을 눌러 전 반원 22명 중에서 넣고 이름 오른쪽 <b>메모</b>를 쓰며, 빈 칸은 <b>✕</b>로 빼요. <b>야간 후반(야·후) 단독 칸은 전반과 따로</b> 저장·표시되고(전반 sx·호기 sx_1a… · 후반 sx2·호기 s2x_1a…), 단독 칸 왼쪽 <b>호기</b> 버튼도 일반 줄처럼 눌러 장비 번호를 넣을 수 있어요. 빈 배차 줄·추가한 단독 칸·21시 퇴근 줄의 빈 자리까지 <b>모든 자리</b>를 길게 눌러 다른 자리 위에 끌어다 놓으면 즉시 맞바뀌거나 이동해요. 추가한 단독 칸에 들어 있는 사람은 그날 <b>출근 인원</b>(상단 <b>출근 N명</b> · 야·후 <b>전반과 동일 · N명 그대로</b> · 근거 줄)에도 함께 세어요(이미 조 줄에 있는 번호는 한 번만). 일요일 구간 자동 편성·1인 1장비 단독 배차·후반 배차 없는 날은 배차 줄 ＋가 잠겨요.</li>
+            <li><b>⏰ 조기퇴근 배차(3번 자리를 21시 순번대로)</b> — ✏️ 수정 화면 배차표 아래 오른쪽 위 <b>[⏰ 조기퇴근 배차]</b> 버튼을 누르면 지금 보고 있는 페이지의 배차 줄에서 <b>3번 자리(왼쪽 아래)</b>를 그날 <b>21시 순번 시작 번호부터 1→17 순환 순서</b>로 다시 채워요. 그날 배차 줄에 선 사람(연차·휴무·21시 퇴근 칸에 빠진 사람 제외)만 순서대로 뽑아 위 줄부터 3번 자리에 들어가고, 원래 3번 자리에 있던 사람은 새로 뽑힌 사람이 있던 자리(1·2번 자리)와 <b>자리 맞교환</b>돼서 출근 인원이 겹치거나 빠지는 사람 없이 그대로 남아요. 배차 줄 수보다 뽑을 순번이 많으면 위 줄부터 그 줄 수만큼만 채우고, 배차 줄이 없으면 안내만 띄워요. 후반(야·후) 페이지에서는 후반 배차 줄의 3번 자리를 같은 순번 순서로 정해요. 전날 같은 자리였던 사람도 건너뛰지 않고 순번 그대로 넣으며 그 자리에는 빨간 <b>어제와 같음</b> 배지가 그대로 보여요.</li>
             <li>고친 배차는 <b>그날 실제 배차</b>로 날짜별로 저장됩니다. 반장이 고친 내역은 반장이 이미 알고 있고 <b>화면에 따로 표시하지 않습니다</b>. <b>다음 날 순환·연간 카운터</b>도 이 고친 배차에서 이어집니다.</li>
             <li><b>이 날 배차 초기화(자동)</b>을 누르면 자동 편성으로 돌아갑니다.</li>
             <li>서버에 저장되므로 다른 반원이 같은 주소로 열면 고친 배차를 같이 봅니다(고친 날에는 <b>반장 수정</b> 표시가 붙습니다).</li>
@@ -6012,6 +6025,63 @@ function requestEarlyCount(iso,N){
   if(LEAD.on){ applyEarlyCount(iso,N); return; }
   openPinSheet(function(){ applyEarlyCount(iso,N); });
 }
+
+/* ================= ⏰ 조기퇴근 배차 — 3번 자리(왼쪽 아래, b)를 21시 순번대로 (2026-12-24) =================
+ * ✏️ 수정 ON 에서 #sxBar 오른쪽 위 [⏰ 조기퇴근 배차]를 누르면, 지금 보고 있는 페이지의 배차 줄
+ * (전반 t · 후반 t2 · 주간 등)에서 그날 21시 순번 시작 번호부터 1→17 순환으로 배차 줄에 선 인원
+ * (연차·휴무·21시 퇴근 칸 인원은 이미 줄에 없음 · rows 풀)을 순서대로 뽑아 위 줄부터 3번 자리(b)에 넣는다.
+ *  · 3번 자리에서 밀려난 사람은 새로 뽑힌 사람이 있던 자리(1·2번 자리 등)와 자리 맞교환(swap) —
+ *    출근 인원 중복 0 · 증발 0 (빈칸은 있던 자리로 그대로 옮겨 간다).
+ *  · 어제 같은 자리(b)였던 사람도 건너뛰지 않는다 — 반장이 누른 21시 순번 순서 그대로 배정하고,
+ *    기존 ✏️ 수정 화면의 빨간 '어제와 같음' 배지는 그대로 표시된다.
+ *  · 저장은 일반 수동 편집과 같은 saveBoard(→ /api/board) · 배차 줄이 0줄이면 안내 토스트만 띄우고 끝낸다. */
+function earlySeatStartOf(iso){
+  var cd=CYCLE.days[iso]||{};
+  if(cd.earlyStart!==undefined && cd.earlyStart!==null) return wrapN(cd.earlyStart,OFF_POOL);   /* 그날 21시 순번 시작 번호 */
+  var al=anchLastVal("night",iso);              /* 🔢 순번 수정 — 그 날부터 이어지는 21시 순번 */
+  if(al && al.n) return wrapN(al.n,OFF_POOL);
+  return wrapN(CYCLE.earlyP||1,OFF_POOL);
+}
+function earlySeatOrder(pool,start){            /* 출근 풀(pool)을 start 부터 1→17 순환 순서로 */
+  var out=[],q=wrapN(start||1,OFF_POOL),g=0;
+  while(out.length<pool.length && g++<OFF_POOL*3){
+    if(pool.indexOf(q)>=0 && out.indexOf(q)<0) out.push(q);
+    q=wrapN(q+1,OFF_POOL);
+  }
+  return out;
+}
+function applyEarlyLeaveSeats(iso){
+  if(!(LEAD.on && EDIT.on) || FROZEN || CUR_LOCKED){ toast("반장 ✏️ 수정 화면에서만 조기퇴근 배차를 누를 수 있어요"); return null; }
+  iso=iso||view();
+  var c=compute(iso), pg=viewPage(iso), on2=(pg==="n2");
+  if(c.sun){ toast("일요일 구간 배차는 3번 자리 순번 배정을 할 수 없어요"); return null; }
+  if(on2 && !(c.seg2 && c.seg2.need>0)){ toast("후반 배차가 없어 3번 자리를 배정할 수 없어요"); return null; }
+  if(on2 && c.seg2 && c.seg2.solo){ toast("1인 1장비 단독 배차는 3번 자리를 배정하지 않아요"); return null; }
+  var s=on2?s2BaseSnap(iso):snapOf(c);
+  var src=on2?(Array.isArray(s.t2)?s.t2:[]):(Array.isArray(s.t)?s.t:[]);
+  var rows=src.map(function(r){ return Array.isArray(r)?[r[0]===undefined?null:r[0],r[1]===undefined?null:r[1],r[2]===undefined?null:r[2]]:[null,null,null]; });
+  if(!rows.length){ toast("배차 줄이 없어 3번 자리를 배정할 수 없어요"); return null; }
+  var pool=[];
+  rows.forEach(function(r){ r.forEach(function(v){ if(v!==null&&v!==undefined&&pool.indexOf(v)<0) pool.push(v); }); });
+  if(!pool.length){ toast("배차 줄에 선 조원이 없어 3번 자리를 배정할 수 없어요"); return null; }
+  var start=earlySeatStartOf(iso);
+  var want=earlySeatOrder(pool,start).slice(0,rows.length);
+  var before=JSON.stringify(rows);
+  want.forEach(function(no,i){
+    if(rows[i][1]===no) return;
+    var at=null;
+    for(var r=0;r<rows.length && !at;r++) for(var k=0;k<3;k++) if(rows[r][k]===no) at={r:r,k:k};
+    if(!at) return;                             /* 풀에 있으니 항상 찾히지만 안전 가드 */
+    var cur=rows[i][1];
+    rows[i][1]=no;                              /* 3번 자리(왼쪽 아래, b) */
+    rows[at.r][at.k]=(cur===undefined?null:cur);   /* 밀려난 사람은 새로 뽑힌 사람이 있던 자리로 맞교환 */
+  });
+  if(JSON.stringify(rows)===before){ toast("3번 자리가 이미 21시 순번대로예요"); return {changed:false,start:start,want:want,rows:rows}; }
+  if(on2){ s.t2=rows; s.n2="chg"; } else { s.t=rows; }
+  var msg="3번 자리 21시 순번("+want.join("→")+")으로 배정했어요";
+  saveBoard(iso,s,msg);
+  return {changed:true,start:start,want:want,rows:rows};
+}
 function assignNightDay(iso,dd,forceEarly){
   /* 추가 단독 칸(board[iso].sx)에 이미 선 번호는 조 줄(t)·21시 퇴근(x) 자동 배정에서 뺀다 — 중복 배차 방지 */
   var present=dropSxFromPresent(iso,(dd.present||[]).slice().sort(function(a,b){ return a-b; }));
@@ -6924,7 +6994,7 @@ var el={};
  "pushBanner","pushBannerGo","pushBannerX","pushCard","pushCnt","pushState","pushToggle","pushNote",
  "pushLeadBox","pushSendBtn","pushSheet","pushSheetSub","pushTitleIn","pushBodyIn","pushTargetBox","pushSheetNote","pushSendGo","pushSheetClose","lockBtn",
  "pushNoWarn","pushNoPick","pushErr",
- "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","seSheet","seTitle","seSub","seChips","seStartSc","seEndSc","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
+ "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","earlyLeaveBtn","seSheet","seTitle","seSub","seChips","seStartSc","seEndSc","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
  "leadModeRow","previewModeRow","leadSetCard","earlySetCard","earlyBox","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn",
  "editModeBtn",
  "leadTabBtn","pinWho","pinNoBody","pwSheet","pwTitle","pwSub","pwNew","pwNew2","pwLater","pwSave",
@@ -12880,6 +12950,7 @@ if(el.rowAddBtn) el.rowAddBtn.addEventListener("click",function(){ addTeamRow(vi
 if(el.rowSubBtn) el.rowSubBtn.addEventListener("click",function(){ subTeamRow(view()); });
 if(el.sxSubBtn) el.sxSubBtn.addEventListener("click",function(){ subSxSlot(view()); });
 if(el.seAddBtn) el.seAddBtn.addEventListener("click",function(){ seAdd(view()); });
+if(el.earlyLeaveBtn) el.earlyLeaveBtn.addEventListener("click",function(){ applyEarlyLeaveSeats(view()); });
 if(el.seChips) el.seChips.addEventListener("click",function(ev){
   var b=ev.target.closest?ev.target.closest("[data-setime]"):null;
   if(!b || !SEEDIT) return;
@@ -14071,6 +14142,8 @@ window.DP={
   earlySet:function(iso,v){ if(!L.early) L.early={}; if(v===null||v==="") delete L.early[iso]; else L.early[iso]=wrapN(Math.round(+v),OFF_POOL); CYCLE.sig=null; saveLocal(); return earlyManualOf(iso); },
   earlyCand:function(iso){ var i=iso||view(); compute(i); return {start:earlyStartOf(i), present:earlyPresentOf(i)}; },
   earlyCountSet:function(iso,n){ applyEarlyCount(iso,n); var c=compute(iso); return {x:(c.extra||[]).slice(), working:c.working.length, teams:c.teams.map(function(t){ return [t.a,t.b,t.gt]; })}; },
+  earlyLeaveAssign:function(iso){ return applyEarlyLeaveSeats(iso||view()); },
+  earlySeatStart:function(iso){ iso=iso||view(); compute(iso); return earlySeatStartOf(iso); },
   editToggle:function(on){ if(typeof on==="boolean"){ EDIT.on=on; render(); } return EDIT.on; },
   /* 검수용: ⚠️ 전날 실제 배차와 같은 자리(1·2·3번) 예외 — 자동 편성 원안 기준 */
   sameSeatExn:function(iso){ var c=compute(iso||view()); return (c.sameSeatExn||[]).map(function(x){ return Object.assign({},x); }); },
