@@ -5115,7 +5115,8 @@ def check_ui_1223c(chk, browser, port):
         return {k:b.getAttribute('data-wopen'), w:rb.w, h:rb.h, lab:T(l), val:T(v),
           clipped:(lr.t<rb.t-0.5||vr.b>rb.b+0.5||vr.r>rb.r+0.5||vr.l<rb.l-0.5||lr.b>vr.t+0.5), fs:parseFloat(cs.fontSize), vh:vr.h};
       });
-      return {edit:DP.state().edit, hidden:box.hidden, wheelon:head.classList.contains('wheelon'), btns,
+      const allBtns=Array.from(box.querySelectorAll('.wbtn, .wbtnx')).map(b=>{const rb=r(b); return {k:b.getAttribute('data-wopen')||'hoqi', w:rb.w, h:rb.h, l:rb.l, r:rb.r, t:rb.t, b:rb.b, lab:T(b.querySelector('.wl')), val:T(b.querySelector('.wv'))};});
+      return {edit:DP.state().edit, hidden:box.hidden, wheelon:head.classList.contains('wheelon'), btns, allBtns,
         headTxt:T(head), sub:T(sub), subR:r(sub), boxR:r(box), headR:r(head), ebR:r(eb),
         headScroll:[head.scrollWidth,head.clientWidth], bodyScroll:[document.body.scrollWidth, window.innerWidth],
         oldBars:{quick:!!document.getElementById('editQuickBar'), early:!!document.getElementById('earlyBar')},
@@ -5131,11 +5132,17 @@ def check_ui_1223c(chk, browser, port):
     chk.add(w0["oldBars"]["quick"] is False and w0["oldBars"]["early"] is False and w0["teamsSockets"] == {"chips": 0, "e1": 0, "ecnt": 0, "qg": 0}, G,
             "가로 3줄(갱수 버튼 바 · 21시 바 · 종료 칩) 제거 — #editQuickBar·#earlyBar 없음 · 녹색 바에 종료 칩 없음", str(w0["teamsSockets"]) + str(w0["oldBars"]))
     bx, hd, eb = w0["boxR"], w0["headR"], w0["ebR"]
-    same_line = abs((eb["t"] + eb["b"]) / 2 - (bx["t"] + bx["b"]) / 2) <= 8
+    # 2026-12-24: [호기 배차]가 [갱수] 왼쪽에 붙어 4칸이 되며, 390px에서는 휠 줄이 제목 줄([배차표][전반][✏️ 수정]) 아래
+    #                 전체 폭 한 줄로 내려간다(사용자 캡처와 같은 모양). 4칸 모두 한 줄 · 폭 44px↑ · 겹침/넘침 0
+    ab = w0["allBtns"]
+    same_row4 = len(ab) == 4 and max(b["t"] for b in ab) - min(b["t"] for b in ab) <= 1 and all(b["l"] >= ab[i - 1]["r"] + 2 for i, b in enumerate(ab) if i)
+    row_below = bx["t"] >= eb["b"] - 0.5 and bx["l"] <= hd["l"] + 0.5 and bx["r"] >= hd["r"] - 0.5 and bx["b"] <= w0["subR"]["t"] + 1
     chk.add(w0["headScroll"][0] <= w0["headScroll"][1] + 1 and w0["bodyScroll"][0] <= w0["bodyScroll"][1] + 1
-            and bx["l"] >= eb["r"] - 0.5 and bx["r"] <= hd["r"] + 0.5 and same_line
-            and all(b["w"] >= 44 for b in w0["btns"]), G,
-            "390px 한 줄 배치 — [✏️ 수정] 오른쪽에 버튼 3개 · 겹침/가로 넘침 없음 · 버튼마다 폭 44px 이상", f"head {w0['headScroll']} body {w0['bodyScroll']} ebR={eb['r']:.1f} boxL={bx['l']:.1f} boxR={bx['r']:.1f} hdR={hd['r']:.1f} same={same_line} widths={[round(b['w'],1) for b in w0['btns']]}")
+            and row_below and same_row4 and all(b["w"] >= 44 and b["h"] >= 40 for b in ab)
+            and [b["k"] for b in ab] == ["hoqi", "gang", "early", "end"] and [b["lab"] for b in ab] == ["호기", "갱수", "21시", "종료"]
+            and all(b["l"] >= hd["l"] - 0.5 and b["r"] <= hd["r"] + 0.5 for b in ab), G,
+            "390px 4칸 한 줄 — 제목 줄([배차표][전반][✏️ 수정]) 아래 전체 폭으로 [호기 배차][갱수][21시][종료] · 겹침/가로 넘침 없음 · 버튼마다 폭 44px↑",
+            f"head {w0['headScroll']} body {w0['bodyScroll']} ebR={eb['r']:.1f} box=({bx['l']:.1f},{bx['t']:.1f})-({bx['r']:.1f},{bx['b']:.1f}) subT={w0['subR']['t']:.1f} all={[(b['k'], round(b['w'],1), round(b['t'],1)) for b in ab]}")
     chk.add(w0["subR"]["t"] >= bx["b"] - 1 and w0["sub"].startswith("출근 "), G,
             "출근 인원 요약(출근 N명 · 🕘 21시 N명 · 빈 자리)은 헤더 바로 아래 얇은 한 줄 — 버튼과 겹치지 않음", f"sub={w0['sub']!r} subTop={w0['subR']['t']:.1f} boxBottom={bx['b']:.1f}")
     chk.add(w0["editTagHidden"] is True, G, "✏️ 수정 중에는 '반장 수정' 태그를 겹쳐 두지 않음(헤더 폭 확보)", f"editTagHidden={w0['editTagHidden']}")
@@ -5336,7 +5343,7 @@ def check_ui_1223d(chk, browser, port):
         working:c.working.slice(), wl:c.working.length, sub:T(document.getElementById('teamSub')),
         memoOff:T(document.getElementById('memoOff')), memoAnn:T(document.getElementById('memoAnnual')),
         seg1:T(document.querySelector('#teams .seg1head')), seg2:!!document.querySelector('#teams .seg2head'),
-        hdr:T(document.getElementById('wheelBox')), g:b.g, ec:b.ec===undefined?null:b.ec};}""")
+        hdr:Array.from(document.getElementById('wheelBox').querySelectorAll('.wbtn')).map(b=>T(b)).join(' '), g:b.g, ec:b.ec===undefined?null:b.ec};}""")
     all17 = sorted(list(r1["ac"]) + list(r1["off"]) + list(r1["working"]))
     chk.add(r1["ac"] == [1, 3, 13] and r1["off"] == [6, 7, 8] and r1["ov"] == [6, 7, 8] and r1["memoOff"] == "6 윤교태 7 이용호 8 최동경", G,
             "12/23 연차 [1·3·13] · 휴무 순번 [6 윤교태 · 7 이용호 · 8 최동경] 3명 (구 저장본 t의 7·8을 순번 휴무로 되돌림)", f"off={r1['off']} ov={r1['ov']} memoOff={r1['memoOff']}")
@@ -5360,7 +5367,7 @@ def check_ui_1223d(chk, browser, port):
           const flat=c.teams.flatMap(t=>[t.a,t.b,t.gt]).filter(v=>v!==null);
           return {ann:c.annual.slice(), off:c.off.slice(), rows:c.teams.length, flat:flat.length, ex:c.extra.slice(), wk:c.working.slice(),
             sub:T(document.getElementById('teamSub')), memoOff:T(document.getElementById('memoOff')),
-            hdr:T(document.getElementById('wheelBox')), g:b.g, ec:(b&&b.ec!==undefined)?b.ec:null,
+            hdr:Array.from(document.getElementById('wheelBox').querySelectorAll('.wbtn')).map(b=>T(b)).join(' '), g:b.g, ec:(b&&b.ec!==undefined)?b.ec:null,
             all17:sorted:0};}""".replace("all17:sorted:0", "total:c.annual.length+c.off.length+c.working.length, uniq:[...new Set([...c.annual,...c.off,...flat,...c.extra])].length"))
         sorted_all = d["total"] == 17 and d["uniq"] == 17 and _rot_seq_ok(d["off"], d["ann"])
         return d, sorted_all
@@ -7943,7 +7950,10 @@ def check_ui_1224b(chk, browser, port):
       document.getElementById('earlyLeaveBtn').click();
       const toast=(document.getElementById('toast').textContent||'');
       const c=DP.compute('2026-12-24'); const rec=DP.board('2026-12-24')||{};
-      return {before, start, after:c.teams.map(t=>[t.a,t.b,t.gt]), toast, recT:rec.t||null, recG:rec.g||null, recN2:rec.n2||null, recT2:rec.t2||null, edited:c.edited};}""")
+      const ycard=(document.getElementById('yardList').innerText||'').replace(/\\s+/g,' ').trim();
+      const yrec=(DP.state().L.yard['2026-12-24']||[]).map(x=>[x.s,(x.w||[]).join(',')]);
+      const lastNo=c.teams.map(t=>t.b).filter(v=>v!==null&&v!==undefined).slice(-1)[0];
+      return {before, start, after:c.teams.map(t=>[t.a,t.b,t.gt]), toast, recT:rec.t||null, recG:rec.g||null, recN2:rec.n2||null, recT2:rec.t2||null, edited:c.edited, ycard, yrec, name_last:DP.name(lastNo)};}""")
     pool = sorted(set(v for r in r0["before"] for v in r if v is not None))
     want = want_order(pool, r0["start"])[:len(r0["before"])]
     b_after = [r[1] for r in r0["after"]]
@@ -7954,8 +7964,11 @@ def check_ui_1224b(chk, browser, port):
             G, "출근 14명 중복 0명 · 증발 0명(줄 안 인원 집합 그대로) · 빈칸 1개 그대로", f"before={r0['before']} after={r0['after']}")
     chk.add(r0["recT"] == r0["after"] and r0["recG"] == "n4-3" and r0["recN2"] == "chg" and r0["recT2"] == D24["t2"] and r0["edited"],
             G, "일반 수동 편집과 같은 저장 흐름 — board.t 저장 · g 'n4-3' · n2 'chg' · t2 그대로 · 반장 수정 표시", str({k: r0[k] for k in ("recG", "recN2", "edited")}))
-    chk.add(r0["toast"] == "3번 자리 21시 순번(" + "→".join(str(x) for x in want) + ")으로 배정했어요", G,
-            "클릭 직후 토스트 — '3번 자리 21시 순번(" + "→".join(str(x) for x in want) + ")으로 배정했어요'", r0["toast"])
+    chk.add(r0["toast"] == "3번 자리 21시 순번(" + "→".join(str(x) for x in want) + ")으로 배정했어요 · 24시 야드카 맨 마지막 순번 " + str(want[-1]) + " " + r0["name_last"] + "로 지정", G,
+            "클릭 직후 토스트 — '3번 자리 21시 순번(" + "→".join(str(x) for x in want) + ")으로 배정했어요 · 24시 야드카 맨 마지막 순번 " + str(want[-1]) + " …로 지정'", r0["toast"])
+    chk.add(any(s == "24" and w == str(want[-1]) for s, w in r0["yrec"]) and len([1 for s, w in r0["yrec"] if w]) == 3 and "24시" in r0["ycard"], G,
+            f"조기 배차할 때 야드카는 맨 마지막 번 — 24시 야드카 = 마지막 줄 3번 자리 {want[-1]} · 19·01시 야드카 그대로 · 카드 '24시'",
+            f"yrec={r0['yrec']} card={r0['ycard'][:120]}")
     s.page.wait_for_timeout(500)
     d0 = s.page.evaluate(r"""()=>{
       const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
@@ -8083,6 +8096,451 @@ def check_ui_1224b(chk, browser, port):
     chk.add(su0["sun"] and su0["toast"] == "일요일 구간 배차는 3번 자리 순번 배정을 할 수 없어요" and su0["same"], G3,
             "주간조 일요일 — 구간 자동 편성은 '일요일 구간 배차는 3번 자리 순번 배정을 할 수 없어요' 안내만 · board 그대로", str(su0))
     chk.add(not [e for e in s.errs if "405" not in e], G3, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+
+def check_ui_1224c(chk, browser, port):
+    """㊿-4 (2026-12-24 오후 요청 5가지) ① [반장]/[← 메인] 버튼 확대(390·412·360px 날짜·부제 잘림 0)
+    ② 야드카 23시 → 24시 (야간 평일·야간 주 공휴일·토요일 전반 끝 타임 · 옛 23시 저장본은 24시로 읽기 · 일요일 23시는 그대로)
+    ③ ⏰ 조기퇴근 배차할 때 야드카(24시·주간 11시)는 맨 마지막 번(마지막 줄 3번 자리 = 맨 마지막 순번)으로 지정
+    ④ 야드카 수정 → 수정된 사람 카운터 +1 · 이전 사람 미증가(자동값 double count 0) · 오늘 배차를 반장이 저장한 날은 기본 카운터에 오늘 포함
+    ⑤ 🚜 [호기 배차] 버튼([갱수] 왼쪽 · 휠 줄 4칸) → 1호~14호 큰 글씨 바텀시트 · 누른 순서대로 위→아래 장비 칸에 지정 · 순번 배지 · 해제 시 당김 · 초기화/닫기/적용(POST /api/host)"""
+    D24 = {"g": "n4-3", "n2": "chg", "t2": [[6, 1, 16], [2, 5, 8], [17, 4, 3], [14, 7, 15]],
+           "at": "2026-12-23T21:37:12.031Z", "by": "반장"}
+
+    def want_order(pool, start):
+        out, q = [], ((start - 1) % 17) + 1
+        for _ in range(17 * 3):
+            if len(out) >= len(pool):
+                break
+            if q in pool and q not in out:
+                out.append(q)
+            q = ((q) % 17) + 1
+        return out
+
+    # ================= ① [반장] / [← 메인] 버튼 확대 =================
+    G = "㊿-4 ① [반장]·[← 메인] 버튼 확대 — 390·412·360px 날짜·부제·오늘 칩 잘림 0"
+    scenario_state(None)
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    for state in ("lead", "member"):
+        if state == "member":
+            # [← 메인] 탭을 눌러 반원(메인) 화면으로 — 버튼 글자가 '반장'으로 바뀐다
+            s.page.evaluate("()=>document.getElementById('leadTabBtn').click()")
+            s.page.wait_for_timeout(400)
+        for iso in ("2026-12-24", "2026-12-23"):
+            s.page.evaluate("(i)=>{DP.setView(i); DP.setPage(null);}", iso)
+            s.page.wait_for_timeout(300)
+            for w in (390, 412, 360):
+                s.page.set_viewport_size({"width": w, "height": 900})
+                s.page.wait_for_timeout(260)
+                g = s.page.evaluate(r"""()=>{
+                  const R=(e)=>{const b=e.getBoundingClientRect(); return {l:+b.left.toFixed(1),r:+b.right.toFixed(1),t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)};};
+                  const lt=document.getElementById('leadTabBtn'), dt=document.querySelector('.dt'), dw=document.querySelector('.dtwrap'),
+                        hd=document.getElementById('hdrDate'), hs=document.getElementById('hdrSub'), dm=document.querySelector('.dt-main'), tb=document.getElementById('todayBtn'), dsub=document.querySelector('.dt-sub');
+                  return {ltVis:!!(lt&&lt.getClientRects().length), lt:R(lt), ltTxt:lt.textContent, ltFs:parseFloat(getComputedStyle(lt).fontSize),
+                    ltSW:[lt.scrollWidth,lt.clientWidth,lt.scrollHeight,lt.clientHeight], dt:R(dt), dw:R(dw), hd:R(hd), hs:R(hs), tb:R(tb),
+                    hsClip:hs.scrollWidth>hs.clientWidth+0.5, dmClip:dm.scrollWidth>dm.clientWidth+0.5, dtClip:dt.scrollWidth>dt.clientWidth+0.5,
+                    dsubW:[dsub.scrollWidth,dsub.clientWidth], topbarH:+document.getElementById('topbar').getBoundingClientRect().height.toFixed(1),
+                    todayChip:(tb.offsetParent!==null), subTxt:hs.textContent, dateTxt:hd.textContent};}""")
+                tag = f"{'반장 화면(← 메인)' if state=='lead' else '메인 화면(반장)'} {iso[-5:]} {w}px"
+                chk.add(g["ltVis"] and (g["ltTxt"] == ("← 메인" if state == "lead" else "반장")) and g["lt"]["h"] >= (40 if w >= 390 else 38)
+                        and g["ltFs"] >= (15 if w >= 390 else 13) and g["lt"]["w"] >= ((60 if state == "lead" else 46) if w >= 390 else (54 if state == "lead" else 42))
+                        and g["ltSW"][0] <= g["ltSW"][1] + 1 and g["ltSW"][2] <= g["ltSW"][3] + 1,
+                        G, f"{tag} — 버튼 보임·글자 '{'← 메인' if state=='lead' else '반장'}'·높이 {g['lt']['h']}px·글씨 {g['ltFs']}px·잘림 0",
+                        str({k: g[k] for k in ("lt", "ltFs", "ltSW")}))
+                chk.add((not g["hsClip"]) and (not g["dmClip"]) and (not g["dtClip"]) and g["topbarH"] <= 80
+                        and g["hs"]["r"] <= g["dw"]["r"] + 0.5 and g["hd"]["r"] <= g["dw"]["r"] + 0.5 and g["dsubW"][0] <= g["dsubW"][1] + 1
+                        and g["subTxt"] == "2026년 · 야간 근무 주" and ("12월 24일 (목)" if iso.endswith("24") else "12월 23일 (수)") in g["dateTxt"]
+                        and (g["todayChip"] if iso.endswith("23") else not g["todayChip"]),
+                        G, f"{tag} — 날짜·'2026년 · 야간 근무 주'{' [오늘]' if iso.endswith('23') else ''} 잘림 0 · 헤더 높이 {g['topbarH']}px",
+                        f"hsClip={g['hsClip']} dmClip={g['dmClip']} dtClip={g['dtClip']} hs={g['hs']} dw={g['dw']} tb={g['tb']} topbarH={g['topbarH']}")
+    s.close()
+
+    # ================= ② 야드카 23시 → 24시 =================
+    G = "㊿-4 ② 야드카 23시 → 24시 / 12-24 야간 전반(평일) 자동 슬롯·라벨·후보"
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n1")
+    y0 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const auto=DP.yardAuto('2026-12-24')||{};
+      return {ns:DP.nightSlots('2026-12-24'), autoKeys:Object.keys(auto).sort(), auto,
+        slots:[...document.querySelectorAll('#yardList .yslot')].map(e=>[e.getAttribute('data-s'),T(e)]),
+        card:T(document.getElementById('yardList')), body:(document.getElementById('teams').innerText||'')};}""")
+    chk.add("24" in y0["ns"] and "23" not in y0["ns"] and "24" in y0["autoKeys"] and "23" not in y0["autoKeys"],
+            G, "12/24 야간 전반 자동 야드카 슬롯 = 19 · 24 · 01 (23시 슬롯 없음)", f"ns={y0['ns']} auto={y0['autoKeys']}")
+    chk.add([x[0] for x in y0["slots"]] == ["19", "24"] and "24시" in y0["card"] and "23시" not in y0["card"] and "23시" not in y0["body"],
+            G, "화면 야드카 카드 — 19시 · 24시 두 칸 · '23시' 글자 없음", f"slots={y0['slots']} card={y0['card'][:90]}")
+    # 24시 수정 시트 제목 · 후보
+    pk24 = s.page.evaluate(r"""()=>{
+      const b=document.querySelector('#yardList .yslot[data-s="24"] .yeditbtn'); if(b) b.click();
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const o={open:!document.getElementById('yardSheet').hidden, title:T(document.getElementById('yardTitle')), sub:T(document.getElementById('yardSub')),
+        cands:[...document.querySelectorAll('#yardBody .slotsec')].map(e=>T(e))};
+      const c=document.getElementById('yardClose'); if(c) c.click();
+      return o;}""")
+    chk.add(pk24["open"] and pk24["title"] == "야드카 24시 담당자" and "3번 자리 · 셋째 타임 휴식" in pk24["sub"] and any("24시 · 3번 자리 · 셋째 타임 휴식" in x for x in pk24["cands"]),
+            G, "24시 수정 시트 — 제목 '야드카 24시 담당자' · 후보 = 3번 자리 · 셋째 타임 휴식", str(pk24)[:220])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 옛 23시 저장본(12/24 실서버와 같은 [19:5, 23:16, 01:8]) → 24시로 읽기 · 사람·카운터 그대로
+    G = "㊿-4 ② 야드카 23시 → 24시 / 옛 23시 저장본은 24시로 읽기(사람·카운터 유지) · 일요일 23시는 그대로"
+    def ymut24_23(y):
+        y["2026-12-24"] = {"y": [{"s": "19", "no": "", "w": [5], "who": ""}, {"s": "23", "no": "", "w": [16], "who": ""}, {"s": "01", "no": "", "w": [8], "who": ""}],
+                           "at": "2026-12-24T03:00:38.291Z", "by": "반장"}
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)), yard_mut=ymut24_23)
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n1")
+    y1 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const sp=DP.rangeSnap('2026-12-24','2026-12-24'); const c={}; for(let n=1;n<=22;n++) if(sp[n][0]) c[n]=sp[n][0];
+      return {slots:[...document.querySelectorAll('#yardList .yslot')].map(e=>[e.getAttribute('data-s'),T(e)]), card:T(document.getElementById('yardList')),
+        Ly:(DP.state().L.yard['2026-12-24']||[]).map(x=>[x.s,(x.w||[]).join(',')]), c, rg:DP.countRange()};}""")
+    chk.add([x[0] for x in y1["slots"]] == ["19", "24"] and "24시 16 김정호" in y1["card"] and "23시" not in y1["card"]
+            and y1["Ly"] == [["19", "5"], ["24", "16"], ["01", "8"]],
+            G, "옛 KV 23시 [16 김정호] → 화면·로컬 저장본 24시 16 김정호 (19·01시 그대로)", f"slots={y1['slots']} Ly={y1['Ly']}")
+    chk.add(y1["c"] == {"5": 1, "8": 1, "16": 1} and y1["rg"] == {"from": "2026-12-01", "to": "2026-12-24"},
+            G, "카운터 — 24시로 옮겨 읽어도 사람은 그대로 5·16·8 각 1회(누락·중복 0) · 오늘(12/24) 배차를 반장이 저장해 기본 기간에 오늘 포함",
+            f"c={y1['c']} rg={y1['rg']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+    # 주간조 일요일 12/20 — 저녁 19~24 구간 3번 자리 슬롯은 기존처럼 23시, 별도 24시 칸 유지
+    scenario_state(lambda b: b.pop("2026-12-20", None), yard_mut=lambda y: y.pop("2026-12-20", None))
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-20", "n1")
+    y2 = s.page.evaluate(r"""()=>{const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim(); return {ns:DP.nightSlots('2026-12-20'),
+      slots:[...document.querySelectorAll('#yardList .yslot')].map(e=>[e.getAttribute('data-s'),T(e)])};}""")
+    chk.add("23" in y2["ns"] and "24" not in y2["ns"] and [x[0] for x in y2["slots"]] == ["19", "23", "24"],
+            G, "주간조 일요일 12/20 — 저녁 구간 3번 자리 23시 · 별도 24시 칸은 그대로(일요일 규칙 유지)", str(y2)[:200])
+    s.close()
+
+    # ================= ③ 조기퇴근 배차 때 야드카는 맨 마지막 번 =================
+    G = "㊿-4 ③ 조기퇴근 배차 → 야드카 맨 마지막 번 / 12-21 전반(21시 8·9 · 4줄 · 저장본 없음)"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    e21 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const a0=DP.yardAuto('2026-12-21')||{}, b0=DP.compute('2026-12-21').teams.map(t=>[t.a,t.b,t.gt]), start=DP.earlySeatStart('2026-12-21');
+      document.getElementById('earlyLeaveBtn').click();
+      const c=DP.compute('2026-12-21'),
+        sp=DP.rangeSnap('2026-12-21','2026-12-21'), cc={}; for(let n=1;n<=22;n++) if(sp[n][0]) cc[n]=sp[n][0];
+      return {a0, b0, start, after:c.teams.map(t=>[t.a,t.b,t.gt]), toast:T(document.getElementById('toast')),
+        yrec:(DP.state().L.yard['2026-12-21']||[]).map(x=>[x.s,(x.w||[]).join(',')]), cc, card:T(document.getElementById('yardList'))};}""")
+    pool21 = sorted(set(v for r in e21["b0"] for v in r if v is not None))
+    want21 = want_order(pool21, e21["start"])[:len(e21["b0"])]
+    chk.add([r[1] for r in e21["after"]] == want21 and want21 == [10, 11, 12, 13], G,
+            "3번 자리 = 21시 순번 10→11→12→13 · 마지막 줄 3번 자리 = 13 박병래", f"b={[r[1] for r in e21['after']]} want={want21}")
+    chk.add(e21["yrec"] == [["19", "7"], ["21", "5"], ["24", "13"], ["01", "1"]],
+            G, "24시 야드카 = 맨 마지막 순번 13 박병래 · 19·21·01시 야드카는 새 배차 줄 기준 자동값(7·5·1) 그대로",
+            f"yrec={e21['yrec']} a0(바뀌기 전 자동)={e21['a0']}")
+    chk.add("24시 야드카 맨 마지막 순번 13 박병래로 지정" in e21["toast"] and "10→11→12→13" in e21["toast"] and "24시 13 박병래" in e21["card"],
+            G, "토스트 · 카드 — '24시 야드카 맨 마지막 순번 13 박병래로 지정' · 카드 '24시 13 박병래'", f"toast={e21['toast']} card={e21['card'][:100]}")
+    chk.add(e21["cc"].get("13") == 1 and e21["cc"].get("5") == 1 and e21["a0"]["24"] == [5],
+            G, "카운터 — 바뀐 24시 담당자 13 +1 · 자동값이던 이전 24시 후보 5는 21시 야드카 1회만(24시로 2회 세지 않음)",
+            f"cc={e21['cc']} auto24={e21['a0']['24']}")
+    again21 = s.page.evaluate(r"""()=>{const y0=JSON.stringify(DP.state().L.yard['2026-12-21']); document.getElementById('earlyLeaveBtn').click(); return {toast:(document.getElementById('toast').textContent||''), same:JSON.stringify(DP.state().L.yard['2026-12-21'])===y0};}""")
+    chk.add(again21["toast"] == "3번 자리가 이미 21시 순번대로예요" and again21["same"], G,
+            "한 번 더 누르면 '3번 자리가 이미 21시 순번대로예요' — 야드카·배차 그대로", str(again21))
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 이미 저장된 야드카(24시가 다른 사람)가 있으면 그 칸만 맨 마지막 번으로 바꾸고 나머지 칸은 보존
+    G = "㊿-4 ③ 조기퇴근 배차 → 야드카 맨 마지막 번 / 이미 저장된 24·19시 야드카가 있으면 24시 칸만 교체"
+    def ymut21(y):
+        y["2026-12-21"] = {"y": [{"s": "19", "no": "", "w": [7], "who": ""}, {"s": "21", "no": "", "w": [5], "who": ""}, {"s": "24", "no": "", "w": [2], "who": ""}, {"s": "01", "no": "", "w": [1], "who": ""}],
+                           "at": "2026-12-22T00:00:00Z", "by": "반장"}
+    scenario_state(None, yard_mut=ymut21)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-21", "n1")
+    e21b = s.page.evaluate(r"""()=>{document.getElementById('earlyLeaveBtn').click(); return {yrec:(DP.state().L.yard['2026-12-21']||[]).map(x=>[x.s,(x.w||[]).join(',')]), toast:(document.getElementById('toast').textContent||''),
+      sp:(()=>{const sp=DP.rangeSnap('2026-12-21','2026-12-21'); const cc={}; for(let n=1;n<=22;n++) if(sp[n][0]) cc[n]=sp[n][0]; return cc;})()};}""")
+    chk.add(dict(e21b["yrec"]) == {"19": "7", "21": "5", "24": "13", "01": "1"} and e21b["sp"] == {"7": 1, "5": 1, "13": 1, "1": 1},
+            G, "저장본 19:7 · 21:5 · 01:1 그대로 · 24시만 2 박병래? → 13 박병래로 교체 · 카운터 2는 빠지고 13 +1",
+            f"yrec={e21b['yrec']} sp={e21b['sp']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 주간 12/18(6줄) — 이 페이지 끝 타임 3번 자리 슬롯(11시) = 맨 마지막 순번
+    G = "㊿-4 ③ 조기퇴근 배차 → 야드카 맨 마지막 번 / 주간 12-18(6줄 → 11시 야드카) · 후반(n2)은 그대로"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-18", "day")
+    ed = s.page.evaluate(r"""()=>{const start=DP.earlySeatStart('2026-12-18'), b0=DP.compute('2026-12-18').teams.map(t=>[t.a,t.b,t.gt]), ns=DP.nightSlots('2026-12-18');
+      document.getElementById('earlyLeaveBtn').click();
+      return {start, b0, ns, after:DP.compute('2026-12-18').teams.map(t=>[t.a,t.b,t.gt]), yrec:(DP.state().L.yard['2026-12-18']||[]).map(x=>[x.s,(x.w||[]).join(',')]), toast:(document.getElementById('toast').textContent||'')};}""")
+    poold = sorted(set(v for r in ed["b0"] for v in r if v is not None))
+    wantd = want_order(poold, ed["start"])[:len(ed["b0"])]
+    chk.add([r[1] for r in ed["after"]] == wantd and "11" in ed["ns"] and dict(ed["yrec"]).get("11") == str(wantd[-1])
+            and ("11시 야드카 맨 마지막 순번 " + str(wantd[-1]) + " ") in ed["toast"], G,
+            f"주간 6줄 — 3번 자리 {wantd} · 11시 야드카 = 맨 마지막 순번 {wantd[-1]}", f"yrec={ed['yrec']} toast={ed['toast'][:120]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # n2에 후반 줄이 있는 12/24 — 후반 3번 자리만 바뀌고 전반 24시 야드카 그대로
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n2")
+    e24n2 = s.page.evaluate(r"""()=>{const y0=JSON.stringify(DP.state().L.yard['2026-12-24']||null), t1=JSON.stringify(DP.compute('2026-12-24').teams.map(t=>[t.a,t.b,t.gt]));
+      document.getElementById('earlyLeaveBtn').click();
+      return {sameY:JSON.stringify(DP.state().L.yard['2026-12-24']||null)===y0, sameT1:JSON.stringify(DP.compute('2026-12-24').teams.map(t=>[t.a,t.b,t.gt]))===t1, toast:(document.getElementById('toast').textContent||''),
+        t2:(DP.board('2026-12-24').t2||[]).map(r=>r[1])};}""")
+    chk.add(e24n2["sameY"] and e24n2["sameT1"] and "야드카" not in e24n2["toast"] and len(e24n2["t2"]) == 4, G,
+            "12/24 야·후(n2) 조기퇴근 배차 — 후반 4줄 3번 자리만 순번 배정 · 전반 t·야드카 그대로(후반엔 3번 자리 야드카 슬롯 없음)", str(e24n2)[:200])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ================= ④ 야드카 수정 → 수정된 사람 카운트 =================
+    G = "㊿-4 ④ 야드카 수정 → 수정된 사람 카운트 +1 · 이전 사람 미증가 / 12-24 실서버와 같은 저장본(19:5 · 24:16 · 01:8)"
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)), yard_mut=ymut24_23)
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n1")
+    c0 = s.page.evaluate(r"""()=>{const sp=DP.rangeSnap('2026-12-24','2026-12-24'); const c={}; for(let n=1;n<=22;n++) if(sp[n][0]) c[n]=sp[n][0]; return {c, auto:DP.yardAuto('2026-12-24'), rg:DP.countRange()};}""")
+    chk.add(c0["c"] == {"5": 1, "8": 1, "16": 1} and c0["rg"] == {"from": "2026-12-01", "to": "2026-12-24"}, G,
+            "수정 전 — 19시 5 · 24시 16 · 01시 8 각 1회 · 기본 기간 12/1~12/24(오늘 포함)",
+            f"c={c0['c']} auto={c0['auto']} rg={c0['rg']}")
+    # 19시 수정 시트 → 14 황병철 한 번 누르면 바로 교체(1명 칸)
+    c1 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const rg=DP.countRange();
+      const table=()=>{ document.getElementById('settingsBtn').click(); document.getElementById('countCard').open=true;
+        const rows={}; document.querySelectorAll('#countBody tr[data-no]').forEach(tr=>{ rows[tr.getAttribute('data-no')]=(tr.querySelector('.cyard')||{}).textContent.replace(/\s+/g,'').trim(); });
+        const to=document.getElementById('countTo').value; document.getElementById('settingsClose').click();
+        document.querySelectorAll('#countBody tr[data-no]').forEach(tr=>{ rows[tr.getAttribute('data-no')]=+rows[tr.getAttribute('data-no')]; });
+        return {rows, to}; };
+      const before=table();
+      document.querySelector('#yardList .yslot[data-s="19"] .yeditbtn').click();
+      document.querySelector('#yardBody [data-ypick="14"]').click();
+      const sp=DP.rangeSnap('2026-12-24','2026-12-24'); const c={}; for(let n=1;n<=22;n++) if(sp[n][0]) c[n]=sp[n][0];
+      const y=(DP.state().L.yard['2026-12-24']||[]).filter(x=>x.s==='19').map(x=>(x.w||[]).join(','));
+      const toast=T(document.getElementById('toast'));
+      const close=document.getElementById('yardClose'); if(close) close.click();
+      const after=table();
+      return {c, y, toast, card:T(document.getElementById('yardList')), rg, before, after};}""")
+    chk.add(c1["c"] == {"8": 1, "14": 1, "16": 1} and c1["y"] == ["14"], G,
+            "19시 5 이상초 → 14 황병철 한 번에 교체 — 12/24 카운터 14 +1 · 5는 0(내려감) · 16·8 그대로 1",
+            f"c={c1['c']} y={c1['y']} toast={c1['toast']}")
+    chk.add(c1["toast"] == "19시 · 5 이상초 → 14 황병철로 바꿨어요" and "19시 14 황병철" in c1["card"], G,
+            "토스트 '19시 · 5 이상초 → 14 황병철로 바꿨어요' · 카드 19시 14 황병철", f"{c1['toast']} | {c1['card'][:80]}")
+    b_rows, a_rows = c1["before"]["rows"], c1["after"]["rows"]
+    delta = {str(n): a_rows.get(str(n), 0) - b_rows.get(str(n), 0) for n in range(1, 23)}
+    chk.add(c1["after"]["to"] == "2026-12-24" and c1["before"]["to"] == "2026-12-24" and c1["rg"] == {"from": "2026-12-01", "to": "2026-12-24"}
+            and delta["14"] == 1 and delta["5"] == -1 and all(delta[str(n)] == 0 for n in range(1, 23) if n not in (5, 14)),
+            G, "📊 카운터 표(기본 기간 12/1~12/24 · 오늘 포함) 즉시 갱신 — 14 황병철 +1 · 5 이상초 -1 · 나머지 20명 변화 0",
+            f"before.to={c1['before']['to']} after.to={c1['after']['to']} delta5={delta['5']} delta14={delta['14']} others={[n for n in range(1,23) if n not in (5,14) and delta[str(n)]!=0]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 저장본이 없던 날(자동 배정) — 한 명 바꾸면 그 사람만 +1 · 자동값 사람은 빠진다 (double count 0)
+    G = "㊿-4 ④ 야드카 수정 → 수정된 사람 카운트 / 저장본 없던 날(자동 배정)에서 24시를 바꾸면 자동값 사람 빠지고 새 사람 +1"
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n1")
+    c2 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const auto=DP.yardAuto('2026-12-24')||{};
+      const a24=(auto['24']||[])[0], a19=(auto['19']||[])[0], a01=(auto['01']||[])[0];
+      const pick=[1,2,3,4,5,6,7,8,9,10,11,12,13,14].filter(n=>n!==a24 && n!==a19 && n!==a01)[0];
+      const before=DP.rangeSnap('2026-12-24','2026-12-24');
+      document.querySelector('#yardList .yslot[data-s="24"] .yeditbtn').click();
+      document.querySelector('#yardBody [data-ypick="'+pick+'"]').click();
+      const close=document.getElementById('yardClose'); if(close) close.click();
+      const sp=DP.rangeSnap('2026-12-24','2026-12-24'); const c={}; for(let n=1;n<=22;n++) if(sp[n][0]) c[n]=sp[n][0];
+      return {auto, a19, a24, a01, pick, c, yrec:(DP.state().L.yard['2026-12-24']||[]).map(x=>[x.s,(x.w||[]).join(',')]), toast:T(document.getElementById('toast'))};}""")
+    chk.add(c2["c"] == {str(c2["a19"]): 1, str(c2["a01"]): 1, str(c2["pick"]): 1} and c2["a24"] not in c2["c"], G,
+            f"자동 24시 {c2['a24']} → {c2['pick']} 로 교체 — 카운터 = 19시 {c2['a19']} · 01시 {c2['a01']} · 새 24시 {c2['pick']} 각 1회 · 이전 자동값 {c2['a24']} 0",
+            f"auto={c2['auto']} c={c2['c']} yrec={c2['yrec']} toast={c2['toast']}")
+    chk.add(dict(c2["yrec"]).get("24") == str(c2["pick"]) and len(c2["yrec"]) == 3, G,
+            "자동 배정 상태였다가 그 칸만 저장본으로 굳히고 24시 = 새로 누른 사람", f"yrec={c2['yrec']}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # ================= ⑤ 🚜 [호기 배차] =================
+    G = "㊿-4 ⑤ [호기 배차] 버튼 — ✏️ 수정 휠 줄 맨 왼쪽([갱수] 왼쪽) · 4칸 [호기 배차][갱수][21시][종료] 390·412·360px 한 줄"
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n1")
+    for w in (360, 390, 412):
+        s.page.set_viewport_size({"width": w, "height": 900})
+        s.page.wait_for_timeout(260)
+        hq = s.page.evaluate(r"""()=>{
+          const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+          const R=(e)=>{const b=e.getBoundingClientRect(); return {l:+b.left.toFixed(1),r:+b.right.toFixed(1),t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)};};
+          const box=document.getElementById('wheelBox'), head=document.getElementById('boardHead'), hb=document.getElementById('hoqiBtn');
+          const all=[...box.querySelectorAll('.wbtn, .wbtnx')].map(b=>{const rb=R(b), l=b.querySelector('.wl'), v=b.querySelector('.wv'); return {k:b.id||b.getAttribute('data-wopen'), txt:T(b), aria:b.getAttribute('aria-label')||'', rect:rb,
+            lClip:l.scrollWidth>l.clientWidth+1, vClip:v.scrollWidth>v.clientWidth+1, lh:Math.round(l.getBoundingClientRect().height), vh:Math.round(v.getBoundingClientRect().height), fs:parseFloat(getComputedStyle(v).fontSize)};});
+          return {all, firstId:box.firstElementChild?box.firstElementChild.id:null, inBox:box.contains(hb), boxR:R(box), headR:R(head),
+            headSW:[head.scrollWidth,head.clientWidth], bodySW:[document.body.scrollWidth,innerWidth], boxSW:[box.scrollWidth,box.clientWidth]};}""")
+        ab = hq["all"]
+        chk.add(hq["inBox"] and hq["firstId"] == "hoqiBtn" and [b["k"] for b in ab] == ["hoqiBtn", "gang", "early", "end"]
+                and ab[0]["txt"] == "호기 배차" and "호기 배차" in ab[0]["aria"] and "1호부터 14호" in ab[0]["aria"]
+                and ab[0]["rect"]["r"] <= ab[1]["rect"]["l"] - 2,
+                f"{G} ({w}px)", f"{w}px — #wheelBox 첫 버튼 [호기 배차] · 바로 오른쪽 [갱수][21시][종료] 순서",
+                f"first={hq['firstId']} all={[(b['k'], b['txt'], b['rect']['l']) for b in ab]}")
+        chk.add(all(abs(b["rect"]["t"] - ab[0]["rect"]["t"]) <= 1 for b in ab) and all(b["rect"]["w"] >= 44 and b["rect"]["h"] >= 40 for b in ab)
+                and all(ab[i]["rect"]["l"] >= ab[i - 1]["rect"]["r"] + 2 for i in range(1, 4))
+                and all((not b["lClip"]) and (not b["vClip"]) and b["lh"] <= 13 and b["vh"] <= 22 for b in ab)
+                and ab[0]["fs"] >= 15.5 and hq["boxSW"][0] <= hq["boxSW"][1] + 1 and hq["headSW"][0] <= hq["headSW"][1] + 1 and hq["bodySW"][0] <= hq["bodySW"][1] + 1
+                and hq["boxR"]["l"] >= hq["headR"]["l"] - 0.5 and hq["boxR"]["r"] <= hq["headR"]["r"] + 0.5,
+                f"{G} ({w}px)", f"{w}px — 4칸 한 줄(겹침·줄바꿈 0) · 폭 {[round(b['rect']['w']) for b in ab]}px · 글자 잘림 0 · 가로 넘침 0",
+                str({"w": [round(b["rect"]["w"], 1) for b in ab], "clip": [(b["lClip"], b["vClip"]) for b in ab], "boxSW": hq["boxSW"], "headSW": hq["headSW"], "bodySW": hq["bodySW"]}))
+    s.close()
+    # 🔒 고정 · 조원 화면 · 야간 잠금 — 버튼·시트 숨김
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n1")
+    s.page.evaluate("()=>document.getElementById('editModeBtn').click()")   # → 🔒 고정
+    s.page.wait_for_timeout(320)
+    fx = s.page.evaluate("()=>({edit:DP.state().edit, hidden:document.getElementById('wheelBox').hidden, btn:!!document.getElementById('hoqiBtn'), sheet:document.getElementById('hoqiSheet').hidden})")
+    chk.add((not fx["edit"]) and fx["hidden"] and (not fx["btn"]) and fx["sheet"], "㊿-4 ⑤ [호기 배차] 숨김", "🔒 고정 모드 — #wheelBox·[호기 배차] 버튼 없음 · 시트 닫힘", str(fx))
+    s.close()
+    s = Session(browser, port, lead=False, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n1")
+    cv = s.page.evaluate("()=>({lead:DP.state().lead, boxHidden:document.getElementById('wheelBox').hidden, btn:!!document.getElementById('hoqiBtn'), txt:(document.body.innerText||'')})")
+    chk.add((not cv["lead"]) and cv["boxHidden"] and (not cv["btn"]) and "호기 배차" not in cv["txt"], "㊿-4 ⑤ [호기 배차] 숨김",
+            "조원(비인증) 화면 — [호기 배차] 버튼·글자 없음", str({k: cv[k] for k in ("lead", "boxHidden", "btn")}))
+    s.close()
+    s = Session(browser, port, lead=False, now_kst="2026-12-24 07:30")
+    s.view("2026-12-24", "n2")
+    lk = s.page.evaluate("()=>({locked:DP.locked(), boxHidden:document.getElementById('wheelBox').hidden, btn:!!document.getElementById('hoqiBtn')})")
+    chk.add(lk["locked"] and lk["boxHidden"] and (not lk["btn"]), "㊿-4 ⑤ [호기 배차] 숨김", "야간 배차 잠금 화면(조원 12-24 후반 07:30) — 버튼 없음", str(lk))
+    s.close()
+
+    # 시트 열기 · 1호~14호 · 누른 순서 배지 · 해제 시 당김 · 닫기 · 적용
+    G = "㊿-4 ⑤ [호기 배차] 시트 — 1호~14호 큰 버튼(4열) · 누른 순서 배지(1·2·3…) · 다시 누르면 해제·순번 당김 · 현재 배정 N / M칸"
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.page.set_viewport_size({"width": 390, "height": 900})
+    s.view("2026-12-24", "n1")
+    o0 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const R=(e)=>{const b=e.getBoundingClientRect(); return {l:+b.left.toFixed(1),r:+b.right.toFixed(1),t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)};};
+      const keys=DP.hoqiSlots();
+      document.getElementById('hoqiBtn').click();
+      const opts=[...document.querySelectorAll('#hoqiGrid .hqopt')].map(e=>{const rb=R(e); return {n:e.getAttribute('data-hoqi-n'), txt:T(e), on:e.classList.contains('on'), top:rb.t, left:rb.l, h:rb.h, w:rb.w, fs:parseFloat(getComputedStyle(e.querySelector('b')).fontSize)};});
+      return {keys, open:!document.getElementById('hoqiSheet').hidden, title:T(document.getElementById('hoqiTitle')), sub:T(document.getElementById('hoqiSub')),
+        count:T(document.getElementById('hoqiCount')), opts, state:DP.hoqiState(),
+        acts:['hoqiReset','hoqiClose','hoqiApply'].map(id=>T(document.getElementById(id))),
+        bodySW:[document.body.scrollWidth,innerWidth], sheetSW:[document.getElementById('hoqiSheet').scrollWidth,document.getElementById('hoqiSheet').clientWidth]};}""")
+    chk.add(o0["open"] and o0["title"] == "🚜 호기 배차" and len(o0["opts"]) == 14
+            and [x["txt"] for x in o0["opts"]] == [f"{i}호" for i in range(1, 15)] and all((not x["on"]) for x in o0["opts"])
+            and all(x["h"] >= 52 and x["w"] >= 70 and x["fs"] >= 20 for x in o0["opts"])
+            and len(set(round(x["top"]) for x in o0["opts"][:4])) == 1 and o0["opts"][4]["top"] > o0["opts"][0]["top"] and o0["opts"][4]["left"] == o0["opts"][0]["left"],
+            G, "버튼 탭 → 큰 글씨 바텀시트 열림 — 1호~14호 4열 큰 버튼(높이 52px↑ · 글씨 20px↑) · 처음엔 선택 없음",
+            str({"open": o0["open"], "title": o0["title"], "n": len(o0["opts"]), "first": o0["opts"][:2], "fs": o0["opts"][0]["fs"] if o0["opts"] else None})[:260])
+    chk.add(o0["count"] == f"현재 배정 0 / {len(o0['keys'])}칸" and str(len(o0["keys"])) in o0["sub"] and o0["acts"] == ["초기화", "닫기", "적용"]
+            and o0["keys"] == ["1a", "1b", "2a", "2b", "3a", "3b", "4a", "4b", "5b"],
+            G, "상단 '현재 배정 0 / 9칸' · 안내 '장비 칸 9개' · [초기화][닫기][적용] · 칸 순서 = 1a·1b·2a·2b·3a·3b·4a·4b·5b(빈 자리 5a 제외)",
+            f"count={o0['count']} keys={o0['keys']} acts={o0['acts']}")
+    # 3호 → 1호 → 14호 → 1호 다시(해제)
+    t3 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const tap=(n)=>{document.querySelector('#hoqiGrid [data-hoqi-n="'+n+'"]').click();};
+      const snap=()=>({state:DP.hoqiState(), count:T(document.getElementById('hoqiCount')), on:[...document.querySelectorAll('#hoqiGrid .hqopt.on')].map(e=>[e.getAttribute('data-hoqi-n'), T(e.querySelector('.hqord')||{textContent:''})]),
+        badge:[...document.querySelectorAll('#hoqiGrid .hqord')].map(e=>[e.parentNode.getAttribute('data-hoqi-n'), T(e)]), pressed:[...document.querySelectorAll('#hoqiGrid .hqopt[aria-pressed="true"]')].length});
+      tap(3); const a=snap();
+      tap(1); const b=snap();
+      tap(14); const c=snap();
+      tap(1); const d=snap();
+      return {a,b,c,d};}""")
+    chk.add(dict(t3["a"]["badge"]) == {"3": "1"} and dict(t3["b"]["badge"]) == {"3": "1", "1": "2"} and dict(t3["c"]["badge"]) == {"3": "1", "1": "2", "14": "3"}
+            and t3["c"]["state"]["sel"] == [3, 1, 14] and t3["c"]["count"] == "현재 배정 3 / 9칸" and t3["c"]["pressed"] == 3,
+            G, "3호 → 1호 → 14호 누르면 순번 배지 1·2·3 · '현재 배정 3 / 9칸'", str([t3["a"]["badge"], t3["b"]["badge"], t3["c"]["badge"]]))
+    chk.add(t3["d"]["state"]["sel"] == [3, 14] and dict(t3["d"]["badge"]) == {"3": "1", "14": "2"} and t3["d"]["count"] == "현재 배정 2 / 9칸" and t3["d"]["pressed"] == 2,
+            G, "1호를 다시 누르면 해제 — 남은 3호=1번·14호=2번으로 순번이 자동으로 당겨짐('현재 배정 2 / 9칸')", str(t3["d"]))
+    # 닫기 → 저장 없음
+    cl = s.page.evaluate("()=>{document.getElementById('hoqiClose').click(); return {hidden:document.getElementById('hoqiSheet').hidden, host:DP.state().L.host['2026-12-24']||null, state:DP.hoqiState()};}")
+    chk.add(cl["hidden"] and (not cl["state"]["open"]) and cl["host"] is None, G, "[닫기] — 시트만 닫히고 저장 안 함(L.host 그대로 없음)", str(cl)[:160])
+    # 다시 열기 → 3,14 누르고 적용
+    ap = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      document.getElementById('hoqiBtn').click();
+      document.querySelector('#hoqiGrid [data-hoqi-n="3"]').click();
+      document.querySelector('#hoqiGrid [data-hoqi-n="14"]').click();
+      const before=(DP.state().L.host['2026-12-24']||null);
+      document.getElementById('hoqiApply').click();
+      const st=DP.state();
+      return {before, hidden:document.getElementById('hoqiSheet').hidden, host:st.L.host['2026-12-24']||null,
+        btns:[...document.querySelectorAll('#teams button.hostbtn[data-host]')].map(b=>[b.getAttribute('data-host'), T(b)]),
+        toast:T(document.getElementById('toast'))};}""")
+    chk.add(ap["hidden"] and ap["host"] and ap["host"]["h"] == {"1a": 3, "1b": 14}
+            and ap["btns"][0] == ["1a", "3호"] and ap["btns"][1] == ["1b", "14호"] and all(b[1] == "호기" for b in ap["btns"][2:]),
+            G, "[적용] — 누른 순서대로 위→아래: 1a(1줄 2번 자리)=3호 · 1b(1줄 3번 자리)=14호 · 나머지 칸은 비움 · 화면 즉시 반영 · 시트 닫힘",
+            f"host={ap['host']} btns={ap['btns'][:4]}")
+    chk.add(ap["toast"].startswith("호기 배차 · 3호→14호") or "호기 배정을 이 기기에만" in ap["toast"], G,
+            "저장 안내(실서버면 '호기 배차 · 3호→14호 (2/9칸)' · 검수 서버는 POST 405라 기기 저장 안내만)", ap["toast"])
+    # 다시 열면 저장된 호기를 칸 순서대로 미리 선택(badge 1,2) · 초기화 → 적용하면 이 페이지 호기 칸 비움
+    pf = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      document.getElementById('hoqiBtn').click();
+      const pre={state:DP.hoqiState(), badge:[...document.querySelectorAll('#hoqiGrid .hqord')].map(e=>[e.parentNode.getAttribute('data-hoqi-n'), T(e)]), count:T(document.getElementById('hoqiCount'))};
+      document.getElementById('hoqiReset').click();
+      const reset={state:DP.hoqiState(), count:T(document.getElementById('hoqiCount'))};
+      document.getElementById('hoqiApply').click();
+      const st=DP.state();
+      return {pre, reset, host:st.L.host['2026-12-24']||null, btns:[...document.querySelectorAll('#teams button.hostbtn[data-host]')].map(b=>[b.getAttribute('data-host'), T(b)])};}""")
+    chk.add(pf["pre"]["state"]["sel"] == [3, 14] and dict(pf["pre"]["badge"]) == {"3": "1", "14": "2"} and pf["pre"]["count"] == "현재 배정 2 / 9칸",
+            G, "다시 열면 저장된 호기(1a=3호 · 1b=14호)를 칸 순서대로 미리 선택된 상태로 시작", str(pf["pre"])[:160])
+    chk.add(pf["reset"]["state"]["sel"] == [] and pf["reset"]["count"] == "현재 배정 0 / 9칸"
+            and (not pf["host"] or pf["host"].get("h") == {}) and all(b[1] == "호기" for b in pf["btns"]),
+            G, "[초기화] → '현재 배정 0 / 9칸' → [적용] 하면 이 페이지 호기 칸 전부 비움", f"host={pf['host']} btns={pf['btns'][:3]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 야·후(n2 · 12/24 t2 4줄) — s2_1a, s2_1b, s2_2a … 위→아래 순서 · 전반 host 는 그대로
+    G = "㊿-4 ⑤ [호기 배차] 페이지별 — 야·후(12-24 t2 4줄 → s2_1a·s2_1b·s2_2a …) · 전반 호기는 그대로"
+    scenario_state(lambda b: b.__setitem__("2026-12-24", copy.deepcopy(D24)))
+    s = Session(browser, port, lead=True, now_kst="2026-12-24 12:30")
+    s.view("2026-12-24", "n2")
+    n2 = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const keys=DP.hoqiSlots();
+      document.getElementById('hoqiBtn').click();
+      const count0=T(document.getElementById('hoqiCount'));
+      for(const n of [7,6,5]) document.querySelector('#hoqiGrid [data-hoqi-n="'+n+'"]').click();
+      document.getElementById('hoqiApply').click();
+      const st=DP.state();
+      return {keys, count0, host:st.L.host['2026-12-24']||null, btns:[...document.querySelectorAll('#teams button.hostbtn[data-host]')].map(b=>[b.getAttribute('data-host'), T(b)])};}""")
+    chk.add(n2["keys"] == ["s2_1a", "s2_1b", "s2_2a", "s2_2b", "s2_3a", "s2_3b", "s2_4a", "s2_4b"] and n2["count0"] == "현재 배정 0 / 8칸",
+            G, "야·후 12/24 칸 순서 = s2_1a·s2_1b·s2_2a·s2_2b·s2_3a·s2_3b·s2_4a·s2_4b (8칸)", f"keys={n2['keys']} count0={n2['count0']}")
+    chk.add(n2["host"] and n2["host"]["h"] == {"s2_1a": 7, "s2_1b": 6, "s2_2a": 5}
+            and n2["btns"][0] == ["s2_1a", "7호"] and n2["btns"][1] == ["s2_1b", "6호"] and n2["btns"][2] == ["s2_2a", "5호"],
+            G, "7호→6호→5호 누르고 적용 → 후반 1줄 2번=7호 · 1줄 3번=6호 · 2줄 2번=5호 · 후반 외 키 없음", f"host={n2['host']} btns={n2['btns'][:4]}")
+    s.go("n1")
+    n2_front = s.page.evaluate("()=>({host:DP.state().L.host['2026-12-24']||null, keys:DP.hoqiSlots(), btns:[...document.querySelectorAll('#teams button.hostbtn[data-host]')].map(b=>b.textContent)})")
+    chk.add("s2_1a" in (n2_front["host"]["h"] if n2_front["host"] else {}) and n2_front["keys"][0] == "1a" and all(b == "호기" for b in n2_front["btns"]),
+            G, "전반 페이지 호기 칸은 그대로 비어 있음(후반 호기 s2_* 와 분리)", str(n2_front)[:160])
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+
+    # 주간 12/18(6줄 = 12칸) · 14호→13호
+    G = "㊿-4 ⑤ [호기 배차] 페이지별 — 주간 12-18(6줄 → 1a·1b … 6b 12칸) · 14호→13호 · 빈 칸 0줄은 안내만"
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-18", "day")
+    dy = s.page.evaluate(r"""()=>{
+      const T=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\s+/g,' ').trim();
+      const keys=DP.hoqiSlots();
+      document.getElementById('hoqiBtn').click();
+      const count0=T(document.getElementById('hoqiCount'));
+      document.querySelector('#hoqiGrid [data-hoqi-n="14"]').click();
+      document.querySelector('#hoqiGrid [data-hoqi-n="13"]').click();
+      document.getElementById('hoqiApply').click();
+      const st=DP.state();
+      return {keys, count0, host:st.L.host['2026-12-18']||null, btns:[...document.querySelectorAll('#teams button.hostbtn[data-host]')].map(b=>[b.getAttribute('data-host'), T(b)]).slice(0,4)};}""")
+    chk.add(dy["keys"] == [f"{i}{p}" for i in range(1, 7) for p in ("a", "b")] and dy["count0"] == "현재 배정 0 / 12칸"
+            and dy["host"] and dy["host"]["h"] == {"1a": 14, "1b": 13} and dy["btns"][0] == ["1a", "14호"] and dy["btns"][1] == ["1b", "13호"],
+            G, "주간 12/18 12칸 · 14호→1a · 13호→1b", f"keys={dy['keys'][:4]} host={dy['host']} btns={dy['btns'][:2]}")
+    chk.add(not [e for e in s.errs if "405" not in e], G, "화면 JS 오류 없음", "; ".join(s.errs[:3]))
+    s.close()
+    # 장비 칸이 없는 페이지(12/13 야간 주 일요일 = 전원 휴무) → 안내 토스트만
+    scenario_state(None)
+    s = Session(browser, port, lead=True)
+    s.view("2026-12-13", "day")
+    em = s.page.evaluate(r"""()=>{const b=document.getElementById('hoqiBtn'); if(!b) return {btn:false}; b.click(); return {btn:true, keys:DP.hoqiSlots(), toast:(document.getElementById('toast').textContent||''), open:!document.getElementById('hoqiSheet').hidden, host:DP.state().L.host['2026-12-13']||null};}""")
+    chk.add(em.get("btn") is True and em.get("keys") == [] and em.get("toast") == "지금 페이지에 호기를 넣을 장비 칸이 없어요" and (not em.get("open")) and em.get("host") is None,
+            "㊿-4 ⑤ [호기 배차] 빈 페이지", "장비 칸이 없는 페이지(12/13 전원 휴무) — '지금 페이지에 호기를 넣을 장비 칸이 없어요' 안내만 · 시트 안 열림 · 저장 없음", str(em)[:200])
+    chk.add(not [e for e in s.errs if "405" not in e], "㊿-4 ⑤ [호기 배차] 빈 페이지", "화면 JS 오류 없음", "; ".join(s.errs[:3]))
     s.close()
 
 
@@ -8253,6 +8711,7 @@ def run_part(part, args):
             check_ui_1223h(chk, browser, port)   # ㉽ ⚠️ 전날 같은 자리 금지 · 어제와 같음 경고
             check_ui_1224(chk, browser, port)    # ㉾ 반장↔시점 알약 맞바꿈 · '야·' 빼고 큰 글씨
             check_ui_1224b(chk, browser, port)   # ㊿-3 ⏰ 조기퇴근 배차 (3번 자리 21시 순번)
+            check_ui_1224c(chk, browser, port)   # ㊿-4 반장버튼 확대 · 야드카 24시 · 조기배차 야드카 마지막 · 야드카 수정 카운트 · 호기 배차
             if not args.skip_quickbar:
                 check_quickbar_sx(chk, browser, port)   # 안에 check_1221b 포함
             browser.close()
@@ -8278,6 +8737,29 @@ def run_only_early(args):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(env=dict(os.environ), args=["--no-sandbox"])
             check_ui_1224b(chk, browser, port)
+            browser.close()
+    finally:
+        try:
+            srv.shutdown()
+        except Exception:
+            pass
+    return chk.summary()
+
+
+def run_only_lead24(args):
+    """㊿-4 반장버튼 확대 · 야드카 24시 · 조기배차 야드카 마지막 · 야드카 수정 카운트 · 호기 배차 검사만 실행"""
+    global ORIG_BOARD, ORIG_LEAVE, ORIG_ICT, ORIG_SEQ
+    load_fixtures()
+    ORIG_BOARD = copy.deepcopy(STATE["board"])
+    ORIG_LEAVE = copy.deepcopy(STATE["leave"])
+    ORIG_ICT = copy.deepcopy(STATE["ict"])
+    ORIG_SEQ = copy.deepcopy(STATE["seq"])
+    chk = Checker(verbose=args.verbose)
+    srv, port = start_server()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(env=dict(os.environ), args=["--no-sandbox"])
+            check_ui_1224c(chk, browser, port)
             browser.close()
     finally:
         try:
@@ -8316,6 +8798,7 @@ def main():
     ap.add_argument("--skip-quickbar", action="store_true", help="㉕㉖ 새 검사(인라인 갱수 바·단독 칸) 생략")
     ap.add_argument("--only-quickbar", action="store_true", help="㉕㉖ 새 검사만 실행")
     ap.add_argument("--only-early", action="store_true", help="㊿-3 ⏰ 조기퇴근 배차 검사만 실행")
+    ap.add_argument("--only-lead24", action="store_true", help="㊿-4 반장버튼 확대·야드카 24시·조기배차 야드카 마지막·야드카 수정 카운트·호기 배차 검사만 실행")
     ap.add_argument("--part", choices=["all", "head", "tail"], default="all",
                     help="all=전체 / head=본검증(㉓까지) + ㊿ 인증·메인 화면 / tail=㉜㉝ 반원·반장 화면 분리 + ㉗~㉛ + ㉕㉖")
     args = ap.parse_args()
@@ -8323,6 +8806,8 @@ def main():
         return run_only_quickbar(args)
     if args.only_early:
         return run_only_early(args)
+    if args.only_lead24:
+        return run_only_lead24(args)
     if args.part == "tail":
         return run_part("tail", args)
 
