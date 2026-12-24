@@ -6280,21 +6280,26 @@ function earlyPickOf(iso,N){
 function applyEarlyCount(iso,N){
   if(!LEAD.on){ openPinSheet(function(){ applyEarlyCount(iso,N); }); return; }
   if(!isNightAutoDay(iso)){ toast("야간 평일 전반에서만 21시 퇴근 인원수를 고를 수 있어요"); return; }
-  var hadSeats=boardHasBoard(boardOf(iso));
-  var rec=boardMeta(iso);
-  ["t","x","o","s","v"].forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
   var n=null;
   if(N!==null&&N!==undefined&&N!==""){
     n=Math.round(+N);
     if(!(n>=0&&n<=6)) return;
-    compute(iso);                    /* CYCLE.days[iso].earlyStart 보장 */
   }
+  /* 2026-12-25: 지금과 같은 21시 인원수를 다시 골랐으면 아무것도 바꾸지 않는다 — 저장된 전반 배차(t·x)를 헛되이 지우지 않게 */
+  if(nightEarlyManualN(iso)===n){
+    toast("이미 21시 퇴근 "+(n===null?"자동":(n===0?"0명(없음)":n+"명"))+"이에요 — 배차는 그대로 둬요");
+    return;
+  }
+  var hadSeats=boardHasBoard(boardOf(iso));
+  var rec=boardMeta(iso);
+  ["t","x","o","s","v"].forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
+  if(n!==null) compute(iso);                    /* CYCLE.days[iso].earlyStart 보장 */
   var msg;
   /* 새 21시 인원 기준으로 휴무 정원·순번 휴무(off)를 먼저 다시 잡는다 — 17명 = 연차 + 휴무 + 출근 */
   EARLY_PENDING={iso:iso,n:n};
   try{
     if(n===null){
-      if(rec.ec!==undefined) delete rec.ec;
+      if(rec.ec!==undefined){ delete rec.ec; rec.ecClear=true; }   /* 서버 KV 의 ec 도 지우도록 null 로 명시 */
       msg="21시 퇴근 인원수를 자동(갱수 기준)으로 돌렸어요";
     }else{
       var early=earlyPickOf(iso,n);
@@ -12495,8 +12500,17 @@ function deleteBoardOnly(iso,msg){
 function resetSeatsForGang(rec, part){
   if(!rec) return rec;
   var keys=(part==="n2")?["t2","n2"]:((part==="n1")?["t","x","o","s","v","ec"]:["t","x","o","s","v","t2","n2","ec"]);
+  var hadT2=(rec.t2!==undefined), hadN2=(rec.n2!==undefined), hadEc=(rec.ec!==undefined);
   keys.forEach(function(k){ if(rec[k]!==undefined) delete rec[k]; });
-  if(part!=="n1"){ if(rec.t2Clear) delete rec.t2Clear; if(rec.n2Clear) delete rec.n2Clear; }
+  /* 2026-12-25: 서버 POST /api/board 는 본문에 없는 t2·n2·ec 를 이전 저장본에서 이어받는다 —
+   * 지웠다는 걸 null(t2Clear·n2Clear·ecClear)로 명시해야 KV 에서도 지워진다(전반 n1 리셋은 t2·n2 그대로). */
+  if(part!=="n1"){
+    if(hadT2) rec.t2Clear=true; else if(rec.t2Clear) delete rec.t2Clear;
+    if(hadN2) rec.n2Clear=true; else if(rec.n2Clear) delete rec.n2Clear;
+  }
+  if(part!=="n2"){
+    if(hadEc) rec.ecClear=true; else if(rec.ecClear) delete rec.ecClear;
+  }
   return rec;
 }
 function recHasContent(rec){
@@ -12553,6 +12567,12 @@ function applyEagleOnly(iso){
   saveBoard(iso,rec,"🦅 독수리만 — 배차 줄 0줄 + 단독 "+sx.length+"칸으로 바꿨어요");
 }
 function applyGang(iso,g){
+  /* 2026-12-25: 지금과 같은 갱수를 다시 골랐으면 아무것도 바꾸지 않는다 — 저장된 배차(t)를 헛되이 지우지 않게 */
+  var curG=boardRawGOf(iso);
+  if(curG===g){
+    toast("이미 "+((g===null||g===undefined)?"자동(ICT)":("반장 지정 · "+g+"갱"))+"이에요 — 배차는 그대로 둬요");
+    return;
+  }
   var b0=boardOf(iso), hadSeats=boardHasBoard(b0);
   var rec=boardMeta(iso);
   if(g!==null) rec.g=g; else { delete rec.g; rec.gClear=true; }
@@ -12628,7 +12648,14 @@ function applySunGang(iso,i,g){
   if(sc) arr=sc.v.slice();
   else if(typeof gv==="number") arr=[gv,gv,gv,gv];
   else { var tm=weManualOf(iso); if(tm!==null) arr=[tm,tm,tm,tm]; }
-  idxs.forEach(function(k){ if(k>=0&&k<4) arr[k]=(g===null||g===undefined)?null:Math.round(g); });
+  var was=arr.slice();
+  var gval=(g===null||g===undefined)?null:Math.round(g);
+  idxs.forEach(function(k){ if(k>=0&&k<4) arr[k]=gval; });
+  /* 2026-12-25: 지금과 같은 갱수를 다시 골랐으면 아무것도 바꾸지 않는다 — 저장된 배차(t)를 헛되이 지우지 않게 */
+  if(idxs.every(function(k){ return !(k>=0&&k<4) || arr[k]===was[k]; })){
+    toast("이미 "+(gval===null?"자동(ICT)":sunGangTitle(gval))+"이에요 — 배차는 그대로 둬요");
+    return;
+  }
   var allNull=arr.every(function(x){ return x===null; });
   if(allNull){ delete rec.g; rec.gClear=true; }
   else rec.g=sunCodeMake(arr);
