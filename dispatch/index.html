@@ -586,11 +586,11 @@
   #wheelSheet .wact:active{transform:scale(.98)}
   #wheelSheet.early .wband{background:rgba(234,88,12,.28);border-color:rgba(251,146,60,.75)}
   #wheelSheet.end .wband{background:rgba(37,99,235,.3);border-color:rgba(96,165,250,.75)}
-  #boardHead.wheelon,#boardHead.hasprev{flex-wrap:wrap;justify-content:space-between;row-gap:8px}
-  #boardHead.wheelon .bh-left{flex:0 0 auto;overflow:visible}
-  #boardHead.wheelon .bh-sub,#boardHead.hasprev .bh-sub{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between;padding-top:1px;line-height:1.35}
+  #boardHead.wheelon,#boardHead.hasprev,#boardHead.leadfix{flex-wrap:wrap;justify-content:space-between;row-gap:8px}
+  #boardHead.wheelon .bh-left,#boardHead.leadfix .bh-left{flex:0 0 auto;overflow:visible}
+  #boardHead.wheelon .bh-sub,#boardHead.hasprev .bh-sub,#boardHead.leadfix .bh-sub{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between;padding-top:1px;line-height:1.35}
   #boardHead.wheelon .secsub{min-width:0;margin:0 0 0 auto;font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--brand)}
-  #boardHead.hasprev .secsub{min-width:0;margin:0 0 0 auto;line-height:1.25}
+  #boardHead.hasprev .secsub,#boardHead.leadfix .secsub{min-width:0;margin:0 0 0 auto;line-height:1.25;white-space:nowrap;overflow:visible;text-overflow:clip}
   /* 🔓 수정 옆 갱수·21시·종료 버튼 — 글자가 1px도 잘리지 않게 최소 폭을 지킨다 */
   .wbtn{min-width:44px}
   /* 🔒 고정 ↔ ✏️ 수정 단일 토글 버튼 (반장 화면) */
@@ -7701,6 +7701,12 @@ function offView(c){
       out.push({no:n,swap:false});
     });
   }
+  /* 표시 순서 = 이어지는 순환 순번 (야간 17→1 · 주간 22→1) — 예) 12/25 11,12,14,15,16,17,1,2,3,4 */
+  if(out.length>1){
+    var ord=orderCyclic(out.map(function(x){ return x.no; }), poolOf(c.iso)), ix={};
+    ord.forEach(function(n,i){ ix[n]=i; });
+    out.sort(function(a,b){ return (ix[a.no]===undefined?999:ix[a.no])-(ix[b.no]===undefined?999:ix[b.no]); });
+  }
   return out;
 }
 /* 여유/대기: 연차·휴무인 사람은 여기에 넣지 않는다(휴무·연차 표시로 보여줌)
@@ -8049,7 +8055,7 @@ function seg2Html(c){
     if(!normSxArr(c.sxPage).length) h+='<div class="s2none">전반 줄 인원 전원 24시 퇴근 — 후반 배차 없음</div>';
   }
   h+='<div class="s2ret"><b>🕛 24시 퇴근 ('+retire.length+'명'+(retire.length?(' · '+seqRangeTxt(retire)):'')+')</b> '+
-     (retire.length?retire.map(function(n){
+     (retire.length?orderCyclic(retire, poolOf(c.iso)).map(function(n){
        return '<span class="r21p'+(n===ME?" me":"")+'"><i>'+n+'</i>'+esc(shortName(n))+'</span>';
      }).join(""):'<span class="s2none">없음</span>')+'</div>';
   h+='</div>';
@@ -8094,11 +8100,47 @@ function r21RowsHtml(c){
   h+='</div>';
   return h;
 }
-/* 번호 목록 → 짧은 범위 표기 (12,13,14,15,16,17 → 12~17) */
-function seqRangesTxt(list){
-  if(!list||!list.length) return "";
-  var a=list.slice().sort(function(x,y){ return x-y; });
-  var out=[],i=0;
+/* ---------- 순환 순번 표시 정렬 (2026-12-25) ----------
+ * 회사 순번은 야간 17 다음 1 · 주간 22 다음 1 로 돌아간다.
+ * 화면·문구에 번호를 늘어놓을 때는 숫자 오름차순(1,2,3,4,11,12…)이 아니라
+ * '이어지는 순환 순서'(11,12,14,15,16,17,1,2,3,4)로 보여 준다. (표시 전용 — 자동 배차·카운터·저장값은 그대로)
+ *   orderCyclic(list, maxN, startHint)
+ *     · startHint 가 있으면 그 번호부터 순환
+ *     · 없으면 1..maxN 원형에서 '가장 큰 빈 간격'의 다음 번호가 시작점
+ *       예) {1,2,3,4,11,12,14,15,16,17} → 빈 칸 5~10(6개) 다음 11번부터 → [11,12,14,15,16,17,1,2,3,4]
+ *     · maxN 을 주지 않으면 목록에서 가장 큰 번호와 17 중 큰 쪽(OFF_POOL) — 야간 17 · 주간 22(18~22 포함 시) 모두 맞는다 */
+function orderCyclic(list, maxN, startHint){
+  var uniq=[], seen={};
+  (list||[]).forEach(function(v){
+    var n=Math.round(+v);
+    if(!(n>=1) || seen[n]) return;
+    seen[n]=1; uniq.push(n);
+  });
+  if(uniq.length<2) return uniq;
+  var mx=maxN?Math.round(+maxN):0;
+  if(!(mx>=1)){ mx=OFF_POOL; uniq.forEach(function(n){ if(n>mx) mx=n; }); }
+  var inR=[], outR=[];
+  uniq.forEach(function(n){ if(n<=mx) inR.push(n); else outR.push(n); });
+  if(!inR.length) return outR.sort(function(a,b){ return a-b; });
+  inR.sort(function(a,b){ return a-b; });
+  var start=null, hint=(startHint===null||startHint===undefined)?NaN:Math.round(+startHint);
+  if(hint>=1 && hint<=mx) start=hint;
+  if(start===null){
+    var bestGap=-1, bestNext=null, len=inR.length;
+    for(var i=0;i<len;i++){
+      var cur=inR[i], nxt=inR[(i+1)%len];
+      var gap=(nxt-cur-1+mx)%mx;      /* cur 다음 ~ nxt 앞까지 비어 있는 칸 수 */
+      if(gap>bestGap || (gap===bestGap && (bestNext===null || nxt<bestNext))){ bestGap=gap; bestNext=nxt; }
+    }
+    start=(bestNext===null)?inR[0]:bestNext;
+  }
+  var res=inR.slice().sort(function(a,b){ return ((a-start+mx)%mx)-((b-start+mx)%mx); });
+  outR.sort(function(a,b){ return a-b; });
+  return res.concat(outR);
+}
+/* 순환 순서 목록 → 짧은 범위 표기 (11,12,14,15,16,17,1,2,3,4 → '11~12, 14~17, 1~4') */
+function orderCyclicTxt(list, maxN, startHint){
+  var a=orderCyclic(list, maxN, startHint), out=[], i=0;
   while(i<a.length){
     var j=i;
     while(j+1<a.length && a[j+1]===a[j]+1) j++;
@@ -8106,6 +8148,11 @@ function seqRangesTxt(list){
     i=j+1;
   }
   return out.join(", ");
+}
+/* 번호 목록 → 짧은 범위 표기 — 순환 순서 기준 (12,13,14,15,16,17 → 12~17 · 14~2 → 14~17, 1~2) */
+function seqRangesTxt(list, maxN, startHint){
+  if(!list||!list.length) return "";
+  return orderCyclicTxt(list, maxN, startHint);
 }
 /* 야간 근무 주 공휴일·주말(야간조 출근일) — 전반/후반 페이지 머리 */
 function nightRestHasN2(iso){
@@ -8358,7 +8405,7 @@ function renderTeams(c){
   renderSegEndBar(c);
 
   var ex="";
-  var ev=c.extraV||c.extra||[];
+  var ev=orderCyclic(c.extraV||c.extra||[], poolOf(c.iso));
   if(!isNightAutoDay(c.iso) && ev.length){
     ex+='<div class="extraline"><span class="lbl">여유 / 대기 ('+ev.length+'명)</span>'+
         ev.map(function(n){ return esc(n+" "+shortName(n)); }).join(" · ")+'</div>';
@@ -8378,6 +8425,9 @@ function renderTeams(c){
   /* 반장 편집 상태 */
   el.leadBtn.textContent=EDIT.on?"✏️ 편집 끝내기":"⚙️ 반장 설정";  el.leadBtn.className="leadbtn leadonly"+(EDIT.on?" on":"");
   el.editTag.hidden=!c.edited || wheelOn(c.iso);   /* ✏️ 수정 중엔 헤더 ↕ 선택기 자리를 위해 '반장 수정' 태그 숨김 */
+  /* 반장 화면 🔒 고정(지난날 등) — '반장 수정' 배지·🔒 고정 버튼과 '출근 N명 …' 요약이 한 줄에서 겹치지 않게
+   * 요약을 아랫줄로 내린다(✏️ 수정 wheelon 과 같은 두 줄 배치). 조원 화면·저장본은 그대로 */
+  if(el.boardHead) el.boardHead.classList.toggle("leadfix", !!(leadUiOn() && !EDIT.on && !FROZEN && !wheelOn(c.iso) && c.edited));
   el.boardCard.className="card"+(c.edited?" editedcard":"");
   syncLeadUi();
 }
@@ -9371,8 +9421,8 @@ function nightRuleHelpHtml(info){
  *  일요일·공휴일: 휴일(휴무) 순번 순서로 먼저 빠지는 사람이 그 구간 끝(또는 끝나는 시간)에 퇴근한다.
  *  야간 평일: 21시 순번 순서대로 21시 퇴근 → 각 줄 3번 자리 → 24시 퇴근(후반 갱수 축소·전반만)이다.
  *  구간이 커지며 늦게 합류하는 사람은 '출근'으로 보여 준다. */
-function seqRangeTxt(list){
-  var s=seqRangesTxt(list||[]);
+function seqRangeTxt(list, maxN, startHint){
+  var s=seqRangesTxt(list||[], maxN, startHint);
   return s?s+"번":"";
 }
 function teamNumsOf(teams){  var out=[],seen={};
@@ -9616,8 +9666,9 @@ function renderNightInfo(iso){
   var gt2Names=(sg&&sg.teams?sg.teams:[]).filter(function(t){ return t.gt!=null; }).map(function(t){ return t.gt+" "+shortName(t.gt); });
   var bNames=[]; c.teams.forEach(function(t){ if(t.b!=null) bNames.push(t.b+" "+shortName(t.b)); });
   var b2Names=(sg&&sg.teams?sg.teams:[]).filter(function(t){ return t.b!=null; }).map(function(t){ return t.b+" "+shortName(t.b); });
-  var exNames=c.extra.length?c.extra.map(function(n){ return n+" "+shortName(n); }).join(" · "):"없음";
-  var r24=(sg&&sg.retire&&sg.retire.length)?sg.retire.map(function(n){ return n+" "+shortName(n); }).join(" · "):"없음";
+  var exO=orderCyclic(c.extra, poolOf(iso)), r24O=(sg&&sg.retire)?orderCyclic(sg.retire, poolOf(iso)):[];
+  var exNames=c.extra.length?exO.map(function(n){ return n+" "+shortName(n); }).join(" · "):"없음";
+  var r24=(sg&&sg.retire&&sg.retire.length)?r24O.map(function(n){ return n+" "+shortName(n); }).join(" · "):"없음";
   var endH=nightEndHour(iso), endTxt=p2(endH)+":00";
   var endPart=(s2.g===0)?"":" · 후반 "+endTxt+" 종료";
   var h="";
@@ -9636,7 +9687,7 @@ function renderNightInfo(iso){
   var offAll=c.annual.length+c.off.length;
   h+='<div class="webj">휴무 '+offAll+'명 (연차 '+c.annual.length+' · 순번 '+c.off.length+') · 출근 '+c.working.length+'명 = 전반 '+tm+'줄('+wk+'명)'+(sw?(' + 단독 '+sw+'명'):'')+(c.blanks?(' (빈 자리 '+c.blanks+')'):'')+(ex?(' + 🕘 21시 퇴근(단독) '+ex+'명'):'')+'</div>';
   if(c.annual.length) h+='<div class="weoff">연차: '+esc(c.annual.map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
-  if(c.off.length) h+='<div class="weoff">순번 휴무: '+esc(c.off.map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
+  if(c.off.length) h+='<div class="weoff">순번 휴무: '+esc(orderCyclic(c.off, poolOf(iso)).map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
   h+='<div class="wevs">🕘 21시 퇴근 순번: <b>'+(st!=null?st+"번부터":"—")+'</b>'+(nx!=null?' → 다음 야간 근무일 '+nx+'번부터'+(s2.g===0?' (전반만 · 순번 유지)':''):'')+' · 21시 퇴근: '+esc(exNames)+'</div>';
   h+='<div class="wevs">🕛 24시 퇴근(후반 제외): '+esc(r24)+'</div>';
   if((sg&&sg.tcOut&&sg.tcOut.length)||(sg&&sg.tcIn&&sg.tcIn.length)){
@@ -9708,7 +9759,7 @@ function renderSunInfo(iso, si){
     }
   }
   if(pl&&pl.offB&&pl.offB.length){
-    h+='<div class="weoff">휴일 순번 <b>'+e.start+'번</b>부터 '+pl.offB.length+'명 휴무: '+esc(pl.offB.map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
+    h+='<div class="weoff">휴일 순번 <b>'+e.start+'번</b>부터 '+pl.offB.length+'명 휴무: '+esc(orderCyclic(pl.offB, OFF_POOL).map(function(n){ return n+" "+shortName(n); }).join(" · "))+'</div>';
   }
   var sc=si.code?sunCodeRead(si.code):null;
   var curOf=function(i){ if(sc) return sc.v[i]; if(si.numG!==null) return si.numG; return null; };
@@ -9895,7 +9946,7 @@ function sunTeamsHtml(c,pg){
                '<div class="tnames"><div class="nmline">'+hostBtnHtml(hk,"a",host[hk],"후반 "+(i+1)+"대",false)+seg2Cell(n,i+1,"a",false)+slotMemoCellHtml(c.iso,hk,"후반 "+(i+1)+"대")+'</div></div>'+
              '</div>';
         });
-        if(solRet.length) h+='<div class="s2ret"><b>🕛 24시 퇴근 ('+solRet.length+'명 · '+seqRangeTxt(solRet)+')</b> '+solRet.map(function(n){
+        if(solRet.length) h+='<div class="s2ret"><b>🕛 24시 퇴근 ('+solRet.length+'명 · '+seqRangeTxt(solRet)+')</b> '+orderCyclic(solRet, OFF_POOL).map(function(n){
           return '<span class="r21p'+(n===ME?" me":"")+'"><i>'+n+'</i>'+esc(shortName(n))+'</span>';
         }).join("")+'</div>';
         h+=yardHomeBit(bi);
@@ -10609,10 +10660,10 @@ function dispatchText(c){
       lines.push("교대조 B조 "+wp.bAvail.length+"명 중 "+(wp.gangs*3)+"명 출근"+(wp.offB&&wp.offB.length?" · "+wp.offB.length+"명 휴일 순번 휴무":""));
     }
     if(wp&&wp.offB&&wp.offB.length){
-      lines.push("휴일 순번 "+weT.start+"번부터 "+wp.offB.length+"명 휴무: "+wp.offB.map(function(n){ return n+" "+shortName(n); }).join(" · "));
+      lines.push("휴일 순번 "+weT.start+"번부터 "+wp.offB.length+"명 휴무: "+orderCyclic(wp.offB, OFF_POOL).map(function(n){ return n+" "+shortName(n); }).join(" · "));
     }
     sunGrows(iso,sunT).forEach(function(g){
-      if(g.time) lines.push("🌙 야간출근대기 ("+(g.shiftStart?g.g:g.addG)+"갱 "+g.nums.length+"명) · "+lateTimeLabel(g.time)+": "+g.nums.map(function(n){ return n+" "+shortName(n); }).join(", "));
+      if(g.time) lines.push("🌙 야간출근대기 ("+(g.shiftStart?g.g:g.addG)+"갱 "+g.nums.length+"명) · "+lateTimeLabel(g.time)+": "+orderCyclic(g.nums, OFF_POOL).map(function(n){ return n+" "+shortName(n); }).join(", "));
     });
     if(tcFor(iso,"h").length) lines.push("🕒 출퇴근 지정: "+tcFor(iso,"h").map(function(e){ return p2(e.h)+"시 "+tcRangeTxt(e)+" "+(e.d==="in"?"출근":"퇴근"); }).join(" · "));
   }
@@ -10687,7 +10738,7 @@ function dispatchText(c){
       if(b.g>0 && (b.retire||[]).length && !lateNext){
         var jpS=sunRestJoinPlan(iso,sunT,bi), jpSTxt="";
         jpS.forEach(function(x){ jpSTxt+=" · "+seqRangeTxt(x.nums)+" "+lateTimeLabel(x.time); });
-        lines.push("이 구간 휴식: "+b.retire.map(function(n){ return n+" "+shortName(n); }).join(", ")+jpSTxt);
+        lines.push("이 구간 휴식: "+orderCyclic(b.retire, OFF_POOL).map(function(n){ return n+" "+shortName(n); }).join(", ")+jpSTxt);
       }
     });
   }else{
@@ -10743,10 +10794,10 @@ function dispatchText(c){
           });
         }
       }
-      lines.push("🕛 24시 퇴근: "+((sgC.retire||[]).length?sgC.retire.map(function(n){ return n+" "+shortName(n); }).join(", "):"없음"));
+      lines.push("🕛 24시 퇴근: "+((sgC.retire||[]).length?orderCyclic(sgC.retire, OFF_POOL).map(function(n){ return n+" "+shortName(n); }).join(", "):"없음"));
     }
   }else if(c.extraV&&c.extraV.length){
-    lines.push("여유/대기: "+c.extraV.map(function(n){ return n+" "+shortName(n); }).join(", "));
+    lines.push("여유/대기: "+orderCyclic(c.extraV, poolOf(iso)).map(function(n){ return n+" "+shortName(n); }).join(", "));
   }
   var cv=changeView(c);
   if(cv.pairs.length){
@@ -12797,7 +12848,7 @@ function tcAddRangesTo(list, iso, k, h, d, ranges){
 }
 /* 번호 목록 → 연속 구간 목록. 예: [4,11,12,14,17] → 4 · 11~12 · 14 · 17 */
 function tcRangeRuns(nums){
-  var a=(nums||[]).slice().sort(function(x,y){ return x-y; }), out=[], i=0;
+  var a=orderCyclic(nums, OFF_POOL), out=[], i=0;      /* 분리 종료 번호도 순환 순서(야간 17→1 · 주간 22→1)로 구간을 끊는다 */
   while(i<a.length){
     var j=i;
     while(j+1<a.length && a[j+1]===a[j]+1) j++;
@@ -14792,6 +14843,8 @@ window.DP={
   name:nameOf, members:function(){ return MEMBERS.map(function(m){ return {no:m.no,name:m.name}; }); }, shift:shiftOf, pool:poolOf, base:baseOf, nightGang:nightGangOf, nightInfo:nightGangInfo,
   /* 검수용: 번호 순환 헬퍼(야간 17→1 · 주간 22→1) */
   seqWrap:seCyclicList, seqWrapTxt:seCyclicRangeTxt, seParse:seNumParse,
+  /* 검수용: 표시용 순환 순서 정렬 — 12/25 휴무 11,12,14,15,16,17,1,2,3,4 · 주간 22→1 */
+  orderCyclic:orderCyclic, orderCyclicTxt:orderCyclicTxt, seqRangesTxt:seqRangesTxt, offView:function(iso){ return offView(compute(iso||view())).map(function(x){ return x.no; }); },
   startShift:startShiftInfo, nightSeg2:function(iso){ var c=compute(iso||view()); return c.seg2; },
   seg2mode:function(iso){ var c=compute(iso||view()); return c.seg2?{mode:c.seg2.mode,autoMode:c.seg2.autoMode,override:c.seg2.override,t2manual:!!c.seg2.t2manual}:null; },
   nightSegModeSet:function(iso,mode){ applyNightSeg2Mode(iso,mode); return (compute(iso).seg2||{}).mode; },
