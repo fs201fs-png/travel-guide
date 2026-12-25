@@ -30,6 +30,7 @@
   <main id="main">
     <!-- 1. 리플레이 -->
     <section class="screen on" id="scr-replay">
+      <button type="button" class="hcEntry" id="hcEntry" hidden>⌚ 삼성헬스 최근 운동 불러오기</button>
       <div class="stageWrap">
         <canvas id="replayCanvas" width="720" height="1280" aria-label="3D 운동 리플레이 미리보기"></canvas>
       </div>
@@ -80,6 +81,11 @@
 
     <!-- 3. GPX -->
     <section class="screen" id="scr-gpx">
+      <div class="card" id="hcCard" hidden>
+        <h3>⌚ 삼성헬스 최근 운동</h3>
+        <p>삼성헬스로 뛴 최근 기록을 <b>Health Connect</b>에서 읽어 리플레이하거나 요약으로 남겨요. (Run Replay 앱에서만 보여요)</p>
+        <button type="button" class="btn primary fileBtn" id="hcOpenFromCard">최근 운동 불러오기</button>
+      </div>
       <div class="card">
         <h3>GPX 불러오기</h3>
         <p>삼성헬스·워치에서 내보낸 <b>.gpx</b> 파일을 고르면 바로 3D 리플레이가 시작돼요. (<b>.tcx · .fit</b>은 지원하지 않아요)</p>
@@ -122,7 +128,7 @@
         <h3>보관함</h3>
         <div id="savedList"></div>
       </div>
-      <div class="card">
+      <div class="card" id="savedInstallCard">
         <h3>홈 화면에 추가</h3>
         <p>삼성 인터넷: 메뉴 ☰ → <b>현재 페이지 추가</b> → <b>홈 화면</b>. 크롬: 우측 상단 ⋮ → <b>홈 화면에 추가</b>. 한 번 열어 두면 지하·비행기에서도 열려요.</p>
       </div>
@@ -135,12 +141,24 @@
     <button type="button" data-tab="gpx"><span aria-hidden="true">＋</span>GPX</button>
     <button type="button" data-tab="saved"><span aria-hidden="true">▤</span>보관함</button>
   </nav>
+  <div class="sheet" id="hcSheet" hidden>
+    <div class="sheetBack" id="hcBack"></div>
+    <div class="sheetPanel" role="dialog" aria-modal="true" aria-labelledby="hcTitle">
+      <div class="sheetHead">
+        <b id="hcTitle">⌚ 삼성헬스 최근 운동</b>
+        <button type="button" class="ghost sm" id="hcClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheetBody" id="hcBody"></div>
+    </div>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 <script src="js/gpx.js"></script>
+<script src="js/native.js"></script>
 <script src="js/tiles.js"></script>
 <script src="js/replay.js"></script>
 <script src="js/live.js"></script>
+<script src="js/healthconnect.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

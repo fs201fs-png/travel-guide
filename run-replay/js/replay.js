@@ -909,6 +909,13 @@
       emit('record-cancel');
     }
     function downloadBlob(blob, name) {
+      // 껍데기 앱(WebView)에서는 기기 다운로드 폴더(Download/RunReplay)에 직접 저장한다
+      if (RR.saveBlob && RR.saveBlob(blob, name, function (res) {
+        if (opts.onToast) {
+          if (res && res.ok) opts.onToast('영상 저장 완료 · ' + res.path, 'ok');
+          else opts.onToast('영상을 저장하지 못했어요' + (res && res.message ? ' (' + res.message + ')' : ''), 'warn');
+        }
+      })) return;
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url; a.download = name; a.rel = 'noopener';

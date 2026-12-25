@@ -28,6 +28,7 @@
   var scrubbing = false;
   var lastDom = 0;
   var deferredPrompt = null;
+  var sampleLoaded = null;   // loadSample() 약속 — 공유로 받은 GPX는 샘플 로드 뒤에 연다
 
   /* ── DOM ── */
   var canvas = $('replayCanvas');
@@ -84,6 +85,26 @@
     while (!writeRecords(list) && list.length > 1) list.pop();
     return rec;
   }
+  /* 삼성헬스 요약만 저장 (경로 없음 → raw 없이 수치만 보관) */
+  function saveSummaryRecord(act) {
+    if (!act) return null;
+    var list = loadRecords();
+    var o = act.official || {};
+    var rec = {
+      id: act.id || ('hc-' + Date.now()),
+      title: act.title, sport: act.sport, source: 'hc', sourceLabel: act.sourceLabel || '삼성 헬스',
+      startedAtMs: act.startedAtMs, createdAt: Date.now(),
+      raw: [], official: o,
+      sum: { distanceM: o.distance || 0, durationSec: o.durationSec || 0 },
+      summaryOnly: true
+    };
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === rec.id) { idx = i; break; }
+    if (idx >= 0) list[idx] = rec; else list.unshift(rec);
+    while (list.length > MAX_RECORDS) list.pop();
+    while (!writeRecords(list) && list.length > 1) list.pop();
+    return rec;
+  }
   function recordToActivity(r) {
     return {
       id: r.id, title: r.title, sport: r.sport, source: r.source || 'gpx', sourceLabel: r.sourceLabel || '',
@@ -124,7 +145,7 @@
     var note = $('replayNote');
     if (!note || !current) return;
     var fmt = RR.videoFormatInfo();
-    var srcLabel = current.activity.source === 'sample' ? '샘플' : current.activity.source === 'live' ? '실시간 기록' : 'GPX';
+    var srcLabel = current.activity.source === 'sample' ? '샘플' : current.activity.source === 'live' ? '실시간 기록' : current.activity.source === 'hc' ? '삼성헬스' : 'GPX';
     note.innerHTML = '지금 보는 기록: <b>' + esc(current.activity.title) + '</b> (' + srcLabel + ') · 영상 저장 형식: <b>' + (fmt.mp4 ? 'MP4' : 'WebM') + '</b>' +
       (fmt.mp4 ? '' : ' — 이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장돼요');
   }
@@ -160,7 +181,7 @@
     if (!current) return;
     var act = current.activity, o = act.official || {};
     $('titleInput').value = act.title || '';
-    $('editSource').textContent = act.source === 'sample' ? '샘플' : (act.source === 'live' ? '실시간' : 'GPX') + (act.sourceLabel ? ' · ' + act.sourceLabel : '');
+    $('editSource').textContent = act.source === 'sample' ? '샘플' : (act.source === 'live' ? '실시간' : act.source === 'hc' ? '삼성헬스' : 'GPX') + (act.sourceLabel && act.source !== 'hc' ? ' · ' + act.sourceLabel : '');
     fillEditStats();
     $('ovAvgPace').value = o.avgPace ? pacePlain(o.avgPace) : '';
     $('ovBestPace').value = o.bestPace ? pacePlain(o.bestPace) : '';
@@ -218,36 +239,40 @@
     return 'run';
   }
 
+  function handleGpxText(text, opts) {
+    try {
+      var parsed = RR.parseGPX(String(text));
+      var sport = RR.sportFromCode(parsed.info.typeCode) || guessSport(parsed);
+      var title = RR.defaultTitle(parsed.startedAtMs, sport);
+      var label = RR.sourceLabelFromCreator(parsed.creator);
+      var official = {};
+      if (parsed.info.distance > 0) official.distance = parsed.info.distance;
+      if (parsed.info.durationSec > 0) official.durationSec = parsed.info.durationSec;
+      if (parsed.info.elevGain != null && isFinite(parsed.info.elevGain)) official.elevGain = parsed.info.elevGain;
+      if (parsed.info.avgSpeed > 0) official.avgSpeedKmh = Math.round(parsed.info.avgSpeed * 3.6 * 10) / 10;
+      var act = {
+        id: 'gpx-' + parsed.startedAtMs + '-' + Math.round(parsed.info.distance || 0),
+        title: title, sport: sport, source: 'gpx', sourceLabel: label,
+        startedAtMs: parsed.startedAtMs, raw: parsed.raw, official: official
+      };
+      if (!applyActivity(act, { autoplay: false })) return false;
+      saveRecord(act);
+      switchTab('replay');
+      player.seek(0); player.play();
+      var s = current.proc.summary;
+      var word = (opts && opts.shared) ? '공유한 GPX를 열었어요' : 'GPX 불러왔어요';
+      toast(word + ' · ' + RR.fmtKm(s.distanceM) + ' km · ' + RR.fmtClock(s.durationSec, s.durationSec >= 3600) + ' · ' + RR.SPORTS[sport].label, 'ok');
+      return true;
+    } catch (e) {
+      toast((e && e.message) ? e.message : 'GPX를 해석하지 못했어요', 'warn');
+      return false;
+    }
+  }
   function handleGpxFile(file) {
     if (!file) return;
     var reader = new FileReader();
     reader.onerror = function () { toast('파일을 읽지 못했어요', 'warn'); };
-    reader.onload = function () {
-      try {
-        var parsed = RR.parseGPX(String(reader.result));
-        var sport = RR.sportFromCode(parsed.info.typeCode) || guessSport(parsed);
-        var title = RR.defaultTitle(parsed.startedAtMs, sport);
-        var label = RR.sourceLabelFromCreator(parsed.creator);
-        var official = {};
-        if (parsed.info.distance > 0) official.distance = parsed.info.distance;
-        if (parsed.info.durationSec > 0) official.durationSec = parsed.info.durationSec;
-        if (parsed.info.elevGain != null && isFinite(parsed.info.elevGain)) official.elevGain = parsed.info.elevGain;
-        if (parsed.info.avgSpeed > 0) official.avgSpeedKmh = Math.round(parsed.info.avgSpeed * 3.6 * 10) / 10;
-        var act = {
-          id: 'gpx-' + parsed.startedAtMs + '-' + Math.round(parsed.info.distance || 0),
-          title: title, sport: sport, source: 'gpx', sourceLabel: label,
-          startedAtMs: parsed.startedAtMs, raw: parsed.raw, official: official
-        };
-        if (!applyActivity(act, { autoplay: false })) return;
-        saveRecord(act);
-        switchTab('replay');
-        player.seek(0); player.play();
-        var s = current.proc.summary;
-        toast('GPX 불러왔어요 · ' + RR.fmtKm(s.distanceM) + ' km · ' + RR.fmtClock(s.durationSec, s.durationSec >= 3600) + ' · ' + RR.SPORTS[sport].label, 'ok');
-      } catch (e) {
-        toast((e && e.message) ? e.message : 'GPX를 해석하지 못했어요', 'warn');
-      }
-    };
+    reader.onload = function () { handleGpxText(String(reader.result)); };
     reader.readAsText(file, 'utf-8');
   }
 
@@ -278,6 +303,10 @@
   }
   function safeName(s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60); }
   function download(blob, name) {
+    if (RR.saveBlob && RR.saveBlob(blob, name, function (res) {
+      if (res && res.ok) toast('파일 저장 완료 · ' + res.path, 'ok');
+      else toast('파일을 저장하지 못했어요' + (res && res.message ? ' (' + res.message + ')' : ''), 'warn');
+    })) return;
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click();
@@ -290,13 +319,16 @@
     var box = $('savedList');
     if (!list.length) { box.innerHTML = '<div class="empty">아직 저장된 기록이 없어요. GPX를 불러오거나 <b>기록</b> 탭에서 실시간으로 달려 보세요.</div>'; return; }
     box.innerHTML = list.map(function (r) {
-      var sp = RR.SPORTS[r.sport] || RR.SPORTS.run;
+      var sp = RR.SPORTS[r.sport] || { icon: '🏅', label: '운동' };
       var s = r.sum || {};
-      var sub = [RR.dateOnly(r.startedAtMs), sp.icon + ' ' + sp.label, s.distanceM ? RR.fmtKm(s.distanceM) + ' km' : '', s.durationSec ? RR.fmtClock(s.durationSec) : '', r.sourceLabel || ''].filter(Boolean).join(' · ');
+      var sub = [RR.dateOnly(r.startedAtMs), sp.icon + ' ' + sp.label, s.distanceM ? RR.fmtKm(s.distanceM) + ' km' : '', s.durationSec ? RR.fmtClock(s.durationSec) : '', r.sourceLabel || '', r.summaryOnly ? '요약만' : ''].filter(Boolean).join(' · ');
+      var acts = r.summaryOnly
+        ? '<div class="acts"><span class="pill">경로 없음 · 요약 기록</span><button type="button" data-act="del">🗑 삭제</button></div>'
+        : '<div class="acts"><button type="button" class="go" data-act="open">▶ 보기</button><button type="button" data-act="gpx">⬇ GPX 내보내기</button><button type="button" data-act="del">🗑 삭제</button></div>';
       return '<div class="savedItem" data-id="' + esc(r.id) + '">' +
         '<div class="ico">' + sp.icon + '</div>' +
         '<div class="body"><div class="ttl">' + esc(r.title || '이름 없는 기록') + '</div><div class="sub">' + esc(sub) + '</div>' +
-        '<div class="acts"><button type="button" class="go" data-act="open">▶ 보기</button><button type="button" data-act="gpx">⬇ GPX 내보내기</button><button type="button" data-act="del">🗑 삭제</button></div></div></div>';
+        acts + '</div></div>';
     }).join('');
   }
 
@@ -377,7 +409,7 @@
     var top = topbar.getBoundingClientRect().bottom;
     var bottom = tabbar.getBoundingClientRect().top;
     var below = 0;
-    ['transport', 'optRow', 'actRow', 'replayNote'].forEach(function (id) {
+    ['hcEntry', 'transport', 'optRow', 'actRow', 'replayNote'].forEach(function (id) {
       var el = $(id); if (el) below += el.getBoundingClientRect().height + 7;
     });
     var availH = Math.max(280, bottom - top - below - 14 - 8);
@@ -387,6 +419,36 @@
     canvas.style.width = Math.round(w) + 'px';
     canvas.style.height = Math.round(h) + 'px';
     if (player && player.hasActivity()) player.redraw();
+  }
+
+  /* ── 삼성헬스(Health Connect)에서 고른 운동 열기 ── */
+  function openHealthActivity(act) {
+    if (!act || !act.raw || act.raw.length < 2) { toast('경로 지점이 너무 적어 3D 리플레이를 만들 수 없어요', 'warn'); return false; }
+    if (!applyActivity(act, { autoplay: false })) return false;
+    saveRecord(act);
+    switchTab('replay');
+    player.seek(0); player.play();
+    var s = current.proc.summary;
+    toast('삼성헬스 기록으로 리플레이를 시작합니다 · ' + RR.fmtKm(s.distanceM) + ' km · ' + RR.fmtClock(s.durationSec, s.durationSec >= 3600), 'ok');
+    return true;
+  }
+
+  /* ── 껍데기 앱(WebView) 연결 ── */
+  function setupNative() {
+    if (!RR.native || !RR.native.available()) return false;
+    document.body.classList.add('native');
+    ['hcEntry', 'hcCard'].forEach(function (id) { var el = $(id); if (el) el.hidden = false; });
+    var ins = $('btnInstall'); if (ins) ins.hidden = true;
+    var card = $('savedInstallCard'); if (card) card.hidden = true;
+    if (RR.healthConnect) {
+      RR.healthConnect.init({
+        onOpen: openHealthActivity,
+        onSaveSummary: saveSummaryRecord,
+        onNeedGpxTab: function () { switchTab('gpx'); },
+        toast: toast
+      });
+    }
+    return true;
   }
 
   /* ── 초기화 ── */
@@ -532,6 +594,10 @@
       if (!rec) return;
       var act = btn.getAttribute('data-act');
       if (act === 'open') {
+        if (rec.summaryOnly || !rec.raw || rec.raw.length < 2) {
+          toast('경로(GPS)가 없는 요약 기록이라 3D 리플레이는 만들 수 없어요. 삼성헬스에서 GPX로 공유하면 영상으로 만들 수 있어요.', 'info');
+          return;
+        }
         if (!applyActivity(recordToActivity(rec), { autoplay: false })) return;
         switchTab('replay');
         player.seek(0); player.play();
@@ -596,9 +662,11 @@
     $('replayNote').innerHTML = '열자마자 샘플 기록이 재생돼요. GPX를 불러오면 내 기록으로 바뀝니다. · 영상 저장 형식: <b>' + (fmt.mp4 ? 'MP4' : 'WebM') + '</b>' + (fmt.mp4 ? '' : ' (이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장돼요)');
     setTimeout(updateStageTag, 0);
 
+    setupNative();
+
     player.start();
     sizeCanvas();
-    loadSample().then(function () {
+    sampleLoaded = loadSample().then(function () {
       sizeCanvas();
       if (!current) return;
       player.seek(0);
@@ -620,6 +688,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
+  // 껍데기 앱 → 웹 진입점
+  window.__rrNativeOpenGpx = function (text) {
+    var run = function () { handleGpxText(String(text || ''), { shared: true }); };
+    if (sampleLoaded && sampleLoaded.then) sampleLoaded.then(run); else setTimeout(run, 300);
+  };
+  window.__rrNativeCloseSheet = function () { if (RR.healthConnect) RR.healthConnect.close(); };
+
   // 테스트·디버그용
   window.__rr = {
     player: function () { return player; },
@@ -628,6 +703,9 @@
     applyEdit: applyEdit,
     loadSample: loadSample,
     handleGpxFile: handleGpxFile,
+    handleGpxText: handleGpxText,
+    openHealthActivity: openHealthActivity,
+    saveSummaryRecord: saveSummaryRecord,
     saved: loadRecords
   };
 })();
