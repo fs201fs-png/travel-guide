@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Run Replay — 3D 운동 리플레이",
+  "short_name": "Run Replay",
+  "description": "삼성헬스 GPX나 실시간 GPS 기록을 3D 위성지도 리플레이 영상으로 만들어 주는 무료 앱. 달리기·자전거·하이킹.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0f16",
+  "theme_color": "#0a0f16",
+  "categories": ["health", "fitness", "sports"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

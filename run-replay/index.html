@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Replay — 3D 운동 리플레이</title>
+<meta name="theme-color" content="#070b10">
+<meta name="description" content="삼성헬스 GPX 파일이나 실시간 GPS 기록을 3D 위성지도 리플레이 영상으로 만들어 주는 무료 앱. 달리기·자전거·하이킹.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Run Replay">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar" id="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">◈</span><span>Run Replay</span></div>
+    <div class="seg sport" id="sportSeg" role="tablist" aria-label="종목 선택">
+      <button type="button" data-sport="run" class="on" role="tab" aria-selected="true">🏃 달리기</button>
+      <button type="button" data-sport="bike" role="tab" aria-selected="false">🚴 자전거</button>
+      <button type="button" data-sport="hike" role="tab" aria-selected="false">🥾 하이킹</button>
+    </div>
+    <button type="button" id="btnInstall" class="ghost" hidden aria-label="홈 화면에 추가">📲</button>
+  </header>
+
+  <main id="main">
+    <!-- 1. 리플레이 -->
+    <section class="screen on" id="scr-replay">
+      <div class="stageWrap">
+        <canvas id="replayCanvas" width="720" height="1280" aria-label="3D 운동 리플레이 미리보기"></canvas>
+      </div>
+      <div class="transport" id="transport">
+        <button type="button" class="playbtn" id="btnPlay" aria-label="재생/일시정지">▶</button>
+        <div class="scrubWrap">
+          <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="재생 위치">
+          <div class="scrubLabels"><span id="clockNow">영상 0:00 / 0:30</span><span id="clockWork">운동 0:00 / 0:00</span></div>
+        </div>
+      </div>
+      <div class="optRow" id="optRow">
+        <div class="opt"><span class="optLabel">영상 길이</span>
+          <div class="seg sm" id="lenSeg"><button type="button" data-len="15">15초</button><button type="button" data-len="30" class="on">30초</button><button type="button" data-len="45">45초</button></div>
+        </div>
+        <div class="opt"><span class="optLabel">카메라</span>
+          <div class="seg sm" id="camSeg"><button type="button" data-cam="track" class="on">3D 추적</button><button type="button" data-cam="overview">전체 보기</button></div>
+        </div>
+      </div>
+      <div class="actRow" id="actRow">
+        <button type="button" class="btn primary" id="btnRecord">🎬 영상 저장</button>
+        <button type="button" class="btn" id="btnGotoGpx">✏️ 제목·수치</button>
+      </div>
+      <div class="recBar" id="recBar"><div class="fill" id="recFill"></div></div>
+      <p class="note" id="replayNote">열자마자 샘플 기록이 재생돼요. GPX를 불러오면 내 기록으로 바뀝니다.</p>
+    </section>
+
+    <!-- 2. 실시간 기록 -->
+    <section class="screen" id="scr-live">
+      <div class="liveCard">
+        <div class="liveTop"><span class="dot" id="liveDot"></span><span id="liveStatus">시작을 누르면 GPS로 기록을 시작해요</span>
+          <label class="switch"><input type="checkbox" id="darkToggle"><span>어두운 러닝 모드</span></label></div>
+        <div class="liveDist"><span id="liveDist">0.00</span><small>km</small></div>
+        <div class="liveSub">
+          <div><b id="livePace">—</b><span id="livePaceL">현재 페이스</span></div>
+          <div><b id="liveEle">0</b><span>고도 (m)</span></div>
+          <div><b id="liveGain">0</b><span>누적 상승 (m)</span></div>
+        </div>
+        <div class="liveTime" id="liveTime">00:00</div>
+        <div class="liveBtns">
+          <button type="button" class="btn primary big" id="btnLiveStart">▶ 시작</button>
+          <button type="button" class="btn big" id="btnLivePause" hidden>⏸ 일시정지</button>
+          <button type="button" class="btn danger big" id="btnLiveStop" hidden>■ 종료</button>
+        </div>
+        <p class="note">실시간 기록은 화면을 켜 두어야 안정적이며, 심박수는 GPX 업로드 시 표시돼요.</p>
+        <p class="note" id="liveWake">화면 꺼짐 방지(Wake Lock): 대기</p>
+      </div>
+    </section>
+
+    <!-- 3. GPX -->
+    <section class="screen" id="scr-gpx">
+      <div class="card">
+        <h3>GPX 불러오기</h3>
+        <p>삼성헬스·워치에서 내보낸 <b>.gpx</b> 파일을 고르면 바로 3D 리플레이가 시작돼요. (<b>.tcx · .fit</b>은 지원하지 않아요)</p>
+        <label class="btn primary fileBtn" for="gpxFile">📂 GPX 파일 선택</label>
+        <input type="file" id="gpxFile" accept=".gpx,.xml,application/gpx+xml,text/xml" hidden>
+        <p class="note">삼성 헬스 → 운동 기록 → 오른쪽 위 ⋮ → <b>GPX 파일로 경로 공유</b> → 저장 → 내 파일 → Download → 삼성 헬스 → GPX. 심박·케이던스는 GPX 안에 들어 있으면 자동으로 표시돼요.</p>
+      </div>
+      <div class="card" id="editCard">
+        <h3>현재 기록 편집 <span class="pill" id="editSource">샘플</span></h3>
+        <div class="row"><label for="titleInput">제목</label><input type="text" id="titleInput" maxlength="40" placeholder="예: 2026.12.24 오전 러닝"></div>
+        <div class="miniStats" id="editStats"></div>
+        <details id="overrideBox">
+          <summary>삼성헬스 공식 수치 덮어쓰기 (선택)</summary>
+          <p class="note">삼성헬스 결과 화면에 보이는 공식 숫자를 적으면 완주 카드에 그 값이 표시돼요. 비워 두면 GPX에서 계산한 값이 쓰여요.</p>
+          <div class="grid2">
+            <label>평균 페이스 (분:초)<input id="ovAvgPace" inputmode="text" placeholder="6:50"></label>
+            <label>최고 페이스 (분:초)<input id="ovBestPace" placeholder="6:10"></label>
+            <label>칼로리 (kcal)<input id="ovCal" inputmode="numeric" placeholder="367"></label>
+            <label>걸음 수<input id="ovSteps" inputmode="numeric" placeholder="6002"></label>
+            <label>VO₂ max<input id="ovVo2" inputmode="decimal" placeholder="43.5"></label>
+            <label>평균 심박 (bpm)<input id="ovAvgHr" inputmode="numeric" placeholder="145"></label>
+            <label>최대 심박 (bpm)<input id="ovMaxHr" inputmode="numeric" placeholder="162"></label>
+            <label>평균 케이던스<input id="ovAvgCad" inputmode="numeric" placeholder="179"></label>
+            <label>최대 케이던스<input id="ovMaxCad" inputmode="numeric" placeholder="184"></label>
+            <label>평균 속도 (km/h)<input id="ovAvgSpeed" inputmode="decimal" placeholder="8.7"></label>
+            <label>최고 속도 (km/h)<input id="ovMaxSpeed" inputmode="decimal" placeholder="9.7"></label>
+            <label>누적 상승 (m)<input id="ovGain" inputmode="numeric" placeholder="8"></label>
+          </div>
+        </details>
+        <div class="actRow">
+          <button type="button" class="btn primary" id="btnApplyEdit">✓ 적용하고 리플레이</button>
+          <button type="button" class="btn" id="btnSample">샘플 불러오기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 보관함 -->
+    <section class="screen" id="scr-saved">
+      <div class="card">
+        <h3>보관함</h3>
+        <div id="savedList"></div>
+      </div>
+      <div class="card">
+        <h3>홈 화면에 추가</h3>
+        <p>삼성 인터넷: 메뉴 ☰ → <b>현재 페이지 추가</b> → <b>홈 화면</b>. 크롬: 우측 상단 ⋮ → <b>홈 화면에 추가</b>. 한 번 열어 두면 지하·비행기에서도 열려요.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar" aria-label="주요 화면">
+    <button type="button" data-tab="replay" class="on"><span aria-hidden="true">▶</span>리플레이</button>
+    <button type="button" data-tab="live"><span aria-hidden="true">●</span>기록</button>
+    <button type="button" data-tab="gpx"><span aria-hidden="true">＋</span>GPX</button>
+    <button type="button" data-tab="saved"><span aria-hidden="true">▤</span>보관함</button>
+  </nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="js/gpx.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/replay.js"></script>
+<script src="js/live.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
