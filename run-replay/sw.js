@@ -5,7 +5,7 @@
  *  · 페이지는 네트워크 우선(실패 시 캐시), 정적 파일은 캐시 우선 + 뒤에서 갱신.
  *  · 파일을 바꿔 배포할 때는 CACHE_VERSION 을 올린다.
  */
-var CACHE_VERSION = 'run-replay-v2';
+var CACHE_VERSION = 'run-replay-v3';
 var TILE_CACHE = 'run-replay-tiles-v1';
 var TILE_MAX = 600;
 var SHELL = [

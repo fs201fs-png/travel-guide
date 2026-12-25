@@ -58,8 +58,11 @@
     };
     var proc = null, meta = null;
     var X = null, Y = null;                 // 로컬 미터 좌표
+    var hdg = null;                         // 1초 격자 진행 방위(라디안). NaN 칸 없음
     var overviewCam = null;
-    var yawCur = 0, yawInit = false;
+    var yawCur = 0, yawInit = false, yawSnap = false;
+    var YAW_TAU = 0.32;                     // 영상 시간 기준 방위 추종 시정수(초)
+    var ovOff = 0, ovInit = false;          // 전체 보기 전환 때 방위 차이(±180° 경계에서 안 끊기게)
     var active = true;
     var rafId = 0, lastNow = 0;
     var recorder = null, chunks = [], recStart = 0, recStopping = false, recMime = '', recTicker = null;
@@ -82,8 +85,49 @@
         X[i] = ll[0]; Y[i] = ll[1];
       }
       projX = new Float32Array(N); projY = new Float32Array(N); projZ = new Float32Array(N);
+      hdg = buildHeading();
       overviewCam = computeOverview();
-      yawInit = false;
+      yawInit = false; yawSnap = true;
+    }
+
+    /* ── 진행 방위(1초 격자) ─────────────────────────────────────
+     * GPS 잔떨림·정지 구간에 흔들리지 않도록, 좌우로 '경로 6 m 이상 + 순이동 5.5 m 이상'
+     * 떨어진 기준점까지의 방향을 단위벡터로 더해 구한다. (예전처럼 ±3초 위치차를 그대로
+     * 쓰면 제자리 떨림이나 출발 직후 GPS 튐에서 방위가 150~180°씩 뒤집혔다)
+     *  · 정지·미세 떨림: 이동이 모자라 방향 미정 → 앞 방향 유지
+     *  · 급회전(U턴): 들어오는 방향과 나가는 방향이 상쇄 → 미정(앞 방향 유지) 뒤
+     *    회전이 끝나면 새 방향으로 넘어간다 */
+    function buildHeading() {
+      var T = proc.T, dist = proc.dist;
+      var h = new Float32Array(T + 1);
+      var WIN = 6, NET = 5.5, MAXS = 14;
+      var i, j;
+      for (i = 0; i <= T; i++) {
+        h[i] = NaN;
+        var back = -1, fwd = -1;
+        j = i;
+        while (j > 0 && i - j < MAXS) {
+          j--;
+          if (dist[i] - dist[j] >= WIN && Math.hypot(X[i] - X[j], Y[i] - Y[j]) >= NET) { back = j; break; }
+        }
+        j = i;
+        while (j < T && j - i < MAXS) {
+          j++;
+          if (dist[j] - dist[i] >= WIN && Math.hypot(X[j] - X[i], Y[j] - Y[i]) >= NET) { fwd = j; break; }
+        }
+        var vx = 0, vy = 0, n = 0;
+        if (back >= 0) { var ax = X[i] - X[back], ay = Y[i] - Y[back], am = Math.hypot(ax, ay); vx += ax / am; vy += ay / am; n++; }
+        if (fwd >= 0) { var bx = X[fwd] - X[i], by = Y[fwd] - Y[i], bm = Math.hypot(bx, by); vx += bx / bm; vy += by / bm; n++; }
+        if (!n) continue;
+        if (n === 2 && Math.hypot(vx, vy) < 0.45) continue;   // 급회전 한가운데: 방향 미정
+        h[i] = Math.atan2(vx, vy);
+      }
+      // 빈칸은 앞 방향을 잇고, 맨 앞 빈칸은 첫 유효 방향으로 채운다
+      var last = NaN;
+      for (i = 0; i <= T; i++) { if (!isNaN(h[i])) last = h[i]; else if (!isNaN(last)) h[i] = last; }
+      last = NaN;
+      for (i = T; i >= 0; i--) { if (!isNaN(h[i])) last = h[i]; else if (!isNaN(last)) h[i] = last; }
+      return h;
     }
 
     function setMeta(m) { meta = m || {}; }
@@ -132,11 +176,9 @@
 
     function headingAt(t) {
       var T = proc.T, i = Math.round(clamp(t, 0, T));
-      var a = Math.max(0, i - 3), b = Math.min(T, i + 3);
-      var dx = X[b] - X[a], dy = Y[b] - Y[a];
-      if (Math.hypot(dx, dy) < 1.2) { a = Math.max(0, i - 12); b = Math.min(T, i + 12); dx = X[b] - X[a]; dy = Y[b] - Y[a]; }
-      if (Math.hypot(dx, dy) < 0.3) return null;
-      return Math.atan2(dx, dy);
+      if (!hdg) return null;
+      var a = hdg[i];
+      return isNaN(a) ? null : a;
     }
 
     function trackCam(t) {
@@ -147,12 +189,12 @@
       return { eye: [X[i] - Math.sin(yaw) * back, Y[i] - Math.cos(yaw) * back, h], yaw: yaw, pitch: pitch, fov: fov, idx: i };
     }
 
-    function blendCam(a, b, u) {
+    function blendCam(a, b, u, yawB) {
       if (u <= 0) return a;
       if (u >= 1) return b;
       return {
         eye: [a.eye[0] + (b.eye[0] - a.eye[0]) * u, a.eye[1] + (b.eye[1] - a.eye[1]) * u, a.eye[2] + (b.eye[2] - a.eye[2]) * u],
-        yaw: a.yaw + angDiff(b.yaw, a.yaw) * u,
+        yaw: yawB != null ? a.yaw + (yawB - a.yaw) * u : a.yaw + angDiff(b.yaw, a.yaw) * u,
         pitch: a.pitch + (b.pitch - a.pitch) * u,
         fov: a.fov + (b.fov - a.fov) * u
       };
@@ -180,15 +222,28 @@
       var u = state.camMode === 'overview' ? 1 : smooth((routeT - (1 - endAnimFrac)) / endAnimFrac);
       var tc = trackCam(t);
       // 진행 방향(방위) 부드럽게
+      // 방위는 항상 '영상 시간' 기준 지수 평활로만 따라간다. 예전에는 45° 넘게 다르면
+      // 한 프레임에 그대로 튀어(스냅) 급회전·GPS 튐 구간에서 지도가 통째로 번쩍였다.
       var targetYaw = headingAt(t);
       if (targetYaw != null) {
-        if (!yawInit || Math.abs(angDiff(targetYaw, yawCur)) > 0.8) { yawCur = targetYaw; yawInit = true; }
-        else yawCur = yawCur + angDiff(targetYaw, yawCur) * (1 - Math.exp(-dt * 2.6));
+        if (!yawInit || yawSnap) { yawCur = targetYaw; yawInit = true; yawSnap = false; ovInit = false; }
+        else yawCur = yawCur + angDiff(targetYaw, yawCur) * (1 - Math.exp(-dt / YAW_TAU));
       }
       tc.yaw = yawCur;
       tc.eye[0] = X[idx] - Math.sin(yawCur) * 576;
       tc.eye[1] = Y[idx] - Math.cos(yawCur) * 576;
-      var cam = blendCam(tc, overviewCam, u);
+      var cam;
+      if (u > 0 && u < 1) {
+        // 전체 보기로 넘어갈 때 방위 차이를 연속으로 이어 간다 (±180° 경계에서 부호가
+        // 바뀌며 지도가 180° 튀던 문제 방지)
+        var d0 = angDiff(overviewCam.yaw, yawCur);
+        if (!ovInit) { ovOff = d0; ovInit = true; }
+        else ovOff += angDiff(d0, ovOff);
+        cam = blendCam(tc, overviewCam, u, yawCur + ovOff);
+      } else {
+        ovInit = false;
+        cam = blendCam(tc, overviewCam, u);
+      }
       cam._basis = null; cam._fl = null;
       lastCam = cam;
 
@@ -831,7 +886,7 @@
         emit('record-done');
       };
       state.recording = true; state.playing = false; state.recP = 0; state.recError = '';
-      state.p = 0; recStart = performance.now(); recStopAt = 0; recStopping = false; yawInit = false;
+      state.p = 0; recStart = performance.now(); recStopAt = 0; recStopping = false; yawInit = false; yawSnap = true;
       // 첫 프레임을 먼저 그려 둔 뒤 녹화 시작
       render(0, 0.016);
       try { recorder.start(120); } catch (e) { state.recording = false; if (opts.onToast) opts.onToast('녹화 시작 실패: ' + e.message, 'warn'); return false; }
@@ -883,10 +938,10 @@
       pause: function () { state.playing = false; emit('pause'); },
       toggle: function () { if (state.playing) api.pause(); else api.play(); },
       seek: function (p) {
-        state.p = clamp(p, 0, 1); state.playing = false; lastNow = 0;
+        state.p = clamp(p, 0, 1); state.playing = false; lastNow = 0; yawSnap = true;
         emit('seek');
       },
-      setVideoDur: function (sec) { state.D = sec; if (state.p >= 1) state.p = 1; emit('change'); },
+      setVideoDur: function (sec) { state.D = sec; if (state.p >= 1) state.p = 1; yawSnap = true; emit('change'); },
       setCameraMode: function (m) { state.camMode = m; emit('change'); },
       setPlaying: function (v) { state.playing = !!v; lastNow = 0; },
       record: startRecord,
@@ -894,7 +949,8 @@
       isRecording: function () { return state.recording; },
       state: publicState,
       renderOnce: function () { if (proc) render(state.p, 0.016); },
-      redraw: function () { if (proc) { yawInit = false; render(state.p, 0.016); } },
+      _renderAt: function (p, dt) { state.p = clamp(p, 0, 1); if (proc) render(state.p, dt); },
+      redraw: function () { if (proc) { yawSnap = true; render(state.p, 0.016); } },
       hasActivity: function () { return !!proc; },
       mapOk: function () { return map.ok; },
       mapStats: function () { return map.stats(); },

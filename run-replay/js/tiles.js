@@ -107,34 +107,49 @@
       'void main(){ vec3 c = texture2D(uTex, vUV).rgb; float l = dot(c, vec3(0.299, 0.587, 0.114));' +
       'c = mix(vec3(l), c, 1.24); c = (c - 0.5) * 1.15 + 0.50;' +
       'c = clamp(c, 0.0, 1.0) * uBright; gl_FragColor = vec4(c, 1.0); }';
-    var prog = makeProgram(gl, vsSrc, fsSrc);
-    if (!prog) return { ok: false, render: function () {}, stats: function () { return { tiles: 0, ready: 0 }; } };
-    gl.useProgram(prog);
-    var loc = {
-      aPos: gl.getAttribLocation(prog, 'aPos'),
-      aUV: gl.getAttribLocation(prog, 'aUV'),
-      uM: gl.getUniformLocation(prog, 'uM'),
-      uTex: gl.getUniformLocation(prog, 'uTex'),
-      uBright: gl.getUniformLocation(prog, 'uBright')
-    };
-    var posBuf = gl.createBuffer(), uvBuf = gl.createBuffer();
+    var prog = null, loc = null, posBuf = null, uvBuf = null, ctxLost = false;
     var quadPos = new Float32Array(12), quadUV = new Float32Array(12);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-    gl.enableVertexAttribArray(loc.aPos);
-    gl.enableVertexAttribArray(loc.aUV);
-    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-    gl.vertexAttribPointer(loc.aPos, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-    gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform1i(loc.uTex, 0);
-    gl.uniform1f(loc.uBright, 1.06);
-
     var cache = new Map();       // key → {tex, state(0 loading/1 ready/2 error), last, tries, retryAt}
     var queue = [];
     var queued = {};
     var frameNo = 0, readyCount = 0, drawnCount = 0, fallbackCount = 0, missingCount = 0, lastZoom = 0, inflight = 0, startedTotal = 0;
     var MAX_TEX = 220, MAX_INFLIGHT = 8;
+
+    function initGL() {
+      prog = makeProgram(gl, vsSrc, fsSrc);
+      if (!prog) return false;
+      gl.useProgram(prog);
+      loc = {
+        aPos: gl.getAttribLocation(prog, 'aPos'),
+        aUV: gl.getAttribLocation(prog, 'aUV'),
+        uM: gl.getUniformLocation(prog, 'uM'),
+        uTex: gl.getUniformLocation(prog, 'uTex'),
+        uBright: gl.getUniformLocation(prog, 'uBright')
+      };
+      posBuf = gl.createBuffer(); uvBuf = gl.createBuffer();
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.enableVertexAttribArray(loc.aPos);
+      gl.enableVertexAttribArray(loc.aUV);
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.vertexAttribPointer(loc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+      gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform1i(loc.uTex, 0);
+      gl.uniform1f(loc.uBright, 1.06);
+      return true;
+    }
+    if (!initGL()) return { ok: false, render: function () {}, stats: function () { return { tiles: 0, ready: 0 }; } };
+
+    // 모바일에서 WebGL 컨텍스트가 잃어버려도(검은 화면 고정) 복구되면 다시 그린다
+    glCanvas.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); ctxLost = true; });
+    glCanvas.addEventListener('webglcontextrestored', function () {
+      ctxLost = false;
+      if (!initGL()) return;
+      // 옛 컨텍스트의 텍스처는 모두 무효 → 다시 받아오게 한다
+      cache.forEach(function (v) { v.tex = null; v.state = 2; v.tries = 0; v.retryAt = 0; });
+      queue.length = 0; queued = {}; inflight = 0;
+    });
 
     function makeProgram(gl, vs, fs) {
       function sh(type, src) {
@@ -312,6 +327,7 @@
     }
     function render(cam) {
       frameNo++;
+      if (ctxLost || (gl.isContextLost && gl.isContextLost())) return;
       gl.viewport(0, 0, W, H);
       gl.clearColor(0.055, 0.075, 0.085, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -348,7 +364,7 @@
     return {
       ok: true,
       render: render,
-      stats: function () { var s0 = 0, s1 = 0, s2 = 0; cache.forEach(function (v) { if (v.state === 0) s0++; else if (v.state === 1) s1++; else s2++; }); return { tiles: drawnCount, fallback: fallbackCount, miss: fallbackCount + missingCount, empty: missingCount, ready: readyCount, zoom: lastZoom, queued: queue.length, inflight: inflight, started: startedTotal, s0: s0, s1: s1, s2: s2, cache: cache.size, ctxLost: gl.isContextLost ? gl.isContextLost() : false }; }
+      stats: function () { var s0 = 0, s1 = 0, s2 = 0; cache.forEach(function (v) { if (v.state === 0) s0++; else if (v.state === 1) s1++; else s2++; }); return { tiles: drawnCount, fallback: fallbackCount, miss: fallbackCount + missingCount, empty: missingCount, ready: readyCount, zoom: lastZoom, queued: queue.length, inflight: inflight, started: startedTotal, s0: s0, s1: s1, s2: s2, cache: cache.size, ctxLost: ctxLost || !!(gl.isContextLost && gl.isContextLost()) }; }
     };
   };
 })();
