@@ -133,7 +133,7 @@
     var cache = new Map();       // key → {tex, state(0 loading/1 ready/2 error), last, tries, retryAt}
     var queue = [];
     var queued = {};
-    var frameNo = 0, readyCount = 0, drawnCount = 0, lastZoom = 0, inflight = 0, startedTotal = 0;
+    var frameNo = 0, readyCount = 0, drawnCount = 0, fallbackCount = 0, missingCount = 0, lastZoom = 0, inflight = 0, startedTotal = 0;
     var MAX_TEX = 220, MAX_INFLIGHT = 8;
 
     function makeProgram(gl, vs, fs) {
@@ -214,19 +214,20 @@
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
-    /* 타일 그리기. 없으면 부모 타일의 해당 구역으로 임시로 덮는다 */
+    /* 타일 그리기. 없으면 부모 타일의 해당 구역으로 임시로 덮는다.
+       반환: 0 = 제대로 그림, 1 = 부모 타일로 임시, 2 = 빈칸 */
     function drawTile(t, depth) {
       var key = tileKey(t.z, t.x, t.y);
       var e = cache.get(key);
       if (e && e.state === 1 && e.tex) {
         e.last = frameNo;
         drawQuad(t.rect, 0, 0, 1, 1, e.tex);
-        drawnCount++;
-        return true;
+        if (depth === 0) drawnCount++; else fallbackCount++;
+        return 0;
       }
       if (e && e.state === 2 && frameNo > e.retryAt && e.tries < 3) { cache.delete(key); e = undefined; }
       if (!e) requestTile(t.z, t.x, t.y);
-      if (depth >= 2 || t.z <= 13) return false;
+      if (depth >= 2 || t.z <= 13) { if (depth === 0) missingCount++; return 2; }
       // 부모 타일 확인
       var pz = t.z - 1, px = t.x >> 1, py = t.y >> 1;
       var pk = tileKey(pz, px, py);
@@ -234,11 +235,13 @@
       if (pe && pe.state === 1 && pe.tex) {
         pe.last = frameNo;
         drawQuad(tileRect(pz, px, py), (t.x & 1) * 0.5, (t.y & 1) * 0.5, 0.5, 0.5, pe.tex);
-        drawnCount++;
-        return true;
+        if (depth === 0) fallbackCount++;
+        return 1;
       }
       if (!pe) requestTile(pz, px, py);
-      return drawTile({ z: pz, x: px, y: py, rect: tileRect(pz, px, py) }, depth + 1);
+      var r = drawTile({ z: pz, x: px, y: py, rect: tileRect(pz, px, py) }, depth + 1);
+      if (depth === 0) { if (r === 2) missingCount++; else if (r === 1) fallbackCount++; }
+      return r;
     }
 
     /* 거리별 알맞은 줌 */
@@ -312,7 +315,7 @@
       gl.viewport(0, 0, W, H);
       gl.clearColor(0.055, 0.075, 0.085, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      drawnCount = 0;
+      drawnCount = 0; fallbackCount = 0; missingCount = 0;
       var fl = camMath.focal(cam, H);
       var M = camMath.matrix(cam, W, H);
       gl.uniformMatrix4fv(loc.uM, false, M);
@@ -345,7 +348,7 @@
     return {
       ok: true,
       render: render,
-      stats: function () { var s0 = 0, s1 = 0, s2 = 0; cache.forEach(function (v) { if (v.state === 0) s0++; else if (v.state === 1) s1++; else s2++; }); return { tiles: drawnCount, ready: readyCount, zoom: lastZoom, queued: queue.length, inflight: inflight, started: startedTotal, s0: s0, s1: s1, s2: s2, cache: cache.size, ctxLost: gl.isContextLost ? gl.isContextLost() : false }; }
+      stats: function () { var s0 = 0, s1 = 0, s2 = 0; cache.forEach(function (v) { if (v.state === 0) s0++; else if (v.state === 1) s1++; else s2++; }); return { tiles: drawnCount, fallback: fallbackCount, miss: fallbackCount + missingCount, empty: missingCount, ready: readyCount, zoom: lastZoom, queued: queue.length, inflight: inflight, started: startedTotal, s0: s0, s1: s1, s2: s2, cache: cache.size, ctxLost: gl.isContextLost ? gl.isContextLost() : false }; }
     };
   };
 })();

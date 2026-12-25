@@ -600,7 +600,15 @@
     sizeCanvas();
     loadSample().then(function () {
       sizeCanvas();
-      if (current) { player.seek(0); player.play(); }
+      if (!current) return;
+      player.seek(0);
+      // 첫 화면 지도 타일이 다 들어올 때까지(최대 2.2초) 기다렸다가 재생을 시작한다
+      var t0 = performance.now();
+      (function waitTiles() {
+        var ms = player.mapStats();
+        if ((ms.miss === 0 && ms.tiles > 0) || performance.now() - t0 > 2200) { player.play(); return; }
+        requestAnimationFrame(waitTiles);
+      })();
     }).catch(function (e) {
       toast('샘플 기록을 불러오지 못했어요: ' + e.message, 'warn');
     });
