@@ -1900,7 +1900,7 @@
             <li>조원 폰에서 <b>⚙️ 설정 → 🔔 앱 알림 → 켜기</b>를 한 번 누르면 그 폰이 알림 대상으로 등록됩니다(홈 화면에 추가해 두면 더 편해요).</li>
             <li><b>13:50 확인 → 14:00 자동 배차 알림</b> — <b>주간 근무 주 월~토</b>에는 <b>내일(다음 날)</b> 배차 알림이 가고, <b>주간 근무 주 일요일(주간조 일요일)</b> 14:00 에는 <b>오늘(일요일 주간조 일요일 · 야간까지)</b> 배차 알림이 갑니다. <b>야간 근무 주 월~토</b>에는 <b>오늘(당일) 야간</b> 배차 알림이 갑니다. <b>야간 근무 주 일요일(야간조 쉬는 날)</b> 14:00 에는 <b>내일(월요일 · 주간 주 시작)</b> 배차 알림이 가고, <b>주간 상주(18~22번)</b>는 <b>야간 주가 끝나는 일요일 14:00 ~ 금요일 14:00</b>(월~토 배차)까지 알림에 포함되며 그 밖(주말·야간)에는 빠집니다.</li>
             <li><b>21:50 확인 → 22:00 야간 후반 알림</b> — <b>야간 근무 주</b>(및 주간조 일요일 야간이 있는 날)의 <b>오늘 야간 후반(01:00~종료 시각)</b> 배차를 알려요. <b>후반 배차가 없으면 "24:00 전원 퇴근"</b> 알림이 갑니다(야간 본선이 없을 때도 24시 전원 퇴근). 대상에서 주간 상주는 빠집니다.</li>
-            <li><b>본선 작업 완료 예상(작업현황 크레인 estDone) + 야드 이적(shiftCnt) 자동 분석</b> — 종료 시각은 <b>작업 완료 예상(estDone 최댓값)만</b> 씁니다(스케줄 종료=출항 예정은 estDone 과 max 하지 않고, 작업현황이 없을 때만 사용). estDone 은 식사 시간(작업 중단)을 작업 시간으로 포함해 계산되므로 <b>지금부터 estDone까지 끼어 있는 식사 시간(07:00~08:00 · 12:00~13:00 · 18:00~19:00 · 24:00~01:00)만큼 빼서</b> 보정합니다. <b>공휴일·일요일</b>(이적 없음)은 그 보정한 <b>본선 종료시각</b>을 기준으로 어느 구간(주간 전·후반 / 야간 전·후반)까지 배차할지, 구간 갱수(20:23 처럼 19:00을 넘기면 <b>작업 중 크레인 수</b>로 3갱→2갱 등 바뀜), 끝나는 시간을 정합니다(24:00 을 넘기면 야간 후반 편성, 24:00 전에 끝나면 야간 후반 없음·24시 전원 퇴근). <b>야간 평일</b>은 본선 종료시각에 <b>야드 이적</b>을 더해요 — 이적 <b>50개당 +1시간</b>(1~50개 +1시간 · 51~100개 +2시간 · 101~150개 +3시간 … · 0개 +0시간). 합산 종료시각이 24:00 전이면 <b>24시 전원 퇴근(후반 없음)</b>, 넘기면 <b>후반 편성 + 후반 종료 시각(01~07시)</b>을 자동으로 정합니다. 보정한 예상 시각이 <b>익일 07:00 창을 넘으면</b> 07시로 자르지 않고 <b>실제 예상 시각을 그대로 보여 주며 '07시 이후 종료'로 표시</b>합니다. <b>13:50·21:50</b> 사전 확인(<code>/api/dispatch-check</code>)에서 종료시각이 <b>23:30~00:30</b>·<b>19:00</b> 경계에 걸리거나, 작업 완료 예상이 <b>익일 07:00 창을 넘거나</b>, 야간 본선 없이 이적이 크게 남거나, <b>반장 지정과 자동 계산이 충돌</b>하면 <b>확인할 항목</b>으로 계산해 둡니다(2026-12-21부터 13:50·21:50 사전 확인 알림은 보내지 않아요). <b>자동 계산과 달라도 현장 사정이 있으면 ⚙️ 반장 설정의 갱수(0~6갱)·끝나는 시간·출퇴근 지정·이름 눌러 편집으로 그대로 덮어쓸 수 있어요 — 반장 지정이 항상 우선합니다.</b></li>
+            <li><b>본선 작업 완료 예상(본선 합산 남은 물량 ÷ (가동 갱 수 × 28개/h) · 식사 제외) + 야드 이적(shiftCnt) 자동 분석</b> — 종료 시각은 <b>작업 완료 예상만</b> 씁니다(스케줄 종료=출항 예정은 max 하지 않고, 작업현황이 없을 때만 사용). 크레인별 <b>남은 물량(more)을 본선 전체로 합산</b>해 <b>합계 ÷ (가동 갱 수 × 갱당 28개/시간)</b>(보수적 기준 — 평균 25~30개/h 중 28개로 시작)에 지금부터 걸리는 시간을 더하되 <b>식사 시간(07:00~08:00 · 12:00~13:00 · 18:00~19:00 · 24:00~01:00)은 건너뛰고</b> 계산합니다(예: 19:27 · QC01 208 + QC02 87 = 295개 · 2갱 → 295 ÷ (2갱 × 28개/h) = 5시간 16분 → 24~01 식사 1시간 건너뛰고 익일 01:43 · 크레인이 100·50개든 75·75개든 합계가 같으면 같은 시간). 남은 물량이 없는 작업현황만 ICT 작업 완료 예상(estDone)에서 <b>지금부터 estDone까지 끼어 있는 식사 시간(07:00~08:00 · 12:00~13:00 · 18:00~19:00 · 24:00~01:00)만큼 빼서</b> 보정합니다. <b>공휴일·일요일</b>(이적 없음)은 그 보정한 <b>본선 종료시각</b>을 기준으로 어느 구간(주간 전·후반 / 야간 전·후반)까지 배차할지, 구간 갱수(20:23 처럼 19:00을 넘기면 <b>작업 중 크레인 수</b>로 3갱→2갱 등 바뀜), 끝나는 시간을 정합니다(24:00 을 넘기면 야간 후반 편성, 24:00 전에 끝나면 야간 후반 없음·24시 전원 퇴근). <b>야간 평일</b>은 본선 종료시각에 <b>야드 이적</b>을 더해요 — 이적 <b>50개당 +1시간</b>(1~50개 +1시간 · 51~100개 +2시간 · 101~150개 +3시간 … · 0개 +0시간). 합산 종료시각이 24:00 전이면 <b>24시 전원 퇴근(후반 없음)</b>, 넘기면 <b>후반 편성 + 후반 종료 시각(01~07시)</b>을 자동으로 정합니다. 보정한 예상 시각이 <b>익일 07:00 창을 넘으면</b> 07시로 자르지 않고 <b>실제 예상 시각을 그대로 보여 주며 '07시 이후 종료'로 표시</b>합니다. <b>13:50·21:50</b> 사전 확인(<code>/api/dispatch-check</code>)에서 종료시각이 <b>23:30~00:30</b>·<b>19:00</b> 경계에 걸리거나, 작업 완료 예상이 <b>익일 07:00 창을 넘거나</b>, 야간 본선 없이 이적이 크게 남거나, <b>반장 지정과 자동 계산이 충돌</b>하면 <b>확인할 항목</b>으로 계산해 둡니다(2026-12-21부터 13:50·21:50 사전 확인 알림은 보내지 않아요). <b>자동 계산과 달라도 현장 사정이 있으면 ⚙️ 반장 설정의 갱수(0~6갱)·끝나는 시간·출퇴근 지정·이름 눌러 편집으로 그대로 덮어쓸 수 있어요 — 반장 지정이 항상 우선합니다.</b></li>
             <li><b>반장</b>은 배차가 바뀌면 <b>🔔 조원에게 알림 보내기</b>로 제목·내용을 넣어 바로 보낼 수 있습니다(대상: 전체(야간 시 주간 상주 제외) / 주간 상주 포함 전체).</li>
             <li>알림은 모두 같은 <b>알림 번호(tag <code>dispatch</code>)</b>라 새 알림이 오면 이전 배차 알림을 덮어써 알림창에는 항상 <b>최신 1개만</b> 남고 다시 울립니다. 알림을 누르면 그 날짜 <b>배차표 화면</b>이 바로 열립니다.</li>
           </ul>
@@ -2853,7 +2853,8 @@ function loadIctCache(){
   }catch(e){}
 }
 function saveIctCache(){ try{ localStorage.setItem(ICT_KEY,JSON.stringify({at:ICT.at,data:ICT.data})); }catch(e){} }
-/* 본선 작업현황(vessels.list) — 지금 작업중(접안했고 출항 전)인 본선의 크레인별 예상 종료시각(estDone)만 보관 */
+/* 본선 작업현황(vessels.list) — 지금 작업중(접안했고 출항 전)인 본선의 크레인별 작업 완료 예상 값
+ *  (estDone · ok 완료 물량 · more 남은 물량 — more 로 갱당 28개/h 계산) */
 function ictVesselsPack(j){
   var vl=(j&&j.vessels&&Array.isArray(j.vessels.list))?j.vessels.list:[];
   var out=[];
@@ -2861,7 +2862,13 @@ function ictVesselsPack(j){
     if(!v) return;
     if(!v.atb || v.atd) return;
     var cr=[];
-    if(Array.isArray(v.cranes)) v.cranes.forEach(function(c){ if(c&&c.estDone) cr.push({n:String(c.name||""),estDone:String(c.estDone)}); });
+    if(Array.isArray(v.cranes)) v.cranes.forEach(function(c){
+      if(!c) return;
+      var o={n:String(c.name||""),estDone:String(c.estDone||"")};
+      if(c.ok!==null&&c.ok!==undefined&&c.ok!==""&&isFinite(+c.ok)) o.ok=Math.round(+c.ok);
+      if(c.more!==null&&c.more!==undefined&&c.more!==""&&isFinite(+c.more)) o.more=Math.round(+c.more);   /* 남은 물량 */
+      if(o.estDone||o.more!==undefined) cr.push(o);
+    });
     out.push({vslvvd:String(v.vslvvd||""),name:String(v.name||v.vslvvd||""),berth:String(v.berth||""),
       statusText:String(v.statusText||""),atb:v.atb||null,atd:v.atd||null,etd:v.etd||null,cranes:cr});
   });
@@ -4826,6 +4833,91 @@ function ictMealAdjust(estMs,nowMs){
   if(!(estMs>now)) return estMs;
   return estMs-ictMealOverlapMs(now,estMs);
 }
+/* ===== 작업 완료 예상 = 본선 합산 남은 물량 ÷ (가동 갱 수 × 갱당 28개/h) + 식사 시간 제외 — 2026-12-25 최동경님 확정 =====
+ *  1차: "그래. 우리는 시간당 30개 보고있어" · "갱당" → 2차(19:54): "보수적으로 시작하자"(28개/h) ·
+ *      "벤추리 1호기가 100개 남고 2호기가 50개 남아 … 갑자기 플래너가 바꿔. 둘 다 75개, 75개로" →
+ *      크레인별 max 가 아니라 본선 전체 합산: totalMore ÷ (activeGangs × ICT_RATE_PER_GANG) — 150/(2×28) 은 75+75 로 나눠도 같다.
+ *  ICT 원본 estDone 은 진척이 0인 동안에도 출렁인다(12-25 18~19시 실측: 진척 0인데 +13.5시간~4일) → 믿기 어렵다.
+ *  → cranes[].more(남은 물량)가 있는 크레인들의 합계 totalMore · more>0 인 가동 크레인 수 activeGangs 로 workHours 를 구해
+ *    ictAddWorkMs(now, workHours) 로 식사 시간(07~08·12~13·18~19·24~01시)을 건너뛴 완료 시각을 구한다.
+ *    예) 19:27 STARSHIP DRACO QC01 208 + QC02 87 = 295개 · 2갱 → 295/(2×28)=5.27시간 → 익일 00:43 → 24~01 식사 건너뛰고 익일 01:43.
+ *  → 가동 크레인 0(totalMore 0)이면 이미 완료(allDone). more 가 아예 없는 작업현황만 기존 estDone(식사 보정) → 스케줄(atd/td) 폴백.
+ *  → ICT estDone 원본이 이미 지난 묵은 작업현황(estDone ≤ 지금)이나 이미 끝난 구간(지금 ≥ 구간 끝)은 이 계산을 쓰지 않는다.
+ *  → estDone 원본은 비교용(estDoneRaw)으로 그대로 남긴다. calcBasis: 'sum_rate' | 'estDone' | 'sched' */
+var ICT_RATE_PER_GANG=28;             /* 갱당 시간당 28개 — 보수적 시작 (2026-12-25 최동경님 "보수적으로 시작하자" · 25~30개/h 중 28개) */
+/* 작업 시간 workMs 를 startMs 부터 진행하되 식사 시간(ICT_MEAL_H)은 건너뛴 완료 시각(에포크 ms)
+ *  startMs 가 식사 시간 안이면 그 식사가 끝난 뒤부터 센다.
+ *  예) 본선 합산 295개·2갱 → 295/(2×28)=5.27시간(5시간 16분) → 19:27 + 4시간 33분 = 24:00 → 24~01 식사 건너뛰고 01:00 + 43분 = 익일 01:43 */
+function ictAddWorkMs(startMs,workMs){
+  if(startMs===null||startMs===undefined||!isFinite(startMs)) return null;
+  var rem=Math.max(0,+workMs||0);
+  if(!(rem>0)) return startMs;
+  var DAY=86400000, OFF=9*3600000;
+  /* t 가 들어 있는 식사 구간 [lo, hi) — [24,25] 는 그날 자정~익일 01:00 이라 전날 기준으로도 본다 */
+  var mealAt=function(t){
+    var ds=Math.floor((t+OFF)/DAY)*DAY-OFF;
+    for(var k=0;k<2;k++){
+      var base=ds-k*DAY;
+      for(var i=0;i<ICT_MEAL_H.length;i++){
+        var lo=base+ICT_MEAL_H[i][0]*3600000, hi=base+ICT_MEAL_H[i][1]*3600000;
+        if(t>=lo && t<hi) return {lo:lo,hi:hi};
+      }
+    }
+    return null;
+  };
+  /* t 와 같거나 그 뒤에 오는 식사 시작 시각 */
+  var nextMealStart=function(t){
+    var ds=Math.floor((t+OFF)/DAY)*DAY-OFF;
+    var best=null;
+    for(var d=ds-DAY; d<=ds+2*DAY; d+=DAY){
+      for(var i=0;i<ICT_MEAL_H.length;i++){
+        var lo=d+ICT_MEAL_H[i][0]*3600000;
+        if(lo>=t && (best===null||lo<best)) best=lo;
+      }
+    }
+    return best;
+  };
+  var cur=startMs;
+  var ins=mealAt(cur);
+  if(ins) cur=ins.hi;                  /* 식사 중이면 식사 끝부터 */
+  var guard=0;
+  while(rem>0 && guard++<400){
+    var nm=nextMealStart(cur);
+    if(nm===null){ cur+=rem; rem=0; break; }
+    var avail=nm-cur;
+    if(rem<=avail){ cur+=rem; rem=0; break; }
+    rem-=avail; cur=nm;
+    var mm=mealAt(cur);               /* 식사 시작에 닿았으면 그 식사 끝으로 건너뛴다 */
+    if(mm) cur=mm.hi;
+  }
+  return cur;
+}
+/* 본선 하나의 작업 완료 예상 — 크레인별 max 가 아니라 본선 전체 합산(2026-12-25 19:54 최동경님 확정)
+ *  "벤추리 1호기가 100개 남고 2호기가 50개 남아 … 갑자기 플래너가 바꿔. 둘 다 75개, 75개로."
+ *  → totalMore = 가동 크레인(more > 0)들의 남은 물량 합계 · activeGangs = 가동 크레인 수
+ *  → workHours = totalMore ÷ (activeGangs × ICT_RATE_PER_GANG) — 100+50(2갱) = 75+75(2갱) 로 나눠도 같은 시간(150/(2×28)=2.68h)
+ *  → 가동 크레인 0(more 가 전부 0)이면 이미 완료(allDone). more 가 아예 없으면 estDone(식사 보정) → 스케줄(atd/td) 폴백. */
+function ictCraneMore(c){ return (c && c.more!==null && c.more!==undefined && c.more!=="" && isFinite(+c.more))?Math.round(+c.more):null; }
+function ictWorkEnd(v,nowMs,rateOk){
+  if(!v||!Array.isArray(v.cranes)) return null;
+  var now=(typeof nowMs==="number" && isFinite(nowMs))?nowMs:Date.now();
+  var rawMx=null, estMx=null, totalMore=0, active=0, nMore=0;
+  v.cranes.forEach(function(c){
+    var raw=ictKstMin(c&&c.estDone);
+    if(raw!==null && (rawMx===null||raw>rawMx)) rawMx=raw;
+    var e=(raw!==null)?ictMealAdjust(raw,now):null;
+    if(e!==null && (estMx===null||e>estMx)) estMx=e;
+    var mv=ictCraneMore(c);
+    if(mv!==null && mv>=0){ nMore++; if(mv>0){ totalMore+=mv; active++; } }   /* more=0 크레인(완료)은 합계·갱 수에서 제외 */
+  });
+  if(rateOk!==false && nMore>0 && (rawMx===null || rawMx>now)){
+    if(active===0) return {end:now,basis:"sum_rate",raw:rawMx,est:estMx,totalMore:0,activeGangs:0,ratePerGang:ICT_RATE_PER_GANG,allDone:true};   /* 가동 크레인 0 → 작업 완료 */
+    var workMs=(totalMore/(active*ICT_RATE_PER_GANG))*3600000;
+    return {end:ictAddWorkMs(now,workMs),basis:"sum_rate",raw:rawMx,est:estMx,totalMore:totalMore,activeGangs:active,ratePerGang:ICT_RATE_PER_GANG,allDone:false};
+  }
+  if(estMx===null) return null;
+  return {end:estMx,basis:"estDone",raw:rawMx,est:estMx,totalMore:null,activeGangs:null,ratePerGang:ICT_RATE_PER_GANG,allDone:false};
+}
 function ictWorkList(){ return (ICT.data&&Array.isArray(ICT.data.vessels))?ICT.data.vessels:[]; }
 function ictWorkEstDone(v){
   if(!v||!Array.isArray(v.cranes)) return null;
@@ -4833,12 +4925,12 @@ function ictWorkEstDone(v){
   v.cranes.forEach(function(c){ var t=ictKstMin(c&&c.estDone); if(t!==null && (mx===null||t>mx)) mx=t; });
   return mx;
 }
-function ictWorkEstMap(){
+function ictWorkEstMap(nowMs,rateOk){
   var out={};
   ictWorkList().forEach(function(v){
-    var t=ictWorkEstDone(v); if(t===null) return;
-    if(v.vslvvd) out["V:"+String(v.vslvvd)]=t;
-    if(v.name) out["N:"+String(v.name)]=t;
+    var w=ictWorkEnd(v,nowMs,rateOk); if(!w) return;
+    if(v.vslvvd) out["V:"+String(v.vslvvd)]=w;
+    if(v.name) out["N:"+String(v.name)]=w;
   });
   return out;
 }
@@ -4847,50 +4939,53 @@ function ictEstOf(est,v){
   var b=(v&&v.name)?est["N:"+String(v.name)]:undefined;
   var m=null;
   if(a!==undefined) m=a;
-  if(b!==undefined && (m===null||b>m)) m=b;
+  if(b!==undefined && (m===null||b.end>m.end)) m=b;
   return m;
 }
-/* 구간 창 w 에 걸치는 본선들 — 종료 시각은 '작업 완료 예상(estDone)'만 쓴다(식사 시간 보정 후).
- *  스케줄 종료(atd/td = 출항 예정)는 estDone 과 max 하지 않는다 — 작업현황(estDone)이 아예 없을 때만 폴백(_effEnd). */
+/* 구간 창 w 에 걸치는 본선들 — 종료 시각은 '작업 완료 예상'만 쓴다(본선 합산 계산 → 없으면 estDone 식사 보정).
+ *  스케줄 종료(atd/td = 출항 예정)는 작업현황이 아예 없을 때만 폴백(_effEnd). */
 function ictVesselsEffIn(w){
+  var now=Date.now(), rateOk=now<w.e;          /* 이미 끝난 구간은 지금 기준 계산을 쓰지 않는다 */
   var out=[], used={}, list=(ICT.data&&Array.isArray(ICT.data.schedule))?ICT.data.schedule:[];
-  var est=ictWorkEstMap();
+  var est=ictWorkEstMap(now,rateOk);
   list.forEach(function(v){
     var st=ictKstMin(v.atb||v.tb);
-    var estRaw=ictEstOf(est,v);
-    var estAdj=(estRaw!==null)?ictMealAdjust(estRaw):null;      /* 작업 완료 예상 − 남은 식사 시간 */
-    var en=(estAdj!==null)?estAdj:ictKstMin(v.atd||v.td);       /* 폴백: estDone 이 없을 때만 스케줄 종료 */
+    var we=ictEstOf(est,v);
+    if(we && we.allDone){ used[String(v.vslvvd||v.name||"")]=1; return; }   /* 모든 크레인 more=0 → 작업 완료(구간 본선에서 제외) */
+    var estRaw=we?we.raw:null;
+    var estAdj=(we&&we.end!==null)?we.end:null;                 /* 본선 합산 계산값, 없으면 estDone(식사 보정) */
+    var en=(estAdj!==null)?estAdj:ictKstMin(v.atd||v.td);       /* 폴백: 작업현황이 없을 때만 스케줄 종료 */
     if(st===null||en===null) return;
     if(!(st<w.e && en>w.s)) return;
     var key=String(v.vslvvd||v.name||"");
-    out.push(Object.assign({},v,{_effEnd:en,_est:estAdj,_estRaw:estRaw}));
+    out.push(Object.assign({},v,{_effEnd:en,_est:estAdj,_estRaw:estRaw,_calc:we?we.basis:"sched",_work:we||null}));
     used[key]=1;
   });
   ictWorkList().forEach(function(v){
     var key=String(v.vslvvd||v.name||"");
     if(used[key]) return;
-    var st=ictKstMin(v.atb||v.tb), estRaw=ictWorkEstDone(v);
-    var en=(estRaw!==null)?ictMealAdjust(estRaw):null;
+    var st=ictKstMin(v.atb||v.tb), we=ictWorkEnd(v,now,rateOk);
+    if(!we || we.allDone || we.end===null) return;
+    var en=we.end;
     if(st===null||en===null) return;
     if(!(st<w.e && en>w.s)) return;
     out.push({vslvvd:v.vslvvd||"",name:v.name||v.vslvvd||"",berth:v.berth||"",tb:v.atb||v.tb,td:v.etd||null,
-      atb:v.atb||null,atd:v.atd||null,qcQty:String(v.qcQty||""),state:"",stateNm:v.statusText||"",_effEnd:en,_est:en,_estRaw:estRaw});
+      atb:v.atb||null,atd:v.atd||null,qcQty:String(v.qcQty||""),state:"",stateNm:v.statusText||"",_effEnd:en,_est:en,_estRaw:we.raw,_calc:we.basis,_work:we});
     used[key]=1;
   });
   return out;
 }
-/* 작업현황 크레인 중 이 구간에서 아직 작업 중(estDone > 구간 시작)인 크레인 수 — QC가 0으로 잡힌 본선이 실제로는 구간까지 이어질 때 갱수 대신 쓴다 */
+/* 작업현황 크레인 중 이 구간에서 아직 작업 중(종료 예상 > 구간 시작)인 크레인 수 — QC가 0으로 잡힌 본선이 실제로는 구간까지 이어질 때 갱수 대신 쓴다 */
 function ictCranesIn(w){
-  var n=0;
+  var n=0, now=Date.now(), rateOk=now<w.e;
   ictWorkList().forEach(function(v){
     if(!Array.isArray(v.cranes)) return;
     var st=ictKstMin(v.atb||v.tb);
     if(st===null||st>=w.e) return;
-    var estRaw=ictWorkEstDone(v);
-    if(estRaw===null) return;
-    var en=ictMealAdjust(estRaw);
-    if(en===null||en<=w.s) return;
-    v.cranes.forEach(function(c){ var t0=ictKstMin(c&&c.estDone); if(t0===null) return; var t=ictMealAdjust(t0); if(t!==null && t>w.s) n++; });
+    var we=ictWorkEnd(v,now,rateOk);
+    if(!we || we.allDone || we.end===null || we.end<=w.s) return;
+    if(we.basis==="sum_rate"){ v.cranes.forEach(function(c){ var mv=ictCraneMore(c); if(mv!==null && mv>0) n++; }); }
+    else { v.cranes.forEach(function(c){ var t0=ictKstMin(c&&c.estDone); if(t0===null) return; var t=ictMealAdjust(t0,now); if(t!==null && t>w.s) n++; }); }
   });
   return n;
 }
@@ -4928,15 +5023,24 @@ function ictHmForIso(t,iso){
 function ictNightEndCalc(iso,useShift){
   var w=ictSegWindows(iso), mid=w[0].e, win={s:w[0].s,e:w[1].e};
   var ev=ictVesselsEffIn(win), hasVessel=ev.length>0;
-  var vesselEndRaw=null, schedEnd=null, estDoneMax=null, estDoneRawMax=null, estName="";
+  var vesselEndRaw=null, schedEnd=null, estDoneMax=null, estDoneRawMax=null, estName="", calcBasis="sched", totalMore=null, activeGangs=null;
   ev.forEach(function(v){
     var en=v._effEnd;
-    if(vesselEndRaw===null||en>vesselEndRaw) vesselEndRaw=en;
+    if(vesselEndRaw===null||en>vesselEndRaw){
+      vesselEndRaw=en;
+      calcBasis=v._calc||"sched";
+      totalMore=(v._work&&v._work.basis==="sum_rate")?v._work.totalMore:null;
+      activeGangs=(v._work&&v._work.basis==="sum_rate")?v._work.activeGangs:null;
+    }
     var sc=ictKstMin(v.atd||v.td);
     if(sc!==null){ var s2=Math.min(sc,win.e); if(schedEnd===null||s2>schedEnd) schedEnd=s2; }
     if(v._est!==null && v._est!==undefined && (estDoneMax===null||v._est>estDoneMax)){ estDoneMax=v._est; estName=v.name||v.vslvvd||""; }
     if(v._estRaw!==null && v._estRaw!==undefined && (estDoneRawMax===null||v._estRaw>estDoneRawMax)) estDoneRawMax=v._estRaw;
   });
+  var nowMs=Date.now();
+  /* 본선 합산 계산이면 건너뛴 식사 시간(분), 기존 estDone 보정이면 빼 준 식사 시간(분) */
+  var rateMin=(calcBasis==="sum_rate" && vesselEndRaw!==null)?Math.round(ictMealOverlapMs(nowMs,vesselEndRaw)/60000):0;
+  var mealMin=(calcBasis!=="sum_rate" && estDoneMax!==null && estDoneRawMax!==null)?Math.round((estDoneRawMax-estDoneMax)/60000):0;
   var shiftCnt=ictShiftTotal(), shiftAdd=useShift?ictShiftAddH(shiftCnt):0;
   var endTotal=null, seg2=false, e=null, endOver=false;
   if(hasVessel && vesselEndRaw!==null){
@@ -4950,7 +5054,8 @@ function ictNightEndCalc(iso,useShift){
   if(seg2) g2=b2.g>0?b2.g:(g1>0?g1:2);
   return {iso:iso,hasVessel:hasVessel,vesselEnd:(vesselEndRaw!==null)?Math.min(vesselEndRaw,win.e):null,vesselEndRaw:vesselEndRaw,
     schedEnd:schedEnd,estDoneMax:estDoneMax,estDoneRawMax:estDoneRawMax,estName:estName,estTxt:ictHmForIso(estDoneMax,iso),estRawTxt:ictHmForIso(estDoneRawMax,iso),
-    mealMin:(estDoneMax!==null && estDoneRawMax!==null)?Math.round((estDoneRawMax-estDoneMax)/60000):0,
+    calcBasis:calcBasis,totalMore:totalMore,activeGangs:activeGangs,ratePerGang:ICT_RATE_PER_GANG,rateMin:rateMin,
+    mealMin:mealMin,
     shiftCnt:shiftCnt,shiftAdd:shiftAdd,endTotal:endTotal,seg2:seg2,e:e,endOver:endOver,mid:mid,win:win,g1:g1,g2:g2,b1:b1,b2:b2,vessels:ev,
     endTxt:ictHmForIso(endTotal,iso), vesselTxt:ictHmForIso(vesselEndRaw,iso)};
 }
@@ -9166,12 +9271,16 @@ function ictEndBasisTxt(c){
       var ae=ictSunAutoEnds(iso), ne=ae&&ae.night;
       if(ne){
         if(!ne.hasVessel) return "📊 본선 작업 완료 예상: 야간 본선 없음 → 야간 후반 없음(24시 전원 퇴근)";
-        return "📊 본선 종료 예상 "+ne.vesselTxt+(ne.estName?(" ("+ne.estName+" 작업현황 estDone "+(ne.mealMin>0?ne.estRawTxt+" → 식사 보정 "+ne.mealMin+"분 빼고 "+ne.estTxt:ne.estTxt)+")"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+(ne.endOver?":00 이후 종료":":00 종료")):"24시 전원 퇴근(야간 후반 없음)");
+        return "📊 본선 종료 예상 "+ne.vesselTxt+(ne.estName?(" ("+ictEstSrcTxt(ne,"sun")+")"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+(ne.endOver?":00 이후 종료":":00 종료")):"24시 전원 퇴근(야간 후반 없음)");
       }
     }
     if(isHoliday(iso)){
       var he=holEndAuto(iso);
-      if(he!==null) return "📊 본선 작업 완료 예상 — "+p2(he)+(holEndOver(iso)?":00 이후 종료":":00 종료");
+      if(he!==null){
+        var hrTxt="";
+        try{ if(shiftOf(iso)==="night" && ictNightCovers(iso)){ var hne=ictNightEndCalc(iso,false); hrTxt=ictRateTxt(hne); if(hrTxt) hrTxt=" ["+hrTxt+"]"; } }catch(e){}
+        return "📊 본선 작업 완료 예상 — "+p2(he)+(holEndOver(iso)?":00 이후 종료":":00 종료")+hrTxt;
+      }
     }
   }catch(e){}
   return "";
@@ -9755,6 +9864,8 @@ function nightEndNoteApp(ne,useShift){
   if(!ne) return "";
   if(!ne.hasVessel) return "야간 본선 없음 → 24시 전원 퇴근(후반 없음)";
   var s="본선 종료 예상 "+ne.vesselTxt;
+  var rt=ictRateTxt(ne);
+  if(rt) s+=" ["+rt+"]";
   if(useShift){
     if(ne.shiftAdd>0) s+=" + 야드 이적 "+ne.shiftCnt+"개(+"+ne.shiftAdd+"시간) → "+ne.endTxt;
     else s+=" + 야드 이적 "+ne.shiftCnt+"개(0시간)";
@@ -9762,11 +9873,34 @@ function nightEndNoteApp(ne,useShift){
   s+=ne.seg2?(" · 후반 "+p2(ne.e)+(ne.endOver?":00 이후 종료":":00 종료")):" · 24시 전원 퇴근(후반 없음)";
   return s;
 }
+/* 식사 시간(분) → "1시간" · "1시간 50분" · "50분" */
+function ictMealDur(min){
+  min=Math.round(+min||0);
+  if(min<=0) return "0분";
+  var h=Math.floor(min/60), m=min%60;
+  return (h>0?(h+"시간"):"")+(m>0?((h>0?" ":"")+m+"분"):"");
+}
+/* 합산 계산 근거 한 줄 — 예: "남은 295개 ÷ (2갱 × 28개/h) · 식사 제외 · 끼인 식사 1시간 건너뜀" (sum_rate 아니면 "") */
+function ictRateTxt(ne){
+  if(!ne || ne.calcBasis!=="sum_rate") return "";
+  if(ne.totalMore===null || ne.totalMore===undefined) return "";
+  var s="남은 "+ne.totalMore+"개 ÷ ("+ne.activeGangs+"갱 × "+(ne.ratePerGang||ICT_RATE_PER_GANG)+"개/h) · 식사 제외";
+  if((ne.rateMin||0)>0) s+=" · 끼인 식사 "+ictMealDur(ne.rateMin)+" 건너뜀";
+  return s;
+}
+/* 본선 이름 옆 작업 완료 예상 근거 — sum_rate 이면 "STARSHIP DRACO · 남은 295개 ÷ (2갱 × 28개/h) · 식사 제외 · 끼인 식사 1시간 건너뜀",
+ *  기존 estDone 보정이면 kind 'night' = "… 크레인 estDone … 반영" · 'sun' = "… 작업현황 estDone …" */
+function ictEstSrcTxt(ne,kind){
+  if(!ne || !ne.estName) return "";
+  if(ne.calcBasis==="sum_rate") return ne.estName+" · "+ictRateTxt(ne);
+  if(kind==="sun") return ne.estName+" 작업현황 estDone "+(ne.mealMin>0?(ne.estRawTxt+" · 식사 보정 "+ne.mealMin+"분 빼고 "+ne.estTxt):ne.estTxt);
+  return ne.estName+" 크레인 estDone "+(ne.mealMin>0?(ne.estRawTxt+" · 식사 시간 "+ne.mealMin+"분 빼고 "+ne.estTxt):ne.estTxt)+" 반영";
+}
 function nightEndLineHtml(iso,info){
   if(!info || !info.end) return "";
   var ne=info.end;
   if(!ne.hasVessel) return '<div class="webasis ictend">📊 본선 작업 완료 예상: 야간 본선 없음 → 24시 전원 퇴근(후반 없음)</div>';
-  var s="📊 본선 작업 완료 예상 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ne.estName)+" 크레인 estDone "+(ne.mealMin>0?(esc(ne.estRawTxt)+" · 식사 시간 "+ne.mealMin+"분 빼고 "+esc(ne.estTxt)):esc(ne.estTxt))+" 반영)"):"");
+  var s="📊 본선 작업 완료 예상 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ictEstSrcTxt(ne,"night"))+")"):"");
   s+=" · 야드 이적 "+ne.shiftCnt+"개("+(ne.shiftAdd>0?("+"+ne.shiftAdd+"시간"):"0시간")+")";
   if(ne.shiftAdd>0) s+=" → "+esc(ne.endTxt);
   s+=ne.seg2?(" → 후반 "+p2(ne.e)+(ne.endOver?":00 이후 종료":":00 종료")):" → 24시 전원 퇴근(후반 없음)";
@@ -9860,7 +9994,7 @@ function sunEndLineHtml(iso,si){
   }
   var s="📊 본선 작업현황·스케줄 종료 예상 — ";
   if(!ne || !ne.hasVessel) s+="야간 본선 없음 → 야간 후반 없음(24시 전원 퇴근)";
-  else s+="야간 본선 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ne.estName)+" 크레인 estDone "+(ne.mealMin>0?(esc(ne.estRawTxt)+" · 식사 보정 "+ne.mealMin+"분 빼고 "+esc(ne.estTxt)):esc(ne.estTxt))+" 반영)"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+(ne.endOver?":00 이후 종료":":00 종료")):"야간 후반 없음(24시 전원 퇴근)");
+  else s+="야간 본선 "+esc(ne.vesselTxt)+(ne.estName?(" ("+esc(ictEstSrcTxt(ne,"sun"))+")"):"")+" → "+(ne.seg2?("야간 후반 "+p2(ne.e)+(ne.endOver?":00 이후 종료":":00 종료")):"야간 후반 없음(24시 전원 퇴근)");
   if(bits.length) s+=" · 구간 끝나는 시간(자동) "+bits.join(" · ");
   return '<div class="webasis ictend">'+s+'</div>';
 }
@@ -10308,7 +10442,11 @@ function renderWeInfo(iso){
   if(a){
     h+='<div class="webasis">ICT 본선현황: '+esc(a.reason)+'</div>';
     if(names.length) h+='<div class="wevs">'+(day?'주간':'야간')+' 본선: '+esc(names.join(" · "))+gumwaitHtml((a.vessels||[]).some(vesselPlanned))+'</div>';
-    if(isHoliday(iso) && holEndAuto(iso)!==null) h+='<div class="webasis ictend">📊 본선 작업 완료 예상 — '+p2(holEndAuto(iso))+(holEndOver(iso)?':00 이후 종료':':00 종료')+(holEndOv(iso)===null?" (자동)":"")+'</div>';
+    if(isHoliday(iso) && holEndAuto(iso)!==null){
+      var hrTxt="";
+      try{ if(shiftOf(iso)==="night" && ictNightCovers(iso)){ var hne=ictNightEndCalc(iso,false); hrTxt=ictRateTxt(hne); if(hrTxt) hrTxt=" ["+hrTxt+"]"; } }catch(e){}
+      h+='<div class="webasis ictend">📊 본선 작업 완료 예상 — '+p2(holEndAuto(iso))+(holEndOver(iso)?':00 이후 종료':':00 종료')+(holEndOv(iso)===null?" (자동)":"")+'<span class="ictrate">'+esc(hrTxt)+'</span></div>';
+    }
     else if(shiftOf(iso)==="night" && a.end) h+='<div class="webasis ictend">📊 '+esc(nightEndNoteApp(a.end,false))+'</div>';
   }else{
     h+='<div class="webasis">'+(day?"주간":"야간")+' 근무 주 · 지금은 교대조 B조 '+pl.bAvail.length+'명 전원 출근 (갱수 지정하면 그 갱수만 출근)</div>';
@@ -14989,7 +15127,7 @@ window.DP={
   startShift:startShiftInfo, nightSeg2:function(iso){ var c=compute(iso||view()); return c.seg2; },
   seg2mode:function(iso){ var c=compute(iso||view()); return c.seg2?{mode:c.seg2.mode,autoMode:c.seg2.autoMode,override:c.seg2.override,t2manual:!!c.seg2.t2manual}:null; },
   nightSegModeSet:function(iso,mode){ applyNightSeg2Mode(iso,mode); return (compute(iso).seg2||{}).mode; },
-  nightEndHour:nightEndHour, nightEndAuto:nightEndAuto, ictShiftAddH:ictShiftAddH, ictNightEnd:function(iso,useShift){ return ictNightEndCalc(iso,!!useShift); }, ictMealAdjust:ictMealAdjust, ictMealOverlapMs:ictMealOverlapMs, seEndHour:seEndHourOf, nightEnd1Hour:nightEnd1Hour, endCeilHourOfTime:endCeilHourOfTime,
+  nightEndHour:nightEndHour, nightEndAuto:nightEndAuto, ictShiftAddH:ictShiftAddH, ictNightEnd:function(iso,useShift){ return ictNightEndCalc(iso,!!useShift); }, ictMealAdjust:ictMealAdjust, ictMealOverlapMs:ictMealOverlapMs, ictAddWorkMs:ictAddWorkMs, ictRateTxt:ictRateTxt, ictRate:ICT_RATE_PER_GANG, seEndHour:seEndHourOf, nightEnd1Hour:nightEnd1Hour, endCeilHourOfTime:endCeilHourOfTime,
   sunAutoEnds:ictSunAutoEnds, holEndAuto:holEndAuto, holEndEff:holEndEff, teEff:teEffOf, nightEndNote:nightEndNoteApp,
   seqNext:function(kind,iso){ return seqNextOf(kind,iso||view()); },
   weSeq:function(iso){ return {now:weSeqNowOf(iso||view()), next:weSeqNextOf(iso||view())}; },
