@@ -255,6 +255,16 @@
   /* ---------- 🔄 배차 바꿈 ---------- */
   .swapbtn{flex:1 1 0;min-width:0;min-height:58px;padding:0 10px;border-radius:15px;font-size:18.5px;font-weight:900;letter-spacing:-.03em;background:#e6f7ff;color:#075985;border:1.5px solid #9fd8f5;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px}
   .swapbtn:active{background:#d3effc;transform:scale(.98)}
+  .seqbtn{background:#eef2ff;color:#4338ca;border-color:#c7d2fe}
+  .seqbtn:active{background:#e0e7ff}
+  .seqguide{padding:12px 15px;font-size:13.5px;font-weight:800;color:var(--sub);line-height:1.45}
+  .seqguide b{color:var(--brand)}
+  /* 🔢 순번 시트 — 지금 순번 숫자 + (반장) −/번호/+/저장/자동 만 */
+  #seqSheet .seqsbody{overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;min-height:0}
+  #seqSheet .seq3:first-of-type{margin-top:2px}
+  #seqSheet .seq3h{gap:8px}
+  #seqSheet .nowpill{font-size:13px;padding:3px 11px}
+  #seqSheet .nowpill b{font-size:19px}
   .swpgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:9px}
   .swprow{display:flex;align-items:center;gap:8px;margin:2px 0 9px;flex-wrap:wrap}
   .swprow .swpl{font-size:12.5px;font-weight:900;color:#39445a}
@@ -587,14 +597,15 @@
   #wheelSheet.early .wband{background:rgba(234,88,12,.28);border-color:rgba(251,146,60,.75)}
   #wheelSheet.end .wband{background:rgba(37,99,235,.3);border-color:rgba(96,165,250,.75)}
   #boardHead.wheelon,#boardHead.hasprev,#boardHead.leadfix{flex-wrap:wrap;justify-content:space-between;row-gap:8px}
+  #boardHead.wheelon{align-items:flex-start}   /* 휠 줄이 같은 줄에 붙어도 [✏️ 수정 ↔ ✅ 적용] 버튼 위아래 위치가 흔들리지 않게 위쪽 정렬 */
   #boardHead.wheelon .bh-left,#boardHead.leadfix .bh-left{flex:0 0 auto;overflow:visible}
   #boardHead.wheelon .bh-sub,#boardHead.hasprev .bh-sub,#boardHead.leadfix .bh-sub{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between;padding-top:1px;line-height:1.35}
   #boardHead.wheelon .secsub{min-width:0;margin:0 0 0 auto;font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--brand)}
   #boardHead.hasprev .secsub,#boardHead.leadfix .secsub{min-width:0;margin:0 0 0 auto;line-height:1.25;white-space:nowrap;overflow:visible;text-overflow:clip}
   /* 🔓 수정 옆 갱수·21시·종료 버튼 — 글자가 1px도 잘리지 않게 최소 폭을 지킨다 */
   .wbtn{min-width:44px}
-  /* ✏️ 수정 ↔ ✅ 적용 단일 토글 버튼 (반장 화면) — 보기(고정)일 때 보라색 '✏️ 수정', 편집 중일 때 초록색 '✅ 적용' */
-  #editModeBtn{flex:0 0 auto;min-height:28px;padding:0 10px;margin-left:4px;border-radius:9px;border:1.5px solid #7c3aed;background:#7c3aed;color:#fff;font-size:12px;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+  /* ✏️ 수정 ↔ ✅ 적용 단일 토글 버튼 (반장 화면) — 보기(고정)일 때 보라색 '✏️ 수정', 편집 중일 때 초록색 '✅ 적용' · 두 문구의 이모지 폭 차이만큼 버튼이 커지지 않게 고정 폭 */
+  #editModeBtn{flex:0 0 auto;width:66px;box-sizing:border-box;text-align:center;min-height:28px;padding:0 6px;margin-left:4px;border-radius:9px;border:1.5px solid #7c3aed;background:#7c3aed;color:#fff;font-size:12px;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
   #editModeBtn.on{background:#059669;border-color:#059669;color:#fff}
   #editModeBtn[hidden]{display:none}
   #editModeBtn:active{transform:scale(.96)}
@@ -1031,6 +1042,7 @@
     .hostbtn.on{background:#0d9488;border-color:#2dd4bf;color:#fff}
     .leadbtn.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
     .swapbtn{background:#0d3b4a;color:#8fe0ff;border-color:#1f5c74}
+    .seqbtn{background:#1e2547;color:#c7d2fe;border-color:#3a4680}
     .swpopt{background:#1c2737;border-color:#33445b;color:#e6edf8}
     .swprow .swpl{color:#c9d6e8}
     .swpcur{background:#132f3d;border-color:#2a6a86;color:#8fe0ff}
@@ -1438,7 +1450,7 @@
     .nmslot.empty .nm{font-size:11pt;color:#555!important}
     .nmslot .no{font-size:8pt;color:#000!important}
     .nmslot.me .nm{background:#ffe869!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .leadbtn,.swapbtn,.leadbar,.slotreset,.slothint,.swpcancel,.weinfo,.lpbar,.smin,.smsave,.smcancel,.endchips,.segendbar,.snapleadnote{display:none!important}
+    .leadbtn,.swapbtn,.seqbtn,.leadbar,.slotreset,.slothint,.swpcancel,.weinfo,.lpbar,.smin,.smsave,.smcancel,.endchips,.segendbar,.snapleadnote{display:none!important}
     .smbtn{border:0!important;background:none!important;padding:0!important;color:#000!important;font-size:9pt!important}
     .sumcard{padding:2mm;border:1px solid #999}
     .sumcard .pn{font-size:10pt}
@@ -1542,6 +1554,7 @@
   <section class="card actioncard" id="actionCard">
     <div class="topbtns" id="actionBtns">
       <button type="button" class="swapbtn" id="swapBtn">🔄 배차 바꿈</button>
+      <button type="button" class="swapbtn seqbtn" id="seqBtn" aria-haspopup="dialog" aria-controls="seqSheet">🔢 순번</button>
       <!-- 예전 ⚙️ 반장 설정 버튼 자리 — 지금은 ⚙️ 설정 하나로 합쳤다(호환용 숨김 요소, 화면에 보이지 않음) -->
       <button type="button" class="leadbtn leadonly" id="leadBtn" hidden aria-hidden="true" tabindex="-1">⚙️ 설정</button>
     </div>
@@ -1677,6 +1690,50 @@
   </div>
 </div>
 
+<!-- 🔢 순번 — 반장·조원 모두. 지금 순번 숫자만 보여 주고, 반장은 −/번호/+/저장/자동으로 고친다 (2026-12-25) -->
+<div class="sheet" id="seqSheet" hidden>
+  <div class="sheetinner seqsheet">
+    <div class="setshead"><h3>🔢 순번</h3><button type="button" class="setx" id="seqSheetClose" aria-label="순번 닫기">✕</button></div>
+    <div class="slotsub" id="seqSheetSub">지금 순번이에요. <span class="leadonly">반장은 번호를 고쳐 저장할 수 있어요.</span></div>
+    <div class="seqsbody">
+      <div class="seq3" data-kind="auto">
+        <div class="seq3h"><span class="dl">상시 <em>2·3조 · 평일 주간</em></span><span class="nowpill">지금 <b id="anchAutoNow">—</b>번</span></div>
+        <div class="seq3b leadonly">
+          <button type="button" class="stp" data-astp="-1" data-kind="auto" aria-label="상시 시작 번호 줄이기">−</button>
+          <input id="anchAuto" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="상시 시작 번호">
+          <button type="button" class="stp" data-astp="1" data-kind="auto" aria-label="상시 시작 번호 늘리기">+</button>
+          <button type="button" class="smallbtn seqsave" data-asave="auto">저장</button>
+          <button type="button" class="smallbtn ghost" data-aauto="auto">자동</button>
+        </div>
+      </div>
+      <div class="seq3" data-kind="sat">
+        <div class="seq3h"><span class="dl">토요일 3번 자리 <em>주간 · 왼쪽 아래</em></span><span class="nowpill">지금 <b id="anchSatNow">—</b>번</span></div>
+        <div class="seq3b leadonly">
+          <button type="button" class="stp" data-astp="-1" data-kind="sat" aria-label="토요일 3번 자리 순번 줄이기">−</button>
+          <input id="anchSat" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="토요일 3번 자리 시작 번호">
+          <button type="button" class="stp" data-astp="1" data-kind="sat" aria-label="토요일 3번 자리 순번 늘리기">+</button>
+          <button type="button" class="smallbtn seqsave" data-asave="sat">저장</button>
+          <button type="button" class="smallbtn ghost" data-aauto="sat">자동</button>
+        </div>
+      </div>
+      <div class="seq3" data-kind="night">
+        <div class="seq3h"><span class="dl">21시 순번 <em>야간 평일 · 21시 퇴근</em></span><span class="nowpill">지금 <b id="anchNightNow">—</b>번</span></div>
+        <div class="seq3b leadonly">
+          <button type="button" class="stp" data-astp="-1" data-kind="night" aria-label="21시 순번 줄이기">−</button>
+          <input id="anchNight" class="anchin" type="number" inputmode="numeric" min="1" max="17" step="1" aria-label="21시 퇴근 시작 순번">
+          <button type="button" class="stp" data-astp="1" data-kind="night" aria-label="21시 순번 늘리기">+</button>
+          <button type="button" class="smallbtn seqsave" data-asave="night">저장</button>
+          <button type="button" class="smallbtn ghost" data-aauto="night">자동</button>
+        </div>
+      </div>
+      <div class="seq3" data-kind="we">
+        <div class="seq3h"><span class="dl">휴일 휴무 <em>주말·공휴일 · 연차달력</em></span><span class="nowpill">지금 <b id="anchWeNow">—</b>번</span></div>
+      </div>
+      <button type="button" class="offreset leadonly" id="seqResetAll">순번 초기화 — 세 가지 모두 자동으로</button>
+    </div>
+  </div>
+</div>
+
 <!-- ⚙️ 설정 (내 번호 · 반장 인증 · 앱 알림 · 기간별 횟수 카운터 · 앱 · 편성 설명) -->
 <div class="sheet" id="settingsSheet" hidden>
   <div class="sheetinner settingsinner">
@@ -1726,50 +1783,8 @@
               <button type="button" class="bigbtn" id="leadEditToggle" hidden aria-hidden="true" tabindex="-1">✏️ 이름 눌러 배차 편집</button>
               <button type="button" class="bigbtn" id="leadReset">이 날 배차 초기화(자동)</button>
             </div>
-            <!-- 🔢 순번 수정 (반장 전용 · 고른 날부터 이어짐 · 다른 조원 폰에도 같이 반영) -->
-            <details class="card leadonly" id="seqWrap">
-              <summary>🔢 순번 수정 <span class="cnt" id="seqCnt"></span><span id="seqBaseTxt" hidden></span></summary>
-              <div class="body">
-                <div class="seq3" data-kind="auto">
-                  <div class="seq3h"><span class="dl">상시 <em>2·3조 · 평일 주간</em></span><span class="nowpill">지금 <b id="anchAutoNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchAutoNext">—</b>번</span></div>
-                  <div class="seq3b">
-                    <button type="button" class="stp" data-astp="-1" data-kind="auto" aria-label="상시 시작 번호 줄이기">−</button>
-                    <input id="anchAuto" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="상시 시작 번호">
-                    <button type="button" class="stp" data-astp="1" data-kind="auto" aria-label="상시 시작 번호 늘리기">+</button>
-                    <button type="button" class="smallbtn seqsave" data-asave="auto">저장</button>
-                    <button type="button" class="smallbtn ghost" data-aauto="auto">자동</button>
-                  </div>
-                  <div class="daynote" id="anchAutoNote"></div>
-                </div>
-                <div class="seq3" data-kind="sat">
-                  <div class="seq3h"><span class="dl">토요일 3번 자리 <em>주간 · 왼쪽 아래</em></span><span class="nowpill">지금 <b id="anchSatNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchSatNext">—</b>번</span></div>
-                  <div class="seq3b">
-                    <button type="button" class="stp" data-astp="-1" data-kind="sat" aria-label="토요일 3번 자리 순번 줄이기">−</button>
-                    <input id="anchSat" class="anchin" type="number" inputmode="numeric" min="1" max="22" step="1" aria-label="토요일 3번 자리 시작 번호">
-                    <button type="button" class="stp" data-astp="1" data-kind="sat" aria-label="토요일 3번 자리 순번 늘리기">+</button>
-                    <button type="button" class="smallbtn seqsave" data-asave="sat">저장</button>
-                    <button type="button" class="smallbtn ghost" data-aauto="sat">자동</button>
-                  </div>
-                  <div class="daynote" id="anchSatNote"></div>
-                </div>
-                <div class="seq3" data-kind="night">
-                  <div class="seq3h"><span class="dl">21시 순번 <em>야간 평일 · 21시 퇴근</em></span><span class="nowpill">지금 <b id="anchNightNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchNightNext">—</b>번</span></div>
-                  <div class="seq3b">
-                    <button type="button" class="stp" data-astp="-1" data-kind="night" aria-label="21시 순번 줄이기">−</button>
-                    <input id="anchNight" class="anchin" type="number" inputmode="numeric" min="1" max="17" step="1" aria-label="21시 퇴근 시작 순번">
-                    <button type="button" class="stp" data-astp="1" data-kind="night" aria-label="21시 순번 늘리기">+</button>
-                    <button type="button" class="smallbtn seqsave" data-asave="night">저장</button>
-                    <button type="button" class="smallbtn ghost" data-aauto="night">자동</button>
-                  </div>
-                  <div class="daynote" id="anchNightNote"></div>
-                </div>
-                <div class="seq3" data-kind="we">
-                  <div class="seq3h"><span class="dl">휴일 휴무 <em>주말·공휴일 · 연차달력</em></span><span class="nowpill">지금 <b id="anchWeNow">—</b>번</span><span class="nextpill">다음 자동 순번: <b id="anchWeNext">—</b>번</span></div>
-                  <div class="daynote" id="anchWeNote"></div>
-                </div>
-                <button class="offreset" id="seqResetAll">순번 초기화 — 세 가지 모두 자동으로</button>
-              </div>
-            </details>
+            <!-- 🔢 순번 — 배차표 아래 [🔢 순번] 버튼의 시트 하나로 일원화(2026-12-25). 설정에는 짧은 안내만 -->
+            <div class="card leadonly seqguide" id="seqWrap">🔢 순번은 배차표 아래 <b>🔢 순번</b> 버튼을 눌러 보거나 고쳐요.</div>
           </div>
           <button type="button" class="bigbtn primary" id="leadSheetClose" hidden aria-hidden="true" tabindex="-1">닫기</button>
         </div>
@@ -1860,12 +1875,13 @@
             <li><b>반장 배차·편집</b>은 <b>그날 실제 배차</b>입니다. 반장이 고친 배차표(<b>2026-12-17</b>은 사진으로 받은 배차표)를 시작 기준으로 삼아, <b>다음 날 자리 순환(1→2→3→1)</b>과 <b>연간 카운터</b>가 그 배차표에서부터 이어집니다. 상시 순번·휴무 순번은 연차달력 기준 그대로입니다.</li>
             <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
           </ul>
-          <b class="hd">🔢 순번 수정 (반장 전용)</b>
+          <b class="hd">🔢 순번 (배차표 아래 [🔢 순번])</b>
           <ul>
-            <li><b>🔢 순번 수정</b>은 <b>1·8·9번</b> 인증 기기의 <b>[반장] 탭 → ⚙️ 설정</b> 안 <b>🔧 반장 설정</b>에 있습니다. <b>상시(2·3조) · 주간 토요일 3번 자리(왼쪽 아래) · 야간 21시 퇴근</b> 세 가지 순번의 <b>시작 번호</b>를 고른 날부터 바꿀 수 있어요.</li>
+            <li>배차표 아래 <b>[🔄 배차 바꿈]</b> 옆 <b>[🔢 순번]</b> 버튼을 누르면 <b>지금 순번</b>(상시 2·3조 · 주간 토요일 3번 자리 · 야간 평일 21시 퇴근 · 휴일 휴무)을 한 장에서 숫자로 보여 줘요 — <b>조원은 보기만</b> 합니다.</li>
+            <li><b>반장</b>(1·8·9번 인증 기기의 [반장] 화면)은 그 자리에서 <b>− / 번호 입력 / + / 저장 / 자동</b>으로 <b>상시(2·3조) · 토요일 3번 자리 · 21시</b> 세 가지 순번의 <b>시작 번호</b>를 고른 날부터 바꿀 수 있어요.</li>
             <li>바꾸면 <b>그 날부터 새 번호로 시작</b>하고 <b>그 뒤 근무일도 그 번호에서 자연스럽게 이어집니다</b>(상시는 다음 평일 주간, 토요일 순번은 다음 토요일, 21시는 다음 야간 근무일).</li>
             <li>저장한 내용은 <b>서버(BOARD_KV)</b>에 들어가 <b>모든 조원 폰에 같이</b> 반영되고, <b>자동</b>을 누르면 그 순번을 <b>기본 기준일 계산으로</b> 되돌리며, <b>순번 초기화</b>는 <b>세 가지를 한 번에</b> 되돌립니다.</li>
-            <li><b>휴무 순번은 연차달력에 있어 여기서 다루지 않습니다</b>(연차달력의 휴무 순번 시작 번호 그대로). 반장 편집과 달리 순번 수정은 <b>그 다음 날부터 계속</b> 적용되는 기준입니다.</li>
+            <li><b>휴무 순번은 연차달력에서 오는 값</b>이라 시트에서 숫자만 보여 주고, 여기서는 고치지 않아요(연차달력의 휴무 순번 시작 번호 그대로). 반장 편집과 달리 순번 수정은 <b>그 다음 날부터 계속</b> 적용되는 기준입니다.</li>
           </ul>
           <b class="hd">🔄 배차 바꿈 (내 번호 ↔ 상대 한 사람)</b>
           <ul>
@@ -1883,7 +1899,7 @@
             <li><b>조원 비번 초기화(1234)</b> — 1·8·9번 인증 기기의 <b>⚙️ 설정</b>에 <b>[🔑 조원 비번 초기화(1234)]</b> 메뉴가 있어요. 비밀번호를 잊은 조원 번호를 골라 확인하면 그 번호의 비밀번호가 초기값 <b>1234</b>로 돌아갑니다.</li>
             <li><b>✏️ 수정 ↔ ✅ 적용</b> — 배차표 헤더의 버튼 하나로 바꿔요. <b>지난날(오늘 이전)</b>을 열면 실수로 바뀌지 않게 <b>보기(고정)</b> 상태(읽기 전용: 이름·호기·메모·야드카 수정·조작 바·21시 인원수 모두 잠김 · 버튼은 보라색 <b>✏️ 수정</b>)로 시작하고, <b>✏️ 수정</b>을 누르면 편집 화면이 됩니다. 편집 중에는 버튼이 초록색 <b>✅ 적용</b>으로 바뀌고, 누르면 지금까지 고친 배차를 확정(편집 내용은 고치는 즉시 자동 저장돼요)하고 다시 보기(고정) 상태로 닫혀요. 오늘·미래 날짜는 편집 화면으로 시작해요.</li>
             <li><b>🕘 21시 퇴근 인원수(야간 평일 야·전)</b> — ✏️ 수정 화면 배차표 헤더 [✏️ 수정] 옆 <b>21시 ↕</b> 스크롤 선택기(<b>자동 · 0명 · 1명 … 6명</b>)를 위아래로 스크롤하거나 눌러서 그날 <b>21시 순번 시작 번호부터</b> 출근자 순서대로 정확히 N명을 21시 퇴근으로 정해요. [자동]은 갱수 기준으로 되돌립니다.</li>
-            <li><b>⚙️ 설정</b>에는 내 번호·알림·기간별 횟수 카운터·앱·편성 설명과 함께, 반장 화면이면 <b>🔧 반장 설정</b>(이 날 배차 초기화(자동) · 🔢 순번 수정) · <b>🕘 21시 퇴근 시작 순번</b>과 <b>👀 반원 화면으로 보기</b> · <b>🔒 반장 모드 나가기(잠금)</b>이 들어 있어요. 갱수·21시·종료는 배차표 헤더의 <b>↕ 스크롤 선택기</b>에서 바로 고릅니다.</li>
+            <li><b>⚙️ 설정</b>에는 내 번호·알림·기간별 횟수 카운터·앱·편성 설명과 함께, 반장 화면이면 <b>🔧 반장 설정</b>(이 날 배차 초기화(자동)) · <b>🕘 21시 퇴근 시작 순번</b>과 <b>👀 반원 화면으로 보기</b> · <b>🔒 반장 모드 나가기(잠금)</b>이 들어 있어요. 순번은 배차표 아래 <b>[🔢 순번]</b> 시트에서 보고 고치며, 갱수·21시·종료는 배차표 헤더의 <b>↕ 스크롤 선택기</b>에서 바로 고릅니다.</li>
             <li><b>반장 화면</b>에서는 이름을 눌러 그 자리를 <b>맞바꾸기 / 다른 사람 넣기 / 비우기</b> 할 수 있어요. 주간·야간·주말·공휴일 모든 자리가 됩니다. <b>이름을 길게 누르면(약 0.3초)</b> 그 이름이 집혀 <b>반투명하게 흐려지고</b>, <b>손가락을 따라다니는 이름 칩</b>이 다른 이름·빈 자리 위로 가면 그 자리가 파랗게 표시돼요. 그 자리에서 <b>손을 떼면 시트 없이 바로 두 자리가 맞바꿔져요</b>(같은 자리·빈 곳에서 놓거나 [취소]·Esc로 취소). 짧게 탭하면 기존처럼 전 반원 22명 교체 시트가 열리고, 교대자 없는 단독 줄(21시 퇴근·1인 1장비 단독) 이름 오른쪽의 <b>메모</b> 칸을 누르면 그 자리 메모를 바로 입력·저장할 수 있고, 조원 화면에는 메모가 있는 자리만 표시돼요.</li>
             <li><b>갱수 · 21시 · 종료 ↕ 스크롤 선택기</b> — ✏️ 수정 화면이면 배차표 헤더의 <b>[✅ 적용]</b> 바로 오른쪽에 작은 위아래 <b>↕ 스크롤 선택기 3칸</b>(<b>갱수 · 21시 · 종료</b>)이 한 줄로 나와요. <b>갱수</b> 칸은 지금 페이지(주 · 야·전 · 야·후)에 맞는 <b>본선없음(0) · 1갱 · 2갱 · 3갱 · 4~5갱(야·후는 1갱 · 2갱 · 3갱 · 4갱 · 5갱 · 🦅 독수리만)</b>(주간은 6갱까지)이고, 칸을 위아래로 돌려 멈추거나 눌러서 고르면 기존 수동 자리 배치를 비우고 <b>새 갱수 기준으로 순번 규칙을 그대로 살려 자동 배차를 다시 짠 뒤 바로 저장</b>되어, 그 상태에서 이름을 눌러/드래그해서 고치면 돼요(<b>board[iso].g</b> 저장 경로). <b>21시</b> 칸은 야간 평일 야·전 전용(자동·0~6명), <b>종료</b> 칸은 야·전 <b>20~24시</b>(기본 24:00) · 야·후 <b>01~07시</b>(기본 07:00) · 공휴일 <b>자동 + 공휴일 주간 09~18시 · 야간 20~24·01~07시</b>(board[iso].te[0] · 기존 녹색 바 종료 칩을 이 버튼으로 통일)예요. 🔒 고정·조원 화면에서는 선택기가 숨고 헤더 아래 <b>출근 N명 · 🕘 21시 N명</b> 요약만 보여요. 주간 평일은 갱수 지정이 없어 표시되지 않아요.</li>
             <li><b>종료 시각 1분 올림 · 분리 종료(끌어다 놓기)</b> — <b>종료 시각이 1분이라도 넘기면 다음 정시</b>로 봐요(06:30 종료 → 07:00 · 03:00 → 03:00 · 03:10 → 04:00). 그래서 <b>✂ 06:30 종료</b> 구분선이 있으면 헤더에 <b>후반 배차 (01:00~07:00)</b> · <b>07:00 전원 퇴근</b>으로 표시돼요(반장이 종료 칸으로 직접 정한 시각이 우선, 그 외에는 ✂ 분리 종료 시각 올림과 ICT 자동 중 늦은 쪽). 야간 평일 종료 시각은 헤더 <b>종료 ↕</b> 칸에서 고르고(야·전 <b>20~24시</b>(기본 24:00) · 야·후 <b>01~07시</b>(기본 07:00) — 전반 종료 시각은 표시만 바꾸고 조 편성·21시 퇴근·후반 규칙은 그대로예요), 공휴일은 같은 헤더 <b>종료 ↕</b> 칸(자동 + 공휴일 주간·야간 시각), 일요일은 구간 녹색 바 오른쪽 <b>종료 시각 칩</b>에서 고를 수 있어요. 휠 맨 위 <b>자동</b>은 ✂ 분리 종료 1분 올림·ICT 자동으로 계산하고, 휠에서 직접 고른 시각(전반 <b>24시</b>·후반 <b>07시</b> 포함)은 그보다 우선해 저장·표시돼요(2026-12-24). 배차표 아래 <b>[✂ 분리 종료]</b> 바를 <b>길게 눌러(약 0.3초) 배차 줄 사이로 끌어다 놓으면</b> 첫째 줄 뒤·둘째 줄 뒤… 원하는 줄 경계에 노란 삽입선이 뜨고, 손을 떼면 <b>시각 칩</b>이 열려 한 번 탭으로 확정돼요 — <b>그 줄 아래쪽 조는 그 시각에 먼저 분리 퇴근</b>하고 위쪽 조는 그대로 근무해요(야간 평일은 야·전 = 전반 20~23시 · 야·후 = 후반 02~06시, 공휴일·일요일은 구간 시각). 이미 놓인 <b>🕒 분리 종료 안내 줄</b>도 길게 눌러 다른 줄 사이로 옮기거나 맨 아래로 끌어 빼거나 <b>✕</b>로 뺄 수 있어요. 바를 짧게 누르면 기존처럼 <b>시각 · ○번~○번 · 출근/퇴근</b> 직접 지정 상자가 열려요(⚙️ 반장 설정의 출퇴근 지정과 같은 저장).</li>
@@ -7571,7 +7587,7 @@ var el={};
  "yardSheet","yardTitle","yardSub","yardBody","yardClose","countYear","countFrom","countTo","countBody","countFoot",
  "seqWrap","seqCnt","seqBaseTxt","seqBtn","anchAuto","anchSat","anchNight","anchAutoNow","anchSatNow","anchNightNow","anchAutoNext","anchSatNext","anchNightNext","anchWeNow","anchWeNext","anchWeNote","anchAutoNote","anchSatNote","anchNightNote","seqResetAll",
  "rulesWrap","toast",
- "swapBtn","swapSheet","swapBody","swapGo","swapClose",
+ "swapBtn","swapSheet","swapBody","swapGo","swapClose","seqSheet","seqSheetClose","seqSheetSub",
  "slotSheet","slotTitle","slotSub","slotBody","slotClose","pinSheet","pinInput","pinCancel","pinOk",
  "hostSheet","hostTitle","hostSub","hostBody","hostClear","hostNote","hostClose",
  "myNoBtn","myNoSheet","myNoNow","myNoBody","myNoClose","swapSub",
@@ -8655,7 +8671,7 @@ function renderTeams(c){
 
   /* 반장 편집 상태 */
   el.leadBtn.textContent=EDIT.on?"✏️ 편집 끝내기":"⚙️ 반장 설정";  el.leadBtn.className="leadbtn leadonly"+(EDIT.on?" on":"");
-  el.editTag.hidden=!c.edited || wheelOn(c.iso);   /* ✏️ 수정 중엔 헤더 ↕ 선택기 자리를 위해 '반장 수정' 태그 숨김 */
+  el.editTag.hidden=true;   /* '반장 수정' 배지(#editTag)는 헤더에서 쓰지 않는다 — 이력 옆 [✏️ 수정 ↔ ✅ 적용] 버튼 하나만(2026-12-25) */
   /* 반장 화면 보기(고정)(지난날 등) — '반장 수정' 배지·✏️ 수정 버튼과 '출근 N명 …' 요약이 한 줄에서 겹치지 않게
    * 요약을 아랫줄로 내린다(✏️ 수정 wheelon 과 같은 두 줄 배치). 조원 화면·저장본은 그대로 */
   if(el.boardHead) el.boardHead.classList.toggle("leadfix", !!(leadUiOn() && !EDIT.on && !FROZEN && !wheelOn(c.iso) && c.edited));
@@ -9526,48 +9542,25 @@ function seqDayTxt(kind,iso,now){
   return shortDate(now.iso)+(isAutoDay(now.iso)?"(평일)":(dowOf(now.iso)===6&&shiftOf(now.iso)==="day"?"(토)":(isNightAutoDay(now.iso)?"(야간)":"")));
 }
 function renderSeqFix(c){
-  if(!el.seqWrap) return;
+  /* 🔢 순번 시트 — 지금 순번('지금 N번') 숫자만. 반장이면 같은 줄에서 −/번호/+/저장/자동으로 고친다(2026-12-25 간단 정리) */
+  if(!el.seqSheet) return;
   var iso=view();
-  el.seqWrap.hidden=!LEAD.on;
-  if(!LEAD.on) return;
-  el.seqBaseTxt.textContent=shortDate(iso);
-  var cnt=anchCount();
-  el.seqCnt.textContent=cnt?("반장 지정 "+cnt+"건"):"";
   ["auto","sat","night"].forEach(function(k){
     var max=ANCH_MAX[k]||ALL_N;
     var now=seqNowOf(k,iso);
-    var nowEl=el[ANCH_NOW[k]], inEl=el[ANCH_EL[k]], noteEl=el[ANCH_NOTE[k]], nxEl=el[ANCH_NEXT[k]];
+    var nowEl=el[ANCH_NOW[k]], inEl=el[ANCH_EL[k]];
     if(nowEl) nowEl.textContent=(now&&now.no!=null)?String(now.no):"—";
-    if(nxEl){ var nxt0=seqNextOf(k,iso); nxEl.textContent=(nxt0&&nxt0.no!=null)?String(nxt0.no):"—"; }
-    var here=anchAt(iso,k), last=anchLastVal(k,iso);
+    var here=anchAt(iso,k);
     if(inEl){
       inEl.max=String(max);
       if(document.activeElement!==inEl){
         inEl.value=(here!==null)?String(here):"";
-        inEl.placeholder=(here!==null)||(now&&now.no!=null)?"새 번호":"번호";
+        inEl.placeholder="새 번호";
       }
-    }
-    if(noteEl){
-      var t=(last?("🔧 반장 지정 · "+shortDate(last.d)+"부터 "+last.n+"번"):"자동 계산");
-      if(now&&now.no!=null){
-        var dayTxt=seqDayTxt(k,iso,now);
-        t+=(now.iso===iso)?(" · 이 날 "+now.no+"번부터"):(" · "+(dayTxt?dayTxt+" "+now.no+"번부터":now.no+"번부터"));
-      }else{
-        t+=" · 이번 기간에 해당 순번 근무일이 없어요";
-      }
-      noteEl.textContent=t;
     }
   });
-  /* 휴일 휴무 순번 — 실제 확정 배차(수기 포함)의 실제 휴무 다음 번호로 이어지는지 한눈에 */
-  var wNow=weSeqNowOf(iso), wNx=weSeqNextOf(iso);
+  var wNow=weSeqNowOf(iso);
   if(el.anchWeNow) el.anchWeNow.textContent=(wNow&&wNow.no!=null)?String(wNow.no):"—";
-  if(el.anchWeNext) el.anchWeNext.textContent=(wNx&&wNx.no!=null)?String(wNx.no):"—";
-  if(el.anchWeNote){
-    var wt="연차달력·배차표의 휴일 순번으로 자동 계산";
-    if(wNow) wt+=" · "+shortDate(wNow.iso)+" "+wNow.no+"번부터";
-    if(wNx) wt+=" → 다음 "+shortDate(wNx.iso)+" "+wNx.no+"번부터";
-    el.anchWeNote.textContent=wt;
-  }
 }
 
 function gangBtnHtml(pl){
@@ -11353,9 +11346,10 @@ document.addEventListener("click",function(ev){
 /* 이 날 임시 보정 삭제 — 사람별 칩·주말 갱수 임시 지정·보정 지우기 동작은 없앴다 */
 /* 🔢 순번 수정 — 반장 전용 패널 (상시 · 토요일 3번 자리 · 21시) */
 (function(){
-  if(!el.seqWrap) return;
-  el.seqWrap.addEventListener("click",function(ev){
-    if(!LEAD.on){ toast("반장 PIN 후에 쓸 수 있어요"); return; }
+  if(!el.seqSheet) return;
+  el.seqSheet.addEventListener("click",function(ev){
+    if(ev.target===el.seqSheet||ev.target.id==="seqSheetClose"){ el.seqSheet.hidden=true; return; }
+    if(!LEAD.on) return;
     var iso=view();
     var b=ev.target.closest("[data-asave]");
     if(b){
@@ -11395,13 +11389,13 @@ document.addEventListener("click",function(ev){
     if(!anchCount()){ toast("지정한 순번이 없어요 — 지금 모두 자동 계산이에요"); return; }
     clearAnchors();
   });
-  /* 배차표 위 🔢 순번 — 패널을 펼쳐 바로 보여 준다 */
-  if(el.seqBtn) el.seqBtn.addEventListener("click",function(){
-    if(!LEAD.on){ toast("반장 PIN 후에 쓸 수 있어요"); return; }
-    el.seqWrap.open=true;
-    try{ el.seqWrap.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){ el.seqWrap.scrollIntoView(); }
-  });
 })();
+/* 🔢 순번 버튼(🔄 배차 바꿈 반반) — 조원·반장 모두 누를 수 있다. 조원은 숫자만 보고, 반장은 고쳐 저장한다 */
+if(el.seqBtn) el.seqBtn.addEventListener("click",function(){
+  renderSeqFix();
+  el.seqSheet.hidden=false;
+  if(el.seqSheetSub) el.seqSheetSub.innerHTML="지금 순번이에요."+(LEAD.on?" <span>반장은 번호를 고쳐 저장할 수 있어요.</span>":"");
+});
 if(el.countFrom) el.countFrom.addEventListener("change",function(){ if(isIso(this.value)){ L.cFrom=this.value; saveLocal(); renderCounters(); } });
 if(el.countTo) el.countTo.addEventListener("change",function(){ if(isIso(this.value)){ L.cTo=this.value; saveLocal(); renderCounters(); } });
 var countCard=document.getElementById("countCard");
