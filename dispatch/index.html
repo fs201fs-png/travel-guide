@@ -8280,6 +8280,7 @@ function renderTeams(c){
     if(el.wheelBox){ el.wheelBox.hidden=true; el.wheelBox.innerHTML=""; }
     closeWheelSheet();
     if(el.boardHead) el.boardHead.classList.remove("wheelon");
+    if(el.boardHead) el.boardHead.classList.remove("leadfix");   /* 반장 화면에서 돌아왔을 때 두 줄 헤더 클래스를 남기지 않는다 */
     if(el.sxBar){ el.sxBar.hidden=true; if(el.sxBar.parentNode!==el.boardCard) el.boardCard.appendChild(el.sxBar); }
     if(el.segEndBar){ el.segEndBar.hidden=true; if(el.segEndPanel){ el.segEndPanel.hidden=true; el.segEndPanel.innerHTML=""; } }
     syncLeadUi();
