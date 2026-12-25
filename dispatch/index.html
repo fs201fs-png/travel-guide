@@ -13384,8 +13384,9 @@ function saveSeqPending(){
   if(!ks.length){ toast("바꿀 번호를 먼저 골라 주세요 — 번호를 누르면 골라요"); return; }
   var vals={}; ks.forEach(function(k){ vals[k]=SEQ_PENDING[k]; });
   var wdDate=wdStartDayIso();   /* 평일 쉬는 순번은 연차달력 setStart('wd') 처럼 다음 평일 근무일부터 (화면 날짜 아님) */
-  var parts=ks.map(function(k){ return SEQ_LABEL[k]+" "+vals[k]+"번"+(k==="wd"?" ("+shortDate(wdDate)+"부터)":""); });
-  var doneTxt=parts.join(" · ")+" — "+(ks.every(function(k){ return k==="wd"; })?shortDate(wdDate):shortDate(iso))+"부터 맞췄어요";
+  var wdOnly=ks.every(function(k){ return k==="wd"; });
+  var parts=ks.map(function(k){ return SEQ_LABEL[k]+" "+vals[k]+"번"+(k==="wd"&&!wdOnly?" ("+shortDate(wdDate)+"부터)":""); });
+  var doneTxt=parts.join(" · ")+" — "+(wdOnly?shortDate(wdDate):shortDate(iso))+"부터 맞췄어요";
   var okToast=(STATIC?doneTxt+" (미리보기 — 이 기기에만)":doneTxt+" — 조원 폰에도 같이 보여요");
   if(STATIC){
     ks.forEach(function(k){
