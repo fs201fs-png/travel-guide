@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   var RR = (window.RR = window.RR || {});
+  RR.VERSION = 'v6';
   var W = 720, H = 1280;
   var GRAPH_Y = 1000;                      // 아래 그래프 패널의 윗변 — 경로·배지는 이 위(지도 영역)에만 그린다
   var D2R = Math.PI / 180;
@@ -274,16 +275,17 @@
       cam._basis = null; cam._fl = null;
       lastCam = cam;
 
-      // 1) 위성 지도
+      // 1) 위성 지도 — WebGL 렌더(map.render)가 끝난(내부에서 gl.flush) 바로 뒤에 2D 캔버스로 복사한다.
+      //    렌더와 복사 사이에 GL 을 건드리는 일을 두지 않는다(안드로이드 WebView 합성 깜빡임 방지).
       if (map.ok) map.render(cam);
+      ctx.clearRect(0, 0, W, H);
+      if (map.ok) ctx.drawImage(glCanvas, 0, 0);
+      else { ctx.fillStyle = '#0d151b'; ctx.fillRect(0, 0, W, H); }
       // 지금 화면의 타일이 다 오기 전에, 앞으로(0.32~2.1초 뒤) 보일 타일을 미리 받아 둔다
       if (map.ok && map.prefetch) {
         var pcs = aheadCams(p, routeT, tm);
         if (pcs) for (var pk = 0; pk < pcs.length; pk++) map.prefetch(pcs[pk]);
       }
-      ctx.clearRect(0, 0, W, H);
-      if (map.ok) ctx.drawImage(glCanvas, 0, 0);
-      else { ctx.fillStyle = '#0d151b'; ctx.fillRect(0, 0, W, H); }
 
       // 2) 위·아래 어둡게 (가독성)
       var g = ctx.createLinearGradient(0, 0, 0, 360);

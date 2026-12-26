@@ -117,7 +117,10 @@
     var HYS = 0.32;              // 줌 경계 왕복(깜빡임) 방지 여유 (±log2 줌)
     var PREFETCH_RESERVE = 2;    // 미리 받기용으로 비워 두는 동시 요청 자리
     var frameNo = 0, readyCount = 0, drawnCount = 0, fallbackCount = 0, missingCount = 0, lastZoom = 0, inflight = 0, startedTotal = 0;
-    var MAX_TEX = 220, MAX_INFLIGHT = 8;
+    var MAX_TEX = 360, MAX_INFLIGHT = 8;   // v6: 220 → 360 (조상 타일 보호와 함께 넉넉히)
+    var ANCESTOR_MAX_Z = 15;               // v6: 이 줌 이하의 저해상도 조상 타일은 캐시 정리에서 절대 지우지 않는다
+    var boundTex = null;                   // v6: 같은 텍스처를 연달아 그릴 때 불필요한 bindTexture 를 줄인다
+    var lastBase = null;                   // v6: visibleTiles 가 구한 z14 베이스 타일 범위
 
     function initGL() {
       prog = makeProgram(gl, vsSrc, fsSrc);
@@ -135,10 +138,14 @@
       gl.disable(gl.BLEND);
       gl.enableVertexAttribArray(loc.aPos);
       gl.enableVertexAttribArray(loc.aUV);
+      // v6: 정점 버퍼는 한 번만 할당하고 매 타일은 bufferSubData 로 값만 갱신한다
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, quadPos, gl.DYNAMIC_DRAW);
       gl.vertexAttribPointer(loc.aPos, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, quadUV, gl.DYNAMIC_DRAW);
       gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0);
+      boundTex = null;
       gl.uniform1i(loc.uTex, 0);
       gl.uniform1f(loc.uBright, 1.06);
       return true;
@@ -150,7 +157,7 @@
     glCanvas.addEventListener('webglcontextrestored', function () {
       ctxLost = false;
       if (!initGL()) return;
-      // 옛 컨텍스트의 텍스처는 모두 무효 → 다시 받아오게 한다
+      // 옛 컨텍스트의 텍스처는 모두 무효 → 다시 받아오게 한다 (조상 타일도 drawAncestor 가 다시 요청)
       cache.forEach(function (v) { v.tex = null; v.state = 2; v.tries = 0; v.retryAt = 0; });
       queue.length = 0; queued = {}; inflight = 0;
     });
@@ -200,7 +207,7 @@
       img.crossOrigin = 'anonymous';
       img.decoding = 'async';
       var prev = cache.get(item.key);
-      var entry = { tex: prev ? prev.tex : null, state: 0, last: frameNo, tries: (prev ? prev.tries : 0) + 1, retryAt: 0 };
+      var entry = { tex: prev ? prev.tex : null, state: 0, last: frameNo, tries: (prev ? prev.tries : 0) + 1, retryAt: 0, z: item.z };
       cache.set(item.key, entry);
       inflight++; startedTotal++;
       img.onload = function () {
@@ -208,6 +215,7 @@
         try {
           var tex = gl.createTexture();
           gl.bindTexture(gl.TEXTURE_2D, tex);
+          boundTex = null;   // 텍스처 결합이 바뀌었으니 다음 drawQuad 에서 다시 결합
           gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -236,19 +244,22 @@
       quadPos[6] = r.x0; quadPos[7] = r.y0; quadPos[8] = r.x1; quadPos[9] = r.y1; quadPos[10] = r.x0; quadPos[11] = r.y1;
       quadUV[0] = u0; quadUV[1] = v0 + vh; quadUV[2] = u0 + uw; quadUV[3] = v0 + vh; quadUV[4] = u0 + uw; quadUV[5] = v0;
       quadUV[6] = u0; quadUV[7] = v0 + vh; quadUV[8] = u0 + uw; quadUV[9] = v0; quadUV[10] = u0; quadUV[11] = v0;
-      gl.bindTexture(gl.TEXTURE_2D, tex);
+      if (tex !== boundTex) { gl.bindTexture(gl.TEXTURE_2D, tex); boundTex = tex; }
+      // v6: 버퍼 재할당(bufferData) 대신 미리 잡아 둔 버퍼에 값만 넣는다(bufferSubData)
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, quadPos, gl.DYNAMIC_DRAW);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, quadPos);
       gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, quadUV, gl.DYNAMIC_DRAW);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, quadUV);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
     /* 아직 안 온 타일은 조상 타일의 '해당 구역'으로 타일 자신의 사각형 안에만 덮는다.
        (예전에는 부모의 전체 사각형에 아이 구역을 늘려 그려서, 엉뚱하게 확대된 블록이
-        이웃 타일 위까지 덮쳐 한 프레임씩 깜빡였다) */
+        이웃 타일 위까지 덮쳐 한 프레임씩 깜빡였다)
+       v6: k 를 z=8 까지 넓히고, 준비된 '가장 가까운' 조상으로 덮는다. 조상이 없거나
+       실패 상태면 함께 요청해 둔다(컨텍스트 복구 후에도 조상 타일이 다시 차도록). */
     function drawAncestor(t) {
-      for (var k = 1; k <= 6 && t.z - k >= 8; k++) {
+      for (var k = 1; k <= 12 && t.z - k >= 8; k++) {
         var az = t.z - k, ax = t.x >> k, ay = t.y >> k;
         var ae = cache.get(tileKey(az, ax, ay));
         if (ae && ae.state === 1 && ae.tex) {
@@ -257,7 +268,7 @@
           drawQuad(t.rect, (t.x - (ax << k)) * s, (t.y - (ay << k)) * s, s, s, ae.tex);
           return true;
         }
-        if (!ae) requestTile(az, ax, ay);
+        if (az >= 14 && (!ae || (ae.state === 2 && ae.tries < 3 && frameNo > ae.retryAt))) requestTile(az, ax, ay);
       }
       return false;
     }
@@ -287,7 +298,10 @@
     function visibleTiles(cam, fl, opt) {
       var noMem = !!(opt && opt.noMem);
       var hits = [];
-      var pts = [[0, 0], [W, 0], [W, H], [0, H], [W / 2, H * 0.93], [W * 0.15, H * 0.5], [W * 0.85, H * 0.5], [W * 0.5, H * 0.35]];
+      // v6: 화면 네 모서리·가장자리 밀에 더해 상하·좌우 바깥 여유 샘플까지 지면에 내려
+      //     회전·이동 중에도 화면을 덮는 범위가 잘리지 않게 한다
+      var pts = [[0, 0], [W, 0], [W, H], [0, H], [W / 2, H * 0.93], [W * 0.15, H * 0.5], [W * 0.85, H * 0.5], [W * 0.5, H * 0.35],
+                 [-48, H + 48], [W + 48, H + 48], [W / 2, H + 72], [-48, H * 0.6], [W + 48, H * 0.6], [-48, 0], [W + 48, 0]];
       for (var i = 0; i < pts.length; i++) {
         var g = camMath.unprojectGround(cam, pts[i][0], pts[i][1], W, H);
         if (g) hits.push(g);
@@ -314,10 +328,12 @@
       var t0 = world.tileOfLocal(minx, miny, z0), t1 = world.tileOfLocal(maxx, maxy, z0);
       var xa = Math.max(0, Math.min(t0[0], t1[0])), xb = Math.min(n0 - 1, Math.max(t0[0], t1[0]));
       var ya = Math.max(0, Math.min(t0[1], t1[1])), yb = Math.min(n0 - 1, Math.max(t0[1], t1[1]));
+      if (!noMem) lastBase = { xa: xa, xb: xb, ya: ya, yb: yb };   // v6: z14 베이스 타일 범위
       var stack = [];
       for (var ty = ya; ty <= yb; ty++) for (var tx = xa; tx <= xb; tx++) stack.push({ z: z0, x: tx, y: ty });
+      var CULL = 120;   // v6: 화면 밖 컬링 여유 24 → 120px (회전 중 가장자리 타일 깜빡임 방지)
       var guard = 0;
-      while (stack.length && guard++ < 2600) {
+      while (stack.length && guard++ < 4000) {
         var t = stack.pop();
         var r = tileRect(t.z, t.x, t.y);
         var cs = [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]];
@@ -328,9 +344,15 @@
           var dd = Math.hypot(cs[c][0] - cx, cs[c][1] - cy);
           if (dd < dmin) dmin = dd;
         }
-        if (!inFront) continue;
-        if (inFront === 4 && (maxSx < -24 || minSx > W + 24 || maxSy < -24 || minSy > H + 24)) continue;
-        if (cx >= r.x0 && cx <= r.x1 && cy >= r.y0 && cy <= r.y1) dmin = 0;
+        var underCam = cx >= r.x0 && cx <= r.x1 && cy >= r.y0 && cy <= r.y1;
+        if (!inFront) {
+          // v6: 꼭짓점이 모두 카메라 뒤여도 타일 중심이 앞이거나 카메라 발밑(마진 60m)이면 버리지 않는다
+          var cproj = camMath.project(cam, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, 0, W, H);
+          var nearCam = cx >= r.x0 - 60 && cx <= r.x1 + 60 && cy >= r.y0 - 60 && cy <= r.y1 + 60;
+          if (!cproj && !nearCam) continue;
+        }
+        if (inFront === 4 && (maxSx < -CULL || minSx > W + CULL || maxSy < -CULL || minSy > H + CULL)) continue;
+        if (underCam) dmin = 0;
         var zd = zoomNeed(Math.max(30, dmin), fl);
         var split = false;
         if (t.z < 18) {
@@ -355,6 +377,26 @@
       list.sort(function (a, b) { return a.z !== b.z ? a.z - b.z : b.d - a.d; });
       return list;
     }
+
+    /* v6: 매 프레임 배경을 지운 직후, 현재 뷰를 덮는 z14 베이스 타일을 먼저 한 번 깐다.
+       위 자식 타일이 아직 없거나 조상도 없을 때 검은 구멍이 드러나지 않게 하는 밑바닥. */
+    function drawBase() {
+      if (!lastBase) return 0;
+      var bw = lastBase.xb - lastBase.xa + 1, bh = lastBase.yb - lastBase.ya + 1;
+      if (bw * bh > 36) return 0;   // 전체 보기처럼 아주 넓게 내려다보는 경우는 자식 타일이 곧 베이스
+      var n = 0;
+      for (var by = lastBase.ya; by <= lastBase.yb; by++) for (var bx = lastBase.xa; bx <= lastBase.xb; bx++) {
+        var be = cache.get(tileKey(14, bx, by));
+        if (be && be.state === 1 && be.tex) {
+          be.last = frameNo;
+          drawQuad(tileRect(14, bx, by), 0, 0, 1, 1, be.tex);
+          n++;
+        } else if (!be || (be.state === 2 && be.tries < 3 && frameNo > be.retryAt)) {
+          requestTile(14, bx, by);
+        }
+      }
+      return n;
+    }
     function render(cam) {
       frameNo++;
       if (ctxLost || (gl.isContextLost && gl.isContextLost())) return;
@@ -362,11 +404,15 @@
       gl.clearColor(0.055, 0.075, 0.085, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       drawnCount = 0; fallbackCount = 0; missingCount = 0;
+      boundTex = null;
       var fl = camMath.focal(cam, H);
       var M = camMath.matrix(cam, W, H);
       gl.uniformMatrix4fv(loc.uM, false, M);
       var tiles = visibleTiles(cam, fl);
       lastZoom = tiles.length ? tiles[tiles.length - 1].z : 0;
+
+      // v6: 밑바닥 z14 베이스 먼저 — 없으면 대기열 맨 앞에 넣어 가장 먼저 받는다
+      drawBase();
 
       // 요청은 가까운 타일부터 (그리는 순서는 먼 것→가까운 것 그대로)
       var need = [];
@@ -383,6 +429,7 @@
       need.sort(function (a, b) { return a.d - b.d; });
       for (i = 0; i < need.length; i++) requestTile(need[i].z, need[i].x, need[i].y, false);
       for (i = 0; i < tiles.length; i++) drawTile(tiles[i]);
+      gl.flush();   // v6: 2D 캔버스로 drawImage 하기 전에 GPU 명령을 밀어 둔다
 
       // 대기열에서 동시 8장까지만 내려받기 시작 (바로 필요한 타일 먼저, 남는 자리로 미리 받기)
       while (inflight < MAX_INFLIGHT) {
@@ -398,15 +445,30 @@
       if (lodMem.size > 900) {
         lodMem.forEach(function (v, k) { if (frameNo - v.f > 240) lodMem.delete(k); });
       }
-      // 텍스처 캐시 정리
+      // 텍스처 캐시 정리 — v6: 저해상도 조상 타일(z<=15)은 절대 지우지 않는다.
+      // z>=16 만 오래된 순으로: ① 오래 안 쓴 것부터 0.75×MAX_TEX 까지 ② 그래도 MAX_TEX 를 넘으면 오래된 것부터
       if (cache.size > MAX_TEX) {
-        var old = [];
-        cache.forEach(function (v, k) { if ((frameNo - v.last > 120 && v.state !== 0) || (v.state === 2 && frameNo - v.last > 200)) old.push([k, v]); });
+        var old = [], old2 = [];
+        cache.forEach(function (v, k) {
+          var vz = v.z != null ? v.z : parseInt(k, 10);
+          if (vz <= ANCESTOR_MAX_Z) return;     // 조상 타일 보호
+          if (v.state === 0) return;             // 받는 중
+          old.push([k, v]);
+          if (frameNo - v.last > 120 || v.state === 2) old2.push([k, v]);
+        });
         old.sort(function (a, b) { return a[1].last - b[1].last; });
-        for (var j = 0; j < old.length && cache.size > MAX_TEX * 0.75; j++) {
+        old2.sort(function (a, b) { return a[1].last - b[1].last; });
+        var target = Math.floor(MAX_TEX * 0.75);
+        for (var j = 0; j < old2.length && cache.size > target; j++) {
+          if (old2[j][1].tex) { try { gl.deleteTexture(old2[j][1].tex); } catch (err) {} }
+          cache.delete(old2[j][0]);
+        }
+        for (j = 0; j < old.length && cache.size > MAX_TEX; j++) {
+          if (!cache.has(old[j][0])) continue;
           if (old[j][1].tex) { try { gl.deleteTexture(old[j][1].tex); } catch (err) {} }
           cache.delete(old[j][0]);
         }
+        boundTex = null;
       }
       readyCount = 0;
       cache.forEach(function (v) { if (v.state === 1) readyCount++; });

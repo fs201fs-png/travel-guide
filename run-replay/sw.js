@@ -1,11 +1,11 @@
 /* Run Replay — 3D 운동 리플레이 서비스 워커
  *
  *  · 앱 껍데기(HTML·CSS·JS·샘플 GPX·아이콘)를 캐시해 두어 지하·비행기에서도 열린다.
- *  · 위성 타일(Esri World Imagery)은 한 번 받은 것을 캐시에 쌓아 두고 다시 쓴다(최대 600장).
- *  · 페이지는 네트워크 우선(실패 시 캐시), 정적 파일은 캐시 우선 + 뒤에서 갱신.
+ *  · 위성 타일(Esri World Imagery)은 한 번 받은 것을 캐시에 쌓아 두고 다시 쓴다(최대 600장) — 캐시 우선.
+ *  · v6부터는 앱 껍데기도 네트워크 우선(실패 시 캐시) — 앱을 다시 열면 항상 최신 버전이 바로 반영된다.
  *  · 파일을 바꿔 배포할 때는 CACHE_VERSION 을 올린다.
  */
-var CACHE_VERSION = 'run-replay-v5';
+var CACHE_VERSION = 'run-replay-v6';
 var TILE_CACHE = 'run-replay-tiles-v1';
 var TILE_MAX = 600;
 var SHELL = [
@@ -87,27 +87,29 @@ self.addEventListener('fetch', function (event) {
   /* 페이지 이동 — 네트워크 우선, 실패하면 캐시 */
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).then(function (res) {
-        putInCache(CACHE_VERSION, req, res);
-        return res;
-      }).catch(function () {
-        return caches.match('./index.html');
-      })
+      netFirst(req, true)
     );
     return;
   }
 
-  /* 앱 껍데기 — 캐시 먼저, 뒤에서 갱신 */
-  event.respondWith(
-    caches.match(req).then(function (hit) {
-      var net = fetch(req).then(function (res) {
-        putInCache(CACHE_VERSION, req, res);
-        return res;
-      }).catch(function () { return hit; });
-      return hit || net;
-    })
-  );
+  /* 앱 껍데기(HTML·CSS·JS·샘플·아이콘) — v6: 네트워크 우선, 실패하면 캐시.
+     (예전처럼 캐시 우선이면 새 버전을 내도 폰에 옛 v5 가 계속 남는다. 위성 타일은 위에서 캐시 우선 유지) */
+  event.respondWith(netFirst(req, false));
 });
+
+function netFirst(req, isNav) {
+  return fetch(req, { cache: 'no-cache' }).then(function (res) {
+    putInCache(CACHE_VERSION, req, res);
+    return res;
+  }).catch(function () {
+    return caches.open(CACHE_VERSION).then(function (cache) {
+      return cache.match(req).then(function (hit) {
+        if (hit) return hit;
+        return isNav ? cache.match('./index.html') : undefined;
+      });
+    });
+  });
+}
 
 /* 타일 캐시가 너무 커지면 오래된 것부터 버린다. */
 self.addEventListener('message', function (event) {

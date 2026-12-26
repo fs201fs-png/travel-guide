@@ -638,7 +638,18 @@
 
   function registerSw() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
+    // v6: 새 서비스 워커가 활성화되어 이 페이지를 넘겨받으면 한 번 새로고침해
+    //     옛 v5 화면이 남아 있지 않고 곧바로 최신 버전으로 바뀌게 한다.
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
+      if (reg.waiting) { try { reg.waiting.postMessage('SKIP_WAITING'); } catch (e) {} }
+      try { reg.update(); } catch (e) {}
       if (reg.active) { try { reg.active.postMessage('PRUNE_TILES'); } catch (e) {} }
     }).catch(function (e) { console.warn('SW 등록 실패', e); });
   }
@@ -647,6 +658,8 @@
     initPlayer();
     live = RR.createLive({ onToast: toast, onChange: function () {} });
     bindUi();
+    var vb = $('verBadge');
+    if (vb && RR.VERSION) vb.textContent = RR.VERSION;
     registerSw();
 
     var st = loadSettings();
