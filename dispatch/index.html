@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="7de89f4b">
+<meta name="app-build" content="217d40f5">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -275,7 +275,7 @@
   #seqSheet .seqline[disabled]{opacity:1}
   #seqSheet .seqinp{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:-1px;overflow:hidden;pointer-events:none}
   #seqSheet .seqsaveall{flex:0 0 auto;width:100%;min-height:52px;margin-top:3px}
-  /* 토요일 3번 자리 안내 — 실제 뽑힌 3번 자리와, 시작 번호가 전날 같은 자리 금지로 건너뛰어진 이유 (2026-12-26) */
+  /* 토요일 3번 자리 안내 — 실제 뽑힌 3번 자리 번호만 (2026-12-26 확정: 무조건 순번대로 · 연차·휴무만 빼고 건너뛰는 번호 없음) */
   #seqSheet .seqnote{font-size:12px;font-weight:800;color:#475569;line-height:1.45;padding:5px 8px;text-align:center;background:#eef4ff;border:1px solid #cfe0ff;border-radius:10px}
   #seqSheet .seqnote[hidden]{display:none!important}
   #seqSheet .offreset{margin-top:1px}
@@ -1864,7 +1864,7 @@
             <li><b>③ 순환을 다 맞출 수 없는 날</b>(연차·휴무 복귀, 상시 인원 사정으로 같은 자리에 여러 명이 몰릴 때)은 <b>📊 연간 횟수 카운터</b>와 똑같은 집계로 정합니다. <b>상시 6명은 상시 1·2·3번 횟수</b>, <b>일반 12명은 일반 1·2·3번 횟수</b>에서 <b>그 자리에 덜 선 사람이 먼저</b> 서고, <b>이미 많이 선 사람이 양보</b>합니다. 누적 횟수까지 같으면 <b>그 자리에 마지막으로 선 날이 더 오래된 사람</b>이 먼저입니다. 난수는 쓰지 않으므로 <b>누구에게나 똑같이 적용되고 결과를 그대로 설명할 수 있습니다</b>.</li>
             <li><b>14 황병철 · 6 윤교태는 같은 줄(조)에 함께 들어가지 않게</b> 자동 편성합니다 — 자동 편성에서 두 사람이 같은 줄이 되면, 그 줄의 한 사람을 인접 줄의 같은 자리 인원과 맞바꿔 분리합니다(3번 자리 b 는 가급적 그대로, 주간 평일 상시 줄은 상시 줄끼리만). <b>반장이 직접 고친 배차·12/17 시작 기준 배차는 건드리지 않습니다.</b></li>
             <li><b>전날 실제 배차와 같은 자리(1·2·3번)는 다음 날 절대 금지</b>입니다 — 다른 어떤 기준보다 <b>0순위(하드)</b>로 그 자리를 후보에서 제외합니다. 연차·결원 등으로 수학적으로 피할 수 없는 극단적인 날만 최후의 수단으로 예외로 두고(예외가 생기면 상태 데이터·콘솔에 기록), 일반 날은 같은 자리 0명입니다. 그 위에서 <b>어제와 같은 줄(조)</b>에 연속으로 서지 않게 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다). <b>✏️ 수정(반장 편집) 모드</b>에서 전날과 같은 자리에 사람을 넣으면 그 자리에 작은 빨간 <b>어제와 같음</b> 배지가 뜨지만 <b>저장은 막지 않습니다</b>(현장에서 급하면 그대로 저장). 조원(반원) 화면·발송 저장본에는 표시되지 않습니다.</li>
-            <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 번호 순번으로 채웁니다 — 다음 주간 토요일은 <b>그날 실제 배차의 3번 자리에 마지막으로 들어간 번호 다음</b>부터 이어집니다(연차·휴무·지정 휴무·휴일 순번으로 빠지는 번호는 건너뜀 — 전날 3번 자리였던 번호도 건너뜀). 예: 12/19(토) 3번 자리가 14·15·16·17·1이면 다음 주간 토요일 1/2(토)는 2번이 전날 3번 자리라 건너뛰고 <b>3번부터</b>. 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
+            <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 번호 순번으로 채웁니다 — 다음 주간 토요일은 <b>그날 실제 배차의 3번 자리에 마지막으로 들어간 번호 다음</b>부터 이어집니다. <b>무조건 순번대로</b>이며 그날 <b>연차·휴무·지정 휴무·휴일 순번으로 빠지는 번호만</b> 건너뜁니다(전날 3번 자리였어도 건너뛰지 않음). 예: 12/19(토) 3번 자리가 14·15·16·17·1이면 다음 주간 토요일 1/2(토)는 <b>2번부터</b> — 그날 빠지는 번호만 빼고 2·3·4·5·7. 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
             <li><b>반장 배차·편집</b>은 <b>그날 실제 배차</b>입니다. 반장이 고친 배차표(<b>2026-12-17</b>은 사진으로 받은 배차표)를 시작 기준으로 삼아, <b>다음 날 자리 순환(1→2→3→1)</b>과 <b>연간 카운터</b>가 그 배차표에서부터 이어집니다. 상시 순번·휴무 순번은 연차달력 기준 그대로입니다.</li>
             <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
           </ul>
@@ -6445,7 +6445,9 @@ function fixNoPairTeams(teams,kind){
 
 /* ================= 주간 토요일 편성 =================
  * 그날 편성되는 줄 수(갱수: 4갱→4줄·5갱→5줄)만큼 각 줄 3번 자리(왼쪽 아래, b)를
- * 그날 실제 배차(반장 배차·수기 편집 기준)의 3번 자리 마지막 번호 다음부터 다음 주간 토요일로 이어간다(연차·휴무자는 건너뜀).
+ * 그날 실제 배차(반장 배차·수기 편집 기준)의 3번 자리 마지막 번호 다음부터 다음 주간 토요일로 이어간다.
+ * 2026-12-26 최동경님 최종 확정: 토요일 3번 자리는 무조건 순번대로 — 연차·휴무만 빼고, 전날 3번 자리였어도 건너뛰지 않는다
+ * (pickSeqCyclic · 1/2(토) 기준 자동 2·3·4·5·7 · 앵커 3이면 3·4·5·7·8).
  * 수기 배차가 없고 앵커가 없으면 첫 기준일(12/19)은 13번부터. 나머지 출근자는 1번 자리(> 담당, gt)·2번 자리(앞1, a)에
  * 공정 순환·연간 카운터(solveSlots)로 배정한다. 일요일 주간·공휴일은 기존 방식 그대로. */
 function isSatDayShift(iso){
@@ -6455,17 +6457,8 @@ function assignSatDay(iso,dd){
   var present=dropSxFromPresent(iso,(dd.present||[]).slice().sort(function(a,b){ return a-b; }));
   var nTeams=present.length?Math.min(6,Math.max(1,Math.ceil(present.length/3))):0;
   var start=satBStartOf();
-  var bPick=pickBSeqNoSame(present,start,nTeams);      /* 3번 자리(왼쪽 아래, b) 순번 — 어제 b 였던 사람은 건너뜀 */
-  /* 2026-12-26: 시작 번호가 '전날 3번 자리 금지'로 건너뛰어졌으면 그 번호·이유를 남긴다(토스트·순번 시트 안내용) */
-  var satSkipped=[];
-  if(bPick.length && bPick[0]!==wrapN(start,OFF_POOL)){
-    var qs=wrapN(start,OFF_POOL), gs=0;
-    while(qs!==bPick[0] && gs++<OFF_POOL){
-      var pvs=CYCLE.prev[qs];
-      if(present.indexOf(qs)>=0 && pvs && pvs.p==="b") satSkipped.push({no:qs, prevIso:addDays(iso,-1), next:bPick[0]});
-      qs=wrapN(qs+1,OFF_POOL);
-    }
-  }
+  var bPick=pickSeqCyclic(present,start,nTeams);      /* 3번 자리(왼쪽 아래, b) 순번 — 연차·휴무만 빼고 무조건 순번대로(전날 3번 자리도 건너뛰지 않음) */
+  var satSkipped=[];                                  /* 2026-12-26 확정: 건너뛰는 번호 없음 — 순번 시트 안내줄·토스트는 '1/2(토) 3번 자리: 2·3·4·5·7' 처럼 번호만 */
   var bs={};
   bPick.forEach(function(n){ bs[n]=1; });
   var remaining=present.filter(function(n){ return !bs[n]; });
@@ -6511,7 +6504,9 @@ function pickSeqCyclic(present,start,count){
 }
 /* 3번 자리(b) 순번 뽑기 — 절대 원칙: 전날 같은 자리(b)였던 사람은 건너뛰고 다음 순번을 고른다.
  *  순번 순서는 그대로 다만 어제 b 였던 사람만 빼는 것. 그렇게 해도 인원이 모자라는 극단적인 경우에만
- *  (전원이 어제 b였던 경우 등) 기존 순번 순서 그대로 채우고, 그 예외는 sameSeatExn 에 남는다. */
+ *  (전원이 어제 b였던 경우 등) 기존 순번 순서 그대로 채우고, 그 예외는 sameSeatExn 에 남는다.
+ *  ※ 2026-12-26 확정 — 이 규칙은 이제 야간 평일 21시 퇴근 다음 3번 자리(전반)에만 쓴다. 주간 토요일 3번 자리(assignSatDay)는
+ *    무조건 순번대로(pickSeqCyclic · 연차·휴무만 제외)라 전날 3번 자리였어도 건너뛰지 않는다. */
 function pickBSeqNoSame(present,start,count){
   var out=[],q=wrapN(start,OFF_POOL),g=0;
   while(out.length<count && g++<OFF_POOL*3){
@@ -7483,7 +7478,8 @@ function planDayCore(iso){
   }
   /* ③-1 주간 토요일 3번 자리(왼쪽 아래, b) 순번은 그날 '실제 배차'(반장 배차·수기 편집 기준, 당사자 배차 바꿈만 제외)의
         마지막 b 번호 다음부터 다음 주간 토요일로 이어 간다. 예: 12/19 수기 배차 14·15·16·17·1 → 다음 토요일 1/2(토)는 2번부터.
-        연차·휴무·지정 휴무·휴일 순번으로 그날 빠지는 번호는 다음 assignSatDay 의 pickBSeqNoSame(present,…) 가 건너뛴다. */
+        연차·휴무·지정 휴무·휴일 순번으로 그날 빠지는 번호만 다음 assignSatDay 의 pickSeqCyclic(present,…) 가 건너뛴다
+        (2026-12-26 확정 — 전날 3번 자리였어도 건너뛰지 않는 무조건 순번대로). */
   if(isSatDayShift(iso)){
     var bList=[];
     (baseR.teams||[]).forEach(function(t){
@@ -7509,6 +7505,8 @@ function planDayCore(iso){
       (teams||[]).forEach(function(tm){
         POSN.forEach(function(p){
           var n=tm[p]; if(n===null||n===undefined||seen[n]) return;
+          /* 2026-12-26 확정: 주간 토요일 3번 자리(b)는 무조건 순번대로(연차·휴무만 제외) — 전날 3번 자리여도 예외로 기록하지 않는다 */
+          if(p==="b" && isSatDayShift(iso)) return;
           var pv=CYCLE.prev[n];
           if(pv && pv.p===p){ seen[n]=1; ex.push({no:n, team:tm.no, pos:p, prevTeam:pv.t, prevPos:pv.p, prevKind:pv.k}); }
         });
@@ -9583,8 +9581,8 @@ function seqNowOf(kind,iso){
   }
   return null;
 }
-/* 토요일 3번 자리 — 가장 가까운 주간 토요일(≥ iso)에 실제로 뽑힌 3번 자리 목록과,
- * 시작 번호가 '전날 3번 자리 금지'로 건너뛰어진 경우 그 이유 (2026-12-26: 조용히 다른 번호로 바뀌지 않게 안내) */
+/* 토요일 3번 자리 — 가장 가까운 주간 토요일(≥ iso)에 실제로 뽑힌 3번 자리 목록.
+ * 2026-12-26 확정: 무조건 순번대로(연차·휴무만 빼고)라 건너뛴 번호(skipped)는 항상 빈 배열 — 안내줄은 '1/2(토) 3번 자리: 2·3·4·5·7' 처럼 번호만 */
 function satPickInfo(iso){
   var s=iso, g=0;
   while(g++<70){
