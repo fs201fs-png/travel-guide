@@ -110,8 +110,12 @@
     var prog = null, loc = null, posBuf = null, uvBuf = null, ctxLost = false;
     var quadPos = new Float32Array(12), quadUV = new Float32Array(12);
     var cache = new Map();       // key → {tex, state(0 loading/1 ready/2 error), last, tries, retryAt}
-    var queue = [];
-    var queued = {};
+    var queue = [];              // 지금 화면에 바로 필요한 타일 (높은 우선순위)
+    var queueLow = [];           // 앞으로 보일 화면의 타일 미리 받기 (낮은 우선순위)
+    var queued = {};             // key → 대기 항목 {z,x,y,key,low}
+    var lodMem = new Map();      // key → {s: 분할 여부, f: 프레임}  줌 경계 히스테리시스
+    var HYS = 0.32;              // 줌 경계 왕복(깜빡임) 방지 여유 (±log2 줌)
+    var PREFETCH_RESERVE = 2;    // 미리 받기용으로 비워 두는 동시 요청 자리
     var frameNo = 0, readyCount = 0, drawnCount = 0, fallbackCount = 0, missingCount = 0, lastZoom = 0, inflight = 0, startedTotal = 0;
     var MAX_TEX = 220, MAX_INFLIGHT = 8;
 
@@ -168,16 +172,27 @@
 
     function tileKey(z, x, y) { return z + '/' + x + '/' + y; }
 
-    function requestTile(z, x, y) {
+    function requestTile(z, x, y, low) {
       if (z < 2 || z > 19) return;
       var n = Math.pow(2, z);
       if (x < 0 || y < 0 || x >= n || y >= n) return;
       var key = tileKey(z, x, y);
-      if (queued[key]) return;
+      var q = queued[key];
+      if (q) {
+        // 미리 받기로 대기 중이던 타일이 이제 바로 필요해지면 높은 우선순위로 올린다
+        if (!low && q.low) {
+          q.low = false;
+          var qi = queueLow.indexOf(q);
+          if (qi >= 0) queueLow.splice(qi, 1);
+          queue.push(q);
+        }
+        return;
+      }
       var e = cache.get(key);
       if (e && (e.state === 0 || e.state === 1)) return;
-      queued[key] = true;
-      queue.push({ z: z, x: x, y: y, key: key });
+      var it = { z: z, x: x, y: y, key: key, low: !!low };
+      queued[key] = it;
+      if (low) queueLow.push(it); else queue.push(it);
     }
 
     function startLoad(item) {
@@ -229,45 +244,48 @@
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
-    /* 타일 그리기. 없으면 부모 타일의 해당 구역으로 임시로 덮는다.
-       반환: 0 = 제대로 그림, 1 = 부모 타일로 임시, 2 = 빈칸 */
-    function drawTile(t, depth) {
+    /* 아직 안 온 타일은 조상 타일의 '해당 구역'으로 타일 자신의 사각형 안에만 덮는다.
+       (예전에는 부모의 전체 사각형에 아이 구역을 늘려 그려서, 엉뚱하게 확대된 블록이
+        이웃 타일 위까지 덮쳐 한 프레임씩 깜빡였다) */
+    function drawAncestor(t) {
+      for (var k = 1; k <= 6 && t.z - k >= 8; k++) {
+        var az = t.z - k, ax = t.x >> k, ay = t.y >> k;
+        var ae = cache.get(tileKey(az, ax, ay));
+        if (ae && ae.state === 1 && ae.tex) {
+          var s = 1 / (1 << k);
+          ae.last = frameNo;
+          drawQuad(t.rect, (t.x - (ax << k)) * s, (t.y - (ay << k)) * s, s, s, ae.tex);
+          return true;
+        }
+        if (!ae) requestTile(az, ax, ay);
+      }
+      return false;
+    }
+
+    /* 타일 그리기 — 준비된 타일이면 제대로, 아직이면 조상 타일로 임시로 덮는다 */
+    function drawTile(t) {
       var key = tileKey(t.z, t.x, t.y);
       var e = cache.get(key);
       if (e && e.state === 1 && e.tex) {
         e.last = frameNo;
         drawQuad(t.rect, 0, 0, 1, 1, e.tex);
-        if (depth === 0) drawnCount++; else fallbackCount++;
-        return 0;
+        drawnCount++;
+        return;
       }
-      if (e && e.state === 2 && frameNo > e.retryAt && e.tries < 3) { cache.delete(key); e = undefined; }
-      if (!e) requestTile(t.z, t.x, t.y);
-      if (depth >= 2 || t.z <= 13) { if (depth === 0) missingCount++; return 2; }
-      // 부모 타일 확인
-      var pz = t.z - 1, px = t.x >> 1, py = t.y >> 1;
-      var pk = tileKey(pz, px, py);
-      var pe = cache.get(pk);
-      if (pe && pe.state === 1 && pe.tex) {
-        pe.last = frameNo;
-        drawQuad(tileRect(pz, px, py), (t.x & 1) * 0.5, (t.y & 1) * 0.5, 0.5, 0.5, pe.tex);
-        if (depth === 0) fallbackCount++;
-        return 1;
-      }
-      if (!pe) requestTile(pz, px, py);
-      var r = drawTile({ z: pz, x: px, y: py, rect: tileRect(pz, px, py) }, depth + 1);
-      if (depth === 0) { if (r === 2) missingCount++; else if (r === 1) fallbackCount++; }
-      return r;
+      if (drawAncestor(t)) fallbackCount++; else missingCount++;
     }
 
-    /* 거리별 알맞은 줌 */
-    function zoomForDist(d, fl) {
-      var res = Math.max(0.3, d / fl * 1.9);           // 화면 1px 이 덮는 지상 거리의 약 2배까지 허용
-      var z = Math.ceil(Math.log2(world.mercScale / res));
-      return Math.max(13, Math.min(18, z));
+    /* 거리별 원하는 줌 (연속값 log2). 타일 한 장이 화면 1px 이 덮는 지상 거리(res)보다
+       촘촘해지는 첫 줌이 ceil(이 값)이다 */
+    function zoomNeed(d, fl) {
+      var res = Math.max(0.3, d / fl * 1.9);
+      return Math.log2(world.mercScale / res);
     }
 
-    /* 화면에 보이는 타일 목록 — 쿼드트리로 내려가며 거리에 맞는 줌을 고른다 (빈칸 없이) */
-    function visibleTiles(cam, fl) {
+    /* 화면에 보이는 타일 목록 — 쿼드트리로 내려가며 거리에 맞는 줌을 고른다 (빈칸 없이)
+       opt.noMem 이면(미리 받기용) 히스테리시스 상태를 건드리지 않는다 */
+    function visibleTiles(cam, fl, opt) {
+      var noMem = !!(opt && opt.noMem);
       var hits = [];
       var pts = [[0, 0], [W, 0], [W, H], [0, H], [W / 2, H * 0.93], [W * 0.15, H * 0.5], [W * 0.85, H * 0.5], [W * 0.5, H * 0.35]];
       for (var i = 0; i < pts.length; i++) {
@@ -313,8 +331,20 @@
         if (!inFront) continue;
         if (inFront === 4 && (maxSx < -24 || minSx > W + 24 || maxSy < -24 || minSy > H + 24)) continue;
         if (cx >= r.x0 && cx <= r.x1 && cy >= r.y0 && cy <= r.y1) dmin = 0;
-        var want = zoomForDist(Math.max(30, dmin), fl);
-        if (want <= t.z || t.z >= 18) {
+        var zd = zoomNeed(Math.max(30, dmin), fl);
+        var split = false;
+        if (t.z < 18) {
+          if (noMem) split = zd > t.z;
+          else {
+            var lk = tileKey(t.z, t.x, t.y);
+            var prev = lodMem.get(lk);
+            // 같은 칸이 경계에서 한 프레임씩 분할↔병합을 오가며 깜빡이지 않게 히스테리시스
+            if (!prev) split = zd > t.z;
+            else split = prev.s ? (zd > t.z - HYS) : (zd > t.z + HYS);
+            lodMem.set(lk, { s: split, f: frameNo });
+          }
+        }
+        if (!split) {
           list.push({ z: t.z, x: t.x, y: t.y, rect: r, d: dmin });
         } else {
           var nz = t.z + 1;
@@ -337,15 +367,36 @@
       gl.uniformMatrix4fv(loc.uM, false, M);
       var tiles = visibleTiles(cam, fl);
       lastZoom = tiles.length ? tiles[tiles.length - 1].z : 0;
-      for (var i = 0; i < tiles.length; i++) drawTile(tiles[i], 0);
 
-      // 대기열에서 동시 8장까지만 내려받기 시작
-      while (queue.length && inflight < MAX_INFLIGHT) {
-        var it = queue.shift();
+      // 요청은 가까운 타일부터 (그리는 순서는 먼 것→가까운 것 그대로)
+      var need = [];
+      for (var i = 0; i < tiles.length; i++) {
+        var tt = tiles[i];
+        var te = cache.get(tileKey(tt.z, tt.x, tt.y));
+        if (te && (te.state === 0 || te.state === 1)) continue;
+        if (te && te.state === 2) {
+          if (!(frameNo > te.retryAt && te.tries < 3)) continue;
+          cache.delete(tileKey(tt.z, tt.x, tt.y));
+        }
+        need.push(tt);
+      }
+      need.sort(function (a, b) { return a.d - b.d; });
+      for (i = 0; i < need.length; i++) requestTile(need[i].z, need[i].x, need[i].y, false);
+      for (i = 0; i < tiles.length; i++) drawTile(tiles[i]);
+
+      // 대기열에서 동시 8장까지만 내려받기 시작 (바로 필요한 타일 먼저, 남는 자리로 미리 받기)
+      while (inflight < MAX_INFLIGHT) {
+        var it = queue.length ? queue.shift()
+               : (queueLow.length && inflight < MAX_INFLIGHT - PREFETCH_RESERVE) ? queueLow.shift() : null;
+        if (!it) break;
         delete queued[it.key];
         var e = cache.get(it.key);
         if (e && (e.state === 1 || (e.state === 0 && e.tries >= 1))) continue;
         startLoad(it);
+      }
+      // 오래된 줌 기억은 정리
+      if (lodMem.size > 900) {
+        lodMem.forEach(function (v, k) { if (frameNo - v.f > 240) lodMem.delete(k); });
       }
       // 텍스처 캐시 정리
       if (cache.size > MAX_TEX) {
@@ -361,10 +412,27 @@
       cache.forEach(function (v) { if (v.state === 1) readyCount++; });
     }
 
+    /* 앞으로 보일 카메라의 타일을 미리 받아 둔다 (그리지는 않음 · 낮은 우선순위) */
+    function prefetch(cam) {
+      if (ctxLost || (gl.isContextLost && gl.isContextLost())) return 0;
+      if (queueLow.length > 320) return 0;
+      var fl = camMath.focal(cam, H);
+      var tiles = visibleTiles(cam, fl, { noMem: true });
+      var n = 0;
+      for (var i = 0; i < tiles.length; i++) {
+        var t = tiles[i], key = tileKey(t.z, t.x, t.y);
+        var e = cache.get(key);
+        if (e && (e.state === 0 || e.state === 1 || e.state === 2)) continue;
+        requestTile(t.z, t.x, t.y, true); n++;
+      }
+      return n;
+    }
+
     return {
       ok: true,
       render: render,
-      stats: function () { var s0 = 0, s1 = 0, s2 = 0; cache.forEach(function (v) { if (v.state === 0) s0++; else if (v.state === 1) s1++; else s2++; }); return { tiles: drawnCount, fallback: fallbackCount, miss: fallbackCount + missingCount, empty: missingCount, ready: readyCount, zoom: lastZoom, queued: queue.length, inflight: inflight, started: startedTotal, s0: s0, s1: s1, s2: s2, cache: cache.size, ctxLost: ctxLost || !!(gl.isContextLost && gl.isContextLost()) }; }
+      prefetch: prefetch,
+      stats: function () { var s0 = 0, s1 = 0, s2 = 0; cache.forEach(function (v) { if (v.state === 0) s0++; else if (v.state === 1) s1++; else s2++; }); return { tiles: drawnCount, fallback: fallbackCount, miss: fallbackCount + missingCount, empty: missingCount, ready: readyCount, zoom: lastZoom, queued: queue.length, queuedLow: queueLow.length, inflight: inflight, started: startedTotal, s0: s0, s1: s1, s2: s2, cache: cache.size, ctxLost: ctxLost || !!(gl.isContextLost && gl.isContextLost()) }; }
     };
   };
 })();

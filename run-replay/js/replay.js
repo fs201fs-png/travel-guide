@@ -7,6 +7,7 @@
   'use strict';
   var RR = (window.RR = window.RR || {});
   var W = 720, H = 1280;
+  var GRAPH_Y = 1000;                      // 아래 그래프 패널의 윗변 — 경로·배지는 이 위(지도 영역)에만 그린다
   var D2R = Math.PI / 180;
   var FONT = '"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","SamsungOne",system-ui,sans-serif';
 
@@ -32,7 +33,7 @@
 
   function pickMime() {
     if (typeof MediaRecorder === 'undefined') return '';
-    var cands = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4',
+    var cands = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4D4028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4',
                  'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     for (var i = 0; i < cands.length; i++) {
       try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
@@ -51,6 +52,7 @@
     glCanvas.width = W; glCanvas.height = H;
     var map = RR.createMapRenderer(glCanvas);
     var blurOK = ('filter' in ctx);
+    var blurCv = null, blurCtx = null, blurStamp = -1, frameStamp = 0;   // 한 프레임에 한 번만 블러한 지도 스냅샷
 
     var state = {
       p: 0, playing: false, D: 30, camMode: 'track',
@@ -189,6 +191,30 @@
       return { eye: [X[i] - Math.sin(yaw) * back, Y[i] - Math.cos(yaw) * back, h], yaw: yaw, pitch: pitch, fov: fov, idx: i };
     }
 
+    /* 앞으로 보일 카메라들 — 그 화면의 타일을 미리 받아 두어 빈칸·바뀜을 줄인다.
+       여러 시점(0.32·0.7·1.3·2.1초 뒤)을 같이 훑어서, 방위가 도는 구간에서도
+       회전하는 동안의 화면(중간 방위)까지 미리 받는다. 방위는 실제 카메라처럼
+       YAW_TAU 로 부드럽게 따라간 값으로 어림한다 */
+    var PREFETCH_HS = [0.32, 0.7, 1.3, 2.1];
+    function aheadCams(p, routeT, tm) {
+      if (state.camMode === 'overview') return null;
+      var endAnimFrac = Math.min(0.4, 2.4 / (state.D * tm.routeFrac));
+      if (routeT >= 1 - endAnimFrac - 0.02) return null;       // 전체 보기 전환 구간은 건너뜀
+      var out = [];
+      for (var k = 0; k < PREFETCH_HS.length; k++) {
+        var h = PREFETCH_HS[k];
+        var pa = p + h / state.D;
+        if (pa >= 1) break;
+        var tA = clamp(pa / tm.routeFrac, 0, 1) * proc.T;
+        var iA = Math.round(clamp(tA, 0, proc.T));
+        var yT = headingAt(tA);
+        if (yT == null) yT = yawCur;
+        var yA = yawCur + angDiff(yT, yawCur) * (1 - Math.exp(-h / YAW_TAU));
+        out.push({ eye: [X[iA] - Math.sin(yA) * 576, Y[iA] - Math.cos(yA) * 576, 640], yaw: yA, pitch: 45 * D2R, fov: 55 * D2R, idx: iA });
+      }
+      return out.length ? out : null;
+    }
+
     function blendCam(a, b, u, yawB) {
       if (u <= 0) return a;
       if (u >= 1) return b;
@@ -216,6 +242,7 @@
       var routeT = clamp(p / tm.routeFrac, 0, 1);
       var t = routeT * T;
       var idx = Math.round(t);
+      frameStamp++;
 
       // 카메라
       var endAnimFrac = Math.min(0.4, 2.4 / (state.D * tm.routeFrac));
@@ -249,6 +276,11 @@
 
       // 1) 위성 지도
       if (map.ok) map.render(cam);
+      // 지금 화면의 타일이 다 오기 전에, 앞으로(0.32~2.1초 뒤) 보일 타일을 미리 받아 둔다
+      if (map.ok && map.prefetch) {
+        var pcs = aheadCams(p, routeT, tm);
+        if (pcs) for (var pk = 0; pk < pcs.length; pk++) map.prefetch(pcs[pk]);
+      }
       ctx.clearRect(0, 0, W, H);
       if (map.ok) ctx.drawImage(glCanvas, 0, 0);
       else { ctx.fillStyle = '#0d151b'; ctx.fillRect(0, 0, W, H); }
@@ -286,6 +318,15 @@
 
     /* ── 경로 그리기 ─────────────────────────────────────────── */
     function drawRoute(cam, t, idx, u) {
+      // 경로 선 · 배지 · 현재 위치 화살표는 지도 영역(그래프 패널 윗변 위)에만 그린다.
+      // 예전에는 아래 그래프 박스 뒤로/밑으로 초록 경로가 삐져나왔다.
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, GRAPH_Y); ctx.clip();
+      drawRouteInner(cam, t, idx, u);
+      ctx.restore();
+    }
+
+    function drawRouteInner(cam, t, idx, u) {
       var N = proc.N, T = proc.T;
       var step = Math.max(1, Math.floor(N / 2400));
       var fl = RR.camMath.focal(cam, H);
@@ -484,10 +525,24 @@
       return cells;
     }
 
+    /* 유리 패널 뒤에 깔 흐린 지도 — 패널이 여러 개여도 프레임마다 한 번만 블러한다 */
+    function blurSnapshot() {
+      if (!blurOK || !map.ok) return false;
+      if (!blurCv) { blurCv = document.createElement('canvas'); blurCv.width = W; blurCv.height = H; blurCtx = blurCv.getContext('2d'); }
+      if (blurStamp !== frameStamp) {
+        blurCtx.clearRect(0, 0, W, H);
+        blurCtx.filter = 'blur(14px)';
+        blurCtx.drawImage(glCanvas, 0, 0);
+        blurCtx.filter = 'none';
+        blurStamp = frameStamp;
+      }
+      return true;
+    }
+
     function glass(x, y, w, h, r, alpha) {
       ctx.save();
       rr(ctx, x, y, w, h, r); ctx.clip();
-      if (blurOK && map.ok) { ctx.filter = 'blur(14px)'; ctx.drawImage(glCanvas, 0, 0); ctx.filter = 'none'; }
+      if (blurOK && map.ok && blurSnapshot()) ctx.drawImage(blurCv, 0, 0);
       ctx.fillStyle = 'rgba(9,13,18,' + alpha + ')';
       ctx.fillRect(x, y, w, h);
       ctx.restore();
@@ -577,7 +632,7 @@
     /* ── 그래프 ─────────────────────────────────────────────── */
     function drawGraph(t, idx, routeT) {
       var T = proc.T, ch = proc.chart, B = ch.n, sp = proc.sport;
-      var gx = 20, gy = 1000, gw = 680, gh = 252;
+      var gx = 20, gy = GRAPH_Y, gw = 680, gh = 252;
       glass(gx, gy, gw, gh, 24, 0.78);
 
       // 범례
@@ -858,7 +913,8 @@
       var stream = canvas.captureStream(30);
       var mimeBase = info.mime.split(';')[0];
       try {
-        recorder = new MediaRecorder(stream, { mimeType: info.mime, videoBitsPerSecond: 9 * 1000 * 1000 });
+        // 720×1280 30fps — 글자·그래프까지 또렷하게: 12 Mbps (H.264 High/Main, 없으면 VP9/VP8)
+        recorder = new MediaRecorder(stream, { mimeType: info.mime, videoBitsPerSecond: 12 * 1000 * 1000 });
       } catch (e) {
         try { recorder = new MediaRecorder(stream, { mimeType: mimeBase }); } catch (e2) {
           if (opts.onToast) opts.onToast('영상 녹화를 시작하지 못했어요', 'warn');
@@ -889,7 +945,7 @@
       state.p = 0; recStart = performance.now(); recStopAt = 0; recStopping = false; yawInit = false; yawSnap = true;
       // 첫 프레임을 먼저 그려 둔 뒤 녹화 시작
       render(0, 0.016);
-      try { recorder.start(120); } catch (e) { state.recording = false; if (opts.onToast) opts.onToast('녹화 시작 실패: ' + e.message, 'warn'); return false; }
+      try { recorder.start(1000); } catch (e) { state.recording = false; if (opts.onToast) opts.onToast('녹화 시작 실패: ' + e.message, 'warn'); return false; }
       if (opts.onToast) opts.onToast('3D 리플레이 ' + state.D + '초를 녹화합니다. 화면을 끄거나 다른 앱으로 넘어가지 마세요.', 'info');
       emit('record-start');
       return true;
