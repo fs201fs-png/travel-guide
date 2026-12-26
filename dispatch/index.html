@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="217d40f5">
+<meta name="app-build" content="9a040aff">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1859,12 +1859,12 @@
           <b class="hd">자동 편성 원칙 (공정 순환 · 카운터)</b>
           <p class="rulekey">🔄 배차표 아래 <b>배차 바꿈</b>은 <b>이 폰의 내 번호(기본 8 최동경)</b> 님이 <b>상대 한 사람</b>과만 그날 자리·휴무를 맞바꿀 수 있고, 바꾼 내역은 배차표 밑에 <b>배차 바꿈: 8 최동경(5줄 2번) ↔ 3 김철종(3줄 2번)</b>처럼 <b>당사자 쌍만</b> 남습니다. <b>배차 바꿈은 그날만</b>이고 <b>다음 날 순환·순번·카운터에는 영향이 없습니다</b>. 반면 <b>반장 편집</b>으로 고친 배차는 <b>그날 실제 배차</b>로 <b>다음 날 순환·연간 카운터에 이어집니다</b>.</p>
           <ul>
-            <li><b>① 상시(2·3조) 6명은 22명 번호 순번</b> 그대로 뽑습니다. 하루 6명씩 <b>1 → 2 → 3 … 22 → 1</b> 순서로 돌고, 다음 근무일은 <b>그 다음 번호부터</b> 이어집니다. 연차·휴무로 빠지는 번호만 건너뛰며, 같은 번호가 먼저 나오거나 두 번 들어가지 않습니다. (현재는 <b>2026-12-17(목)</b>부터 <b>20번</b>으로 시작하도록 맞춰져 있습니다.)</li>
+            <li><b>① 상시(2·3조) 6명은 22명 번호 순번</b> 그대로 뽑습니다. 하루 6명씩 <b>1 → 2 → 3 … 22 → 1</b> 순서로 돌고, 다음 근무일은 <b>그 다음 번호부터</b> 이어집니다. 연차·휴무로 빠지는 번호만 건너뛰며, 같은 번호가 먼저 나오거나 두 번 들어가지 않습니다. <b>다음 근무일 시작 번호</b>도 마지막 번호 다음부터 그날 출근하지 않은 번호(연차·휴무)를 연속으로 넘긴 첫 번호입니다. (현재는 <b>2026-12-17(목)</b>부터 <b>20번</b>으로 시작하도록 맞춰져 있습니다.)</li>
             <li><b>② 자리 순환은 1번 자리 → 2번 자리 → 3번 자리 → 1번 자리</b> 순서로 고정입니다. 전날 <b>1번 자리</b>(&gt; 담당)에 섰던 사람은 다음 날 <b>2번 자리</b>(앞1)로, <b>2번 자리</b>였던 사람은 <b>3번 자리</b>(앞2)로, <b>3번 자리</b>였던 사람은 <b>1번 자리</b>로 가는 것을 <b>가장 먼저</b> 지킵니다.</li>
             <li><b>③ 순환을 다 맞출 수 없는 날</b>(연차·휴무 복귀, 상시 인원 사정으로 같은 자리에 여러 명이 몰릴 때)은 <b>📊 연간 횟수 카운터</b>와 똑같은 집계로 정합니다. <b>상시 6명은 상시 1·2·3번 횟수</b>, <b>일반 12명은 일반 1·2·3번 횟수</b>에서 <b>그 자리에 덜 선 사람이 먼저</b> 서고, <b>이미 많이 선 사람이 양보</b>합니다. 누적 횟수까지 같으면 <b>그 자리에 마지막으로 선 날이 더 오래된 사람</b>이 먼저입니다. 난수는 쓰지 않으므로 <b>누구에게나 똑같이 적용되고 결과를 그대로 설명할 수 있습니다</b>.</li>
             <li><b>14 황병철 · 6 윤교태는 같은 줄(조)에 함께 들어가지 않게</b> 자동 편성합니다 — 자동 편성에서 두 사람이 같은 줄이 되면, 그 줄의 한 사람을 인접 줄의 같은 자리 인원과 맞바꿔 분리합니다(3번 자리 b 는 가급적 그대로, 주간 평일 상시 줄은 상시 줄끼리만). <b>반장이 직접 고친 배차·12/17 시작 기준 배차는 건드리지 않습니다.</b></li>
-            <li><b>전날 실제 배차와 같은 자리(1·2·3번)는 다음 날 절대 금지</b>입니다 — 다른 어떤 기준보다 <b>0순위(하드)</b>로 그 자리를 후보에서 제외합니다. 연차·결원 등으로 수학적으로 피할 수 없는 극단적인 날만 최후의 수단으로 예외로 두고(예외가 생기면 상태 데이터·콘솔에 기록), 일반 날은 같은 자리 0명입니다. 그 위에서 <b>어제와 같은 줄(조)</b>에 연속으로 서지 않게 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다). <b>✏️ 수정(반장 편집) 모드</b>에서 전날과 같은 자리에 사람을 넣으면 그 자리에 작은 빨간 <b>어제와 같음</b> 배지가 뜨지만 <b>저장은 막지 않습니다</b>(현장에서 급하면 그대로 저장). 조원(반원) 화면·발송 저장본에는 표시되지 않습니다.</li>
-            <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 번호 순번으로 채웁니다 — 다음 주간 토요일은 <b>그날 실제 배차의 3번 자리에 마지막으로 들어간 번호 다음</b>부터 이어집니다. <b>무조건 순번대로</b>이며 그날 <b>연차·휴무·지정 휴무·휴일 순번으로 빠지는 번호만</b> 건너뜁니다(전날 3번 자리였어도 건너뛰지 않음). 예: 12/19(토) 3번 자리가 14·15·16·17·1이면 다음 주간 토요일 1/2(토)는 <b>2번부터</b> — 그날 빠지는 번호만 빼고 2·3·4·5·7. 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
+            <li><b>전날 실제 배차와 같은 자리(1·2·3번)는 다음 날 절대 금지</b>입니다 — 다른 어떤 기준보다 <b>0순위(하드)</b>로 그 자리를 후보에서 제외합니다. 연차·결원 등으로 수학적으로 피할 수 없는 극단적인 날만 최후의 수단으로 예외로 두고(예외가 생기면 상태 데이터·콘솔에 기록), 일반 날은 같은 자리 0명입니다. 그 위에서 <b>어제와 같은 줄(조)</b>에 연속으로 서지 않게 배정합니다(같은 날·같은 조건이면 결과가 항상 같습니다). <b>✏️ 수정(반장 편집) 모드</b>에서 전날과 같은 자리에 사람을 넣으면 그 자리에 작은 빨간 <b>어제와 같음</b> 배지가 뜨지만 <b>저장은 막지 않습니다</b>(현장에서 급하면 그대로 저장). 조원(반원) 화면·발송 저장본에는 표시되지 않습니다. <b>주간 토요일의 3번 자리</b>는 순번 규칙으로 채우므로 <b>어제와 같음</b> 배지를 띄우지 않습니다.</li>
+            <li><b>주간 토요일</b>은 그날 편성되는 줄 수만큼 <b>3번 자리(왼쪽 아래)</b>를 번호 순번으로 채웁니다 — 다음 주간 토요일은 <b>그날 실제 배차의 3번 자리에 마지막으로 들어간 번호 다음부터</b>, 그 토요일 <b>출근하지 않은 번호</b>(연차·휴무·지정 휴무·휴일 순번·배차 바꿈 휴무)는 <b>연속으로 넘긴 첫 번호</b>부터 이어집니다. <b>무조건 순번대로</b>이며 전날 3번 자리였어도 건너뛰지 않습니다. 예: 12/19(토) 3번 자리가 14·15·16·17·1이고 그날 2번이 휴무(배차 바꿈)면 다음 주간 토요일 1/2(토)는 <b>3번부터</b> — 그날 빠지는 번호(6·9 연차)만 빼고 3·4·5·7·8. 나머지 출근자는 <b>1번 자리·2번 자리</b>에 공정 순환·카운터로 배정합니다. 일요일 주간·공휴일은 그대로입니다.</li>
             <li><b>반장 배차·편집</b>은 <b>그날 실제 배차</b>입니다. 반장이 고친 배차표(<b>2026-12-17</b>은 사진으로 받은 배차표)를 시작 기준으로 삼아, <b>다음 날 자리 순환(1→2→3→1)</b>과 <b>연간 카운터</b>가 그 배차표에서부터 이어집니다. 상시 순번·휴무 순번은 연차달력 기준 그대로입니다.</li>
             <li>야간·주말·공휴일 갱 편성도 같은 방식(자리 순환 → 그 갱의 자리 누적이 적은 사람 → 마지막으로 선 날이 오래된 사람)으로 매일 자리를 돌립니다.</li>
           </ul>
@@ -6470,9 +6470,10 @@ function assignSatDay(iso,dd){
   bPick.forEach(function(n,i){ if(teams[i]) teams[i].b=n; });
   solveSlots(iso,remaining,restSlots,"gang").forEach(function(e){ teams[e.s.t-1][e.s.pos]=e.p; });
   fixNoPairTeams(teams,"gang");
-  /* 다음 주간 토요일은 이날 3번 자리에 마지막으로 들어간 번호 다음부터 이어간다 */
+  /* 다음 주간 토요일은 이날 3번 자리에 마지막으로 들어간 번호 다음부터 — 그 토요일 출근하지 않은 번호(present 에 없음)는
+   * 연속으로 넘긴 첫 번호로 이어간다 (2026-12-26 확정 — 예: 12/19 마지막 1번 → 2번은 그날 휴무 → 3번부터) */
   var last=bPick.length?bPick[bPick.length-1]:null;
-  if(last!==null) CYCLE.satBP=wrapN(last+1,OFF_POOL);
+  if(last!==null) CYCLE.satBP=seqCarryNext(last,present,OFF_POOL);
   return {teams:teams,extra:[],picks:[],
           satBStart:start,satBAnchor:start,satBPicked:bPick.slice(),satBSkipped:satSkipped,satBNext:CYCLE.satBP};
 }
@@ -7274,6 +7275,37 @@ function seqNextAfter(list,start,pool){
   var last=seqLastIn(list,start,pool);
   return (last===null)?null:wrapN(last+1,pool);
 }
+/* ================= 순번 이월 (2026-12-26 최동경님 확정 — "우리 회사 모든 순번은 다 그렇게") =================
+ * 그날 마지막 번호(last, 순환 순서 기준) 바로 뒤 번호(wrapN(last+1,pool))부터 확인해,
+ * 그날 출근하지 않은 번호(present 에 없는 번호 — 휴무·연차·배차 바꿈 휴무)는 연속으로 넘기고
+ * 첫 번째 출근 번호를 다음 순번 시작 커서로 돌려준다.
+ *  · 토요일 3번 자리(satBP · pool 17) : 12/19(토) 마지막 1번 → 다음 2번은 그날 휴무 → 3번이 1/2(토) 시작
+ *  · 상시 순번(seqP · pool 22)        : 그날 출근자에 없는 번호만 넘김
+ *  · 21시 순번(earlyP)은 12-22 확정 규칙(21시·24시 퇴근자를 지나 후반 배차 첫 순번)이 이미 이 규칙과 같다. */
+function seqCarryNext(last,present,pool){
+  pool=pool||OFF_POOL;
+  if(last===null||last===undefined||last===""||!isFinite(+last)) return null;
+  var pres={}, any=false;
+  (present||[]).forEach(function(n){ n=Math.round(+n); if(n>=1&&n<=pool){ pres[n]=1; any=true; } });
+  var q=wrapN(Math.round(+last)+1,pool);
+  if(!any) return q;
+  for(var i=0;i<pool;i++){
+    if(pres[q]) return q;
+    q=wrapN(q+1,pool);
+  }
+  return wrapN(Math.round(+last)+1,pool);
+}
+/* 그날 '실제 출근자' 번호(1~pool) — 배차 줄(r.teams)·21시 퇴근/여유(r.extra)·자리 비움(r.absent)에 실제로 선 번호.
+ * 연차·휴무·배차 바꿈 휴무·지정 휴무로 빠진 번호는 들어 있지 않다. */
+function actualPresentOf(r,pool){
+  pool=pool||OFF_POOL;
+  var seen={}, out=[];
+  function add(n){ n=Math.round(+n); if(n>=1&&n<=pool&&!seen[n]){ seen[n]=1; out.push(n); } }
+  ((r&&r.teams)||[]).forEach(function(t){ if(t) POSN.forEach(function(p){ add(t[p]); }); });
+  ((r&&r.extra)||[]).forEach(add);
+  ((r&&r.absent)||[]).forEach(function(e){ if(e) add(e.n); });
+  return out;
+}
 function nightSeg2EditedOf(sg){
   if(!sg) return false;
   if(sg.solo) return false;
@@ -7314,7 +7346,7 @@ function planDayCore(iso){
     while(picks.length<6 && g++<400){ if(!abs[q]) picks.push(q); q=wrapN(q+1,ALL_N); }
     r=assignDay(iso,dd,picks,"day");
     r.kind="day";
-    if(picks.length) CYCLE.seqP=wrapN(picks[picks.length-1]+1,ALL_N);
+    if(picks.length) CYCLE.seqP=seqCarryNext(picks[picks.length-1],dd.present,ALL_N);   /* 그날 출근자(present)에 없는 번호는 연속으로 넘겨 이월 */
   }else if(isNightAutoDay(iso)){
     /* 2026-12-26: 기기 전용 레거시 L.early 는 쓰지 않는다 — 21시 순번은 서버 anchors(night)로 통일 */
     if(iso===EARLY_ANCHOR && anchLast("night",iso)===null) CYCLE.earlyP=wrapN(EARLY_ANCHOR_NO,OFF_POOL);
@@ -7356,7 +7388,8 @@ function planDayCore(iso){
       POSN.forEach(function(pp){ var sn=stm[pp]; if(sn!==null&&sn!==undefined&&sn>=1&&sn<=ALL_N&&sP.indexOf(sn)<0) sP.push(sn); });
     }
     if(sP.length){
-      var nxA=seqNextAfter(sP, pickStart0, ALL_N);
+      /* 2026-12-26 확정 — 그날 실제 출근자에 없는 번호(연차·휴무)는 연속으로 넘긴 첫 번호가 다음 상시 순번 */
+      var nxA=seqCarryNext(seqLastIn(sP, pickStart0, ALL_N), actualPresentOf(r,ALL_N), ALL_N);
       if(nxA!==null) CYCLE.seqP=nxA;
     }
   }
@@ -7486,7 +7519,10 @@ function planDayCore(iso){
       if(t && t.b!==null && t.b!==undefined){ var bn=Math.round(+t.b); if(bn>=1 && bn<=OFF_POOL) bList.push(bn); }
     });
     if(bList.length){
-      var nxS=seqNextAfter(bList,bList[0],OFF_POOL);
+      /* 2026-12-26 확정 — 이 토요일 '실제 출근자'(배차표 t·배차 바꿈 반영 후 r.teams ∪ r.extra)에 없는 번호는
+       * 마지막 3번 자리 번호 다음부터 연속으로 넘긴 첫 번호가 다음 주간 토요일 시작 커서(CYCLE.satBP).
+       * 예) 12/19: 3번 자리 14·15·16·17·1 → 다음 2번은 그날 휴무(배차 바꿈 2↔18) → 3번이 1/2(토) 시작 */
+      var nxS=seqCarryNext(seqLastIn(bList,bList[0],OFF_POOL), actualPresentOf(r,OFF_POOL), OFF_POOL);
       if(nxS!==null) CYCLE.satBP=nxS;
       /* 반장이 그 날 3번 자리를 직접 고친 날(자동 뽑기와 번호가 다름) → 건너뛴 이유는 없다 */
       var aAuto=(r.satBPicked||[]).slice().sort(function(x,y){ return x-y; }).join(",");
@@ -8143,6 +8179,8 @@ function sameSeatPrevMap(iso){
 function sameSeatWarnOn(no,pos){
   if(!(LEAD.on && EDIT.on && !FROZEN)) return false;
   if(no===null||no===undefined) return false;
+  /* 2026-12-26 확정: 주간 토요일 3번 자리(b)는 무조건 순번대로 채워 규칙상 전날 자리를 안 본다 — 빨간 '어제와 같음' 배지 숨김 */
+  if(pos==="b" && isSatDayShift(view())) return false;
   var m=sameSeatPrevMap(view());
   return m[no]===pos;
 }
@@ -15371,6 +15409,9 @@ window.DP={
   sameSeatExn:function(iso){ var c=compute(iso||view()); return (c.sameSeatExn||[]).map(function(x){ return Object.assign({},x); }); },
   sameSeatPrev:function(iso){ iso=iso||view(); var m=sameSeatPrevMap(iso), o={}; Object.keys(m).forEach(function(k){ o[k]=m[k]; }); return o; },
   sameSeatWarnOn:function(no,pos){ return sameSeatWarnOn(no,pos); },
+  /* 검수용: 순번 이월(2026-12-26 확정) — 마지막 번호 다음부터 그날 출근하지 않은 번호(present 에 없음) 연속 건너뛰기 */
+  seqCarry:function(last,present,pool){ return seqCarryNext(last,present,pool); },
+  actualPresent:function(iso){ var c=compute(iso||view()); return actualPresentOf({teams:c.teams,extra:c.extra,absent:c.absent},OFF_POOL); },
   /* 검수용: 🔢 순번 수정 */
   anchors:function(){ return {anch:L.anch,count:anchCount()}; },
   anchorSet:function(kind,iso,n){ setAnchLocal(kind,iso,n); CYCLE.sig=null; render(); return anchOf(kind); },
