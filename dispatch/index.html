@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-build" content="7de89f4b">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -274,6 +275,9 @@
   #seqSheet .seqline[disabled]{opacity:1}
   #seqSheet .seqinp{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:-1px;overflow:hidden;pointer-events:none}
   #seqSheet .seqsaveall{flex:0 0 auto;width:100%;min-height:52px;margin-top:3px}
+  /* 토요일 3번 자리 안내 — 실제 뽑힌 3번 자리와, 시작 번호가 전날 같은 자리 금지로 건너뛰어진 이유 (2026-12-26) */
+  #seqSheet .seqnote{font-size:12px;font-weight:800;color:#475569;line-height:1.45;padding:5px 8px;text-align:center;background:#eef4ff;border:1px solid #cfe0ff;border-radius:10px}
+  #seqSheet .seqnote[hidden]{display:none!important}
   #seqSheet .offreset{margin-top:1px}
   .swpgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:9px}
   .swprow{display:flex;align-items:center;gap:8px;margin:2px 0 9px;flex-wrap:wrap}
@@ -940,6 +944,12 @@
     opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:95;max-width:88vw;text-align:center;
   }
   #toast.show{opacity:1;transform:translate(-50%,0)}
+  /* 🆕 새 빌드 배너 — 실서버 빌드 id 가 이 화면과 다를 때만(verCheck) */
+  #verBanner{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:96;
+    background:#f59e0b;color:#1f1300;border:1.5px solid #b45309;font-family:inherit;font-size:13px;font-weight:900;padding:9px 15px;border-radius:999px;
+    box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  #verBanner[hidden]{display:none!important}
+  #verBanner:active{filter:brightness(.95)}
   .sheet{position:fixed;inset:0;z-index:70;background:rgba(15,22,35,.45);display:flex;align-items:flex-end}
   .sheet[hidden]{display:none!important}
   .sheetinner{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:14px;max-height:86vh;display:flex;flex-direction:column;gap:10px}
@@ -1268,6 +1278,7 @@
     .ynone{color:#7fc9c0}
     details.card>summary{color:#dbe6f5}
     .offreset{background:#1a2b44;border-color:#33507a;color:#a5c8ff}
+    #seqSheet .seqnote{color:#cbd5e1;background:#1b2a40;border-color:#2f4462}
     #seqSheet .seqline{background:#1c2737;border-color:#33445a;color:#e6edf8}
     #seqSheet .seqline .dl{color:#dbe6f5}
     #seqSheet .seqline .seqnum b{color:#93c5fd}
@@ -1566,6 +1577,8 @@
 </main>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<!-- 🆕 새 빌드 안내 — 실서버 빌드 id 가 이 화면과 다르면 보인다. 누르면 캐시를 무시하고 새로고침 -->
+<button type="button" id="verBanner" hidden aria-label="새 버전이 있어요 — 새로고침">🆕 새 버전이 있어요 — 새로고침</button>
 <!-- 반장 편집: 이름 길게 눌러 자리 선택 상태 안내 배너 -->
 <div id="lpBar" class="lpbar" role="status" aria-live="polite" hidden><span class="lptxt" id="lpTxt"></span><button type="button" class="lpcancel" data-lpcancel="1">취소</button></div>
 
@@ -1707,6 +1720,7 @@
         <input class="seqinp" id="anchWd" type="number" tabindex="-1" aria-hidden="true" min="1" max="17" step="1">
         <button type="button" class="seqline" data-seqk="wd" disabled aria-haspopup="dialog" aria-controls="wheelSheet" aria-label="평일 쉬는 순번"><span class="dl">평일 쉬는 순번</span><span class="seqnum"><b id="anchWdNow">—</b><span class="unit">번</span></span></button>
       </div>
+      <div class="seqnote" id="seqSheetNote" hidden></div>
       <button type="button" class="bigbtn primary seqsaveall leadonly" id="seqSaveAll">저장</button>
       <button type="button" class="offreset leadonly" id="seqResetAll">순번 초기화 — 세 가지 모두 자동으로</button>
     </div>
@@ -2442,13 +2456,13 @@ function loadLocal(){
   out.yardMan=obj(out.yardMan);
   out.host=obj(out.host);
   out.hostAt=obj(out.hostAt);
-  out.seq=obj(out.seq);
+  out.seq={};        /* 2026-12-26: 기기 전용 레거시 순번 덮어쓰기 — 서버 anchors 로 통일, 남아 있던 값도 버린다 */
   out.anch=obj(out.anch);
   ["auto","sat","night"].forEach(function(k){ out.anch[k]=obj(out.anch[k]); });
   out.board=obj(out.board);
   out.ov={};        /* 이 날 임시 보정 삭제 — 예전에 저장된 기기 보정값도 쓰지 않는다 */
   out.weG={};       /* 예전 주말 갱수 임시 보정도 쓰지 않는다 */
-  out.early=obj(out.early);
+  out.early={};      /* 2026-12-26: 기기 전용 레거시 21시 순번 — 서버 anchors(night) 로 통일, 남아 있던 값도 버린다 */
   if(!isIso(out.view)) out.view="";
   return out;
 }
@@ -6442,6 +6456,16 @@ function assignSatDay(iso,dd){
   var nTeams=present.length?Math.min(6,Math.max(1,Math.ceil(present.length/3))):0;
   var start=satBStartOf();
   var bPick=pickBSeqNoSame(present,start,nTeams);      /* 3번 자리(왼쪽 아래, b) 순번 — 어제 b 였던 사람은 건너뜀 */
+  /* 2026-12-26: 시작 번호가 '전날 3번 자리 금지'로 건너뛰어졌으면 그 번호·이유를 남긴다(토스트·순번 시트 안내용) */
+  var satSkipped=[];
+  if(bPick.length && bPick[0]!==wrapN(start,OFF_POOL)){
+    var qs=wrapN(start,OFF_POOL), gs=0;
+    while(qs!==bPick[0] && gs++<OFF_POOL){
+      var pvs=CYCLE.prev[qs];
+      if(present.indexOf(qs)>=0 && pvs && pvs.p==="b") satSkipped.push({no:qs, prevIso:addDays(iso,-1), next:bPick[0]});
+      qs=wrapN(qs+1,OFF_POOL);
+    }
+  }
   var bs={};
   bPick.forEach(function(n){ bs[n]=1; });
   var remaining=present.filter(function(n){ return !bs[n]; });
@@ -6457,7 +6481,7 @@ function assignSatDay(iso,dd){
   var last=bPick.length?bPick[bPick.length-1]:null;
   if(last!==null) CYCLE.satBP=wrapN(last+1,OFF_POOL);
   return {teams:teams,extra:[],picks:[],
-          satBStart:start,satBPicked:bPick.slice(),satBNext:CYCLE.satBP};
+          satBStart:start,satBAnchor:start,satBPicked:bPick.slice(),satBSkipped:satSkipped,satBNext:CYCLE.satBP};
 }
 function satBStartOf(){ return wrapN(CYCLE.satBP||SAT_B_START,OFF_POOL); }
 
@@ -6824,13 +6848,28 @@ function histLastBoardOf(iso, field){
   }
   return best? best.board : null;
 }
+/* 2026-12-26 — HIST 는 과거 날짜 '표시' 전용.
+ *  계산 사슬(planDay: CYCLE.prev·카운터·다음 순번)은 board(서버 KV)만 보고, HIST 는
+ *  같은 날을 두 번째로 계산할 때(HIST_PLAN)만 '그 날 화면'에 끼어든다 —
+ *  세션에서 어떤 날짜를 열어 봤는지(HIST 로드 여부)에 따라 편성이 달라지지 않는다. */
+var HIST_PLAN=null;
+function histDisplayBoardOf(iso){
+  if(!iso || iso >= shiftDayIsoNow()) return null;
+  var b=boardOf(iso);
+  if(b && Array.isArray(b.t)) return null;      /* board 에 수동 배차(t)가 있으면 그게 우선 */
+  return histLastBoardOf(iso,"t");              /* 과거 날짜: board → 없으면 마지막 hist → 자동 */
+}
+function histPlanT2Of(iso){
+  if(!(HIST_PLAN && HIST_PLAN.iso===iso)) return null;
+  return histLastBoardOf(iso,"t2");
+}
 /* 반장이 [후반만 변경]에서 이름을 눌러 고친 후반 자리(board[iso].t2)를 덮어쓴다 — 전반 배차는 그대로.
  * 24시 퇴근·후반 잔류 인원은 실제 후반 배차(전반 출근자 중 후반 줄에 없는 사람 = 24시 퇴근)로 다시 맞춘다. */
 function applyNightSeg2Manual(iso,s2,mode){
   var b=boardOf(iso);
   if(!s2) return s2;
   if(!b || !Array.isArray(b.t2)){
-    var hb2=histLastBoardOf(iso,"t2");
+    var hb2=histPlanT2Of(iso);         /* 과거 날짜 표시용 2번째 계산에서만 */
     if(hb2) b=Object.assign({}, b||{}, {t2:hb2.t2, n2:"chg"});
   }
   if((mode!=="chg" && mode!=="eagle" && !s2.solo) || !s2.need || !b || !Array.isArray(b.t2)) return s2;   /* 1인 1장비 단독 배차·🦅 독수리만도 반장이 바꾼 자리(t2) 반영 · 빈 t2 [] = 0줄 */
@@ -7003,15 +7042,13 @@ function boardHasBoard(b){
 }
 function applyBoardIn(r){
   var b=boardOf(r.iso);
-  /* 2026-12-25: 과거 근무일은 수동 배차가 저장돼 있지 않으면 '마지막 발송 기록'(hist 마지막 항목의 그 순간 배차)을 그대로 쓴다
-   *   순서: board → 없으면 마지막 hist → 자동. 나중 연차·ICT 보정이 와도 이미 지난 날 배차가 흔들리지 않는다. */
-  if(!b || !Array.isArray(b.t)){
-    var hb=histLastBoardOf(r.iso,"t");
-    if(hb){
-      var mb=Object.assign({}, hb);
-      if(b) Object.keys(b).forEach(function(k){ if(k==="t"||k==="x"||k==="o"||k==="s"||k==="v") return; mb[k]=b[k]; });
-      b=mb;
-    }
+  /* 2026-12-26: HIST(발송 기록) 대체는 planDay 표시용 2번째 계산(HIST_PLAN)에서만 — 계산 사슬은 board 만 본다.
+   *   표시 순서: board → 없으면 마지막 hist → 자동 (planDay → planDayCore 전환 참고). */
+  if(HIST_PLAN && HIST_PLAN.iso===r.iso && HIST_PLAN.t && (!b || !Array.isArray(b.t))){
+    var hb=HIST_PLAN.t;
+    var mb=Object.assign({}, hb);
+    if(b) Object.keys(b).forEach(function(k){ if(k==="t"||k==="x"||k==="o"||k==="s"||k==="v") return; mb[k]=b[k]; });
+    b=mb;
   }
   if(!boardHasBoard(b)) return;
   /* 이 기록에 직접 저장된 '배차 자리(t)'가 있는지 — 갱수(g)·추가 단독 칸(sx)·메모(sm)만 있는 기록은
@@ -7249,12 +7286,32 @@ function nightSeg2EditedOf(sg){
   if(sg.override && sg.override!==sg.autoMode) return true;
   return false;
 }
+/* 하루 계산 — planDayCore 는 계산 사슬(CYCLE.prev·카운터·다음 순번)까지 갱신하는 '진짜' 계산이고,
+ * planDay 는 과거 날짜에 발송 기록(hist) 대체 배차가 있으면(=보드에 t 없음) 그 날 표시만 hist 로 한 번 더 계산한다.
+ * 두 번째 계산은 시작 전 사슬 상태를 그대로 되돌려 놓고 끝나면 첫 계산 결과 사슬로 복원한다(순수·결정론). */
+function cycleChainSnap(c){
+  return JSON.parse(JSON.stringify({seqP:c.seqP,earlyP:c.earlyP,satBP:c.satBP,prev:c.prev,posH:c.posH,teamH:c.teamH,hist:c.hist,cyear:c.cyear,cnt:c.cnt,lastAt:c.lastAt,n21:c.n21,lastN21:c.lastN21}));
+}
+function cycleChainPut(c,s){ Object.keys(s).forEach(function(k){ c[k]=s[k]; }); }
 function planDay(iso){
+  var hb=histDisplayBoardOf(iso);
+  if(!hb) return planDayCore(iso);
+  var pre=cycleChainSnap(CYCLE);
+  planDayCore(iso);
+  var post=cycleChainSnap(CYCLE);
+  cycleChainPut(CYCLE,pre);
+  var r2;
+  HIST_PLAN={iso:iso,t:hb};
+  try{ r2=planDayCore(iso); }
+  finally{ HIST_PLAN=null; cycleChainPut(CYCLE,post); }
+  CYCLE.days[iso]=r2;
+  return r2;
+}
+function planDayCore(iso){
   var dd=dayData(iso),r,pickStart0=null;
   cntResetYear(parseIso(iso).y);
   if(isAutoDay(iso)){
-    var ovv=(L.seq&&L.seq[iso])?+L.seq[iso]:0;
-    if(ovv>=1&&ovv<=ALL_N) CYCLE.seqP=wrapN(ovv,ALL_N);
+    /* 2026-12-26: 기기 전용 레거시 L.seq(그 날만 순번 덮어쓰기)는 쓰지 않는다 — 순번은 서버 anchors(auto)만 정한다 */
     var abs={},picks=[],q=CYCLE.seqP,g=0;
     pickStart0=CYCLE.seqP;
     dd.annual.concat(dd.off).forEach(function(n){ abs[n]=1; });
@@ -7264,9 +7321,8 @@ function planDay(iso){
     r.kind="day";
     if(picks.length) CYCLE.seqP=wrapN(picks[picks.length-1]+1,ALL_N);
   }else if(isNightAutoDay(iso)){
-    var em=earlyManualOf(iso);
-    if(em!==null) CYCLE.earlyP=wrapN(em,OFF_POOL);
-    else if(iso===EARLY_ANCHOR && anchLast("night",iso)===null) CYCLE.earlyP=wrapN(EARLY_ANCHOR_NO,OFF_POOL);
+    /* 2026-12-26: 기기 전용 레거시 L.early 는 쓰지 않는다 — 21시 순번은 서버 anchors(night)로 통일 */
+    if(iso===EARLY_ANCHOR && anchLast("night",iso)===null) CYCLE.earlyP=wrapN(EARLY_ANCHOR_NO,OFF_POOL);
     r=assignNightDay(iso,dd);
     r.kind="gang";
   }else if(isSatDayShift(iso)){
@@ -7337,7 +7393,7 @@ function planDay(iso){
     var md=eagle2?"eagle":(solo2?"solo":(ovMd||autoMd));
     if(!eagle2 && !(n2g>0)) md="chg";
     /* 과거 날짜: 저장된 후반 배차(t2)가 없으면 마지막 발송 기록의 후반 배차를 그대로 보여 준다(board → hist → 자동) */
-    if(md!=="chg" && md!=="eagle" && !solo2 && !nightT2Out(iso) && histLastBoardOf(iso,"t2")) md="chg";
+    if(md!=="chg" && md!=="eagle" && !solo2 && !nightT2Out(iso) && histPlanT2Of(iso)) md="chg";
     var s2=nightSeg2Plan(iso,r.teams,from2,n2g,md,solo2 && n2g>0);
     s2.mode=md; s2.autoMode=autoMd; s2.override=ovMd; s2.from=from2;
     s2.all=w1.slice();
@@ -7436,6 +7492,10 @@ function planDay(iso){
     if(bList.length){
       var nxS=seqNextAfter(bList,bList[0],OFF_POOL);
       if(nxS!==null) CYCLE.satBP=nxS;
+      /* 반장이 그 날 3번 자리를 직접 고친 날(자동 뽑기와 번호가 다름) → 건너뛴 이유는 없다 */
+      var aAuto=(r.satBPicked||[]).slice().sort(function(x,y){ return x-y; }).join(",");
+      var aNow=bList.slice().sort(function(x,y){ return x-y; }).join(",");
+      if(aAuto!==aNow){ r.satBSkipped=[]; r.satBAnchor=null; }
       r.satBStart=wrapN(bList[0],OFF_POOL);
       r.satBPicked=bList.slice();
       r.satBNext=CYCLE.satBP;
@@ -7479,7 +7539,7 @@ function ensureCycle(iso){
   if(!CYCLE.end && iso>=ANCHOR) cur=ANCHOR;
   while(cur<=iso && guard++<4000){
     /* 기본 기준일 — 반장이 🔢 순번 수정으로 그 전에(또는 그 날) 직접 지정했으면 그 지정이 우선한다 */
-    if(cur===SEQ_ANCHOR && isAutoDay(cur) && !(L.seq&&L.seq[cur]) && anchLast("auto",cur)===null) CYCLE.seqP=wrapN(SEQ_ANCHOR_NO,ALL_N);
+    if(cur===SEQ_ANCHOR && isAutoDay(cur) && anchLast("auto",cur)===null) CYCLE.seqP=wrapN(SEQ_ANCHOR_NO,ALL_N);
     if(cur===SAT_B_ANCHOR && anchLast("sat",cur)===null) CYCLE.satBP=wrapN(SAT_B_START,OFF_POOL);
     /* 🔢 순번 수정 — 이 날부터 새 번호로 시작(그 뒤 날짜는 이 번호에서 자연스럽게 이어진다) */
     var aA=anchAt(cur,"auto"), aS=anchAt(cur,"sat"), aN=anchAt(cur,"night");
@@ -7599,8 +7659,8 @@ var el={};
  "yardCardNight","yardCntNight","yardAutoTagNight","yardEditTagNight","yardListNight","yardPrintNight","yardChgNight","yardHeadTitleNight","boardChg",
  "yardSheet","yardTitle","yardSub","yardBody","yardClose","countYear","countFrom","countTo","countBody","countFoot",
  "seqWrap","seqCnt","seqBaseTxt","seqBtn","anchAuto","anchSat","anchNight","anchWe","anchWd","anchAutoNow","anchSatNow","anchNightNow","anchWdNow","anchAutoNext","anchSatNext","anchNightNext","anchWeNow","anchWeNext","anchWeNote","anchAutoNote","anchSatNote","anchNightNote","seqResetAll","seqSaveAll",
- "rulesWrap","toast",
- "swapBtn","swapSheet","swapBody","swapGo","swapClose","seqSheet","seqSheetClose","seqSheetSub",
+ "rulesWrap","toast","verBanner",
+ "swapBtn","swapSheet","swapBody","swapGo","swapClose","seqSheet","seqSheetClose","seqSheetSub","seqSheetNote",
  "slotSheet","slotTitle","slotSub","slotBody","slotClose","pinSheet","pinInput","pinCancel","pinOk",
  "hostSheet","hostTitle","hostSub","hostBody","hostClear","hostNote","hostClose",
  "myNoBtn","myNoSheet","myNoNow","myNoBody","myNoClose","swapSub",
@@ -9523,6 +9583,35 @@ function seqNowOf(kind,iso){
   }
   return null;
 }
+/* 토요일 3번 자리 — 가장 가까운 주간 토요일(≥ iso)에 실제로 뽑힌 3번 자리 목록과,
+ * 시작 번호가 '전날 3번 자리 금지'로 건너뛰어진 경우 그 이유 (2026-12-26: 조용히 다른 번호로 바뀌지 않게 안내) */
+function satPickInfo(iso){
+  var s=iso, g=0;
+  while(g++<70){
+    if(isSatDayShift(s)){
+      ensureCycle(s);
+      var t=CYCLE.days[s];
+      if(t && t.satBPicked && t.satBPicked.length){
+        return {iso:s, anchor:(t.satBAnchor!=null)?t.satBAnchor:null, applied:(t.satBStart!=null)?t.satBStart:t.satBPicked[0],
+                picked:t.satBPicked.slice(), skipped:(t.satBSkipped||[]).slice()};
+      }
+    }
+    s=addDays(s,1);
+  }
+  return null;
+}
+function satNoteTxt(iso){
+  var si=satPickInfo(iso);
+  if(!si) return "";
+  var base=shortDate(si.iso)+"(토) 3번 자리: "+si.picked.join("·");
+  if(si.skipped.length){
+    var sk=si.skipped.map(function(x){
+      return x.no+"번은 "+(x.prevIso?(fmtDate(x.prevIso)+"에 "):"전날 ")+"3번 자리라 건너뛰고 "+(x.next||si.applied)+"번으로 넘어갔어요";
+    }).join(", ");
+    return base+" — "+sk;
+  }
+  return base;
+}
 var ANCH_EL={auto:"anchAuto",sat:"anchSat",night:"anchNight",we:"anchWe",wd:"anchWd"};
 var ANCH_NOTE={auto:"anchAutoNote",sat:"anchSatNote",night:"anchNightNote"};
 var ANCH_NOW={auto:"anchAutoNow",sat:"anchSatNow",night:"anchNightNow",we:"anchWeNow",wd:"anchWdNow"};
@@ -9588,6 +9677,11 @@ function renderSeqFix(c){
       row.classList.toggle("dirty",SEQ_PENDING[k]!==undefined && SEQ_PENDING[k]!==null);
     }
   });
+  if(el.seqSheetNote){
+    var nt=LEAD.on?satNoteTxt(iso):"";
+    el.seqSheetNote.textContent=nt;
+    el.seqSheetNote.hidden=!nt;
+  }
 }
 
 function gangBtnHtml(pl){
@@ -10861,6 +10955,7 @@ function sync(manual){
     syncBoard().then(function(){
       syncAnchors().then(function(){
         render();
+        try{ verCheck(); }catch(e){}
         if(view() && !STATIC){ fetch("/api/hist?date="+encodeURIComponent(view()),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
           if(j && j.ok && view()){ var v0=view(); HIST[v0]={rev:j.rev||0, items:(Array.isArray(j.items)?j.items:[]), t:Date.now()};
             if(SNAP.sel && !findHist(v0,SNAP.sel)) SNAP.sel=""; render(); }
@@ -11495,11 +11590,8 @@ function leadControlClick(ev){
     var vv=Math.round(+((inp&&inp.value)||""));
     requireLead(function(){
       if(isFinite(vv)&&vv>=1&&vv<=OFF_POOL){
-        if(!L.early) L.early={};
-        L.early[isoE]=vv;
-        CYCLE.sig=null;
-        saveLocal(); render();
-        toast("21시 퇴근 시작 순번을 "+vv+"번으로 맞췄어요");
+        /* 2026-12-26: 21시 순번 수정도 서버 anchors(night) 로 통일 — 기기 전용 L.early 폐지 */
+        applyAnchor("night", isoE, vv);
       }else toast("1~17 사이 번호를 넣어 주세요");
     });
     return;
@@ -11508,12 +11600,8 @@ function leadControlClick(ev){
   if(eab){
     var isoA=view();
     requireLead(function(){
-      if(L.early && L.early[isoA]!==undefined){
-        delete L.early[isoA];
-        CYCLE.sig=null;
-        saveLocal(); render();
-        toast("21시 퇴근 순번을 자동 순서로 되돌렸어요");
-      }
+      /* 그 날 21시 순번 지정 해제(자동 순서로) — 서버 anchors(night) 에서 지운다 */
+      applyAnchor("night", isoA, null);
     });
     return;
   }
@@ -13304,6 +13392,39 @@ function syncAnchors(){
     return true;
   }).catch(function(){ return false; });
 }
+/* ================= 🆕 빌드 버전 확인 (2026-12-26) =================
+ * app.html <meta name="app-build"> = 이 화면의 빌드 id · Worker /api/version = 실서버 빌드 id.
+ * 다르면 상단 배너 '🆕 새 버전이 있어요 — 새로고침' → 누르면 캐시를 무시하고 다시 연다(?r=시각). */
+var APP_BUILD=(function(){ try{ var m=document.querySelector('meta[name="app-build"]'); return (m&&m.content&&m.content!=="dev")?String(m.content):""; }catch(e){ return ""; } })();
+var VER={srv:null,diff:false};
+function verBannerShow(on){
+  if(!el.verBanner) return;
+  el.verBanner.hidden=!on;
+}
+function verCheck(){
+  if(STATIC || !APP_BUILD) return Promise.resolve(false);
+  return fetch("/api/version",{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+    if(!j || !j.ok || !j.build) return false;
+    VER.srv=String(j.build);
+    VER.diff=(VER.srv!==APP_BUILD);
+    verBannerShow(VER.diff);
+    return VER.diff;
+  }).catch(function(){ return false; });
+}
+function verReload(){
+  try{
+    if("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations){
+      navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ try{ r.update(); }catch(e){} }); }).catch(function(){});
+    }
+  }catch(e){}
+  try{
+    var u=new URL(location.href);
+    u.searchParams.set("r",String(Date.now()));
+    location.replace(u.toString());
+  }catch(e){ location.reload(); }
+}
+if(el.verBanner) el.verBanner.addEventListener("click",verReload);
+
 /* 이 기기에 순번 지정을 쓴다(서버 응답이 없을 때·미리보기) */
 function setAnchLocal(kind,iso,n){
   var m=anchOf(kind);
@@ -13386,8 +13507,11 @@ function saveSeqPending(){
   var wdDate=wdStartDayIso();   /* 평일 쉬는 순번은 연차달력 setStart('wd') 처럼 다음 평일 근무일부터 (화면 날짜 아님) */
   var wdOnly=ks.every(function(k){ return k==="wd"; });
   var parts=ks.map(function(k){ return SEQ_LABEL[k]+" "+vals[k]+"번"+(k==="wd"&&!wdOnly?" ("+shortDate(wdDate)+"부터)":""); });
-  var doneTxt=parts.join(" · ")+" — "+(wdOnly?shortDate(wdDate):shortDate(iso))+"부터 맞췄어요";
-  var okToast=(STATIC?doneTxt+" (미리보기 — 이 기기에만)":doneTxt+" — 조원 폰에도 같이 보여요");
+  function okMsg(){
+    var doneTxt=parts.join(" · ")+" — "+(wdOnly?shortDate(wdDate):shortDate(iso))+"부터 맞췄어요";
+    if(vals.sat!==undefined){ var sn=""; try{ sn=satNoteTxt(iso); }catch(e){ sn=""; } if(sn) doneTxt+=" · "+sn; }
+    return STATIC?doneTxt+" (미리보기 — 이 기기에만)":doneTxt+" — 조원 폰에도 같이 보여요";
+  }
   if(STATIC){
     ks.forEach(function(k){
       if(k==="we"||k==="wd"){
@@ -13395,14 +13519,14 @@ function saveSeqPending(){
       }else setAnchLocal(k,iso,vals[k]);
     });
     SEQ_PENDING={}; CHAIN.sig=null; CYCLE.sig=null; WECH.sig=""; saveLocal(); render();
-    toast(okToast);
+    toast(okMsg());
     return;
   }
   var fails=null, left=ks.slice();
   function next(){
     if(!left.length){
       SEQ_PENDING={}; CYCLE.sig=null; saveLocal(); render();
-      toast(okToast);
+      toast(okMsg());
       if(typeof sync==="function") sync(false);
       return;
     }
@@ -15144,7 +15268,7 @@ window.addEventListener("keydown",function(ev){
   if(ev.key==="ArrowRight") setView(addDays(view(),1));
 });
 document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="visible"){ autoSlotTick(false); if(!syncing) sync(false); }
+  if(document.visibilityState==="visible"){ autoSlotTick(false); try{ verCheck(); }catch(e){} if(!syncing) sync(false); }
 });
 setInterval(function(){ if(document.visibilityState==="visible" && !syncing) sync(false); },180000);
 
@@ -15170,6 +15294,7 @@ if("serviceWorker" in navigator && !STATIC){
   loadIctCache();
   render();
   sync(false);
+  try{ verCheck(); }catch(e){}
   histLoad(L.view,true);
   ictRefresh(false);
   autoSlotTick(true);
@@ -15182,6 +15307,8 @@ if("serviceWorker" in navigator && !STATIC){
 /* 검수용 (앱 동작에는 영향 없음) */
 window.DP={
   state:function(){ return {LS:LS,META:META,L:L,view:view(),page:viewPage(),pages:pageListOf(view()),SB:SB,lead:LEAD.on,edit:EDIT.on,preview:LEAD.preview,frozen:!!FROZEN}; },
+  build:APP_BUILD, ver:function(){ return {app:APP_BUILD, srv:VER.srv, diff:VER.diff}; }, verCheck:verCheck, verReload:verReload,
+  satNote:function(iso){ return satNoteTxt(iso||view()); }, satPick:function(iso){ return satPickInfo(iso||view()); },
   /* 검수용: 🔐 번호 · 비밀번호 인증 상태 */
   auth:function(){ var a=authState(); return a?{no:a.no,isLead:a.isLead,token:a.token}:null; },
   isLeadDevice:isLeadDevice, leadNos:AUTH_LEAD_NOS, myNo:function(){ return ME; },
