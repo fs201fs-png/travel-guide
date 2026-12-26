@@ -5,7 +5,7 @@
  *  · v6부터는 앱 껍데기도 네트워크 우선(실패 시 캐시) — 앱을 다시 열면 항상 최신 버전이 바로 반영된다.
  *  · 파일을 바꿔 배포할 때는 CACHE_VERSION 을 올린다.
  */
-var CACHE_VERSION = 'run-replay-v6';
+var CACHE_VERSION = 'run-replay-v7';
 var TILE_CACHE = 'run-replay-tiles-v1';
 var TILE_MAX = 600;
 var SHELL = [

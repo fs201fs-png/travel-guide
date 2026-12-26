@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var RR = (window.RR = window.RR || {});
-  RR.VERSION = 'v6';
+  RR.VERSION = 'v7';
   var W = 720, H = 1280;
   var GRAPH_Y = 1000;                      // 아래 그래프 패널의 윗변 — 경로·배지는 이 위(지도 영역)에만 그린다
   var D2R = Math.PI / 180;

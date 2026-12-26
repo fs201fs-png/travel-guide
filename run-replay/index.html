@@ -19,7 +19,8 @@
 <div id="app">
   <header class="topbar" id="topbar">
     <div class="brand"><span class="logo" aria-hidden="true">◈</span><span>Run Replay</span></div>
-    <span class="verBadge" id="verBadge" title="앱 버전">v6</span>
+    <span class="verBadge" id="verBadge" title="앱 버전">v7</span>
+    <button type="button" id="helpBtn" class="helpBtn" aria-label="사용법 도움말" aria-haspopup="dialog" aria-controls="helpModal" title="사용법">?</button>
     <div class="seg sport" id="sportSeg" role="tablist" aria-label="종목 선택">
       <button type="button" data-sport="run" class="on" role="tab" aria-selected="true">🏃 달리기</button>
       <button type="button" data-sport="bike" role="tab" aria-selected="false">🚴 자전거</button>
@@ -150,6 +151,43 @@
         <button type="button" class="ghost sm" id="hcClose" aria-label="닫기">✕</button>
       </div>
       <div class="sheetBody" id="hcBody"></div>
+    </div>
+  </div>
+  <!-- ? 도움말 (v7) -->
+  <div class="sheet helpModal" id="helpModal" hidden>
+    <div class="sheetBack" id="helpBack"></div>
+    <div class="sheetPanel helpPanel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheetHead helpHead">
+        <b id="helpTitle">Run Replay 사용법</b>
+        <button type="button" class="ghost sm" id="helpClose" aria-label="도움말 닫기">✕</button>
+      </div>
+      <div class="sheetBody helpBody">
+        <section class="helpSec">
+          <h4><span class="helpNo">①</span>갤럭시 워치(삼성헬스)로 뛸 때 <span class="helpRec">추천</span></h4>
+          <ol class="helpSteps">
+            <li>워치·삼성헬스로 러닝 완료</li>
+            <li>폰 <b>삼성헬스</b> 열기 → 운동 기록 선택</li>
+            <li>오른쪽 위 <b>⋮</b> → <b>GPX 파일로 공유</b></li>
+            <li>공유 창에서 <b>Run Replay</b> 선택</li>
+            <li><b>리플레이</b> 탭에서 <b>3D 추적</b> 확인</li>
+            <li><b>영상 저장</b> 누르면 MP4 완성!</li>
+          </ol>
+        </section>
+        <section class="helpSec">
+          <h4><span class="helpNo">②</span>폰으로 직접 켜고 뛸 때</h4>
+          <ol class="helpSteps">
+            <li><b>Run Replay</b> 열기 → 하단 <b>기록</b> 탭</li>
+            <li><b>시작</b> 누르고 뛰기 <small>(화면 꺼지면 GPS 끊길 수 있음)</small></li>
+            <li>다 뛰면 <b>정지</b> → 자동으로 <b>리플레이</b> 탭</li>
+            <li><b>제목·수치</b> 확인 후 <b>영상 저장</b>!</li>
+          </ol>
+        </section>
+        <div class="helpTip">
+          <b class="helpTipT">💡 팁</b>
+          <p>상단 <b>삼성헬스 최근 운동 불러오기</b>는 거리·시간·심박 등 요약을 가져와요. 3D 지도 경로까지 그리려면 <b>GPX 파일로 공유</b>가 제일 확실해요.</p>
+        </div>
+        <p class="helpFoot">왼쪽 위 <b>v7</b> 배지가 보이면 최신 버전이에요.</p>
+      </div>
     </div>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

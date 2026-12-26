@@ -377,6 +377,21 @@
     $('liveWake').textContent = '화면 꺼짐 방지(Wake Lock): ' + (s.wake ? '켜짐 ✓' : (s.status === 'recording' || s.status === 'paused' ? '지원 안 됨' : '대기'));
   }
 
+  /* ── v7: ? 사용법 도움말 모달 ── */
+  var helpOpen = false;
+  function openHelp() {
+    var m = $('helpModal'); if (!m) return;
+    helpOpen = true; m.hidden = false;
+    document.body.classList.add('helpOpen');
+    var c = $('helpClose'); if (c) { try { c.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeHelp() {
+    var m = $('helpModal'); if (!m || m.hidden) return;
+    m.hidden = true; helpOpen = false;
+    document.body.classList.remove('helpOpen');
+    var b = $('helpBtn'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
   /* ── 화면 전환 ── */
   function switchTab(name) {
     if (player && player.isRecording() && name !== 'replay') {
@@ -501,6 +516,12 @@
       var b = e.target.closest('button[data-tab]'); if (!b) return;
       switchTab(b.getAttribute('data-tab'));
     });
+
+    // v7: ? 도움말 열기·닫기 (버튼 · 바깥 탭 · ✕ · Esc)
+    var hb = $('helpBtn'); if (hb) hb.addEventListener('click', function () { if (helpOpen) closeHelp(); else openHelp(); });
+    var hcl = $('helpClose'); if (hcl) hcl.addEventListener('click', closeHelp);
+    var hbk = $('helpBack'); if (hbk) hbk.addEventListener('click', closeHelp);
+    document.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && helpOpen) closeHelp(); });
 
     // 재생/스크럽
     $('btnPlay').addEventListener('click', function () {
@@ -713,6 +734,9 @@
     player: function () { return player; },
     current: function () { return current; },
     switchTab: switchTab,
+    openHelp: openHelp,
+    closeHelp: closeHelp,
+    helpOpen: function () { return helpOpen; },
     applyEdit: applyEdit,
     loadSample: loadSample,
     handleGpxFile: handleGpxFile,
