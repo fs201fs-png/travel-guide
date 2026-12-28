@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="a5cf2a78">
+<meta name="app-build" content="9a040aff">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -142,19 +142,19 @@
   .card{background:var(--card);border-radius:var(--r);padding:15px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,22,35,.07)}
   .sechead{display:flex;align-items:baseline;gap:8px;font-size:17px;font-weight:900;color:#2f3b52;margin-bottom:11px}
   .sechead>span:first-child{white-space:nowrap}
-  .sechead .cnt{margin-left:auto;font-weight:800;color:var(--brand);font-size:13.5px;white-space:nowrap;flex:0 0 auto}
+  .sechead .cnt{margin-left:auto;font-weight:800;color:var(--brand);font-size:13.5px}
   .sechead .sp{flex:1}
   .secsub{font-size:14px;font-weight:800;color:var(--brand);margin:-5px 0 9px}
   /* 배차표 제목 + 시점 알약 + 출근 인원 부제 — 한 줄(왼쪽: 배차표·전반/후반 알약·반장 수정 칩, 오른쪽: 부제) */
-  .sechead.boardhead{align-items:center;justify-content:space-between;gap:5px;row-gap:6px;flex-wrap:wrap;margin-bottom:10px}
-  .sechead.boardhead .bh-left{display:flex;align-items:center;flex-wrap:wrap;gap:5px;row-gap:4px;min-width:0;max-width:100%;flex:0 1 auto;white-space:nowrap;overflow:visible}
+  .sechead.boardhead{align-items:center;justify-content:space-between;gap:5px;margin-bottom:10px}
+  .sechead.boardhead .bh-left{display:flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:visible}
   .sechead.boardhead .bh-left>span:first-child{flex:0 0 auto;font-size:16px;letter-spacing:-.03em}
   .sechead.boardhead .pbwrap{align-self:center}
   .sechead.boardhead .pmenu{left:0;right:auto}   /* 알약이 왼쪽이라 메뉴도 왼쪽 기준으로 펼친다 */
   .boardhead .tag{flex:0 0 auto;font-size:10.5px;padding:2px 6px;letter-spacing:-.03em}
   /* 배차표 아랫줄 — 왼쪽 🔓 반장 미리보기(박스·테두리 없이 글씨만 크게) · 오른쪽 출근 인원 요약 */
-  .sechead.boardhead .bh-sub{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;flex:0 1 auto;margin-left:auto;white-space:nowrap}
-  .boardhead .secsub{margin:0 0 0 auto;text-align:right;min-width:0;max-width:100%;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;letter-spacing:-.03em}
+  .sechead.boardhead .bh-sub{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;margin-left:auto;white-space:nowrap}
+  .boardhead .secsub{margin:0 0 0 auto;text-align:right;min-width:0;flex:0 0 auto;overflow:visible;text-overflow:clip;white-space:nowrap;font-size:12.5px;letter-spacing:-.03em}
   /* 🔓 반장 미리보기 — 크게 또렷한 글씨만(배지 박스·테두리 없음) */
   .boardhead .tag.preview#leadPrevTag{flex:0 0 auto;background:transparent;border:0;padding:0 2px;font-size:14.5px;font-weight:900;line-height:1.25;letter-spacing:-.02em;color:#a06a00}
   .boardhead .tag.preview#leadPrevTag[hidden]{display:none}
@@ -220,13 +220,13 @@
     position:relative;   /* ⚠️ 어제와 같음 배지(절대 위치) 기준 — 배지가 떠도 줄 높이가 바뀌지 않는다 */
   }
   .nmslot .no{flex:0 0 auto;font-size:12px;font-weight:900;color:#7c879b;font-variant-numeric:tabular-nums;min-width:13px;text-align:right}
-  .nmslot .nm{font-size:20px;font-weight:800;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .nmslot .nm{font-size:20px;font-weight:800;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nmslot.me .nm{background:var(--me-bg);color:var(--me-ink);border-radius:6px;padding:0 2px;margin-left:-1px;font-weight:900;font-size:19px;letter-spacing:-.055em}
   .nmslot.empty .nm{color:#8a96a8;font-weight:800;font-size:15.5px;letter-spacing:-.02em}
   .nmslot.empty .no:empty{display:none}
   .nmslot.empty{padding:1px 4px}
   .nmslot.empty{background:#f6f8fc;border:1px dashed #cfd8e6}
-  .nmslot .nmwrap{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;max-width:100%;flex:1 1 0}
+  .nmslot .nmwrap{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;flex:1 1 0}
   .nmslot .resb{font-size:9.5px;font-weight:900;line-height:1.3;padding:0 4px;border-radius:5px;background:#dcefff;color:#075783;white-space:nowrap;letter-spacing:-.02em}
   /* ⚠️ 어제와 같은 자리 경고 배지 — 반장 ✏️ 수정 모드에서만 (조원 화면·발송 저장본에는 없음)
    *  자리 오른쪽 위 모서리에 떠 있는 작은 빨간 태그 — 절대 위치라 고정 틀의 줄 높이·간격을 바꾸지 않는다. */
@@ -371,10 +371,6 @@
   .yeditbtn{flex:0 0 auto;margin-left:1px;height:22px;padding:0 5px;border-radius:6px;background:#fff;border:1px solid #bce5da;color:#0b4f47;font-size:10px;font-weight:900;white-space:nowrap;letter-spacing:-.03em}
   .yeditbtn:active{background:#e6fbf5}
   .yardcompact .sechead{margin-bottom:6px;font-size:14px}
-  /* 야드카 머리 — 좁은 화면·큰 글씨에서 '3건'이 세로로 쪼개지거나 카드 밖으로 넘치지 않게 줄바꿈 허용 */
-  .yardcard>.sechead{flex-wrap:wrap;row-gap:3px}
-  .yardcard>.sechead>span:first-child{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  .yardcard>.sechead .yautotag,.yardcard>.sechead .yedittag{flex:0 0 auto}
   .yardcard.inboard{margin:6px 0 0;padding:6px 8px 7px;background:var(--yard-bg);border:1px solid #c9ece2;border-radius:12px;box-shadow:none}
   .yardcard.inboard>.sechead{font-size:12.5px;margin-bottom:4px;color:#0b4f47}
   .yardcard.inboard .yslot{background:#fff;border-color:#bfe3d9}
@@ -555,7 +551,7 @@
   .team.solo .tnames{gap:0}
   .team.solo .nmline{min-height:44px}
   /* ✏️ 편집 ON — [✏️ 수정] 바로 오른쪽 버튼 3개 (갱수 · 21시 · 종료) — 누르면 큰 글씨 휠 선택 시트가 열린다 (2026-12-23 저녁 요청) */
-  .wheels{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px;row-gap:4px;flex:1 1 auto;min-width:0;max-width:100%;justify-content:flex-end}
+  .wheels{display:flex;align-items:stretch;gap:4px;flex:1 1 auto;min-width:max-content;max-width:100%;justify-content:flex-end}
   .wheels[hidden]{display:none}
   .wbtn{flex:1 1 0;min-width:0;max-width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 3px 3px;min-height:44px;border-radius:11px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:#4c1d95;font-family:inherit;line-height:1.05;overflow:hidden}
   /* 🚜 호기 배차 — [갱수] 바로 왼쪽 맨 앞 버튼 (2026-12-24). .wbtn 과 같은 모양·크기지만 별도 클래스로 둔다 */
@@ -617,7 +613,7 @@
   #wheelSheet.end .wband{background:rgba(37,99,235,.3);border-color:rgba(96,165,250,.75)}
   #boardHead.wheelon,#boardHead.hasprev,#boardHead.leadfix{flex-wrap:wrap;justify-content:space-between;row-gap:8px}
   #boardHead.wheelon{align-items:flex-start}   /* 휠 줄이 같은 줄에 붙어도 [✏️ 수정 ↔ ✅ 적용] 버튼 위아래 위치가 흔들리지 않게 위쪽 정렬 */
-  #boardHead.wheelon .bh-left,#boardHead.leadfix .bh-left{flex:0 1 auto;max-width:100%;overflow:visible}
+  #boardHead.wheelon .bh-left,#boardHead.leadfix .bh-left{flex:0 0 auto;overflow:visible}
   #boardHead.wheelon .bh-sub,#boardHead.hasprev .bh-sub,#boardHead.leadfix .bh-sub{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between;padding-top:1px;line-height:1.35}
   #boardHead.wheelon .secsub{min-width:0;margin:0 0 0 auto;font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--brand)}
   #boardHead.hasprev .secsub,#boardHead.leadfix .secsub{min-width:0;margin:0 0 0 auto;line-height:1.25;white-space:nowrap;overflow:visible;text-overflow:clip}
@@ -688,11 +684,11 @@
   .sxaddbtn{min-height:40px;border-radius:11px;border:1.5px dashed #93c5fd;background:#eff6ff;color:#1d4ed8;font-size:13.5px;font-weight:900;letter-spacing:-.02em;padding:0 10px;white-space:nowrap}
   .sxaddbtn:disabled{opacity:.55}
   .seaddbtn{border-color:#f5d08a;background:#fff7e6;color:#92400e}
-  .sxcolR .sxaddbtn{font-size:12.5px;padding:0 4px;letter-spacing:-.04em;white-space:normal;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}
+  .sxcolR .sxaddbtn{font-size:12.5px;padding:0 4px;letter-spacing:-.04em}
   .sxaddbtn.earlybtn{border:1.5px solid #ea580c;background:linear-gradient(180deg,#fb923c,#f97316);color:#fff;text-shadow:0 1px 0 rgba(124,45,18,.35);box-shadow:0 2px 6px rgba(234,88,12,.28)}
   .sxaddbtn.earlybtn:active{transform:scale(.98);filter:brightness(.97)}
   /* ↩️ 현재 파트 자동 배차로 초기화 (2026-12-25) — #sxBar 맨 아래 전체 폭 한 줄 */
-  .sxaddbtn.resetbtn{grid-column:1 / -1;border:1.5px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12.5px;letter-spacing:-.02em;text-align:center;white-space:normal;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}
+  .sxaddbtn.resetbtn{grid-column:1 / -1;border:1.5px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12.5px;letter-spacing:-.02em;text-align:center}
   .sxaddbtn.resetbtn:active{transform:scale(.99);filter:brightness(.97)}
   /* ✂ 분리 종료 구분선 — 배차 줄·단독 칸 사이 어느 위치에나 (예: ✂ 06:30 종료) */
   .segmark{display:flex;align-items:center;gap:6px;margin:5px 0;padding:2px 4px;color:#92400e;font-size:12px;font-weight:900;letter-spacing:-.02em}
@@ -1429,24 +1425,6 @@
     .setmoderow .modebtn{background:#152238;border-color:#2f4670;color:#c7d5f2}
     .setmoderow .modebtn.lock{background:#2a1517;border-color:#6b2b2b;color:#ffb4ab}
     #leadSetCard .settitle{color:#d6c2ff}
-  }
-  /* 좁은 화면(분할 화면·팝업·큰 글씨) — 호기 버튼·번호·여백을 줄여 이름 자리를 지키고, 조작 바는 한 열로.
-   * 기본 규칙들 뒤에 둬야 같은 특이도의 기본값(padding·grid-template-columns 등)에 덮이지 않는다. */
-  @media (max-width:340px){
-    .sechead.boardhead .bh-left{gap:4px;row-gap:4px}
-    .boardhead .histbtn{padding:0 6px}
-    .team{padding:8px 6px;gap:3px;grid-template-columns:1.4fr 10px 1fr}
-    .arrow{font-size:15px}
-    .nmline{gap:3px}
-    .nmslot{gap:3px}
-    .nmslot .no{min-width:10px;font-size:11px}
-    .hostbtn{min-width:34px;padding:0 3px;font-size:12.5px}
-    .nmslot .nm,.tgt .nmslot .nm{font-size:16px}
-    .nmslot.me .nm{font-size:15.5px}
-    .seg2wrap{padding:9px 6px}
-    .segmark{flex-wrap:wrap;row-gap:4px}
-    .segmark .segt{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;max-width:100%;text-align:center}
-    .sxbar{grid-template-columns:minmax(0,1fr)}
   }
 
   @media print{
