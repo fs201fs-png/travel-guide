@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="508726e7">
+<meta name="app-build" content="d026fa55">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -334,8 +334,12 @@
   .pn.daegi i{color:#8b5cf6}
   .dgtime{display:inline-flex;align-items:center;gap:3px;align-self:center;font-size:12px;font-weight:900;color:#4c1d95;background:#ede9fe;border-radius:999px;padding:2px 8px;white-space:nowrap}
   .dgsep{align-self:center;font-size:11px;font-weight:900;color:#c4b5fd;padding:0 1px}
-  .sumrow .v{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;gap:5px}
-  .sumcard .pn{font-size:15.5px;padding:2px 8px}
+  .sumrow .v{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;gap:3px}
+  /* 연차·휴무 칩 — 360px 에서도 2자리 번호+3글자 이름 4명이 한 줄에 들어오게 작게 (2026-12-29) */
+  .sumcard .pn{font-size:14px;padding:2px 5px;gap:3px}
+  .sumcard .pn i{font-size:10px}
+  /* 정확히 4명이면 네 칸을 같은 너비로 채워 한 줄에 딱 맞춘다 (5명 이상은 기존처럼 줄바꿈) */
+  .sumrow .v:has(> .pn:nth-child(4):last-child) > .pn{flex:1 1 0;min-width:0;justify-content:center}
   .summe{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:6px 6px;font-size:13px;font-weight:800;color:#374151}
   .summe #meName{white-space:nowrap}
   .summe .badge{font-size:12px;font-weight:900;padding:3px 7px;border-radius:8px;background:#eef2f9;color:#41506a;white-space:nowrap}
@@ -8315,23 +8319,6 @@ function p1HeadHtml(c){
     (ed?endChipsHtml("종료", (boardE1Of(c.iso)||24), "data-e1end", [20,21,22,23,24]):(' · <b>'+(info?nightGangShort(info.g1,false):"—")+'</b>'))+
     '</div>';
 }
-/* 주간·야간 주말(공휴일) 배차 맨 위 — 실제 근무 · 식사 시간
- *  공휴일 종료 시각도 2026-12-24부터 헤더 [종료 ↕] 휠 버튼으로 통일 — 녹색 바 안 가로 종료 칩은 그리지 않는다. */
-function dayHeadHtml(c){
-  var iso=c.iso;
-  if(isNightAutoDay(iso) || c.sun || isSunNightWeek(iso)) return "";
-  if(shiftOf(iso)==="day"){
-    var endTxt="18:00";
-    if(isHoliday(iso)){ var he=holEndEff(iso); if(he!==null) endTxt=p2(he)+":00"; }
-    return '<div class="seg1head">☀️ 주간 배차 · 전반 08:00~12:00 · 후반 13:00~'+endTxt+' <span>식사 12:00~13:00</span></div>';
-  }
-  var eTxt="07:00";
-  if(isHoliday(iso)){
-    var hn=holEndEff(iso);
-    if(hn!==null){ eTxt=((hn>=19)?p2(hn):p2(hn))+":00"+(holEndOver(iso)?" 이후":""); }
-  }
-  return '<div class="seg1head">🌙 야간 배차 · 전반 19:00~24:00 · 후반 01:00~'+eTxt+' <span>식사 24:00~01:00</span></div>';
-}
 function seg2Html(c){
   var sg=c.seg2;
   if(!sg) return "";
@@ -8742,7 +8729,7 @@ function renderTeams(c){
         return nightRestHeadHtml(c,pg)+'<div class="restday">🌙 <b>ICT 일정 미정</b> — 본선 일정이 아직 확인되지 않아 배차를 정하지 못했어요<br>출근 0명 · 순번 영향 없음</div>';
       }
       if(nr0 && pg==="n2") return NOCARD;
-      return (nr0?nightRestHeadHtml(c,"n1"):dayHeadHtml(c))+'<div class="restday">'+(nr0?'🌙':'☀️')+' <b>전원 휴무</b> — '+(nr0?'야간':'주간')+' 본선이 없어 출근 0명(0갱)이에요</div>';
+      return (nr0?nightRestHeadHtml(c,"n1"):'')+'<div class="restday">'+(nr0?'🌙':'☀️')+' <b>전원 휴무</b> — '+(nr0?'야간':'주간')+' 본선이 없어 출근 0명(0갱)이에요</div>';
     }
     if(c.sun){
       if(pg==="n1" && !sunPageHasBand(c.sun,"n1")) return '<div class="restday">🌙 <b>야간 배차 없음</b> — 24:00 전원 퇴근</div>';
@@ -8759,8 +8746,8 @@ function renderTeams(c){
       if(pg==="n2" && !nightRestHasN2(c.iso) && !isEagleOnly(c.iso)) return NOCARD;
       return nightRestHeadHtml(c,pg)+h+YARDHOME;
     }
-    /* 주간 페이지(평일·토요일·공휴일 주간) — ☀️ 주간 배차 + 주간 야드카 */
-    return dayHeadHtml(c)+h+YARDHOME;
+    /* 주간 페이지(평일·토요일·공휴일 주간) — 배차표 + 주간 야드카 (상단 배차 시간 안내 박스는 2026-12-29 삭제) */
+    return h+YARDHOME;
   })();
   if(!el.teams.querySelector('.restday') && !el.teams.querySelector('.nightlock')){
     var sxh=sxRowsHtml(c);
