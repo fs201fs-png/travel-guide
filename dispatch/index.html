@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="21f3412d">
+<meta name="app-build" content="ac996bfd">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1952,7 +1952,7 @@
             <li><b>🔁 고무줄 본선 대응(후발조 원터치)</b>: 아직 접안 전인 입항 예정 본선이 낀 구간·늦은 출근에는 <b>⏳ 변동 가능</b> 표시가 붙습니다. 일요일처럼 후발조(예: 8~13번 2갱)가 늦게 합류하는 날은 <b>⚙️ 반장 설정</b>의 <b>19시 당겨짐 · 21시 · 24시 · 본선 취소(휴식)</b> 버튼 한 번으로 <b>앞 갱수 배차는 그대로 두고</b> 후발조 출근 시각만 바꿉니다(KV <code>board[iso].lt</code>). 시각을 바꾸면 <b>🌙 19:00 합류 · 21:00 출근 · 24:00 출근</b> 표시와 <b>21시·24시 야드카 슬롯</b> 유무가 함께 맞춰지고, <b>본선 취소</b>면 야간이 앞 갱수로 유지되며 후발조는 쉽니다. 15:00~22:30 사이 30분마다 ICT 본선 입항 시각·갱수 변동을 감시해 최신 스냅샷만 기록해 두며, 30분마다 오던 <b>본선 변동 푸시는 2026-12-21부터 끄고</b> <b>14:00·22:00 정기 배차 알림과 반장 수동 발송만</b> 푸시로 보냅니다.</li>
             <li><b>야간 근무 주 일요일 = 야간조 쉬는 날</b>: 출근 0명(전원 휴무)이고 배차·야드카·알림이 없습니다. 연차·지정 휴무자만 빼고 <b>나머지 인원은 휴무</b>로 표시되며, 다음 날 순환·순번·연간 카운터에도 누적되지 않습니다.</li>
             <li><b>본선현황 연동</b>: 주말·공휴일 갱수는 <b>ICT 본선현황</b>(<code>my-ict.201fs.workers.dev</code> 선석 스케줄)에서 자동으로 읽습니다(본선의 <b>QC 대수</b> 합계). 배차표 위 초록 상자에 적용된 갱수·근거(선박명)·휴일 순번 휴무가 표시됩니다.</li>
-            <li><b>토·일·공휴일 교대조 B조 우선 → 주간 상주 순번 보충</b>: 그 날 출근 인원(<b>갱수×3명</b>)은 먼저 <b>교대조 B조 1~17번</b>에서 연차·지정 휴무자를 뺀 인원으로 챕니다. <b>B조가 남으면</b> 남는 인원은 <b>휴일 순번</b>부터 휴무가 되고 <b>주간 상주(18~22번)는 출근하지 않습니다</b>. <b>B조가 모자라면</b> B조 전원을 출근시키고 부족한 만큼만 <b>주간 상주가 자기 순번(주간 상주 1=18 이종준 · 2=19 이성기 · 3=20 김정완 · 4=21 전종원 · 5=22 이두형)</b>대로 보충합니다. 보충한 사람은 배차표 이름 아래에 <b>주간 상주 1</b>처럼 표시돼요. 다음 휴일 보충은 <b>바로 앞 순번 다음 번호</b>에서 이어집니다.</li>
+            <li><b>토·일·공휴일 교대조 B조 우선 → 주간 상주 순번 보충</b>: 그 날 출근 인원(<b>갱수×3명</b>)은 먼저 <b>교대조 B조 1~17번</b>에서 연차·지정 휴무자를 뺀 인원으로 챕니다. <b>B조가 남으면</b> 남는 인원은 <b>휴일 순번</b>부터 휴무가 되고 <b>주간 상주(18~22번)는 출근하지 않습니다</b>. <b>B조가 모자라면</b> B조 전원을 출근시키고 부족한 만큼만 <b>주간 상주가 자기 순번(주간 상주 1=18 이종준 · 2=19 이성기 · 3=20 김정완 · 4=21 이두형 · 5=22 전종원)</b>대로 보충합니다. 보충한 사람은 배차표 이름 아래에 <b>주간 상주 1</b>처럼 표시돼요. 다음 휴일 보충은 <b>바로 앞 순번 다음 번호</b>에서 이어집니다.</li>
             <li><b>🔧 반장 갱수 지정(주말·휴일)</b>: 초록 박스의 <b>자동(ICT) · 0갱 · 1~6갱</b>(주간 최대 6갱=12대 · 야간 최대 5갱=10대) 버튼으로 그 날 갱수를 반장이 직접 정할 수 있습니다(반장 코드 필요). 지정한 갱수는 서버에 저장되어 <b>다른 조원 폰에서도 그 날짜를 열면 같이 보입니다</b>. <b>0갱</b>은 전원 휴무, <b>자동(ICT)</b>을 누르면 지정이 풀려 다시 본선현황을 따릅니다. 배차를 고쳐도 갱수 지정은 유지돼요.</li>
             <li><b>주간조 일요일 반장 갱수 지정</b>: 초록 박스에서 <b>주간 전반 · 주간 후반 · 야간 전반 · 야간 후반</b>을 따로 지정할 수 있고(<b>자동(ICT)</b>는 그 구간을 본선현황대로 되돌림), 예전에 저장된 <b>전체 N갱</b> 지정이 있을 때는 <b>🔄 전체 자동(ICT)</b> 한 번으로 본선 시각대로 나뉜 모습으로 돌아갑니다. 지정은 <code>s3-5-a-a</code>처럼 서버(KV)에 저장되어 다른 조원 폰에도 같이 보입니다.</li>
           </ul>
@@ -2091,7 +2091,7 @@ var MEMBERS=[
   {no:9,name:"김희춘"},{no:10,name:"정현기"},{no:11,name:"김현석"},{no:12,name:"김범중"},
   {no:13,name:"박병래"},{no:14,name:"황병철"},{no:15,name:"강희성"},{no:16,name:"김정호"},
   {no:17,name:"윤명한"},{no:18,name:"이종준"},{no:19,name:"이성기"},{no:20,name:"김정완"},
-  {no:21,name:"전종원"},{no:22,name:"이두형"}
+  {no:21,name:"이두형"},{no:22,name:"전종원"}
 ];
 var ALL_N=22, OFF_POOL=17;
 /* ================= 내 번호 (기기별) =================
@@ -2988,7 +2988,7 @@ function isDayWeekend(iso){
   return shiftOf(iso)==="day" && isWeekend(iso) && !isHoliday(iso);
 }
 /* ===== 주간 상주(18~22) — 토·일·공휴일에 교대조 B조(1~17)가 모자랄 때 순번대로 보충 =====
- * 주간 상주 1~5 = 18 이종준 · 19 이성기 · 20 김정완 · 21 전종원 · 22 이두형
+ * 주간 상주 1~5 = 18 이종준 · 19 이성기 · 20 김정완 · 21 이두형 · 22 전종원
  * 커서는 휴일 사슬(ensureWeChain)을 따라 첫 보충일부터 1번으로 돌아가며 이어진다. */
 var RES_LIST=[18,19,20,21,22], RES_MAX=5;
 function resOrd(no){ var n=Math.round(+no); return (n>=18&&n<=22)?(n-17):0; }
@@ -4368,7 +4368,7 @@ function hoqiBtnHtml(){
 }
 function hoqiSlotsNow(){                 /* 지금 페이지에 보이는 호기 칸(호기 버튼이 있는 칸만 · 화면 위→아래 순서 · 빈 자리 + 빈칸 ghost 제외) */
   var out=[];
-  Array.prototype.forEach.call(document.querySelectorAll("#teams button.hostbtn[data-host]"), function(b){
+  Array.prototype.forEach.call(document.querySelectorAll("#teams button.hostbtn[data-host]:not([data-host-empty])"), function(b){
     var k=b.getAttribute("data-host");
     if(k && out.indexOf(k)<0) out.push(k);
   });
@@ -4376,7 +4376,7 @@ function hoqiSlotsNow(){                 /* 지금 페이지에 보이는 호기
 }
 function hoqiSlotRowsNow(){              /* 위 호기 칸들의 자리 이름·사람 이름 — 시트에 "어느 칸에 몇 호"인지 분명히 보여 준다 */
   var out=[];
-  Array.prototype.forEach.call(document.querySelectorAll("#teams button.hostbtn[data-host]"), function(b){
+  Array.prototype.forEach.call(document.querySelectorAll("#teams button.hostbtn[data-host]:not([data-host-empty])"), function(b){
     var k=b.getAttribute("data-host"); if(!k) return;
     var al=String(b.getAttribute("aria-label")||"").split(" 장비 호기")[0].trim();
     var nm=(b.parentNode?b.parentNode.querySelector(".nmslot .nm"):null);
@@ -5990,8 +5990,8 @@ function tcPhaseRowHtml(c, t, host, editable){
   var sa=tcSlotOf(c,t,"a"), sb=tcSlotOf(c,t,"b"), sg=tcSlotOf(c,t,"gt");
   return '<div class="team'+(mine?" mine":"")+(EDIT.on?" editing":"")+(c.edited?" edited":"")+'" data-team="'+t.no+'">'+
            '<div class="tnames">'+
-             '<div class="nmline">'+hostBtnHtml(ka,"a",host[ka],t.no+"번째 줄")+slotHtml(t.a,sa.team,sa.pos)+'</div>'+
-             '<div class="nmline">'+hostBtnHtml(kb,"b",host[kb],t.no+"번째 줄")+slotHtml(t.b,sb.team,sb.pos)+'</div>'+
+             '<div class="nmline">'+hostBtnHtml(ka,"a",host[ka],t.no+"번째 줄",t.a===null||t.a===undefined)+slotHtml(t.a,sa.team,sa.pos)+'</div>'+
+             '<div class="nmline">'+hostBtnHtml(kb,"b",host[kb],t.no+"번째 줄",t.b===null||t.b===undefined)+slotHtml(t.b,sb.team,sb.pos)+'</div>'+
            '</div>'+
            '<div class="arrow">&gt;</div>'+
            '<div class="tgt">'+slotHtml(t.gt,sg.team,sg.pos)+'</div>'+
@@ -8320,14 +8320,20 @@ function slotHtml(no,team,pos){
 }
 var CUR_TRACK="auto";
 var CUR_LOCKED=false;      /* true = 조원 화면에서 아직 열리지 않은 야간 배차(대기 카드만 표시) */
-/* 장비 호기 버튼 — key: 전반 "1a" · 21시 퇴근 줄 "x21_1a" · 후반 줄 "s2_1a" · ghost=빈 자리(장비 한 타임 빠짐) */
+/* 장비 호기 버튼 — key: 전반 "1a" · 21시 퇴근 줄 "x21_1a" · 후반 줄 "s2_1a" · ghost=빈 자리(장비 한 타임 빠짐)
+ * 2026-12-29: ghost(빈 자리·자리 비움) 칸도 반장 ✏️ 수정 모드에서는 누를 수 있는 호기 버튼으로 연다(data-host-empty). */
 function hostBtnHtml(key,pos,h,label,ghost){
-  if(ghost) return '<span class="hostbtn ghost" aria-hidden="true">호기</span>';
   var txt=h?(h+"호"):"호기";
   var al=(label+" "+POSNUM[pos]+" 장비 호기 "+(h?h+"호":"미배정"));
-  /* 조원 화면에서는 호기 숫자만 보여주고, 고르는 버튼은 반장 ✏️ 수정 모드에서만 나온다 */
-  if(!(LEAD.on && EDIT.on)) return '<span class="hostbtn ro'+(h?" on":"")+'">'+esc(txt)+'</span>';
-  return '<button type="button" class="hostbtn'+(h?" on":"")+'" data-host="'+key+'" aria-label="'+esc(al)+'">'+txt+'</button>';
+  /* 조원 화면(또는 반장 보기 화면)에서는 호기 숫자만 보여 주고, 고르는 버튼은 반장 ✏️ 수정 모드에서만 나온다.
+   * ✏️ 수정 모드에서는 자리 비움·빈 자리(ghost) 칸의 호기 버튼도 항상 눌러서 고를 수 있다(2026-12-29).
+   * 보기 화면에서 호기가 이미 배정돼 있으면 빈 자리여도 숫자(h호)를 보여 주고, 미배정이면 흐린 '호기'. */
+  if(!(LEAD.on && EDIT.on)){
+    if(h) return '<span class="hostbtn ro on">'+esc(txt)+'</span>';
+    return '<span class="hostbtn '+(ghost?'ghost" aria-hidden="true':'ro')+'">호기</span>';
+  }
+  /* data-host-empty: 빈 자리·자리 비움 칸의 호기 버튼 — [호기 배차] 시트의 장비 칸 목록에서는 뺀다(hoqiSlotsNow) */
+  return '<button type="button" class="hostbtn'+(h?" on":"")+'" data-host="'+key+'"'+(ghost?' data-host-empty="1"':'')+' aria-label="'+esc(al)+'">'+txt+'</button>';
 }
 /* 호기 자리 목록 — 화면에 나오는 순서(전반 줄 → 21시 퇴근 줄 → 후반 줄) */
 function hostRowList(c){
@@ -8469,7 +8475,7 @@ function seg2Html(c){
       }
       var mine=(t.a===ME||t.b===ME||t.gt===ME);
       /* tc로 나뉜 phase 줄은 빈 자리도 호기 버튼을 그대로 눌러 고를 수 있다(보기 모드 ghost 없음) */
-      var hgA=(!isTc && !ed && (t.a===null||t.a===undefined)), hgB=(!isTc && !ed && (t.b===null||t.b===undefined));
+      var hgA=(t.a===null||t.a===undefined), hgB=(t.b===null||t.b===undefined);
       return '<div class="team seg2team'+(mine?" mine":"")+(ed?" editing":"")+(c.edited?" edited":"")+'" data-se-item="r:'+t.no+'">'+
            '<div class="tnames"><div class="nmline">'+hostBtnHtml("s2_"+t.no+"a","a",host["s2_"+t.no+"a"],"후반 "+t.no+"줄",hgA)+seg2Cell(t.a,t.no,"a",ed)+'</div>'+
            '<div class="nmline">'+hostBtnHtml("s2_"+t.no+"b","b",host["s2_"+t.no+"b"],"후반 "+t.no+"줄",hgB)+seg2Cell(t.b,t.no,"b",ed)+'</div></div>'+
@@ -10587,8 +10593,8 @@ function sunTeamsHtml(c,pg){
         var ha=host[t.no+"a"], hb=host[t.no+"b"];
         h+='<div class="team'+(mine?" mine":"")+(EDIT.on?" editing":"")+(c.edited?" edited":"")+'" data-team="'+t.no+'">'+
              '<div class="tnames">'+
-               '<div class="nmline">'+hostBtnHtml(t.no+"a","a",ha,t.no+"번째 줄")+slotHtml(t.a,t.no,"a")+'</div>'+
-               '<div class="nmline">'+hostBtnHtml(t.no+"b","b",hb,t.no+"번째 줄")+slotHtml(t.b,t.no,"b")+'</div>'+
+               '<div class="nmline">'+hostBtnHtml(t.no+"a","a",ha,t.no+"번째 줄",t.a===null||t.a===undefined)+slotHtml(t.a,t.no,"a")+'</div>'+
+               '<div class="nmline">'+hostBtnHtml(t.no+"b","b",hb,t.no+"번째 줄",t.b===null||t.b===undefined)+slotHtml(t.b,t.no,"b")+'</div>'+
              '</div>'+
              '<div class="arrow">&gt;</div>'+
              '<div class="tgt">'+slotHtml(t.gt,t.no,"gt")+'</div>'+
@@ -10612,8 +10618,8 @@ function sunTeamsHtml(c,pg){
         /* 앞 구간과 같은 줄 번호(호기 키 t.no) — 축소·증가 구간 줄에도 왼쪽 호기 버튼을 똑같이 보여 준다 */
         h+='<div class="team seg2team'+(mine?' mine':'')+'">'+
              '<div class="tnames">'+
-               '<div class="nmline">'+hostBtnHtml(t.no+"a","a",host[t.no+"a"],t.no+"번째 줄")+seg2Cell(t.a)+'</div>'+
-               '<div class="nmline">'+hostBtnHtml(t.no+"b","b",host[t.no+"b"],t.no+"번째 줄")+seg2Cell(t.b)+'</div>'+
+               '<div class="nmline">'+hostBtnHtml(t.no+"a","a",host[t.no+"a"],t.no+"번째 줄",t.a===null||t.a===undefined)+seg2Cell(t.a)+'</div>'+
+               '<div class="nmline">'+hostBtnHtml(t.no+"b","b",host[t.no+"b"],t.no+"번째 줄",t.b===null||t.b===undefined)+seg2Cell(t.b)+'</div>'+
              '</div>'+
              '<div class="arrow">&gt;</div>'+
              '<div class="tgt">'+seg2Cell(t.gt)+'</div>'+
