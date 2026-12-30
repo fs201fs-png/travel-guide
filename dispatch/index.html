@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="48e90475">
+<meta name="app-build" content="868c4b3d">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -72,10 +72,20 @@
   .otchk[hidden]{display:none!important}
   .otc{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 4px 0 3px;border-radius:8px;border:1.5px solid #cfd8e6;background:#fff;color:#5d6a80;font-family:inherit;font-size:11px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;line-height:1}
   .otc::before{content:"✓";display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:4px;border:1.5px solid #b9c4d6;background:#fff;color:transparent;font-size:9.5px;font-weight:900;line-height:1}
-  .otc.on{border-color:#1f5eff;background:#e9efff;color:#1d4ed8}
-  .otc.on::before{border-color:#1f5eff;background:#1f5eff;color:#fff}
+  .otc.on{border-color:#1f5eff;background:#1f5eff;color:#fff;box-shadow:0 1px 4px rgba(31,94,255,.35)}
+  .otc.on::before{border-color:#fff;background:#fff;color:#1f5eff}
   .otc:active{transform:scale(.96)}
-  #boardHead.othdr{flex-wrap:wrap;justify-content:space-between;row-gap:6px}
+  .otc[hidden]{display:none!important}
+  /* 🍽️ 내 연장 체크(2026-12-30) — 배차표 머리줄 주간·이력 옆 · 조원 각자 자기 것 · 한 글자(조·중·석·야) */
+  .otme{display:inline-flex;align-items:center;gap:2px;flex:none}
+  .otme[hidden]{display:none!important}
+  .otme .otc{min-width:0;height:24px;padding:0 3px 0 2px;font-size:11px;gap:2px}
+  .otme .otc::before{width:10px;height:10px;font-size:8px}
+  .otme .otc.otc-1{letter-spacing:0}
+  /* 24시간 주간조 일요일 4칸 — DOM 차례는 중·석·야·조 그대로 두고 화면 차례만 조·중·석·야 (조를 맨 앞으로) */
+  .otme.otall #otMeBreakfast,.otchk.otall #otBreakfast{order:-1}
+  #boardHead{flex-wrap:wrap;row-gap:4px}
+  .bh-left{flex-wrap:wrap;row-gap:4px}
   #boardHead.othdr .bh-sub{flex:1 1 100%;width:100%;margin-left:0;justify-content:space-between;padding-top:1px;line-height:1.35;flex-wrap:wrap;row-gap:4px}
   /* 📨 발송 이력 시트 */
   .hssub{font-size:12px;font-weight:800;color:var(--sub);line-height:1.4}
@@ -1004,8 +1014,8 @@
     .histbtn:active{background:#17443c}
     .otc{background:#1d2735;border-color:#33445a;color:#a9b8cd}
     .otc::before{background:#1d2735;border-color:#4a5d78}
-    .otc.on{background:#1c2d4c;border-color:#78a9ff;color:#a7c6ff}
-    .otc.on::before{background:#78a9ff;border-color:#78a9ff;color:#0b1017}
+    .otc.on{background:#2f6bff;border-color:#8fb4ff;color:#fff;box-shadow:0 1px 4px rgba(47,107,255,.45)}
+    .otc.on::before{background:#fff;border-color:#fff;color:#2f6bff}
     .hsi{background:#18212e;border-color:#33445a;color:#e6edf8}
     .hsi:active{background:#243247}
     .hsi.on{background:#0f766e;border-color:#0f766e;color:#fff}
@@ -1544,11 +1554,13 @@
         </div>
         <!-- 📨 발송 이력 — 그 날 발송·저장 기록(hist)이 있을 때만 보이는 작은 버튼. 누르면 발송 이력 시트가 열린다 -->
         <button type="button" class="histbtn" id="histBtn" hidden aria-haspopup="dialog" aria-controls="histSheet" aria-label="발송 이력 — 알림 보낸 시점의 배차 보기" title="📨 발송 이력">이력</button>
+        <!-- 🍽️ 내 식사 연장 체크(조·중·석·야) — 조원 각자 자기 것. 누르면 그 사람 OT 가 자동 계산돼 교대근무달력에 기록된다 -->
+        <span class="otme" id="otMeChk" hidden role="group" aria-label="내 연장 체크 — 조식·중식·석식·야식 연장"><button type="button" class="otc" id="otMeLunch" role="checkbox" aria-checked="false" aria-label="중식 연장 (12~13시 · +2시간)" title="중식 연장 · 12~13시 (+2시간)">중</button><button type="button" class="otc" id="otMeDinner" role="checkbox" aria-checked="false" aria-label="석식 연장 (18~19시 · +2시간)" title="석식 연장 · 18~19시 (+2시간)">석</button><button type="button" class="otc" id="otMeNight" role="checkbox" aria-checked="false" aria-label="야식 연장 (24~01시 · +1시간 30분)" title="야식 연장 · 24~01시 (+1시간 30분)">야</button><button type="button" class="otc" id="otMeBreakfast" role="checkbox" aria-checked="false" aria-label="조식 연장 (07~08시 · +1시간 30분)" title="조식 연장 · 07~08시 (+1시간 30분)">조</button></span>
         <span class="tag edit leadonly" id="editTag" hidden>반장 수정</span><button type="button" class="leadonly" id="editModeBtn" hidden aria-pressed="false" aria-label="수정 — 편집 모드 열기" title="눌러서 배차를 고칠 수 있어요">✏️ 수정</button></span>
       <!-- ✏️ 수정 바로 오른쪽 — 갱수 · 21시 · 종료 위아래 ↕ 스크롤 선택기 (편집 ON 일 때만 보임) -->
       <span class="wheels" id="wheelBox" role="group" aria-label="갱수 · 21시 퇴근 · 종료 시각 선택" hidden></span>
       <!-- 배차표 아랫줄 — 왼쪽 🔓 반장 미리보기 배지 · 오른쪽 출근 인원 요약 -->
-      <span class="bh-sub" id="boardSub"><span class="otchk leadonly" id="otChk" hidden role="group" aria-label="식사 연장 — 조식·중식·석식·야식 연장 체크"><button type="button" class="otc" id="otBreakfast" role="checkbox" aria-checked="false" aria-label="조식 연장">조식 연장</button><button type="button" class="otc" id="otLunch" role="checkbox" aria-checked="false" aria-label="중식 연장">중식 연장</button><button type="button" class="otc" id="otDinner" role="checkbox" aria-checked="false" aria-label="석식 연장">석식 연장</button><button type="button" class="otc" id="otNight" role="checkbox" aria-checked="false" aria-label="야식 연장">야식 연장</button></span><span class="tag preview leadonly" id="leadPrevTag" hidden>🔓 반장 미리보기</span><span class="secsub" id="teamSub"></span></span>
+      <span class="bh-sub" id="boardSub"><span class="otchk leadonly" id="otChk" hidden role="group" aria-label="식사 연장 — 조식·중식·석식·야식 연장 체크"><button type="button" class="otc" id="otLunch" role="checkbox" aria-checked="false" aria-label="중식 연장">중식 연장</button><button type="button" class="otc" id="otDinner" role="checkbox" aria-checked="false" aria-label="석식 연장">석식 연장</button><button type="button" class="otc" id="otNight" role="checkbox" aria-checked="false" aria-label="야식 연장">야식 연장</button><button type="button" class="otc" id="otBreakfast" role="checkbox" aria-checked="false" aria-label="조식 연장">조식 연장</button></span><span class="tag preview leadonly" id="leadPrevTag" hidden>🔓 반장 미리보기</span><span class="secsub" id="teamSub"></span></span>
     </div>
     <div id="leaveWarn" class="warnbox leavefix" hidden></div>
     <div class="teams" id="teams"></div>
@@ -7704,7 +7716,7 @@ var el={};
  "pushNoWarn","pushNoPick","pushErr",
  "dayBasis","xSheet","xTitle","xSub","xBody","xClose","todayBasis","lpBar","lpTxt","boardHead","wheelBox","wheelSheet","wheelTitle","wheelSub","wheelScroll","wheelCancel","wheelOk","sxBar","sxAddBtn","rowAddBtn","rowSubBtn","sxSubBtn","rowCount","sxCount","slotBadge","seAddBtn","earlyLeaveBtn","resetPartBtn","hoqiSheet","hoqiTitle","hoqiSub","hoqiCount","hoqiSlots","hoqiGrid","hoqiReset","hoqiClose","hoqiApply","seSheet","seTitle","seSub","seChips","seStartSc","seEndSc","seSave","seDel","seClose","segEndBar","segEndTab","segEndTabSub","segEndTabIc","segEndPanel","segTimeSheet","segTimeTitle","segTimeSub","segTimeBody","segTimeClose","snapLeadNote",
  "leadModeRow","previewModeRow","leadSetCard","earlySetCard","earlyBox","crewViewBtn","leadBackBtn","leadExitBtn","leadExitPreviewBtn",
- "editModeBtn","otChk","otBreakfast","otLunch","otDinner","otNight",
+ "editModeBtn","otChk","otBreakfast","otLunch","otDinner","otNight","otMeChk","otMeBreakfast","otMeLunch","otMeDinner","otMeNight",
  "leadTabBtn","pinWho","pinNoBody","pwSheet","pwTitle","pwSub","pwNew","pwNew2","pwLater","pwSave",
  "pwResetSheet","pwResetBody","pwResetConfirm","pwResetMsg","pwResetCancel","pwResetGo","pwResetClose",
  "authOkRow","authChangePwBtn","authLogoutBtn","pwResetRow","pwResetBtn"
@@ -12774,6 +12786,7 @@ function pushBoard(iso,snap){
       SB.rev=j.rev||SB.rev;
       if(!SB.board) SB.board={};
       SB.board[iso]=snap;
+      scheduleOtShiftSync(iso);   /* 🔗 배차 저장 → 그날 조원 22명 OT 시각표 갱신 · 달력 자동 기록 */
     })
     .catch(function(){ SAVE.pend=Math.max(0,SAVE.pend-1); SAVE.fail++; toast("이 기기에만 저장했어요 — 서버 전송 실패(다음에 다시 시도)"); });
 }
@@ -12818,12 +12831,13 @@ function clearBoard(iso){
           SB.rev=j.rev||SB.rev;
           if(!SB.board) SB.board={};
           SB.board[iso]=L.board[iso];
+          scheduleOtShiftSync(iso);
         })
         .catch(function(){});
     }else{
       fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:leadAuthHeaders()})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; } })
+        .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; scheduleOtShiftSync(iso); } })
         .catch(function(){});
     }
   }
@@ -12902,7 +12916,7 @@ function deleteBoardOnly(iso,msg){
   if(!STATIC){
     fetch("/api/board?date="+encodeURIComponent(iso),{method:"DELETE",headers:leadAuthHeaders()})
       .then(function(r){ return r.json(); })
-      .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; } })
+      .then(function(j){ if(j&&j.ok){ SB.rev=j.rev||SB.rev; if(SB.board) delete SB.board[iso]; scheduleOtShiftSync(iso); } })
       .catch(function(){ if(hadSrv) toast("지정 해제를 서버에 못 보냈어요 — 새로고침을 눌러 주세요"); });
   }
   toast(msg);
@@ -13355,111 +13369,364 @@ function adoptHost(){
   });
   if(changed){ saveLocal(); if(typeof renderTeams==="function" && document.getElementById("teams")) render(); }
 }
-/* ---------- 🍽️ 식사 연장 체크 (8번 최동경 · 반장 화면 전용) ----------
- * 날짜별로 그날 조식·중식·석식·야식 연장을 했는지(8번 본인 OT 계산용) 체크한다.
- * 저장: KV ot_ext (GET 은 /api/board 의 ot · POST/DELETE /api/ot) → SB.ot.days[iso]
- *        days[iso] = { breakfast, lunch, dinner, night } (조식·중식·석식·야식 연장 0|1)
- * 기본값: 그날 8번이 상시 자리(평일 주간 2·3번째 줄)면 중식·석식만 켜짐(조식·야식은 꺼짐), 아니면 넷 다 꺼짐.
- *          한 번이라도 손대서 저장한 날은 저장값이 우선한다(회사 행사 날 체크 끄기). */
+/* ---------- 🍽️ 식사 연장 체크 (조원 22명 각자 · 2026-12-30 확장) ----------
+ * 날짜별로 그 사람이 그날 조식·중식·석식·야식 연장을 했는지(본인 OT 계산용) 체크한다.
+ * 저장: KV ot_ext (GET 은 /api/board 의 ot · POST/DELETE /api/ot) → SB.ot.by[no][iso]
+ *        by[no][iso] = { breakfast, lunch, dinner, night } (조식·중식·석식·야식 연장 0|1)
+ *        옛 형식 days[iso]/sangsi[iso] 는 8번(OT_NO) 것 → by["8"]/sangsiBy["8"] 로 읽는다(하위 호환).
+ * 기본값: 그 사람이 그날 상시 자리(평일 주간 2·3번째 줄)면 중식·석식만 켜짐(조식·야식은 꺼짐), 아니면 넷 다 꺼짐.
+ *          한 번이라도 손대서 저장한 날은 저장값이 우선한다(회사 행사 날 체크 끄기).
+ * 화면: ① 배차표 머리줄 시점·이력 옆 [조][중][석][야] = 내 번호(ME) 것 (누구나)
+ *        ② 반장 화면 아랫줄 옛 8번 체크칸(#otChk) — ME 가 8이 아니면 반장이 8번 것을 대신 체크(동작 유지)
+ *        두 체크칸 모두 그날 그 사람 근무 시각(휴무·연차면 배차표의 주간/야간)에 맞는 두 칸만 보인다 — 주간(중식·석식) / 야간(야식·조식) (2026-12-30 otKindOf) */
 var OT_NO=8;
 var OT_SG_TRY={};
 var OT_LABEL={breakfast:"조식",lunch:"중식",dinner:"석식",night:"야식"};
 function otBitJs(v){ if(v===true||v===1||v==="1") return 1; if(v===false||v===0||v==="0") return 0; return null; }
+function otMinTxt(m){ m=Math.max(0,Math.round(+m)||0); var h=Math.floor(m/60), mm=m%60; return h+"시간 "+p2(mm)+"분"; }
 function otNorm(j){
-  var o={rev:0,at:null,days:{},sangsi:{}};
+  var o={rev:0,at:null,days:{},sangsi:{},by:{},sangsiBy:{}};
   if(!j||typeof j!=="object") return o;
   o.rev=Math.round(+j.rev)||0; o.at=(typeof j.at==="string")?j.at:null;
-  if(j.days&&typeof j.days==="object"&&!Array.isArray(j.days)) Object.keys(j.days).forEach(function(k){
-    var r=j.days[k]; if(!r||typeof r!=="object") return;
-    var l=otBitJs(r.lunch), d=otBitJs(r.dinner); if(l===null||d===null) return;
-    var b=otBitJs(r.breakfast), n=otBitJs(r.night);   /* 예전 저장값(중식·석식만)은 조식·야식 0 으로 읽는다 */
-    o.days[k]={breakfast:b===null?0:b,lunch:l,dinner:d,night:n===null?0:n};
+  function parseDays(src){
+    var out={};
+    if(!src||typeof src!=="object"||Array.isArray(src)) return out;
+    Object.keys(src).forEach(function(k){
+      var r=src[k]; if(!r||typeof r!=="object") return;
+      var l=otBitJs(r.lunch), d=otBitJs(r.dinner); if(l===null||d===null) return;
+      var b=otBitJs(r.breakfast), n=otBitJs(r.night);
+      out[k]={breakfast:b===null?0:b,lunch:l,dinner:d,night:n===null?0:n};
+    });
+    return out;
+  }
+  function parseSg(src){
+    var out={};
+    if(!src||typeof src!=="object"||Array.isArray(src)) return out;
+    Object.keys(src).forEach(function(k){ var b=otBitJs(src[k]); if(b!==null) out[k]=b; });
+    return out;
+  }
+  if(j.days) o.days=parseDays(j.days);
+  if(j.sangsi) o.sangsi=parseSg(j.sangsi);
+  if(j.by&&typeof j.by==="object"&&!Array.isArray(j.by)) Object.keys(j.by).forEach(function(nk){
+    var n=Math.round(+nk); if(!(n>=1&&n<=22)) return;
+    var d=parseDays(j.by[nk]); if(Object.keys(d).length) o.by[String(n)]=d;
   });
-  if(j.sangsi&&typeof j.sangsi==="object"&&!Array.isArray(j.sangsi)) Object.keys(j.sangsi).forEach(function(k){
-    var b=otBitJs(j.sangsi[k]); if(b!==null) o.sangsi[k]=b;
+  if(j.sangsiBy&&typeof j.sangsiBy==="object"&&!Array.isArray(j.sangsiBy)) Object.keys(j.sangsiBy).forEach(function(nk){
+    var n=Math.round(+nk); if(!(n>=1&&n<=22)) return;
+    var sg=parseSg(j.sangsiBy[nk]); if(Object.keys(sg).length) o.sangsiBy[String(n)]=sg;
   });
+  /* 8번 옛 형식(days·sangsi) 합치기 — by["8"] 에 없는 날짜만 옛 값으로 */
+  var b8=Object.assign({}, o.days, o.by["8"]||{});
+  if(Object.keys(b8).length){ o.by["8"]=b8; o.days=b8; }
+  var s8=Object.assign({}, o.sangsi, o.sangsiBy["8"]||{});
+  if(Object.keys(s8).length){ o.sangsiBy["8"]=s8; o.sangsi=s8; }
   return o;
 }
-function otStore(){ if(!SB.ot) SB.ot=otNorm(null); return SB.ot; }
-/* 8번이 그날 상시 자리(평일 주간 2·3번째 줄)에 배정돼 있는가 */
-function otSangsiOf(iso,c){
+function otStore(){
+  if(!SB.ot) SB.ot=otNorm(null);
+  if(!SB.ot.by) SB.ot.by={};
+  if(!SB.ot.sangsiBy) SB.ot.sangsiBy={};
+  return SB.ot;
+}
+function otDaysOf(no){ return otStore().by[String(no||OT_NO)]||{}; }
+function otSangsiMapOf(no){ return otStore().sangsiBy[String(no||OT_NO)]||{}; }
+/* 그 사람이 그날 상시 자리(평일 주간 2·3번째 줄)에 배정돼 있는가 */
+function otSangsiOf(iso,c,no){
   if(!isAutoDay(iso)) return 0;
+  no=no||OT_NO;
   c=c||compute(iso);
   var ts=(c&&c.teams)||[];
   for(var i=0;i<ts.length;i++){
     var t=ts[i];
-    if((t.no===2||t.no===3)&&(t.a===OT_NO||t.b===OT_NO||t.gt===OT_NO)) return 1;
+    if((t.no===2||t.no===3)&&(t.a===no||t.b===no||t.gt===no)) return 1;
   }
   return 0;
 }
-/* 그 날 최종값 — 저장값 우선, 없으면 상시면 중식·석식만 켜짐(기본) */
-function otEffOf(iso,c){
-  var r=otStore().days[iso];
+/* 그 사람 그날 최종값 — 저장값 우선, 없으면 상시면 중식·석식만 켜짐(기본) */
+function otEffFor(iso,c,no){
+  no=no||OT_NO;
+  var r=otDaysOf(no)[iso];
   if(r) return {breakfast:r.breakfast,lunch:r.lunch,dinner:r.dinner,night:r.night,src:"saved"};
-  var s=otSangsiOf(iso,c);
+  var s=otSangsiOf(iso,c,no);
   return {breakfast:0,lunch:s,dinner:s,night:0,src:"default"};
 }
-/* 화면(배차표 헤더 둘째 줄 왼쪽) — 반장 화면에서만 보인다 */
-function renderOtChk(c){
-  var box=el.otChk; if(!box) return;
-  var show=!!(leadUiOn()&&!FROZEN&&!CUR_LOCKED&&c&&isIso(c.iso)&&document.body&&!document.body.classList.contains("snapmode"));
-  if(el.boardHead) el.boardHead.classList.toggle("othdr",show);
-  box.hidden=!show;
-  if(!show) return;
-  var e=otEffOf(c.iso,c);
-  [[el.otBreakfast,e.breakfast],[el.otLunch,e.lunch],[el.otDinner,e.dinner],[el.otNight,e.night]].forEach(function(pair){
-    var b=pair[0]; if(!b) return;
-    b.classList.toggle("on",pair[1]===1);
-    b.setAttribute("aria-checked",pair[1]===1?"true":"false");
-  });
-  otSangsiSync(c.iso,c);
+function otEffOf(iso,c,no){ return otEffFor(iso,c,no===undefined?OT_NO:no); }
+function otSetLocal(no,iso,rec,sg){
+  var st=otStore(), nk=String(no);
+  st.by[nk]=st.by[nk]||{}; st.sangsiBy[nk]=st.sangsiBy[nk]||{};
+  if(rec) st.by[nk][iso]={breakfast:rec.breakfast,lunch:rec.lunch,dinner:rec.dinner,night:rec.night};
+  else delete st.by[nk][iso];
+  if(sg!==undefined){ if(sg===null) delete st.sangsiBy[nk][iso]; else st.sangsiBy[nk][iso]=sg; }
+  if(no===OT_NO){ st.days=st.by["8"]||{}; st.sangsi=st.sangsiBy["8"]||{}; }
 }
-/* 반장 화면에서 본 날짜의 '8번 상시 여부'를 서버 ot_ext.sangsi 에 남긴다(나중에 API 만 읽는 계산용 · 바뀔 때만 저장) */
+/* 연장 체크칸 노출 종류 — 24시간 근무하는 주간조 일요일은 네 칸 다, 그 밖에는 그 사람 그날의 실제 근무 시각(otShiftOf)으로 주간/야간을 가른다.
+ *   · 'all'   (24시간 주간조 일요일 = isSunDayWeek · 주간 + 야·전 + 야·후) → 조·중·석·야 연장 4칸 다 (화면 차례 조 → 중 → 석 → 야)
+ *   · 'day'   (08:00~ · 09:00~ · 13:00~ 처럼 낮에 시작) → 중식·석식 연장 2칸만 (화면 차례 중 → 석)
+ *   · 'night' (19:00~ · 01:00~ 처럼 밤·새벽에 시작)     → 야식·조식 연장 2칸만 (화면 차례 야 → 조)
+ *   · 근무 시각 없음(휴무·연차 등) → 그날 배차표의 근무 구분(c.shift)을 따른다 — 주간 근무 주 'day' · 야간 근무 주 'night'
+ *     (2026-12-30 수정: 예전에는 null → 네 칸 다 보여 12/31 연차에 조·중·석·야 4칸이 되돌아왔다)
+ * 시프트 종류(shiftOf)가 아니라 그날 배차된 근무 시각 기준이라, 야간 근무 주에 주간 상주로 일하는 날도 주간으로 판단한다.
+ * 숨긴 칸은 hidden(display:none · 레이아웃에서도 빠짐)만 바꾸고 저장값은 건드리지 않는다(특별한 날 켜 둔 값 유지). */
+function otKindOf(c,no){
+  /* 24시간 근무하는 주간조 일요일(12/6·12/20·1/3 … — 야간 근무 주 일요일 휴무와 다르다)은 하루 종일 연장할 수 있어 네 칸 다 */
+  if(c&&isSunDayWeek(c.iso)) return "all";
+  var v=otShiftOf(c,no);
+  if(v&&v.s){
+    var h=parseInt(String(v.s).split(":")[0],10);
+    if(isFinite(h)){ h=((h%24)+24)%24; return (h>=19||h<8)?"night":"day"; }
+  }
+  /* 휴무·연차라 근무 시각이 없어도 배차표가 주간이면 중·석, 야간이면 야·조 두 칸만 (네 칸으로 되돌아가지 않음) */
+  return (c&&c.shift==="night")?"night":"day";
+}
+function otKindShow(kind,key){
+  if(!kind||kind==="all") return true;
+  if(kind==="night") return key==="breakfast"||key==="night";
+  return key==="lunch"||key==="dinner";
+}
+function otRenderChips(pairs,kind){
+  pairs.forEach(function(it){
+    var b=it[0]; if(!b) return;
+    b.hidden=!otKindShow(kind,it[1]);
+    b.classList.toggle("on",it[2]===1);
+    b.setAttribute("aria-checked",it[2]===1?"true":"false");
+  });
+}
+/* 화면 — ① 반장 전용 8번 체크칸(#otChk, ME≠8 일 때만) ② 메인 내 체크칸(#otMeChk, ME 것 — 버튼 차례 중·석·야·조)
+ *       두 칸 모두 그 사람(①은 8번 · ②는 내 번호)의 그날 근무 시각에 맞는 두 칸만 보인다(otKindOf). */
+function renderOtChk(c){
+  var canChk=!!(!FROZEN&&!CUR_LOCKED&&c&&isIso(c.iso)&&document.body&&!document.body.classList.contains("snapmode"));
+  var box=el.otChk;
+  if(box){
+    var show=!!(leadUiOn()&&canChk&&ME!==OT_NO);
+    if(el.boardHead) el.boardHead.classList.toggle("othdr",show);
+    box.hidden=!show;
+    if(show){
+      var e8=otEffFor(c.iso,c,OT_NO);
+      var k8=otKindOf(c,OT_NO);
+      box.classList.toggle("otall",k8==="all");
+      otRenderChips([[el.otBreakfast,"breakfast",e8.breakfast],[el.otLunch,"lunch",e8.lunch],[el.otDinner,"dinner",e8.dinner],[el.otNight,"night",e8.night]],k8);
+    }
+  }
+  if(leadUiOn()&&isIso(c&&c.iso)) otSangsiSync(c.iso,c);
+  var mbox=el.otMeChk; if(!mbox) return;
+  var mshow=!!(ME>=1&&ME<=22&&canChk);
+  mbox.hidden=!mshow;
+  if(!mshow) return;
+  var em=otEffFor(c.iso,c,ME);
+  var km=otKindOf(c,ME);
+  mbox.classList.toggle("otall",km==="all");
+  otRenderChips([[el.otMeBreakfast,"breakfast",em.breakfast],[el.otMeLunch,"lunch",em.lunch],[el.otMeDinner,"dinner",em.dinner],[el.otMeNight,"night",em.night]],km);
+}
+/* 반장 화면에서 본 날짜의 '8번 상시 여부'를 서버 ot_ext.sangsiBy["8"] 에 남긴다(나중에 API 만 읽는 계산용 · 바뀔 때만 저장) */
 function otSangsiSync(iso,c){
   if(STATIC||FROZEN||!LEAD.on||!isIso(iso)) return;
-  var v=otSangsiOf(iso,c), st=otStore();
-  if(Object.prototype.hasOwnProperty.call(st.sangsi,iso)&&st.sangsi[iso]===v) return;
+  var v=otSangsiOf(iso,c,OT_NO), st=otStore();
+  var cur=st.sangsiBy["8"]||{};
+  if(Object.prototype.hasOwnProperty.call(cur,iso)&&cur[iso]===v) return;
   var key=iso+"|"+v;
   if(OT_SG_TRY[key]) return;
   OT_SG_TRY[key]=1;
   fetch("/api/ot",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({date:iso,sangsi:v})})
     .then(function(r){ return r.ok?r.json():null; })
     .then(function(j){
-      if(j&&j.ok){ var s2=otStore(); s2.sangsi[iso]=v; if(j.rev) s2.rev=j.rev; }
+      if(j&&j.ok){ otSetLocal(OT_NO,iso,null,v); if(j.rev) st.rev=j.rev; }
       else delete OT_SG_TRY[key];
     }).catch(function(){ delete OT_SG_TRY[key]; });
 }
-/* 체크 누름 — 즉시 서버 저장(POST /api/ot). 실패하면 되돌린다 */
-function otToggle(kind){
-  if(!leadUiOn()||FROZEN){ toast("반장 화면에서만 연장 체크를 할 수 있어요"); return; }
+/* 체크 누름(그 사람 no) — 즉시 서버 저장(POST /api/ot). 실패하면 되돌린다. 성공하면 자동 OT 결과를 토스트로 */
+function otToggleFor(no,kind,fromMe){
+  no=Math.round(+no)||0;
+  if(!(no>=1&&no<=22)){ toast("내 번호를 먼저 골라 주세요"); return; }
+  /* 옛 반장 전용 8번 체크칸(#otChk)만 반장 화면으로 제한 — 메인 내 체크칸(#otMeChk · fromMe)은 8번이어도 내 번호로 바로 저장 */
+  if(no===OT_NO && !leadUiOn() && !fromMe){ toast("반장 화면에서만 8번 연장 체크를 할 수 있어요"); return; }
+  if(FROZEN){ toast("지금은 바꿀 수 없어요"); return; }
   if(!OT_LABEL[kind]) return;
   var iso=view(), c=compute(iso);
-  var cur=otEffOf(iso,c);
+  var cur=otEffFor(iso,c,no);
   var next={breakfast:cur.breakfast,lunch:cur.lunch,dinner:cur.dinner,night:cur.night};
   next[kind]=next[kind]?0:1;
-  var sg=otSangsiOf(iso,c), st=otStore();
-  var prev=st.days[iso]?{breakfast:st.days[iso].breakfast,lunch:st.days[iso].lunch,dinner:st.days[iso].dinner,night:st.days[iso].night}:null;
-  var hadSg=Object.prototype.hasOwnProperty.call(st.sangsi,iso), prevSg=st.sangsi[iso];
-  st.days[iso]={breakfast:next.breakfast,lunch:next.lunch,dinner:next.dinner,night:next.night};
-  st.sangsi[iso]=sg;
-  OT_SG_TRY[iso+"|"+sg]=1;
+  var sg=otSangsiOf(iso,c,no), st=otStore(), nk=String(no);
+  var prev=st.by[nk]&&st.by[nk][iso]?Object.assign({},st.by[nk][iso]):null;
+  var prevSG=(st.sangsiBy[nk]&&Object.prototype.hasOwnProperty.call(st.sangsiBy[nk],iso))?st.sangsiBy[nk][iso]:null;
+  var hadSG=prevSG!==null;
+  otSetLocal(no,iso,next,sg);
+  if(no===OT_NO) OT_SG_TRY[iso+"|"+sg]=1;
   renderOtChk(c);
-  fetch("/api/ot",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({date:iso,breakfast:next.breakfast,lunch:next.lunch,dinner:next.dinner,night:next.night,sangsi:sg})})
+  fetch("/api/ot",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify({no:no,date:iso,breakfast:next.breakfast,lunch:next.lunch,dinner:next.dinner,night:next.night,sangsi:sg})})
     .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
     .then(function(j){
       if(!j||!j.ok) throw new Error("bad");
       if(j.rev) st.rev=j.rev;
-      toast("🍽️ "+OT_LABEL[kind]+" 연장 "+(next[kind]===1?"켬":"끔"));
+      var otTxt="";
+      if(j.auto&&typeof j.auto.otMin==="number") otTxt=(j.auto.otMin>0?(" · OT "+otMinTxt(j.auto.otMin)+" → 달력 기록"):" · OT 없음");
+      toast("🍽️ "+OT_LABEL[kind]+" 연장 "+(next[kind]===1?"켬":"끔")+otTxt);
       render();
     })
     .catch(function(){
-      if(prev) st.days[iso]=prev; else delete st.days[iso];
-      if(hadSg) st.sangsi[iso]=prevSg; else delete st.sangsi[iso];
-      delete OT_SG_TRY[iso+"|"+sg];
+      otSetLocal(no,iso,prev,hadSG?prevSG:null);
+      if(no===OT_NO) delete OT_SG_TRY[iso+"|"+sg];
       render();
       toast("연장 저장 실패 — 잠시 뒤 다시 눌러 주세요");
     });
 }
+/* 반장 화면 옛 8번 체크칸 */
+function otToggle(kind){ otToggleFor(OT_NO,kind,false); }
+/* 메인 화면 내 체크칸(조·중·석·야) — 내 번호(ME) 것 (8번도 반장 화면 여부와 무관하게 저장) */
+function otToggleMe(kind){ otToggleFor(ME,kind,true); }
+
+/* ================= 🔗 배차 → OT 시각 (2026-12-30) =================
+ * compute(iso) 결과에서 사람 한 명의 그날 근무 시작·종료 시각을 뽑는다. 미출근이면 null.
+ *  · 주간 평일·토요일 08:00~18:00 · 공휴일 주간 09:00~holEndEff
+ *  · 주간조 일요일(24시간): 4구간 밴드 중 그 사람이 선 구간의 처음 시작 ~ 마지막 끝
+ *  · 야간 평일: 19:00~ (21시 퇴근 21:00 · 전반 종료 e1 · 후반 있으면 후반 종료 nightEndHour · 없으면 24시)
+ *  · 야간 토요일·공휴일: 19:00~nightRestEndH / holEndEff (단독 칸 seg2 면 후반 종료, retire 면 24시)
+ *  · ✂ 분리 종료(se·se2)에 걸린 아래쪽 줄·단독 칸은 그 시각(1분 올림) 종료 · tc 출퇴근 직접 지정도 반영
+ * 결과는 my-dispatch /api/ot-shift 로 보내져 사람별 교대근무달력에 자동 기록된다. */
+function otShiftEndTxt(hAbs){
+  hAbs=Math.round(+hAbs); if(!isFinite(hAbs)) return "";
+  var h=((hAbs%24)+24)%24; return p2(h)+":00";
+}
+function otShiftTeamRow(teams,no){
+  for(var i=0;i<(teams||[]).length;i++){ var t=teams[i]; if(t&&(t.a===no||t.b===no||t.gt===no)) return i+1; }
+  return 0;
+}
+/* ✂ 분리 종료 구분선에 걸린 사람의 종료 시(그 페이지 기준) — 없으면 null */
+function otShiftSeEnd(c,pg,no){
+  var arr=(pg==="n2")?normSeArr(c.se2):normSeArr(c.se);
+  if(!arr.length) return null;
+  function tn(t){ var o=[]; ["a","b","gt"].forEach(function(k){ var v=t?t[k]:null; if(v!==null&&v!==undefined&&o.indexOf(v)<0) o.push(v); }); return o; }
+  var items=[];
+  if(pg==="n2"){ ((c.seg2&&c.seg2.teams)||[]).forEach(function(t){ items.push({k:"r",n:t.no,nums:tn(t)}); }); normSxArr(c.sx2).forEach(function(x,i){ items.push({k:"s",n:i+1,nums:(x===null||x===undefined)?[]:[x]}); }); }
+  else { (c.teams||[]).forEach(function(t){ items.push({k:"r",n:t.no,nums:tn(t)}); }); normSxArr(c.sx).forEach(function(x,i){ items.push({k:"s",n:i+1,nums:(x===null||x===undefined)?[]:[x]}); }); }
+  var minH=null;
+  arr.forEach(function(mk){
+    var h=endCeilHourOfTime(mk.t); if(h===null) return;
+    if(pg==="n2") h=Math.min(7,Math.max(1,h)); else if(pg==="n1") h=Math.min(24,Math.max(20,h));
+    var idx=-1;
+    if(mk.n!==0){ for(var i=0;i<items.length;i++){ if(items[i].k===mk.k&&items[i].n===mk.n){ idx=i; break; } } if(idx<0) return; }
+    for(var j=idx+1;j<items.length;j++){ if(items[j].nums.indexOf(no)>=0){ if(minH===null||h<minH) minH=h; } }
+  });
+  return minH;
+}
+/* tc 출퇴근·종료 직접 지정 반영 — k: h(공휴일) · n1(야간 전반) · n2(야간 후반). 시각은 그날 하루 기준 절대 시(h) */
+function otShiftTcAdj(iso,k,no,sH,eH){
+  var list=boardTCArrOf(iso); if(!list.length) return {sH:sH,eH:eH};
+  list.forEach(function(e){
+    if(String(e.k)!==k) return;
+    if(no<e.f||no>e.t) return;
+    var h=Math.round(+e.h); if(!isFinite(h)) return;
+    if(k==="h" && shiftOf(iso)==="night") h=(h>=19)?h:(h+24);
+    if(k==="n2") h=(h>=24)?h:(h+24);
+    if(e.d==="out"){ if(eH===null||h<eH) eH=h; }
+    else if(e.d==="in"){ if(sH===null||h>sH) sH=h; }
+  });
+  return {sH:sH,eH:eH};
+}
+function otShiftSun(c,no){
+  var iso=c.iso, sun=c.sun, bands=(sun&&sun.bands)||[];
+  var grows={};
+  try{ (sunGrows(iso,sun)||[]).forEach(function(g){ (g.nums||[]).forEach(function(n){ if(!grows[n]||String(g.time)<String(grows[n])) grows[n]=g.time; }); }); }catch(e){}
+  var idxMap={"d1":0,"d2":1,"n1":2,"n2":3,"0":0,"1":1,"2":2,"3":3};
+  var bestFi=99, bestStart=null, bestLi=-1, bestEndAbs=null;
+  for(var bi=0;bi<bands.length;bi++){
+    var b=bands[bi];
+    var inB=(b.teams||[]).some(function(t){ return t&&(t.a===no||t.b===no||t.gt===no); });
+    if(!inB) continue;
+    var keys=b.keys||[];
+    var fi=idxMap[String(keys[0])], li=idxMap[String(keys[keys.length-1])];
+    if(fi===undefined||li===undefined) continue;
+    var st=b.startTxt||SUN_SEG_START_TXT[fi]||"08:00";
+    if(grows[no] && bi>0) st=grows[no];
+    var ov=teEffOf(iso,li);
+    var eh=(ov!==null&&ov!==undefined)?Math.round(+ov):SUN_SEG_END[li];
+    var endAbs=(li===3)?(24+eh):eh;
+    if(fi<bestFi || (fi===bestFi && (bestStart===null||st<bestStart))){ bestFi=fi; bestStart=st; }
+    if(li>bestLi || (li===bestLi && (bestEndAbs===null||endAbs>bestEndAbs))){ bestLi=li; bestEndAbs=endAbs; }
+  }
+  if(bestStart===null||bestEndAbs===null) return null;
+  return {s:bestStart, e:otShiftEndTxt(bestEndAbs)};
+}
+function otShiftOf(c,no){
+  if(!c||!no) return null;
+  var iso=c.iso, sh=c.shift, dw=dowOf(iso);
+  if(sh==="night" && dw===0) return null;                 /* 야간 근무 주 일요일 = 휴무 */
+  if((c.annual||[]).indexOf(no)>=0) return null;          /* 연차 */
+  var row=otShiftTeamRow(c.teams,no);
+  var inSx=(c.sx||[]).indexOf(no)>=0;
+  var extra=(c.extra||[]).indexOf(no)>=0;
+  var seg2=c.seg2||null;
+  var row2=seg2?otShiftTeamRow(seg2.teams,no):0;
+  var inSx2=(c.sx2||[]).indexOf(no)>=0;
+  var inSeg2=!!(row2>0||inSx2);
+  /* ① 주간조 일요일 4구간 */
+  if(sh==="day" && dw===0 && !c.hol && c.sun && c.sun.bands && c.sun.bands.length) return otShiftSun(c,no);
+  /* ② 주간(평일·토요일·공휴일) */
+  if(sh==="day"){
+    if(!(row>0||inSx)) return null;
+    var sH=c.hol?9:8;
+    var holE=holEndEff(iso);
+    var eH=c.hol?((holE!==null&&holE!==undefined)?Math.round(+holE):18):18;
+    var seH=otShiftSeEnd(c,"main",no); if(seH!==null&&seH<eH) eH=seH;
+    if(c.hol){ var adjH=otShiftTcAdj(iso,"h",no,sH,eH); sH=adjH.sH; eH=adjH.eH; }
+    return {s:otShiftEndTxt(sH), e:otShiftEndTxt(eH)};
+  }
+  /* ③ 야간 평일 */
+  if(isNightAutoDay(iso)){
+    if(extra&&!(row>0||inSx)) return {s:"19:00", e:"21:00"};     /* 21시 퇴근(단독) */
+    if(!(row>0||inSx)) return null;
+    if(extra) return {s:"19:00", e:"21:00"};
+    var eAbs;
+    if(inSeg2){
+      eAbs=24+Math.round(+nightEndHour(iso));                    /* 후반 종료 01~07시 */
+      var se2=otShiftSeEnd(c,"n2",no); if(se2!==null&&24+se2<eAbs) eAbs=24+se2;
+      var adj2=otShiftTcAdj(iso,"n2",no,25,eAbs); eAbs=adj2.eH;
+    } else {
+      eAbs=Math.round(+nightEnd1Hour(iso));                      /* 전반 종료 e1(20~24) */
+      var se1=otShiftSeEnd(c,"n1",no); if(se1!==null&&se1<eAbs) eAbs=se1;
+      var adj1=otShiftTcAdj(iso,"n1",no,19,eAbs); eAbs=adj1.eH;
+    }
+    return {s:"19:00", e:otShiftEndTxt(eAbs)};
+  }
+  /* ④ 야간 토요일·공휴일 (야간조 출근일) */
+  if(!(row>0||inSx||inSeg2)) return null;
+  var eAbs3;
+  if(c.hol){
+    var he2=holEndEff(iso);
+    eAbs3=(he2!==null&&he2!==undefined)?Math.round(+he2):7;
+  } else eAbs3=Math.round(+nightRestEndH(iso));
+  if(seg2){
+    if(inSeg2) eAbs3=24+eAbs3;
+    else if((seg2.retire||[]).indexOf(no)>=0) eAbs3=24;
+    else eAbs3=24+eAbs3;
+  }
+  return {s:"19:00", e:otShiftEndTxt(eAbs3)};
+}
+function otShiftsPayload(iso){
+  iso=iso||view();
+  var c=compute(iso), shifts={}, sangsi={};
+  for(var no=1;no<=22;no++){
+    var v=otShiftOf(c,no);
+    if(v&&v.s&&v.e) shifts[String(no)]={s:v.s,e:v.e};
+    else shifts[String(no)]={w:0};
+    sangsi[String(no)]=otSangsiOf(iso,c,no);
+  }
+  return {date:iso, shifts:shifts, sangsi:sangsi};
+}
+var OT_SH_TIMER={};
+function otShiftSync(iso){
+  if(STATIC||!isIso(iso)) return Promise.resolve(null);
+  var p=otShiftsPayload(iso);
+  return fetch("/api/ot-shift",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify(p)})
+    .then(function(r){ return r.ok? r.json():null; })
+    .then(function(j){ if(j&&j.ok&&j.rev) SB.otShiftRev=j.rev; return j; })
+    .catch(function(){ return null; });
+}
+function scheduleOtShiftSync(iso){
+  if(STATIC||!isIso(iso)) return;
+  if(OT_SH_TIMER[iso]) clearTimeout(OT_SH_TIMER[iso]);
+  OT_SH_TIMER[iso]=setTimeout(function(){ delete OT_SH_TIMER[iso]; otShiftSync(iso); }, 400);
+}
+
 /* ---------- 🔢 순번 수정 — 서버(KV seq_anchors)와 맞추기 ----------
  * 서버 저장본이 기준이다. 반장이 지정한 3가지 순번의 시작 번호를 모든 조원 폰이 같이 본다. */
 function adoptAnchors(j){
@@ -14261,6 +14528,10 @@ if(el.otBreakfast) el.otBreakfast.addEventListener("click",function(){ otToggle(
 if(el.otLunch) el.otLunch.addEventListener("click",function(){ otToggle("lunch"); });
 if(el.otDinner) el.otDinner.addEventListener("click",function(){ otToggle("dinner"); });
 if(el.otNight) el.otNight.addEventListener("click",function(){ otToggle("night"); });
+if(el.otMeBreakfast) el.otMeBreakfast.addEventListener("click",function(){ otToggleMe("breakfast"); });
+if(el.otMeLunch) el.otMeLunch.addEventListener("click",function(){ otToggleMe("lunch"); });
+if(el.otMeDinner) el.otMeDinner.addEventListener("click",function(){ otToggleMe("dinner"); });
+if(el.otMeNight) el.otMeNight.addEventListener("click",function(){ otToggleMe("night"); });
 /* 🎛️ 배차표 헤더 버튼 3개(갱수 · 21시 · 종료) → 큰 글씨 휠 선택 시트 #wheelSheet */
 if(el.wheelBox) el.wheelBox.addEventListener("click",function(ev){
   if(!(LEAD.on && EDIT.on)) return;
@@ -15480,8 +15751,10 @@ window.DP={
   /* 검수용: 🔐 번호 · 비밀번호 인증 상태 */
   auth:function(){ var a=authState(); return a?{no:a.no,isLead:a.isLead,token:a.token}:null; },
   isLeadDevice:isLeadDevice, leadNos:AUTH_LEAD_NOS, myNo:function(){ return ME; },
-  ot:function(iso){ iso=iso||view(); var c=compute(iso); var e=otEffOf(iso,c); var r=otStore().days[iso]||null; return {iso:iso,breakfast:e.breakfast,lunch:e.lunch,dinner:e.dinner,night:e.night,src:e.src,sangsi:otSangsiOf(iso,c),saved:r?{breakfast:r.breakfast,lunch:r.lunch,dinner:r.dinner,night:r.night}:null,rev:(SB.ot&&SB.ot.rev)||0,days:(SB.ot&&SB.ot.days)||{},sangsiMap:(SB.ot&&SB.ot.sangsi)||{}}; },
-  otToggle:otToggle,
+  ot:function(iso,no){ iso=iso||view(); no=no===undefined?OT_NO:no; var c=compute(iso); var e=otEffFor(iso,c,no); var r=otDaysOf(no)[iso]||null; return {iso:iso,no:no,breakfast:e.breakfast,lunch:e.lunch,dinner:e.dinner,night:e.night,src:e.src,sangsi:otSangsiOf(iso,c,no),saved:r?{breakfast:r.breakfast,lunch:r.lunch,dinner:r.dinner,night:r.night}:null,rev:(SB.ot&&SB.ot.rev)||0,days:(SB.ot&&SB.ot.days)||{},sangsiMap:(SB.ot&&SB.ot.sangsi)||{},by:(SB.ot&&SB.ot.by)||{},sangsiBy:(SB.ot&&SB.ot.sangsiBy)||{}}; },
+  otToggle:otToggle, otToggleMe:otToggleMe,
+  otShiftOf:function(iso,no){ return otShiftOf(compute(iso||view()),no); },
+  otShiftsPayload:otShiftsPayload, otShiftSync:otShiftSync, scheduleOtShiftSync:scheduleOtShiftSync,
   enterLead:enterLeadScreen, exitLead:exitLeadScreen,
   compute:compute, text:function(iso){ return dispatchText(compute(iso||view())); },
   setView:setView, setPage:setPage, page:function(){ return viewPage(); }, pages:function(iso){ return pageListOf(iso||view()); },
