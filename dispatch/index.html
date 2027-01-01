@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="cf748cb1">
+<meta name="app-build" content="672a3251">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1017" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13502,7 +13502,7 @@ function renderOtChk(c){
       otRenderChips([[el.otBreakfast,"breakfast",e8.breakfast],[el.otLunch,"lunch",e8.lunch],[el.otDinner,"dinner",e8.dinner],[el.otNight,"night",e8.night]],k8);
     }
   }
-  if(leadUiOn()&&isIso(c&&c.iso)) otSangsiSync(c.iso,c);
+  if(leadUiOn()&&isIso(c&&c.iso)){ otSangsiSync(c.iso,c); otShiftAutoCheck(c.iso,c); }
   var mbox=el.otMeChk; if(!mbox) return;
   var mshow=!!(ME>=1&&ME<=22&&canChk);
   mbox.hidden=!mshow;
@@ -13571,7 +13571,7 @@ function otToggleMe(kind){ otToggleFor(ME,kind,true); }
 
 /* ================= 🔗 배차 → OT 시각 (2026-12-30) =================
  * compute(iso) 결과에서 사람 한 명의 그날 근무 시작·종료 시각을 뽑는다. 미출근이면 null.
- *  · 주간 평일·토요일 08:00~18:00 · 공휴일 주간 09:00~holEndEff
+ *  · 주간 평일·토요일 08:00~18:00 · 공휴일 주간 08:00~holEndEff (2027-01-02 수정: 공휴일도 08:00 시작 — 예전 09:00)
  *  · 주간조 일요일(24시간): 4구간 밴드 중 그 사람이 선 구간의 처음 시작 ~ 마지막 끝
  *  · 야간 평일: 19:00~ (21시 퇴근 21:00 · 전반 종료 e1 · 후반 있으면 후반 종료 nightEndHour · 없으면 24시)
  *  · 야간 토요일·공휴일: 19:00~nightRestEndH / holEndEff (단독 칸 seg2 면 후반 종료, retire 면 24시)
@@ -13658,7 +13658,7 @@ function otShiftOf(c,no){
   /* ② 주간(평일·토요일·공휴일) */
   if(sh==="day"){
     if(!(row>0||inSx)) return null;
-    var sH=c.hol?9:8;
+    var sH=8;                                                /* 2027-01-02 수정: 공휴일 주간도 08:00 시작(예전 09:00) */
     var holE=holEndEff(iso);
     var eH=c.hol?((holE!==null&&holE!==undefined)?Math.round(+holE):18):18;
     var seH=otShiftSeEnd(c,"main",no); if(seH!==null&&seH<eH) eH=seH;
@@ -13696,9 +13696,10 @@ function otShiftOf(c,no){
   }
   return {s:"19:00", e:otShiftEndTxt(eAbs3)};
 }
-function otShiftsPayload(iso){
+function otShiftsPayload(iso,c){
   iso=iso||view();
-  var c=compute(iso), shifts={}, sangsi={};
+  c=c||compute(iso);
+  var shifts={}, sangsi={};
   for(var no=1;no<=22;no++){
     var v=otShiftOf(c,no);
     if(v&&v.s&&v.e) shifts[String(no)]={s:v.s,e:v.e};
@@ -13708,18 +13709,80 @@ function otShiftsPayload(iso){
   return {date:iso, shifts:shifts, sangsi:sangsi};
 }
 var OT_SH_TIMER={};
+/* 시각표 signature — 1~22번 각자 "시작-종료" 또는 "w"(미출근) 를 순서대로 이은 문자열 */
+function otShiftSigOf(shifts){
+  var out=[];
+  for(var n=1;n<=22;n++){
+    var r=shifts?shifts[String(n)]:null;
+    out.push((r&&r.s&&r.e)?(String(r.s)+"-"+String(r.e)):"w");
+  }
+  return out.join("|");
+}
 function otShiftSync(iso){
   if(STATIC||!isIso(iso)) return Promise.resolve(null);
-  var p=otShiftsPayload(iso);
+  var p=otShiftsPayload(iso), sig=otShiftSigOf(p.shifts);
   return fetch("/api/ot-shift",{method:"POST",headers:leadAuthHeaders({"content-type":"application/json"}),body:JSON.stringify(p)})
     .then(function(r){ return r.ok? r.json():null; })
-    .then(function(j){ if(j&&j.ok&&j.rev) SB.otShiftRev=j.rev; return j; })
+    .then(function(j){
+      if(j&&j.ok){
+        if(j.rev) SB.otShiftRev=j.rev;
+        if(j.count===22) otShiftSigRemember(iso,sig);   /* 서버에 이 시각표가 들어갔다는 표시 */
+      }
+      return j;
+    })
     .catch(function(){ return null; });
 }
 function scheduleOtShiftSync(iso){
   if(STATIC||!isIso(iso)) return;
   if(OT_SH_TIMER[iso]) clearTimeout(OT_SH_TIMER[iso]);
   OT_SH_TIMER[iso]=setTimeout(function(){ delete OT_SH_TIMER[iso]; otShiftSync(iso); }, 400);
+}
+/* 🔁 반장 화면이 날짜를 그릴 때 ot_shift 도 서버 값과 자동으로 맞춘다(2027-01-02 재발 방지).
+ *  · 전에는 saveBoard/clearBoard/deleteBoardOnly 의 scheduleOtShiftSync 만 있어서, 계산 규칙(공휴일 08:00 시작 등)을
+ *    고쳐도 반장이 그 날짜를 열어 보기만 하면 ot_shift·달력 OT 가 옛 값(09:00 시작) 그대로 남았다.
+ *  · 매 렌더마다 POST(22명×auto-ot)를 보내지 않도록: 날짜별로 앱이 계산한 시각표 signature 를 이 기기에 기억해 두고
+ *    (localStorage OT_SH_SIG_KEY), 서버 ot_shift 와 다를 때만 POST 한다. 기억이 없는 날짜는 GET /api/ot-shift?date= 로
+ *    서버 값과 먼저 비교만 한다. 실패·확인 직후 같은 signature 로는 60초 동안 다시 보내지 않는다.
+ *  · 2027-01-01 이전 날짜는 자동으로 건드리지 않는다 — 2026-12-25 성탄절 등 이미 확정된 과거 기록 보호. */
+var OT_SH_SIG_KEY="baecha.otShiftSig.v1";
+var OT_SH_AUTO_FROM="2027-01-01";
+var OT_SH_TRY={};        /* iso -> {sig, at} : 이 화면에서 확인·전송 중인 signature */
+var OT_SH_SIG_CACHE=null;
+function otShiftSigMap(){
+  if(!OT_SH_SIG_CACHE){
+    try{ var m=JSON.parse(localStorage.getItem(OT_SH_SIG_KEY)||"{}"); OT_SH_SIG_CACHE=(m&&typeof m==="object"&&!Array.isArray(m))?m:{}; }catch(e){ OT_SH_SIG_CACHE={}; }
+  }
+  return OT_SH_SIG_CACHE;
+}
+function otShiftSigFlush(){
+  try{
+    var m=otShiftSigMap(), ks=Object.keys(m);
+    if(ks.length>60){ ks.sort(); ks.slice(0,ks.length-60).forEach(function(k){ delete m[k]; }); }
+    localStorage.setItem(OT_SH_SIG_KEY, JSON.stringify(m));
+  }catch(e){}
+}
+function otShiftSigRemember(iso,sig){ var m=otShiftSigMap(); m[iso]=sig; otShiftSigFlush(); }
+function otShiftAutoCheck(iso,c){
+  if(STATIC||FROZEN||!LEAD.on||!isIso(iso)) return;
+  if(iso<OT_SH_AUTO_FROM) return;                     /* 과거 확정 기록(2026-12-25 등)은 자동으로 고치지 않는다 */
+  if(OT_SH_TIMER[iso]) return;                        /* 저장 직후 예약된 scheduleOtShiftSync 가 먼저 보낸다 */
+  var p=otShiftsPayload(iso,c), sig=otShiftSigOf(p.shifts);
+  if(otShiftSigMap()[iso]===sig) return;              /* 서버와 같은 값 — 요청 없음 */
+  var tr=OT_SH_TRY[iso];
+  if(tr && tr.sig===sig && (Date.now()-tr.at)<60000) return;   /* 같은 signature 확인·실패 직후 재시도 방지 */
+  OT_SH_TRY[iso]={sig:sig, at:Date.now()};
+  fetch("/api/ot-shift?date="+encodeURIComponent(iso),{cache:"no-store"})
+    .then(function(r){ return r.ok? r.json():null; })
+    .then(function(j){
+      if(!j||!j.ok) throw new Error("bad");
+      if(j.rev) SB.otShiftRev=j.rev;
+      if(otShiftSigOf(j.shifts||{})===sig){ otShiftSigRemember(iso,sig); delete OT_SH_TRY[iso]; return null; }
+      return otShiftSync(iso).then(function(k){
+        if(k&&k.ok) delete OT_SH_TRY[iso];
+        else OT_SH_TRY[iso]={sig:sig, at:Date.now()};
+      });
+    })
+    .catch(function(){ OT_SH_TRY[iso]={sig:sig, at:Date.now()}; });
 }
 
 /* ---------- 🔢 순번 수정 — 서버(KV seq_anchors)와 맞추기 ----------
@@ -15750,6 +15813,7 @@ window.DP={
   otToggle:otToggle, otToggleMe:otToggleMe,
   otShiftOf:function(iso,no){ return otShiftOf(compute(iso||view()),no); },
   otShiftsPayload:otShiftsPayload, otShiftSync:otShiftSync, scheduleOtShiftSync:scheduleOtShiftSync,
+  otShiftSigOf:otShiftSigOf, otShiftAutoCheck:otShiftAutoCheck, otShiftSigMap:function(){ return otShiftSigMap(); },
   enterLead:enterLeadScreen, exitLead:exitLeadScreen,
   compute:compute, text:function(iso){ return dispatchText(compute(iso||view())); },
   setView:setView, setPage:setPage, page:function(){ return viewPage(); }, pages:function(iso){ return pageListOf(iso||view()); },
